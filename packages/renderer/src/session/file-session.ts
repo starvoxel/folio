@@ -21,7 +21,9 @@ import {
   type Result,
 } from '@folio/core';
 import {
+  FILE_EVENT_KIND,
   hostErrorCode,
+  OPEN_FAILURE_REASON,
   type FileEvent,
   type FileRef,
   type FileStamp,
@@ -101,6 +103,9 @@ export interface FileSession {
   close(): Promise<void>;
 }
 
+/** Why a lock was not acquired: held by another holder, or the host could not be asked. */
+type LockRefusal = { readonly holder: string; readonly stale: boolean } | 'failed';
+
 interface Open {
   readonly file: FileRef;
   readonly stamp: FileStamp;
@@ -165,8 +170,28 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     reason: OpenFailureReason,
     failure: OpenFailure,
   ): Result<never, OpenFailure> => {
-    report({ kind: 'openFailed', reason });
+    report({ kind: FILE_EVENT_KIND.openFailed, reason });
     return err(failure);
+  };
+
+  // What a lock that was not acquired means for an open: held by someone, or not even asked.
+  const failLock = (refusal: LockRefusal): Result<never, OpenFailure> =>
+    refusal === 'failed'
+      ? failOpen(OPEN_FAILURE_REASON.unreadable, { kind: 'unreadable' })
+      : failOpen(OPEN_FAILURE_REASON.locked, { kind: 'locked', ...refusal });
+
+  // Let go of a file that was locked for an open that then failed to read it.
+  const failRead = async (file: FileRef, error: unknown): Promise<Result<never, OpenFailure>> => {
+    await release(file);
+    const kind = readFailureKind(error);
+    return failOpen(OPEN_FAILURE_REASON[kind], { kind });
+  };
+
+  // Let go of the file that a successful open replaced.
+  const releaseReplaced = async (previous: Open | null): Promise<void> => {
+    if (previous !== null) {
+      await release(previous.file);
+    }
   };
 
   const decodeInto = async (
@@ -193,14 +218,14 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       await backUpQuietly(file, contents);
     }
     open = { file, stamp, carried };
-    report({ kind: 'opened', damagedLines: damagedLines.length, fromBackup });
+    report({ kind: FILE_EVENT_KIND.opened, damagedLines: damagedLines.length, fromBackup });
     return ok({ model, file, damagedLines, fromBackup });
   };
 
   const lockFile = async (
     file: FileRef,
     takeOverStale: boolean,
-  ): Promise<Result<null, { holder: string; stale: boolean } | 'failed'>> => {
+  ): Promise<Result<null, LockRefusal>> => {
     try {
       const lock = await store.lock(file, { takeOverStale });
       return lock.kind === 'acquired' ? ok(null) : err({ holder: lock.holder, stale: lock.stale });
@@ -242,7 +267,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         if (previous !== null) {
           await release(previous.file);
         }
-        report({ kind: 'created' });
+        report({ kind: FILE_EVENT_KIND.created });
         return ok({ model, file: location, damagedLines: [], fromBackup: false });
       } catch {
         await release(location);
@@ -256,22 +281,18 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
       const locked = await lockFile(file, options?.takeOverStale === true);
       if (!locked.ok) {
-        return locked.error === 'failed'
-          ? failOpen('unreadable', { kind: 'unreadable' })
-          : failOpen('locked', { kind: 'locked', ...locked.error });
+        return failLock(locked.error);
       }
       const previous = open;
       try {
         const { bytes, stamp } = await store.open(file);
         const result = await decodeInto(file, bytes, stamp, false);
-        if (result.ok && previous !== null) {
-          await release(previous.file);
+        if (result.ok) {
+          await releaseReplaced(previous);
         }
         return result;
       } catch (error) {
-        await release(file);
-        const kind = readFailureKind(error);
-        return failOpen(kind, { kind });
+        return failRead(file, error);
       }
     },
 
@@ -281,22 +302,18 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
       const locked = await lockFile(original, false);
       if (!locked.ok) {
-        return locked.error === 'failed'
-          ? failOpen('unreadable', { kind: 'unreadable' })
-          : failOpen('locked', { kind: 'locked', ...locked.error });
+        return failLock(locked.error);
       }
       const previous = open;
       try {
         const [copy, current] = await Promise.all([store.open(backup), store.open(original)]);
         const result = await decodeInto(original, copy.bytes, current.stamp, true);
-        if (result.ok && previous !== null) {
-          await release(previous.file);
+        if (result.ok) {
+          await releaseReplaced(previous);
         }
         return result;
       } catch (error) {
-        await release(original);
-        const kind = readFailureKind(error);
-        return failOpen(kind, { kind });
+        return failRead(original, error);
       }
     },
 

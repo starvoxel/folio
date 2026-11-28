@@ -15,6 +15,7 @@ import {
   type FileRef,
   type MenuCommand,
 } from './host-api.js';
+import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from './host-api.js';
 import { createMockHost } from './mock-host.js';
 
 const budget: FileRef = { path: 'folders/Household 2026.folio', name: 'Household 2026.folio' };
@@ -225,11 +226,14 @@ describe('logFileEvent', () => {
   describe('someEvents', () => {
     it('recordsThemInOrder', async () => {
       const host = createMockHost();
-      await host.logFileEvent({ kind: 'created' });
-      await host.logFileEvent({ kind: 'openFailed', reason: 'locked' });
+      await host.logFileEvent({ kind: FILE_EVENT_KIND.created });
+      await host.logFileEvent({
+        kind: FILE_EVENT_KIND.openFailed,
+        reason: OPEN_FAILURE_REASON.locked,
+      });
       expect(host.controls.fileEvents).toEqual([
-        { kind: 'created' },
-        { kind: 'openFailed', reason: 'locked' },
+        { kind: FILE_EVENT_KIND.created },
+        { kind: FILE_EVENT_KIND.openFailed, reason: OPEN_FAILURE_REASON.locked },
       ]);
     });
   });

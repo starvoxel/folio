@@ -9,7 +9,9 @@
 export {
   FORM_FACTORS,
   HostError,
+  FILE_EVENT_KIND,
   hostErrorCode,
+  OPEN_FAILURE_REASON,
   OPEN_FAILURE_REASONS,
   tagHostErrorMessage,
   type FileContents,

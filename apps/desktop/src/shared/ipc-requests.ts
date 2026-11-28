@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  FILE_EVENT_KIND,
   OPEN_FAILURE_REASONS,
   type FileEvent,
   type FileFilter,
@@ -248,20 +249,20 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     return null;
   }
   switch (value['kind']) {
-    case 'created':
-      return { kind: 'created' };
-    case 'opened': {
+    case FILE_EVENT_KIND.created:
+      return { kind: FILE_EVENT_KIND.created };
+    case FILE_EVENT_KIND.opened: {
       const { damagedLines, fromBackup } = value;
       return typeof damagedLines === 'number' &&
         Number.isSafeInteger(damagedLines) &&
         damagedLines >= 0 &&
         typeof fromBackup === 'boolean'
-        ? { kind: 'opened', damagedLines, fromBackup }
+        ? { kind: FILE_EVENT_KIND.opened, damagedLines, fromBackup }
         : null;
     }
-    case 'openFailed': {
+    case FILE_EVENT_KIND.openFailed: {
       const reason = OPEN_FAILURE_REASONS.find((known) => known === value['reason']);
-      return reason === undefined ? null : { kind: 'openFailed', reason };
+      return reason === undefined ? null : { kind: FILE_EVENT_KIND.openFailed, reason };
     }
     default:
       return null;

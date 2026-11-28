@@ -8,9 +8,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { FileEvent } from '@folio/host-api';
+import { FILE_EVENT_KIND, OPEN_FAILURE_REASON, type FileEvent } from '@folio/host-api';
 
-import { logFileEvent } from './file-event-log.js';
+import { FILE_EVENT_LOG, logFileEvent } from './file-event-log.js';
 import type { Logger } from './logger.js';
 
 /**
@@ -36,23 +36,35 @@ function linesFor(event: FileEvent): string[] {
 describe('logFileEvent', () => {
   describe('aCreatedFile', () => {
     it('logsFixedTextAtInfo', () => {
-      expect(linesFor({ kind: 'created' })).toEqual(['info created a budget file {}']);
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.created];
+      expect(linesFor({ kind: FILE_EVENT_KIND.created })).toEqual([`${level} ${message} {}`]);
     });
   });
 
   describe('anOpenedFile', () => {
     it('logsOnlyCountsAndFlags', () => {
-      expect(linesFor({ kind: 'opened', damagedLines: 2, fromBackup: true })).toEqual([
-        'info opened a budget file {"damagedLines":2,"fromBackup":true}',
-      ]);
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.opened];
+      expect(linesFor({ kind: FILE_EVENT_KIND.opened, damagedLines: 2, fromBackup: true })).toEqual(
+        [`${level} ${message} {"damagedLines":2,"fromBackup":true}`],
+      );
     });
   });
 
   describe('aFailedOpen', () => {
     it('logsTheReasonCodeAtWarn', () => {
-      expect(linesFor({ kind: 'openFailed', reason: 'checksumMismatch' })).toEqual([
-        'warn could not open a budget file {"reason":"checksumMismatch"}',
-      ]);
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.openFailed];
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.openFailed,
+          reason: OPEN_FAILURE_REASON.checksumMismatch,
+        }),
+      ).toEqual([`${level} ${message} {"reason":"checksumMismatch"}`]);
+    });
+  });
+
+  describe('everyKind', () => {
+    it('hasAnEntryWithFixedText', () => {
+      expect(Object.keys(FILE_EVENT_LOG).sort()).toEqual(Object.values(FILE_EVENT_KIND).sort());
     });
   });
 });
