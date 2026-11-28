@@ -69,7 +69,7 @@ function withAccount(model: BudgetModel): BudgetModel {
       name: 'Everyday',
       type: 'chequing',
     },
-    { lockedMonths: [], accountHasTransactions: () => false },
+    { lockedMonths: [], accountHasTransactions: () => false, isCategoryUsed: () => false },
   );
   if (!result.ok) {
     throw new Error('Refused');
