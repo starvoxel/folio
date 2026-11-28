@@ -68,7 +68,7 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ### 6. Provider profiles in Settings
 
-- Does: the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
+- Does: a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
 - Acceptance criteria: a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
 - Verified by: component tests and an integration test.
 

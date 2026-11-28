@@ -45,8 +45,8 @@ Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the c
 
 ### 3. Close and its frozen results
 
-- Does: the close command with immediate save, the stored treatments and totals, the audit entry, the history record, and the undo rule that close is not undoable and removes that month's parts from earlier entries.
-- Acceptance criteria: totals read after close equal totals read before it and after a re-open of the file (the primary measure); a classifier change after close does not change a closed month; a month tagged part is gone from undo entries and other months' entries remain; a failed save leaves the month open.
+- Does: the close command with immediate save, the stored treatments and totals, the audit entry, the history record, and the month-tagged parts that let undo drop a closed month's work. This plan tests the removal rule on change-set objects; the undo stack itself is built in the [app shell plan](app-shell-and-settings.md) milestone 1, which tests the stack-level case (other months' entries remain).
+- Acceptance criteria: totals read after close equal totals read before it and after a re-open of the file (the primary measure); a classifier change after close does not change a closed month; removing a closed month's tagged parts from change-set objects leaves the other months' parts; close starts its save at once, ignoring the minimum gap, and because saves are asynchronous (H1.6e) a failed save leaves the month closed in memory with the file marked unsaved and a non-blocking message, so quitting still prompts and the next save retries.
 - Verified by: unit and property tests, and an integration test on a real temporary file.
 
 ### 4. Reopen, history and re-confirmation
@@ -82,7 +82,7 @@ Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the c
 
 ## Risks
 
-- A bug in close corrupts a month that is then trusted. Mitigation: close is atomic (one change set, saved at once), frozen results are compared with a fresh classification in a test, and a backup exists from open (AD-12).
+- A bug in close corrupts a month that is then trusted. Mitigation: close is atomic (one change set, its save started at once), frozen results are compared with a fresh classification in a test, and a backup exists from open (AD-12).
 - The net worth seam is inert until N, so M1.11 cannot be proven end to end here. Mitigation: test it with a stub balance source; N repeats it with real balances.
 
 ## Decisions

@@ -24,7 +24,8 @@ Decisions are AD-3 (classifier), AD-4 and AD-5 (commands; confirming a pair acro
 3. _The closest date wins_ (T1.10); the others stay suggestions. Ties on date go to the earlier-imported line, so the result is deterministic.
 4. _Locked months are never paired by import_ (T1.11): a likely pair with a locked side produces a warning naming the month and recommending reopening, and no pair (T1.12).
 5. _Treatment by destination:_ into an included account, neutral (T1.8); into an excluded account, the account's savings-or-spending setting (T1.5, defaults T1.6); a mortgage payment counts in full as housing spending (T1.7); a transfer out without a tracked destination counts as savings or spending as marked (T1.13).
-6. _One-sided transfers stay unpaired_ and are surfaced to review, never silently counted as spending (PRD assumption).
+6. _A changed account setting applies to open months only:_ editing an excluded account's savings-or-spending choice recalculates open months, and locked months keep their frozen treatment (AD-3).
+7. _One-sided transfers stay unpaired_ and are surfaced to review, never silently counted as spending (PRD assumption).
 
 ## Milestones
 
