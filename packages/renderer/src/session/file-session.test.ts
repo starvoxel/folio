@@ -18,7 +18,14 @@ import {
   type BudgetModel,
   type Result,
 } from '@folio/core';
-import { createHostFileStore, createMockHost, type FileRef, type FileStore } from '@folio/host-api';
+import {
+  createHostFileStore,
+  createMockHost,
+  FILE_EVENT_KIND,
+  OPEN_FAILURE_REASON,
+  type FileRef,
+  type FileStore,
+} from '@folio/host-api';
 
 import { createFileSession, type OpenedFile } from './file-session.js';
 import { webDigest } from './web-digest.js';
@@ -105,7 +112,7 @@ describe('FileSession.create', () => {
       expect(host.controls.fileBytes(where.path)).toBeDefined();
       expect(host.controls.heldLocks).toEqual([where.path]);
       expect(host.controls.backups).toHaveLength(1);
-      expect(host.controls.fileEvents).toEqual([{ kind: 'created' }]);
+      expect(host.controls.fileEvents).toEqual([{ kind: FILE_EVENT_KIND.created }]);
       expect(session.current).toEqual(where);
     });
 
@@ -191,7 +198,7 @@ describe('FileSession.open', () => {
       expect(opened.ok && opened.value.model.settings.createdOn).toBe('2026-11-28');
       expect(second.host.controls.backups).toHaveLength(1);
       expect(second.host.controls.fileEvents).toEqual([
-        { kind: 'opened', damagedLines: 0, fromBackup: false },
+        { kind: FILE_EVENT_KIND.opened, damagedLines: 0, fromBackup: false },
       ]);
     });
   });
@@ -201,7 +208,9 @@ describe('FileSession.open', () => {
       const { host, session } = setup();
       expect(await session.open(where)).toEqual({ ok: false, error: { kind: 'notFound' } });
       expect(host.controls.heldLocks).toEqual([]);
-      expect(host.controls.fileEvents).toEqual([{ kind: 'openFailed', reason: 'notFound' }]);
+      expect(host.controls.fileEvents).toEqual([
+        { kind: FILE_EVENT_KIND.openFailed, reason: OPEN_FAILURE_REASON.notFound },
+      ]);
     });
   });
 
@@ -311,7 +320,7 @@ describe('FileSession.openBackup', () => {
       const recovered = await session.openBackup(where, backup ?? where);
       expect(recovered.ok && recovered.value.fromBackup).toBe(true);
       expect(host.controls.fileEvents.at(-1)).toEqual({
-        kind: 'opened',
+        kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,
         fromBackup: true,
       });

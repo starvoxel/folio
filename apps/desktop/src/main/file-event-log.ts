@@ -6,40 +6,49 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { FileEvent } from '@folio/host-api';
+import { FILE_EVENT_KIND, type FileEvent } from '@folio/host-api';
 
-import type { Logger } from './logger.js';
+import type { LogFields, Logger } from './logger.js';
 
-/**
- * Write the log line for a file event the page reported. The text is fixed here and the fields come
- * from a closed list, so the line carries no name, path or amount whatever the page sent (AD-10).
- * @param logger - The logger.
- * @param event - A validated event.
- */
-export function logFileEvent(logger: Logger, event: FileEvent): void {
-  switch (event.kind) {
-    case 'created':
-      logger.info('created a budget file');
-      return;
-    case 'opened':
-      logger.info('opened a budget file', {
-        damagedLines: event.damagedLines,
-        fromBackup: event.fromBackup,
-      });
-      return;
-    case 'openFailed':
-      logger.warn('could not open a budget file', { reason: event.reason });
-      return;
-    default:
-      assertNever(event);
-  }
+type EventKind = FileEvent['kind'];
+type EventOf<K extends EventKind> = Extract<FileEvent, { kind: K }>;
+
+/** How one kind of file event is logged: its level, its fixed text and its fields. */
+export interface FileEventLogEntry<K extends EventKind> {
+  readonly level: 'info' | 'warn';
+  readonly message: string;
+  readonly fields: (event: EventOf<K>) => LogFields;
 }
 
 /**
- * Stop the build when an event kind is not handled.
- * @param value - The unhandled value.
- * @throws {Error} Always.
+ * Every file event and how it is logged. The text is fixed here and the fields come from a closed
+ * list, so a line carries no name, path or amount whatever the page sent (AD-10). Tests read the
+ * level and message from this map, and a new event kind needs an entry.
  */
-function assertNever(value: never): never {
-  throw new Error('Unhandled file event', { cause: value });
+export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> } = {
+  [FILE_EVENT_KIND.created]: {
+    level: 'info',
+    message: 'created a budget file',
+    fields: () => ({}),
+  },
+  [FILE_EVENT_KIND.opened]: {
+    level: 'info',
+    message: 'opened a budget file',
+    fields: (event) => ({ damagedLines: event.damagedLines, fromBackup: event.fromBackup }),
+  },
+  [FILE_EVENT_KIND.openFailed]: {
+    level: 'warn',
+    message: 'could not open a budget file',
+    fields: (event) => ({ reason: event.reason }),
+  },
+};
+
+/**
+ * Write the log line for a file event the page reported.
+ * @param logger - The logger.
+ * @param event - A validated event.
+ */
+export function logFileEvent<K extends EventKind>(logger: Logger, event: EventOf<K>): void {
+  const entry: FileEventLogEntry<K> = FILE_EVENT_LOG[event.kind];
+  logger[entry.level](entry.message, entry.fields(event));
 }

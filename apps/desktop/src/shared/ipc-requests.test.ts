@@ -8,6 +8,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from '@folio/host-api';
+
 import {
   parseBackUpRequest,
   parseDialogOptions,
@@ -195,15 +197,21 @@ describe('parseMenuPath', () => {
 describe('parseFileEvent', () => {
   describe('theKnownEvents', () => {
     it('areAccepted', () => {
-      expect(parseFileEvent({ kind: 'created' })).toEqual({ kind: 'created' });
-      expect(parseFileEvent({ kind: 'opened', damagedLines: 0, fromBackup: false })).toEqual({
-        kind: 'opened',
+      expect(parseFileEvent({ kind: FILE_EVENT_KIND.created })).toEqual({
+        kind: FILE_EVENT_KIND.created,
+      });
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: 0, fromBackup: false }),
+      ).toEqual({
+        kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,
         fromBackup: false,
       });
-      expect(parseFileEvent({ kind: 'openFailed', reason: 'locked' })).toEqual({
-        kind: 'openFailed',
-        reason: 'locked',
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.openFailed, reason: OPEN_FAILURE_REASON.locked }),
+      ).toEqual({
+        kind: FILE_EVENT_KIND.openFailed,
+        reason: OPEN_FAILURE_REASON.locked,
       });
     });
   });
@@ -212,11 +220,21 @@ describe('parseFileEvent', () => {
     it('isRefusedAndExtraFieldsAreDropped', () => {
       expect(parseFileEvent(null)).toBeNull();
       expect(parseFileEvent({ kind: 'other' })).toBeNull();
-      expect(parseFileEvent({ kind: 'openFailed', reason: 'my secret note' })).toBeNull();
-      expect(parseFileEvent({ kind: 'opened', damagedLines: -1, fromBackup: false })).toBeNull();
-      expect(parseFileEvent({ kind: 'opened', damagedLines: 1.5, fromBackup: false })).toBeNull();
-      expect(parseFileEvent({ kind: 'opened', damagedLines: 1, fromBackup: 'yes' })).toBeNull();
-      expect(parseFileEvent({ kind: 'created', note: 'Acme Corp' })).toEqual({ kind: 'created' });
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.openFailed, reason: 'my secret note' }),
+      ).toBeNull();
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: -1, fromBackup: false }),
+      ).toBeNull();
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: 1.5, fromBackup: false }),
+      ).toBeNull();
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: 1, fromBackup: 'yes' }),
+      ).toBeNull();
+      expect(parseFileEvent({ kind: FILE_EVENT_KIND.created, note: 'Acme Corp' })).toEqual({
+        kind: FILE_EVENT_KIND.created,
+      });
     });
   });
 });

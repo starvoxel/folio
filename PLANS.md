@@ -49,6 +49,7 @@ Not blocking, pick up any time: diagnostic logging milestone 7, save diagnostic 
 - Performance and stress testing, a separate initiative. [knowledge/research/performance-and-e2e-testing.md](knowledge/research/performance-and-e2e-testing.md)
 - Logging: age-sealed diagnostic details, per install, with a Settings toggle (an alternative to the in-memory buffer).
 - Logging: boundary wrappers for third-party failures (`JSON.parse`, file reads, zip, schema) and a lint rule for `FolioError`.
+- Localization of the text shown to people (messages already live in one module per area, as fixed sentences with simple parameters); not planned until there is a second language to ship.
 - Logging: an "open logs folder" command and menu entries for "Save diagnostic details…", with the menu plan.
 
 ## Not planned
