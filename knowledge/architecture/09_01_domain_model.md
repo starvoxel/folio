@@ -93,7 +93,7 @@ _Decision._ Import runs these stages in order:
 6. Stage the rows: duplicates, locked-month rows, coverage gap, rules, suspicious flags, transfer suggestions.
 7. Produce an `ImportDraft`.
 
-The preview shows the draft; confirming applies it as one command and saves under the minimum-gap rule (H1.6d). Provider profiles are data, and the built-in ones ship as bundled data files. Each imported row keeps a source fingerprint (file hash, row number, raw text) for duplicate detection and auditing.
+The preview shows the draft; confirming applies it as one command and saves under the minimum-gap rule (H1.6.4). Provider profiles are data, and the built-in ones ship as bundled data files. Each imported row keeps a source fingerprint (file hash, row number, raw text) for duplicate detection and auditing.
 
 _Consequences._ The preview is the real import run as a dry run, so they cannot disagree. Each stage is testable with CSV fixtures.
 

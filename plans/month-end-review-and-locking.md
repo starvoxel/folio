@@ -17,7 +17,7 @@ A household reviews a month's exceptions, writes a note, closes the month, and f
 
 ## Approach
 
-Decisions are AD-3 (close stores each line's treatment and the month's totals), AD-4 (the lock guard reads locked months from the model), AD-5 (closing removes that month's parts from undo entries), AD-10 (close, reopen and re-confirm are audit entries), AD-12 and H1.6b (close and reopen save at once). Affected arc42 sections: 03, 04, 09.
+Decisions are AD-3 (close stores each line's treatment and the month's totals), AD-4 (the lock guard reads locked months from the model), AD-5 (closing removes that month's parts from undo entries), AD-10 (close, reopen and re-confirm are audit entries), AD-12 and H1.6.2 (close and reopen save at once). Affected arc42 sections: 03, 04, 09.
 
 1. _Month state is derived where it can be._ Open, ready to close and needing re-confirmation come from the checklist and flags; only closed, its frozen results, notes and history are stored (M1.12).
 2. _The checklist is a pure function_ of the model and settings returning each item with `met`, `warn` or `blocked` and a reason string naming accounts and gaps (M1.5, M1.6, M1.15, M1.17). The Close page only renders it.
@@ -29,7 +29,7 @@ Decisions are AD-3 (close stores each line's treatment and the month's totals), 
 
 ## Milestones
 
-Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6b). Milestones 1 to 4 here are pure and start once the first three are done.
+Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2). Milestones 1 to 4 here are pure and start once the first three are done.
 
 ### 1. Month state and the real lock guard
 
@@ -46,7 +46,7 @@ Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the c
 ### 3. Close and its frozen results
 
 - Does: the close command with immediate save, the stored treatments and totals, the audit entry, the history record, and the month-tagged parts that let undo drop a closed month's work. This plan tests the removal rule on change-set objects; the undo stack itself is built in the [app shell plan](app-shell-and-settings.md) milestone 1, which tests the stack-level case (other months' entries remain).
-- Acceptance criteria: totals read after close equal totals read before it and after a re-open of the file (the primary measure); a classifier change after close does not change a closed month; removing a closed month's tagged parts from change-set objects leaves the other months' parts; close starts its save at once, ignoring the minimum gap, and because saves are asynchronous (H1.6e) a failed save leaves the month closed in memory with the file marked unsaved and a non-blocking message, so quitting still prompts and the next save retries.
+- Acceptance criteria: totals read after close equal totals read before it and after a re-open of the file (the primary measure); a classifier change after close does not change a closed month; removing a closed month's tagged parts from change-set objects leaves the other months' parts; close starts its save at once, ignoring the minimum gap, and because saves are asynchronous (H1.6.5) a failed save leaves the month closed in memory with the file marked unsaved and a non-blocking message, so quitting still prompts and the next save retries.
 - Verified by: unit and property tests, and an integration test on a real temporary file.
 
 ### 4. Reopen, history and re-confirmation

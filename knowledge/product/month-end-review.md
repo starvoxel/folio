@@ -59,6 +59,14 @@ Net worth (N) requirements are all "should" because the area ships after the cor
 
 Priority: areas S, I, C, T, M, A, H are the core month-end views and ship first; N ships after them (ranked below spending trends).
 
+## Requirement IDs
+
+An ID is permanent: plans, tests and architecture docs cite it, so it is never renumbered, reused or given a letter suffix.
+
+- A new requirement takes the next unused number in its area (H1.18 after H1.17), wherever it sits in the table. Table order is for reading only.
+- A requirement that refines or splits an existing one may take a child ID one level down (H1.6.1, H1.6.2). The parent keeps its meaning, and children do not nest further.
+- A removed requirement keeps its number, struck out or marked withdrawn, and is not reused. Gaps in the numbering (such as M1.8 and I1.19) are retired IDs, not mistakes.
+
 ## Monthly flow
 
 Import → Categorize → Review → Close. Review sends unresolved items back to Categorize. Closing feeds trend and net worth history. Reopening is possible but deliberately rare and guarded ([M](month-end-review-close.md)).
