@@ -18,6 +18,7 @@ import {
   writeAtomically,
 } from './atomic-write.js';
 import { createMemoryFs } from './memory-fs.js';
+import { HOST_ERROR_CODE } from '@folio/host-api';
 
 const folder = resolve('/data');
 const target = join(folder, 'Household.folio');
@@ -54,7 +55,7 @@ describe('readStamped', () => {
   describe('missingFile', () => {
     it('rejectsWithNotFound', async () => {
       await expect(readStamped(createMemoryFs(), target)).rejects.toMatchObject({
-        code: 'notFound',
+        code: HOST_ERROR_CODE.notFound,
       });
     });
   });
@@ -108,7 +109,7 @@ describe('writeAtomically', () => {
       const fs = createMemoryFs();
       await expect(
         writeAtomically(fs, target, bytes(1), { modifiedMs: 1, sizeBytes: 1 }, 'a'),
-      ).rejects.toMatchObject({ code: 'notFound' });
+      ).rejects.toMatchObject({ code: HOST_ERROR_CODE.notFound });
       expect(fs.files.size).toBe(0);
     });
   });

@@ -9,6 +9,7 @@
 import { basename, join } from 'node:path';
 
 import {
+  HOST_ERROR_CODE,
   HostError,
   type FileContents,
   type FileRef,
@@ -88,7 +89,7 @@ export function createFileHost(deps: FileHostDeps): FileHost {
     const allowed = forReading ? grants.isReadable(file.path) : grants.isGranted(file.path);
     if (!allowed) {
       logger.warn('refused a file the person did not choose', { operation });
-      throw new HostError('permissionDenied', 'The file was not chosen in a dialog');
+      throw new HostError(HOST_ERROR_CODE.permissionDenied, 'The file was not chosen in a dialog');
     }
     return file.path;
   };

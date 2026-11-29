@@ -8,7 +8,13 @@
 
 import { basename, dirname, join } from 'node:path';
 
-import { HostError, type FileContents, type FileStamp, type WriteResult } from '@folio/host-api';
+import {
+  HostError,
+  type FileContents,
+  type FileStamp,
+  type WriteResult,
+  HOST_ERROR_CODE,
+} from '@folio/host-api';
 
 import type { FsOps, FsStat } from './fs-ops.js';
 
@@ -53,7 +59,7 @@ export function temporaryPathFor(target: string, id: string): string {
 export async function readStamped(fs: FsOps, path: string): Promise<FileContents> {
   const found = await fs.stat(path);
   if (found === null) {
-    throw new HostError('notFound', 'The file does not exist');
+    throw new HostError(HOST_ERROR_CODE.notFound, 'The file does not exist');
   }
   return { bytes: await fs.readFile(path), stamp: stampOf(found) };
 }
@@ -80,7 +86,7 @@ export async function writeAtomically(
   const current = await fs.stat(path);
   if (expected !== null) {
     if (current === null) {
-      throw new HostError('notFound', 'The file does not exist');
+      throw new HostError(HOST_ERROR_CODE.notFound, 'The file does not exist');
     }
     if (!sameStamp(expected, stampOf(current))) {
       return { kind: 'changedOnDisk', current: stampOf(current) };
@@ -97,7 +103,7 @@ export async function writeAtomically(
   await fs.syncDirectory(dirname(path)).catch(() => undefined);
   const written = await fs.stat(path);
   if (written === null) {
-    throw new HostError('unavailable', 'The file was not there after saving');
+    throw new HostError(HOST_ERROR_CODE.unavailable, 'The file was not there after saving');
   }
   return { kind: 'saved', stamp: stampOf(written) };
 }

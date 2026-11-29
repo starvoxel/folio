@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { createHostFileStore } from './file-store.js';
 import type { FileRef } from './host-api.js';
 import { createMockHost } from './mock-host.js';
+import { HOST_ERROR_CODE } from './host-api.js';
 
 const budget: FileRef = { path: 'Household 2026.folio', name: 'Household 2026.folio' };
 
@@ -70,7 +71,7 @@ describe('createHostFileStore', () => {
   describe('missingFile', () => {
     it('rejectsOnOpen', async () => {
       const store = createHostFileStore(createMockHost());
-      await expect(store.open(budget)).rejects.toMatchObject({ code: 'notFound' });
+      await expect(store.open(budget)).rejects.toMatchObject({ code: HOST_ERROR_CODE.notFound });
     });
   });
 });

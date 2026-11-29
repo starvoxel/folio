@@ -155,7 +155,15 @@ export interface HostInfo {
 export type Unsubscribe = () => void;
 
 /** Why a host call failed. */
-export type HostErrorCode = 'notFound' | 'permissionDenied' | 'unavailable' | 'invalid';
+export const HOST_ERROR_CODE = {
+  notFound: 'notFound',
+  permissionDenied: 'permissionDenied',
+  unavailable: 'unavailable',
+  invalid: 'invalid',
+} as const;
+
+/** One of the host error codes. */
+export type HostErrorCode = (typeof HOST_ERROR_CODE)[keyof typeof HOST_ERROR_CODE];
 
 /** A failed host call. The message never contains file contents or amounts. */
 export class HostError extends Error {
@@ -173,12 +181,7 @@ export class HostError extends Error {
   }
 }
 
-const HOST_ERROR_CODES: readonly HostErrorCode[] = [
-  'notFound',
-  'permissionDenied',
-  'unavailable',
-  'invalid',
-];
+const HOST_ERROR_CODES: readonly HostErrorCode[] = Object.values(HOST_ERROR_CODE);
 
 /**
  * Put a code in front of a message, for crossing Electron's context bridge, which copies an

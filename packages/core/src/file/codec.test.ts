@@ -22,13 +22,17 @@ import { testDigest } from './test-digest.js';
 import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
 import type { DecodeFailure } from './failures.js';
 import type { Account } from '../budget/account.js';
+import { DECODE_FAILURE_CODE } from './failures.js';
 
 const digest = testDigest;
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
   id<'Account'>(`aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
-const context = { lockedMonths: [], accountHasTransactions: (): boolean => false };
+const context = {
+  lockedMonths: [],
+  accountHasTransactions: (): boolean => false,
+};
 
 /**
  * @param model - The starting model.
@@ -254,14 +258,18 @@ describe('decodeFolio', () => {
 
   describe('bytesThatAreNotAZip', () => {
     it('failsWithNotAZip', async () => {
-      expect(await failureOf(new Uint8Array([9, 9, 9]))).toEqual({ code: 'notAZip' });
+      expect(await failureOf(new Uint8Array([9, 9, 9]))).toEqual({
+        code: DECODE_FAILURE_CODE.notAZip,
+      });
     });
   });
 
   describe('aTruncatedFile', () => {
     it('failsWithoutThrowing', async () => {
       const bytes = await encodeFolio(household, { digest });
-      expect(await failureOf(bytes.slice(0, bytes.length - 40))).toEqual({ code: 'notAZip' });
+      expect(await failureOf(bytes.slice(0, bytes.length - 40))).toEqual({
+        code: DECODE_FAILURE_CODE.notAZip,
+      });
     });
   });
 
@@ -283,7 +291,7 @@ describe('decodeFolio', () => {
       const bytes = await forge(await encodeFolio(household, { digest }), {
         'manifest.json': null,
       });
-      expect(await failureOf(bytes)).toEqual({ code: 'manifestMissing' });
+      expect(await failureOf(bytes)).toEqual({ code: DECODE_FAILURE_CODE.manifestMissing });
     });
   });
 
@@ -298,7 +306,7 @@ describe('decodeFolio', () => {
         '{"format":"folio","formatVersion":0,"parts":[]}',
       ]) {
         expect(await failureOf(await forge(valid, { 'manifest.json': text }))).toEqual({
-          code: 'manifestInvalid',
+          code: DECODE_FAILURE_CODE.manifestInvalid,
         });
       }
     });
@@ -309,7 +317,10 @@ describe('decodeFolio', () => {
       const bytes = await forge(await encodeFolio(household, { digest }), {
         'accounts.json': null,
       });
-      expect(await failureOf(bytes)).toEqual({ code: 'partMissing', part: 'accounts' });
+      expect(await failureOf(bytes)).toEqual({
+        code: DECODE_FAILURE_CODE.partMissing,
+        part: 'accounts',
+      });
     });
   });
 
@@ -327,7 +338,7 @@ describe('decodeFolio', () => {
           }))
         : [];
       expect(await failureOf(zipEntries(entries))).toEqual({
-        code: 'checksumMismatch',
+        code: DECODE_FAILURE_CODE.checksumMismatch,
         part: 'accounts',
       });
     });
@@ -338,14 +349,14 @@ describe('decodeFolio', () => {
       const valid = await encodeFolio(household, { digest });
       const bad = JSON.stringify([{ id: 'SecretMerchant', name: 'SecretName', type: 'nope' }]);
       const failure = await failureOf(await forge(valid, { 'accounts.json': bad }));
-      expect(failure).toMatchObject({ code: 'schemaInvalid', part: 'accounts' });
+      expect(failure).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'accounts' });
       expect(JSON.stringify(failure)).not.toMatch(/Secret/u);
     });
 
     it('failsForJsonThatIsNotJson', async () => {
       const valid = await encodeFolio(household, { digest });
       expect(await failureOf(await forge(valid, { 'settings.json': '{oops' }))).toMatchObject({
-        code: 'schemaInvalid',
+        code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'settings',
       });
     });
@@ -357,11 +368,11 @@ describe('decodeFolio', () => {
       const account = household.accounts[0];
       const duplicated = JSON.stringify([account, account]);
       expect(await failureOf(await forge(valid, { 'accounts.json': duplicated }))).toMatchObject({
-        code: 'schemaInvalid',
+        code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'accounts',
       });
       expect(await failureOf(await forge(valid, { 'categories.json': '[]' }))).toMatchObject({
-        code: 'schemaInvalid',
+        code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'categories',
       });
     });
@@ -372,7 +383,7 @@ describe('decodeFolio', () => {
       const valid = await encodeFolio(household, { digest });
       const text = JSON.stringify({ formatVersion: 2, parts: 'unknown shape' });
       expect(await failureOf(await forge(valid, { 'manifest.json': text }))).toEqual({
-        code: 'newerFormat',
+        code: DECODE_FAILURE_CODE.newerFormat,
         formatVersion: 2,
       });
     });
