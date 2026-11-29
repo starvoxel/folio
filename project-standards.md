@@ -41,6 +41,11 @@ Tests are named in three levels: `describe` the subject, `describe` the conditio
 
 Test files are named `{module}.test.ts`, and end-to-end files `{feature}.e2e.ts`. An architecture test enforces the three-level shape; review checks the wording.
 
+### What a test checks
+
+- A test checks a rule that stays true when a value changes, never the value itself. Copying a table of defaults, labels or messages into an assertion makes every deliberate change fail a test.
+- Tests use the named constants (see Code).
+
 ---
 
 ## Comments
@@ -51,3 +56,19 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 - A `//` block is at most 3 lines, a JSDoc description at most 4, and a tag description at most 2. `folio/max-comment-lines` enforces it.
 - Longer explanations belong in the arc42 section or standard that owns the topic. Link to it.
 - The `concise-comments` skill covers how to write them; `unslop` covers wording.
+
+---
+
+## Code
+
+- **Named constants.** A string that names a kind, code, reason or failure is defined once as a named constant (`typescript_base` says how), and code, messages and tests use it, never the literal.
+- **Maps, not chains.** Dispatch that picks a handler per kind uses a map from kind to function, typed so every kind needs an entry (`{ [K in Kind]: Handler }`), not a `switch` or `if` chain; a new kind is one entry. The same goes for closed lists of fixed outputs such as log lines and messages: one map that the tests read. A plain exhaustive `switch` stays for narrowing a union inside one function (`typescript_base`).
+- **No catch-all arguments.** Data that only some commands or callers need is not added to a shared context object. What a command needs to know about accounts, categories or other budget content is read from the model; anything else is an explicit argument of the one function that needs it.
+- **Extract on the second use.** The same block appearing twice, not merely a similar one, becomes a helper at once.
+- **Text shown to people** lives in one module per area as fixed sentences with simple parameters, never assembled inside logic, so it can be translated later. It repeats nothing from a file, such as a name, amount or path.
+
+---
+
+## Workflow
+
+- The human's working agreement: one pull request per plan milestone, stacked on the one it depends on, and the independent review runs before the pull request is opened.
