@@ -40,7 +40,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 ### 2. The checklist
 
 - Does: the pure checklist with every item of M1.5, the coverage tolerance of M1.15 (warn within N days, block beyond), earlier months closed (M1.17), and archived-account handling (S1.14).
-- Acceptance criteria: each item has a met, a warn (where it exists) and a blocked case; an account archived during the month is excluded for that month; closing out of order is blocked and says why; the net worth items report not applicable.
+- Acceptance criteria: each item has a met, a warn (where it exists) and a blocked case; an account archived during the month is excluded for that month; closing out of order is blocked and says why; net worth items appear only when the net worth module is on, and are absent otherwise.
 - Verified by: unit tests on fixtures.
 
 ### 3. Close and its frozen results
