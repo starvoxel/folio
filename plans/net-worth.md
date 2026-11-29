@@ -12,7 +12,7 @@ At each close the household confirms every account's balance and the value of it
 
 ## Scope
 
-- In: month-end balance calculation from known balances; the `networth` part schema; free-form assets and debts (add, rename, switch type, archive); balance confirmation and override at close; the net worth totals frozen with the month; re-confirmation flags (M1.11); the Net worth page with its chart.
+- In: month-end balance calculation from known balances; the net worth parts (entries, snapshots) in the module's own folder, and balances read from the shared observation record; free-form assets and debts (add, rename, switch type, archive); balance confirmation and override at close; the net worth totals frozen with the month; re-confirmation flags (M1.11); the Net worth page with its chart.
 - Out: the close checklist, close command and history themselves (the [month-end plan](month-end-review-and-locking.md), which this plan fills seams of); investment trades and dividends (ignored by design, N1.6); the chart library choice (AD-13).
 
 ## Approach
@@ -20,14 +20,14 @@ At each close the household confirms every account's balance and the value of it
 Decisions are AD-3 (stored results at close), AD-6 and AD-7 (cents, lines), AD-13 (a line or area chart is a new chart model), AD-10 (overrides are audit entries). Affected arc42 sections: 03, 04, 09.
 
 1. _A balance is computed, never typed in a ledger:_ nearest known balance (a CSV balance column or a confirmed figure) plus or minus the transactions between (N1.1). The function is pure and reads the import plan's known-balance records.
-2. _Close stores the figures:_ each account's balance, each free-form value and the total go into the month's frozen record, so the chart never shifts (N1.8). Overrides keep a note.
+2. _Close stores the figures:_ each account's balance, each free-form value and the total go into the net worth module's own snapshot part, keyed by month, so the chart never shifts (N1.8); net worth is a `CloseParticipant` of the [modular file foundation](modular-file-foundation.md) and needs no household module. Overrides keep a note.
 3. _All accounts count_, including those excluded from analysis, liabilities subtract (N1.3), and an account counts until the month it is archived (N1.12). Investment accounts are valued by entering market value; only transfers in and out matter (N1.6).
 4. _Free-form entries default to the last value_ and are asked for once per close (N1.5); gone means archived, with past values kept (N1.10). A rename shows in every month; switching asset and debt changes locked months' net worth presentation but not their spending totals, an exception Jeremy accepted (Decisions).
 5. _The M seams become real:_ the checklist items for closing balances and free-form values, and the re-confirmation comparison (M1.11), take their implementations from here.
 
 ## Milestones
 
-Depends on: [month-end review](month-end-review-and-locking.md) milestones 2 to 4 (checklist, close, re-confirmation seam) and 6 (Close page); [CSV import](csv-import.md) milestone 3 (known balances); [reporting](reporting.md) milestone 2 (chart models). The plan ships after rows 3 to 9 of the build order.
+Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [month-end review](month-end-review-and-locking.md) milestones 2 to 4 (checklist, close, re-confirmation seam) and 6 (Close page); [CSV import](csv-import.md) milestone 3 (known balances); [reporting](reporting.md) milestone 2 (chart models). The plan ships after rows 3 to 9 of the build order.
 
 ### 1. Balance calculation
 

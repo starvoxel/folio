@@ -28,7 +28,7 @@ Decisions are AD-3 (every number comes from the classifier; locked months from s
 
 ## Milestones
 
-Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier); [month-end review](month-end-review-and-locking.md) milestones 1 to 3 (stored results) and 6 (the Overview page); [categorization](categorization.md) milestone 4 (the Transactions page). Milestones 1 and 2 are pure and start once the classifier and the month record exist.
+Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier); [month-end review](month-end-review-and-locking.md) milestones 1 to 3 (stored results) and 6 (the Overview page); [categorization](categorization.md) milestone 4 (the Transactions page). Milestones 1 and 2 are pure and start once the classifier and the month record exist.
 
 ### 1. The reporting model
 

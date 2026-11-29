@@ -19,9 +19,9 @@ A household reviews a month's exceptions, writes a note, closes the month, and f
 
 Decisions are AD-3 (close stores each line's treatment and the month's totals), AD-4 (the lock guard reads locked months from the model), AD-5 (closing removes that month's parts from undo entries), AD-10 (close, reopen and re-confirm are audit entries), AD-12 and H1.6.2 (close and reopen save at once). Affected arc42 sections: 03, 04, 09.
 
-1. _Month state is derived where it can be._ Open, ready to close and needing re-confirmation come from the checklist and flags; only closed, its frozen results, notes and history are stored (M1.12).
+1. _Month state is derived where it can be._ Open, ready to close and needing re-confirmation come from the checklist and flags; only closed, its notes and history are stored in the shared calendar, and its frozen results in the household module's own part (M1.12).
 2. _The checklist is a pure function_ of the model and settings returning each item with `met`, `warn` or `blocked` and a reason string naming accounts and gaps (M1.5, M1.6, M1.15, M1.17). The Close page only renders it.
-3. _Close freezes_ every line's treatment and the totals by calling the classifier once, writes them to the `months` part, tags the change set with the month and saves immediately. After that the month is reported from stored data, so a later fix to the classifier cannot change it (AD-3).
+3. _Close freezes_ every line's treatment and the totals by calling the classifier once, writes them to the household module's closed-months part, keyed by month (the shared `months` part keeps only state, note and history, so every module closes the same month; see the [modular file foundation](modular-file-foundation.md)), tags the change set with the month and saves immediately. After that the month is reported from stored data, so a later fix to the classifier cannot change it (AD-3).
 4. _Reopen is guarded and rare:_ in the month's overflow menu, with more than one confirmation, an explanation of what changes, and a required reason kept in the history (M1.9, M1.10). It is not undoable (M1.14), and reopening alone flags nothing.
 5. _Re-confirmation:_ closing a reopened month with changed balances flags every later locked month; the flagged month shows Re-confirm and its net worth is not trusted until then (M1.11). The balance comparison goes through the net worth seam, so it is inert until N ships.
 6. _The queue is a computed list_ of new merchants, uncategorized lines, unusually large amounts, undismissed suspicious flags and unresolved transfer suggestions, with thresholds in the file (M1.1). Resolving an item recomputes the list; an item sent back to categorizing returns when fixed (M1.3).
@@ -29,11 +29,11 @@ Decisions are AD-3 (close stores each line's treatment and the month's totals), 
 
 ## Milestones
 
-Depends on: [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2). Milestones 1 to 4 here are pure and start once the first three are done.
+Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2). Milestones 1 to 4 here are pure and start once the first three are done.
 
 ### 1. Month state and the real lock guard
 
-- Does: the `months` part schema, the month record (state, frozen results, note, history), and `checkLocks` reading it.
+- Does: the shared `months` part schema (state, note, history), the household closed-months part (frozen treatments and totals), the household `CloseParticipant` of the foundation plan (checklist items and `freeze`), and `checkLocks` reading the calendar.
 - Acceptance criteria: a command touching a locked month is refused whatever its source (import, rule save, edit); a file with locked months round-trips byte-identical; domain types also refuse a locked-line edit (AD-4).
 - Verified by: unit tests and the property test over generated change sets.
 

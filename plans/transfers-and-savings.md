@@ -29,7 +29,7 @@ Decisions are AD-3 (classifier), AD-4 and AD-5 (commands; confirming a pair acro
 
 ## Milestones
 
-Depends on: [setup and accounts](setup-and-accounts.md) milestone 1 (accounts and their flags); [CSV import](csv-import.md) milestone 3 (the transaction record, the confirmed-fraud command); [categorization](categorization.md) milestone 2 (a line's category and source). Milestones 1 to 3 here are pure. Milestone 4 needs import milestone 2 (the pairing seam); milestone 5 needs setup milestone 3 (real save).
+Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [setup and accounts](setup-and-accounts.md) milestone 1 (accounts and their flags); [CSV import](csv-import.md) milestone 3 (the transaction record, the confirmed-fraud command); [categorization](categorization.md) milestone 2 (a line's category and source). Milestones 1 to 3 here are pure. Milestone 4 needs import milestone 2 (the pairing seam); milestone 5 needs setup milestone 3 (real save).
 
 ### 1. The classifier
 
