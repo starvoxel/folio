@@ -38,6 +38,8 @@ _Decision._ A single classifier returns each line's treatment: `Income`, `Spendi
 
 Closing a month stores every line's treatment plus the month's totals and net-worth values. Locked months are reported from stored data; open months are classified live.
 
+_Amended 2026-11-29: modules._ The classifier is the household module's. Between modules the same rule holds one level up: a module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings by period), and another module uses them only as optional dependencies, falling back to manual entry when the module is off. No module imports another's other files; an architecture check enforces it (AD-14).
+
 _Consequences._ Every view agrees, because every view gets its numbers from the one classifier. Locked months are protected even against fixes to the classifier in later app versions, because their stored results no longer depend on code. Changing account flags or merging categories after a close needs no special handling. Every money feature touches the classifier. If its order grows past a handful of steps, revisit how it scales.
 
 ## AD-4. Every change is a command, checked by one lock guard
@@ -45,6 +47,8 @@ _Consequences._ Every view agrees, because every view gets its numbers from the 
 _Decision._ All mutations are command objects that produce a change set. Before a change set is applied, one lock guard computes the months it touches and refuses it if any is locked. Domain types also refuse edits to locked lines as a second check. This makes C1.12, H1.8, I1.11 and T1.11 one check rather than many.
 
 _Consequences._ No code path may mutate the model except through a command; the UI, the importer and undo all use the same path.
+
+_Amended 2026-11-29: modules._ A month has one state in the shared calendar, and closing covers every enabled module: each module's `CloseParticipant` adds its checklist items and freezes its own figures in its own part, keyed by month. The lock guard refuses a change to any module's data in a closed month. Module commands register in the same kind-to-planner map. Switching a module on adds its items to open months only; switching it off keeps its data and leaves closed months as frozen.
 
 _Implementation._ `applyCommand` in `packages/core/src/commands/` looks the command's kind up in one map of kind to planner function (a new command is one entry and one function; the type forces an entry per kind), which plans it into a change set, runs `checkLocks` on its `touchedMonths`, then applies it; the model is never changed in place. Callers supply ids and dates, so a command is deterministic. Each part records an entity's value and list position before and after, so `invertChangeSet` restores the model exactly (a property test checks this). Account and category parts are `global` (AD-5); month-scoped parts arrive with the plans that own months. The transaction check an account rule needs (delete, change type) comes in through `CommandContext`, since transactions belong to a later plan. An account's archive history is a list of dated periods, and `isIncludedInMonth` reads it (S1.14, S1.15).
 

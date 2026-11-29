@@ -42,6 +42,8 @@ _Version 1 (in `packages/core/src/file/`)._ The container is pure bytes in, byte
 - _Determinism._ Entries are written in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time. The same model gives the same bytes on every machine.
 - _Failures._ `notAZip` (also for a zip that claims more than 64 MiB for an entry, 256 MiB in all, or more than 64 entries, checked before anything is inflated), `manifestMissing`, `manifestInvalid`, `newerFormat`, `partMissing`, `checksumMismatch`, `schemaInvalid` (part and path, no value) and `migrationFailed`. The migration chain is empty while version 1 is a draft.
 
+_Amended 2026-11-29: modules._ Folio is a set of modules sharing one file, each usable alone (Household and Net worth first; Investments and Retirement later). The shared core is always on: settings, accounts and their owners, dated observations, the calendar of months with their state, and the audit log. A module adds parts and never changes the core's. The manifest gains a `modules` map with a version for each module present, parts are grouped by module (`shared/accounts.json`, `household/transactions.jsonl`), and migrations are one chain per module. A module this app does not know, or knows only in an older version, is carried: validated as generic JSON within the size limits, kept unread and written back unchanged, so an older app never loses or alters what a newer one wrote. `newerFormat` remains only for the container itself. Which modules are switched on is a file setting (AD-11). The plan is [plans/modular-file-foundation.md](../../plans/modular-file-foundation.md).
+
 Filtering stays in memory: array methods over the model plus a few lookup indexes (by month, by account) that change sets keep up to date. An in-memory database was rejected because it would be a second copy of the data to keep in sync with every command, undo and redo.
 
 _Consequences._ There is no native dependency. Encryption, when it comes, is AES-GCM over the file's bytes, and attachments (PDF import) become zip entries. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
@@ -55,6 +57,8 @@ _Decision._
 | Provider profiles, transfer matching window, rolling average length, coverage tolerance, review and suspicious-transaction thresholds, online-lookup opt-in | Theme, autosave interval, auto-open last file, recent files, backup location |
 
 The online-lookup opt-in lives in the file because it decides whether household data leaves the computer.
+
+_Amended 2026-11-29: modules._ The file also records which modules are switched on, in the shared settings; each module's household-level settings (the row above is the household module's) live in its own part. Machine settings stay per person on the machine and are not per module, except where a module adds one.
 
 ## AD-12. Backups, lock file and on-disk change check
 
