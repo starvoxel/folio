@@ -8,23 +8,35 @@
 
 import type { ValidationIssue } from '../support/schema.js';
 
+/** Why a file could not be opened, named once so a typo cannot compile. */
+export const DECODE_FAILURE_CODE = {
+  notAZip: 'notAZip',
+  manifestMissing: 'manifestMissing',
+  manifestInvalid: 'manifestInvalid',
+  newerFormat: 'newerFormat',
+  partMissing: 'partMissing',
+  checksumMismatch: 'checksumMismatch',
+  schemaInvalid: 'schemaInvalid',
+  migrationFailed: 'migrationFailed',
+} as const;
+
 /**
  * Why a file could not be opened. Every case names a part or a version at most, never a value
  * (AD-10), so a failure can be logged and shown as it is.
  */
 export type DecodeFailure =
-  | { readonly code: 'notAZip' }
-  | { readonly code: 'manifestMissing' }
-  | { readonly code: 'manifestInvalid' }
-  | { readonly code: 'newerFormat'; readonly formatVersion: number }
-  | { readonly code: 'partMissing'; readonly part: string }
-  | { readonly code: 'checksumMismatch'; readonly part: string }
+  | { readonly code: typeof DECODE_FAILURE_CODE.notAZip }
+  | { readonly code: typeof DECODE_FAILURE_CODE.manifestMissing }
+  | { readonly code: typeof DECODE_FAILURE_CODE.manifestInvalid }
+  | { readonly code: typeof DECODE_FAILURE_CODE.newerFormat; readonly formatVersion: number }
+  | { readonly code: typeof DECODE_FAILURE_CODE.partMissing; readonly part: string }
+  | { readonly code: typeof DECODE_FAILURE_CODE.checksumMismatch; readonly part: string }
   | {
-      readonly code: 'schemaInvalid';
+      readonly code: typeof DECODE_FAILURE_CODE.schemaInvalid;
       readonly part: string;
       readonly issues: readonly ValidationIssue[];
     }
-  | { readonly code: 'migrationFailed'; readonly fromVersion: number };
+  | { readonly code: typeof DECODE_FAILURE_CODE.migrationFailed; readonly fromVersion: number };
 
 /** A JSONL line that was dropped because it did not parse or did not fit its schema. */
 export interface DamagedLine {

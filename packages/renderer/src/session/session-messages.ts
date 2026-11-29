@@ -6,7 +6,16 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { CreateFailure, OpenFailure, SaveFailure } from './file-session.js';
+import { DECODE_FAILURE_CODE } from '@folio/core';
+
+import {
+  CREATE_FAILURE_KIND,
+  OPEN_FAILURE_KIND,
+  SAVE_FAILURE_KIND,
+  type CreateFailure,
+  type OpenFailure,
+  type SaveFailure,
+} from './file-session.js';
 
 /** What to tell the person about a failure, and what they can do next. */
 export interface FailureMessage {
@@ -32,7 +41,7 @@ const plain = (title: string, message: string): FailureMessage => ({
  */
 export function describeOpenFailure(failure: OpenFailure): FailureMessage {
   switch (failure.kind) {
-    case 'locked':
+    case OPEN_FAILURE_KIND.locked:
       return failure.stale
         ? {
             title: 'This file was not closed properly',
@@ -44,14 +53,14 @@ export function describeOpenFailure(failure: OpenFailure): FailureMessage {
             'This file is already open',
             `It is open on ${failure.holder}. Close it there first, so two copies do not overwrite each other.`,
           );
-    case 'notFound':
+    case OPEN_FAILURE_KIND.notFound:
       return plain('File not found', 'The file is missing or was moved.');
-    case 'unreadable':
+    case OPEN_FAILURE_KIND.unreadable:
       return plain(
         'The file could not be read',
         'Folio was not allowed to read it, or the drive is not available.',
       );
-    case 'invalidFile':
+    case OPEN_FAILURE_KIND.invalidFile:
       return describeInvalidFile(failure);
     default:
       return assertNever(failure);
@@ -63,9 +72,9 @@ export function describeOpenFailure(failure: OpenFailure): FailureMessage {
  * @returns The text and the options.
  */
 function describeInvalidFile(
-  failure: Extract<OpenFailure, { kind: 'invalidFile' }>,
+  failure: Extract<OpenFailure, { kind: typeof OPEN_FAILURE_KIND.invalidFile }>,
 ): FailureMessage {
-  if (failure.failure.code === 'newerFormat') {
+  if (failure.failure.code === DECODE_FAILURE_CODE.newerFormat) {
     return plain(
       'This file needs a newer Folio',
       'It was saved by a newer version of the app. Update Folio to open it.',
@@ -89,14 +98,14 @@ function describeInvalidFile(
  */
 export function describeCreateFailure(failure: CreateFailure): FailureMessage | null {
   switch (failure.kind) {
-    case 'cancelled':
+    case CREATE_FAILURE_KIND.cancelled:
       return null;
-    case 'locked':
+    case CREATE_FAILURE_KIND.locked:
       return plain(
         'That file is in use',
         `A file there is open on ${failure.holder}. Choose another name or place.`,
       );
-    case 'writeFailed':
+    case CREATE_FAILURE_KIND.writeFailed:
       return plain(
         'The file could not be created',
         'Choose another place, or check that the drive is available.',
@@ -113,19 +122,19 @@ export function describeCreateFailure(failure: CreateFailure): FailureMessage | 
  */
 export function describeSaveFailure(failure: SaveFailure): FailureMessage {
   switch (failure.kind) {
-    case 'noFile':
+    case SAVE_FAILURE_KIND.noFile:
       return plain('Nothing to save', 'No budget file is open.');
-    case 'changedOnDisk':
+    case SAVE_FAILURE_KIND.changedOnDisk:
       return plain(
         'The file changed on disk',
         'Another program or computer changed this file after you opened it. Saving would overwrite those changes, so nothing was saved.',
       );
-    case 'fileGone':
+    case SAVE_FAILURE_KIND.fileGone:
       return plain(
         'The file is gone',
         'It was moved or deleted after you opened it, so nothing was saved.',
       );
-    case 'failed':
+    case SAVE_FAILURE_KIND.failed:
       return plain(
         'The file could not be saved',
         'Nothing was changed on disk. Check that the drive is available and try again.',

@@ -31,6 +31,8 @@ import { createFileHost } from '../../apps/desktop/src/main/file-host.js';
 import type { Logger } from '../../apps/desktop/src/main/logger.js';
 import { nodeFsOps } from '../../apps/desktop/src/main/node-fs-ops.js';
 import { createPathGrants } from '../../apps/desktop/src/main/path-grants.js';
+import { DECODE_FAILURE_CODE } from '@folio/core';
+import { COPY_FAILURE_KIND } from '../../packages/renderer/src/session/copy-from-file.js';
 
 const quiet: Logger = {
   debug: () => undefined,
@@ -44,7 +46,6 @@ const clock = fixedClock(localDate('2026-11-28'));
 const context = {
   lockedMonths: [],
   accountHasTransactions: () => false,
-  isCategoryUsed: () => false,
 };
 let root = '';
 let counter = 0;
@@ -145,7 +146,10 @@ describe('copyCategoriesFromFile', () => {
       );
       expect(failed).toEqual({
         ok: false,
-        error: { kind: 'invalidFile', failure: { code: 'notAZip' } },
+        error: {
+          kind: COPY_FAILURE_KIND.invalidFile,
+          failure: { code: DECODE_FAILURE_CODE.notAZip },
+        },
       });
     });
   });

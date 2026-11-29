@@ -13,6 +13,8 @@ import { createHostFileStore, createMockHost, type FileRef } from '@folio/host-a
 
 import { copyCategoriesFromFile, describeCopyFailure } from './copy-from-file.js';
 import { webDigest } from './web-digest.js';
+import { DECODE_FAILURE_CODE } from '@folio/core';
+import { COPY_FAILURE_KIND } from './copy-from-file.js';
 
 const source: FileRef = { path: '/data/Source.folio', name: 'Source.folio' };
 
@@ -47,7 +49,7 @@ describe('copyCategoriesFromFile', () => {
         digest: webDigest,
         ids: counter(),
       });
-      expect(copied).toEqual({ ok: false, error: { kind: 'notFound' } });
+      expect(copied).toEqual({ ok: false, error: { kind: COPY_FAILURE_KIND.notFound } });
     });
   });
 
@@ -60,7 +62,10 @@ describe('copyCategoriesFromFile', () => {
       });
       expect(copied).toEqual({
         ok: false,
-        error: { kind: 'invalidFile', failure: { code: 'notAZip' } },
+        error: {
+          kind: COPY_FAILURE_KIND.invalidFile,
+          failure: { code: DECODE_FAILURE_CODE.notAZip },
+        },
       });
     });
   });
@@ -70,10 +75,13 @@ describe('describeCopyFailure', () => {
   describe('everyKind', () => {
     it('hasATitleAndRepeatsNothingFromTheFile', () => {
       const failures = [
-        { kind: 'notFound' },
-        { kind: 'unreadable' },
-        { kind: 'invalidFile', failure: { code: 'notAZip' } },
-        { kind: 'invalidFile', failure: { code: 'newerFormat', formatVersion: 3 } },
+        { kind: COPY_FAILURE_KIND.notFound },
+        { kind: COPY_FAILURE_KIND.unreadable },
+        { kind: COPY_FAILURE_KIND.invalidFile, failure: { code: DECODE_FAILURE_CODE.notAZip } },
+        {
+          kind: COPY_FAILURE_KIND.invalidFile,
+          failure: { code: DECODE_FAILURE_CODE.newerFormat, formatVersion: 3 },
+        },
       ] as const;
       for (const failure of failures) {
         expect(describeCopyFailure(failure).title).not.toBe('');

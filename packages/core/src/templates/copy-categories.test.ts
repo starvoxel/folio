@@ -19,6 +19,7 @@ import { testDigest } from '../file/test-digest.js';
 import { zipEntries } from '../file/zip-bytes.js';
 import { COPY_FROM_FILE_COPIES_RULES, categoriesFromFile } from './copy-categories.js';
 import { instantiateTemplate } from './category-templates.js';
+import { DECODE_FAILURE_CODE } from '../file/failures.js';
 
 const digest = testDigest;
 
@@ -39,7 +40,6 @@ function sourceModel(): BudgetModel {
   const context = {
     lockedMonths: [],
     accountHasTransactions: () => false,
-    isCategoryUsed: () => false,
   };
   const applied = applyCommand(
     model,
@@ -101,7 +101,7 @@ describe('categoriesFromFile', () => {
         ? applyCommand(
             target,
             { kind: COMMAND_KIND.applyTemplate, categories: copied.value },
-            { lockedMonths: [], accountHasTransactions: () => false, isCategoryUsed: () => false },
+            { lockedMonths: [], accountHasTransactions: () => false },
           )
         : null;
       expect(applied?.ok && applied.value.model.categories).toEqual(
@@ -117,7 +117,7 @@ describe('categoriesFromFile', () => {
       const damaged = bytes.slice(0, bytes.length - 40);
       expect(await categoriesFromFile(damaged, { digest, ids: counter(5000) })).toEqual({
         ok: false,
-        error: { code: 'notAZip' },
+        error: { code: DECODE_FAILURE_CODE.notAZip },
       });
     });
   });
@@ -129,7 +129,7 @@ describe('categoriesFromFile', () => {
       ]);
       expect(await categoriesFromFile(newer, { digest, ids: counter(5000) })).toEqual({
         ok: false,
-        error: { code: 'newerFormat', formatVersion: 2 },
+        error: { code: DECODE_FAILURE_CODE.newerFormat, formatVersion: 2 },
       });
     });
   });

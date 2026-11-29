@@ -33,7 +33,6 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
 const noContext: CommandContext = {
   lockedMonths: [],
   accountHasTransactions: () => false,
-  isCategoryUsed: () => false,
 };
 
 /**
@@ -664,13 +663,6 @@ describe('applyTemplate', () => {
       ];
       const third = [...deep, { id: categoryId(10), name: 'Deeper', parentId: categoryId(9) }];
       expect(refusal(empty, apply(third))).toEqual({ code: FAILURE.invalidParent });
-    });
-  });
-
-  describe('aCategoryThatIsInUse', () => {
-    it('isRefused', () => {
-      const context: CommandContext = { ...noContext, isCategoryUsed: () => true };
-      expect(refusal(empty, apply(simple), context)).toEqual({ code: FAILURE.categoryInUse });
     });
   });
 

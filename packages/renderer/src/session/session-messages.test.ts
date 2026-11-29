@@ -16,13 +16,19 @@ import {
   describeOpenFailure,
   describeSaveFailure,
 } from './session-messages.js';
+import { DECODE_FAILURE_CODE } from '@folio/core';
+import { CREATE_FAILURE_KIND, OPEN_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 
 const backup: FileRef = { path: '/backups/a.folio', name: 'a.folio' };
 
 describe('describeOpenFailure', () => {
   describe('aFileHeldByALiveHolder', () => {
     it('namesTheHolderAndOffersNothing', () => {
-      const message = describeOpenFailure({ kind: 'locked', holder: 'LAPTOP', stale: false });
+      const message = describeOpenFailure({
+        kind: OPEN_FAILURE_KIND.locked,
+        holder: 'LAPTOP',
+        stale: false,
+      });
       expect(message.message).toContain('LAPTOP');
       expect([message.offerBackup, message.offerTakeOver]).toEqual([false, false]);
     });
@@ -30,7 +36,11 @@ describe('describeOpenFailure', () => {
 
   describe('aStaleLock', () => {
     it('offersTakeOver', () => {
-      const message = describeOpenFailure({ kind: 'locked', holder: 'LAPTOP', stale: true });
+      const message = describeOpenFailure({
+        kind: OPEN_FAILURE_KIND.locked,
+        holder: 'LAPTOP',
+        stale: true,
+      });
       expect(message.offerTakeOver).toBe(true);
     });
   });
@@ -38,8 +48,8 @@ describe('describeOpenFailure', () => {
   describe('aDamagedFileWithABackup', () => {
     it('offersTheBackup', () => {
       const failure: OpenFailure = {
-        kind: 'invalidFile',
-        failure: { code: 'checksumMismatch', part: 'accounts' },
+        kind: OPEN_FAILURE_KIND.invalidFile,
+        failure: { code: DECODE_FAILURE_CODE.checksumMismatch, part: 'accounts' },
         backup,
       };
       expect(describeOpenFailure(failure)).toMatchObject({
@@ -52,8 +62,8 @@ describe('describeOpenFailure', () => {
   describe('aDamagedFileWithNoBackup', () => {
     it('saysThereIsNoBackup', () => {
       const failure: OpenFailure = {
-        kind: 'invalidFile',
-        failure: { code: 'notAZip' },
+        kind: OPEN_FAILURE_KIND.invalidFile,
+        failure: { code: DECODE_FAILURE_CODE.notAZip },
         backup: null,
       };
       const message = describeOpenFailure(failure);
@@ -65,8 +75,8 @@ describe('describeOpenFailure', () => {
   describe('aNewerFormat', () => {
     it('asksForAnUpdateAndOffersNoBackup', () => {
       const message = describeOpenFailure({
-        kind: 'invalidFile',
-        failure: { code: 'newerFormat', formatVersion: 9 },
+        kind: OPEN_FAILURE_KIND.invalidFile,
+        failure: { code: DECODE_FAILURE_CODE.newerFormat, formatVersion: 9 },
         backup: null,
       });
       expect(message.title).toBe('This file needs a newer Folio');
@@ -76,17 +86,21 @@ describe('describeOpenFailure', () => {
 
   describe('aMissingOrUnreadableFile', () => {
     it('hasItsOwnTitle', () => {
-      expect(describeOpenFailure({ kind: 'notFound' }).title).toBe('File not found');
-      expect(describeOpenFailure({ kind: 'unreadable' }).title).toBe('The file could not be read');
+      expect(describeOpenFailure({ kind: OPEN_FAILURE_KIND.notFound }).title).toBe(
+        'File not found',
+      );
+      expect(describeOpenFailure({ kind: OPEN_FAILURE_KIND.unreadable }).title).toBe(
+        'The file could not be read',
+      );
     });
   });
 
   describe('everyFailure', () => {
     it('repeatsNothingFromTheFileInTheText', () => {
       const failure: OpenFailure = {
-        kind: 'invalidFile',
+        kind: OPEN_FAILURE_KIND.invalidFile,
         failure: {
-          code: 'schemaInvalid',
+          code: DECODE_FAILURE_CODE.schemaInvalid,
           part: 'accounts',
           issues: [{ path: '0.name', message: 'SecretMerchant' }],
         },
@@ -101,16 +115,17 @@ describe('describeOpenFailure', () => {
 describe('describeCreateFailure', () => {
   describe('aCancel', () => {
     it('hasNoMessage', () => {
-      expect(describeCreateFailure({ kind: 'cancelled' })).toBeNull();
+      expect(describeCreateFailure({ kind: CREATE_FAILURE_KIND.cancelled })).toBeNull();
     });
   });
 
   describe('aLockedOrFailedCreate', () => {
     it('hasAMessage', () => {
-      expect(describeCreateFailure({ kind: 'locked', holder: 'PC', stale: false })?.title).toBe(
-        'That file is in use',
-      );
-      expect(describeCreateFailure({ kind: 'writeFailed' })?.title).toBe(
+      expect(
+        describeCreateFailure({ kind: CREATE_FAILURE_KIND.locked, holder: 'PC', stale: false })
+          ?.title,
+      ).toBe('That file is in use');
+      expect(describeCreateFailure({ kind: CREATE_FAILURE_KIND.writeFailed })?.title).toBe(
         'The file could not be created',
       );
     });
@@ -124,7 +139,7 @@ describe('describeSaveFailure', () => {
         const text = describeSaveFailure({ kind }).message.toLowerCase();
         expect(text).toMatch(/nothing/u);
       }
-      expect(describeSaveFailure({ kind: 'noFile' }).title).toBe('Nothing to save');
+      expect(describeSaveFailure({ kind: SAVE_FAILURE_KIND.noFile }).title).toBe('Nothing to save');
     });
   });
 });

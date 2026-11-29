@@ -13,7 +13,7 @@ import { yearMonthOf } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
 import { parseWithSchema, type ValidationIssue } from '../support/schema.js';
 import type { Digest } from './digest.js';
-import type { DamagedLine, DecodeFailure } from './failures.js';
+import { DECODE_FAILURE_CODE, type DamagedLine, type DecodeFailure } from './failures.js';
 import { FORMAT_VERSION, manifestSchema, type Manifest } from './manifest.js';
 import { checkModel } from './model-checks.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
@@ -180,20 +180,23 @@ const NOT_JSON: ValidationIssue = { path: '', message: 'Not valid JSON' };
 function readManifest(entries: Map<string, Uint8Array>): Result<Manifest, DecodeFailure> {
   const bytes = entries.get(MANIFEST_FILE);
   if (bytes === undefined) {
-    return err({ code: 'manifestMissing' });
+    return err({ code: DECODE_FAILURE_CODE.manifestMissing });
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(entryText(bytes));
   } catch {
-    return err({ code: 'manifestInvalid' });
+    return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
   }
   const peeked = parseWithSchema(versionPeekSchema, parsed);
   if (peeked.ok && peeked.value.formatVersion > FORMAT_VERSION) {
-    return err({ code: 'newerFormat', formatVersion: peeked.value.formatVersion });
+    return err({
+      code: DECODE_FAILURE_CODE.newerFormat,
+      formatVersion: peeked.value.formatVersion,
+    });
   }
   const checked = parseWithSchema(manifestSchema, parsed);
-  return checked.ok ? ok(checked.value) : err({ code: 'manifestInvalid' });
+  return checked.ok ? ok(checked.value) : err({ code: DECODE_FAILURE_CODE.manifestInvalid });
 }
 
 /**
@@ -214,10 +217,10 @@ async function readParts(
     const listed = manifest.parts.find((part) => part.name === spec.name);
     const bytes = listed === undefined ? undefined : entries.get(listed.file);
     if (listed === undefined || bytes === undefined) {
-      return err({ code: 'partMissing', part: spec.name });
+      return err({ code: DECODE_FAILURE_CODE.partMissing, part: spec.name });
     }
     if ((await digest(bytes)) !== listed.sha256) {
-      return err({ code: 'checksumMismatch', part: spec.name });
+      return err({ code: DECODE_FAILURE_CODE.checksumMismatch, part: spec.name });
     }
     texts.set(spec.name, entryText(bytes));
   }
@@ -237,7 +240,7 @@ export async function decodeFolio(
 ): Promise<Result<DecodeOutcome, DecodeFailure>> {
   const unzipped = unzipEntries(bytes);
   if (!unzipped.ok) {
-    return err({ code: 'notAZip' });
+    return err({ code: DECODE_FAILURE_CODE.notAZip });
   }
   const manifest = readManifest(unzipped.value);
   if (!manifest.ok) {
@@ -257,7 +260,7 @@ export async function decodeFolio(
     try {
       raw[spec.name] = JSON.parse(text) as unknown;
     } catch {
-      return err({ code: 'schemaInvalid', part: spec.name, issues: [NOT_JSON] });
+      return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: spec.name, issues: [NOT_JSON] });
     }
   }
   const migrated = runMigrations(
@@ -266,7 +269,10 @@ export async function decodeFolio(
     options.migrations ?? MIGRATIONS,
   );
   if (!migrated.ok) {
-    return err({ code: 'migrationFailed', fromVersion: migrated.error.fromVersion });
+    return err({
+      code: DECODE_FAILURE_CODE.migrationFailed,
+      fromVersion: migrated.error.fromVersion,
+    });
   }
   return assemble(migrated.value);
 }
@@ -295,7 +301,9 @@ function validatePart<S extends z.ZodType>(
   value: unknown,
 ): Result<z.output<S>, DecodeFailure> {
   const checked = parseWithSchema(schema, value);
-  return checked.ok ? checked : err({ code: 'schemaInvalid', part, issues: checked.error.issues });
+  return checked.ok
+    ? checked
+    : err({ code: DECODE_FAILURE_CODE.schemaInvalid, part, issues: checked.error.issues });
 }
 
 /**
@@ -323,7 +331,7 @@ function assemble(raw: Record<string, unknown>): Result<DecodeOutcome, DecodeFai
   };
   const broken = [...checkModel(model).entries()][0];
   if (broken !== undefined) {
-    return err({ code: 'schemaInvalid', part: broken[0], issues: broken[1] });
+    return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: broken[0], issues: broken[1] });
   }
   const carried: Record<string, readonly unknown[]> = {};
   const damagedLines: DamagedLine[] = [];

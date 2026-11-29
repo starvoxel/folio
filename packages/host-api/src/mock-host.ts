@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  HOST_ERROR_CODE,
   HostError,
   type FileContents,
   type FileEvent,
@@ -160,14 +161,14 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     readFile: (file): Promise<FileContents> => {
       const found = files.get(file.path);
       if (found === undefined) {
-        return Promise.reject(new HostError('notFound', 'The file does not exist'));
+        return Promise.reject(new HostError(HOST_ERROR_CODE.notFound, 'The file does not exist'));
       }
       return Promise.resolve({ bytes: found.bytes.slice(), stamp: found.stamp });
     },
     writeFileAtomic: (file, bytes, expected): Promise<WriteResult> => {
       const current = files.get(file.path);
       if (expected !== null && current === undefined) {
-        return Promise.reject(new HostError('notFound', 'The file does not exist'));
+        return Promise.reject(new HostError(HOST_ERROR_CODE.notFound, 'The file does not exist'));
       }
       if (expected !== null && current !== undefined && !sameStamp(expected, current.stamp)) {
         return Promise.resolve({ kind: 'changedOnDisk', current: current.stamp });

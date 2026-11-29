@@ -14,6 +14,7 @@ import {
   type TransferTreatment,
 } from '../budget/account.js';
 import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
+import { categoriesInUse } from '../budget/category-usage.js';
 import type { BudgetModel } from '../budget/model.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
@@ -398,19 +399,18 @@ function planRemoveCategory(
  * new budget, so it is refused once any category is in use. Income stays first, wherever the list has it.
  * @param model - The model.
  * @param command - The apply command.
- * @param context - Says whether a category is in use.
  * @returns The plan.
  */
 function planApplyTemplate(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.applyTemplate }>,
-  context: CommandContext,
 ): Planned {
   const checked = checkCategorySet(command.categories);
   if (checked !== null) {
     return err({ code: checked });
   }
-  if (model.categories.some((category) => context.isCategoryUsed(category.id))) {
+  const used = categoriesInUse(model);
+  if (model.categories.some((category) => used.has(category.id))) {
     return err({ code: FAILURE.categoryInUse });
   }
   const parts: ChangePart[] = [];

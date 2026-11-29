@@ -17,6 +17,7 @@ import {
 } from './host-api.js';
 import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from './host-api.js';
 import { createMockHost } from './mock-host.js';
+import { HOST_ERROR_CODE } from './host-api.js';
 
 const budget: FileRef = { path: 'folders/Household 2026.folio', name: 'Household 2026.folio' };
 const bytes = (...values: number[]): Uint8Array => new Uint8Array(values);
@@ -91,7 +92,7 @@ describe('readFile', () => {
       const host = createMockHost();
       await expect(host.readFile(budget)).rejects.toMatchObject({
         name: 'HostError',
-        code: 'notFound',
+        code: HOST_ERROR_CODE.notFound,
       });
       await expect(host.readFile(budget)).rejects.toBeInstanceOf(HostError);
     });
@@ -138,7 +139,7 @@ describe('writeFileAtomicOfAMissingFile', () => {
       const host = createMockHost();
       await expect(
         host.writeFileAtomic(budget, bytes(1), { modifiedMs: 1, sizeBytes: 1 }),
-      ).rejects.toMatchObject({ code: 'notFound' });
+      ).rejects.toMatchObject({ code: HOST_ERROR_CODE.notFound });
     });
   });
 });
