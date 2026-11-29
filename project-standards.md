@@ -61,7 +61,7 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 ## Code
 
-- **Named constants.** A string that names a kind, code, reason or failure is a named constant: an `as const` object with a derived type, defined once beside its type, never an enum (`typescript_base`) and never repeated as a literal in code, messages or tests.
+- **Named constants.** A string that names a kind, code, reason or failure is defined once as a named constant (`typescript_base` says how), and code, messages and tests use it, never the literal.
 - **Maps, not chains.** Dispatch that picks a handler per kind uses a map from kind to function, typed so every kind needs an entry (`{ [K in Kind]: Handler }`), not a `switch` or `if` chain; a new kind is one entry. The same goes for closed lists of fixed outputs such as log lines and messages: one map that the tests read. A plain exhaustive `switch` stays for narrowing a union inside one function (`typescript_base`).
 - **No catch-all arguments.** Data that only some commands or callers need is not added to a shared context object. What a command needs to know about accounts, categories or other budget content is read from the model; anything else is an explicit argument of the one function that needs it.
 - **Extract on the second use.** The same block appearing twice, not merely a similar one, becomes a helper at once.
