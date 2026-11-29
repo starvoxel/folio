@@ -17,6 +17,8 @@ import { COMMAND_KIND, type Command } from '../commands/command.js';
 import type { Account } from './account.js';
 import {
   accountDetail,
+  BALANCE_KIND,
+  BALANCE_SOURCE,
   coveredThrough,
   currentBalance,
   pickableAccounts,
@@ -56,9 +58,9 @@ const activity = (
 describe('currentBalance', () => {
   describe('nothingKnown', () => {
     it('saysUnknownWithOrWithoutTransactions', () => {
-      expect(currentBalance(account, activity([], []))).toEqual({ kind: 'unknown' });
+      expect(currentBalance(account, activity([], []))).toEqual({ kind: BALANCE_KIND.unknown });
       expect(currentBalance(account, activity([], [posted('2026-03-01', 500)]))).toEqual({
-        kind: 'unknown',
+        kind: BALANCE_KIND.unknown,
       });
     });
   });
@@ -68,7 +70,7 @@ describe('currentBalance', () => {
       const result = currentBalance(
         account,
         activity(
-          [known('2026-03-10', 100_00, 'csv')],
+          [known('2026-03-10', 100_00, BALANCE_SOURCE.csv)],
           [
             posted('2026-03-09', 999),
             posted('2026-03-10', 888),
@@ -78,10 +80,10 @@ describe('currentBalance', () => {
         ),
       );
       expect(result).toEqual({
-        kind: 'known',
+        kind: BALANCE_KIND.known,
         amount: money(100_00 - 25_00 + 5_00),
         asOf: day('2026-03-15'),
-        basedOn: 'csv',
+        basedOn: BALANCE_SOURCE.csv,
       });
     });
   });
@@ -92,14 +94,14 @@ describe('currentBalance', () => {
         account,
         activity(
           [
-            known('2026-03-01', 1, 'csv'),
-            known('2026-03-10', 200_00, 'csv'),
-            known('2026-03-10', 300_00, 'confirmed'),
+            known('2026-03-01', 1, BALANCE_SOURCE.csv),
+            known('2026-03-10', 200_00, BALANCE_SOURCE.csv),
+            known('2026-03-10', 300_00, BALANCE_SOURCE.confirmed),
           ],
           [],
         ),
       );
-      expect(result).toMatchObject({ amount: money(300_00), basedOn: 'confirmed' });
+      expect(result).toMatchObject({ amount: money(300_00), basedOn: BALANCE_SOURCE.confirmed });
     });
   });
 
@@ -111,10 +113,10 @@ describe('currentBalance', () => {
       };
       const result = currentBalance(withStart, activity([], [posted('2026-03-02', 10_00)]));
       expect(result).toEqual({
-        kind: 'known',
+        kind: BALANCE_KIND.known,
         amount: money(60_00),
         asOf: day('2026-03-02'),
-        basedOn: 'starting',
+        basedOn: BALANCE_SOURCE.starting,
       });
     });
   });
@@ -126,13 +128,13 @@ describe('currentBalance', () => {
         startingBalance: { amount: money(50_00), on: null },
       };
       expect(currentBalance(withStart, activity([], []))).toEqual({
-        kind: 'known',
+        kind: BALANCE_KIND.known,
         amount: money(50_00),
         asOf: null,
-        basedOn: 'starting',
+        basedOn: BALANCE_SOURCE.starting,
       });
       expect(currentBalance(withStart, activity([], [posted('2026-03-02', 1)]))).toEqual({
-        kind: 'unknown',
+        kind: BALANCE_KIND.unknown,
       });
     });
   });
@@ -151,7 +153,7 @@ describe('coveredThrough', () => {
 
   describe('noTransactions', () => {
     it('isNull', () => {
-      expect(coveredThrough(activity([known('2026-03-01', 1, 'csv')], []))).toBeNull();
+      expect(coveredThrough(activity([known('2026-03-01', 1, BALANCE_SOURCE.csv)], []))).toBeNull();
     });
   });
 });
@@ -161,7 +163,7 @@ describe('accountDetail', () => {
     it('showsBalanceCoveredThroughTypeProviderAndAnalysisSetting', () => {
       const detail = accountDetail(
         account,
-        activity([known('2026-03-10', 100_00, 'csv')], [posted('2026-03-12', 1_00)]),
+        activity([known('2026-03-10', 100_00, BALANCE_SOURCE.csv)], [posted('2026-03-12', 1_00)]),
       );
       expect(detail).toEqual({
         type: 'chequing',
@@ -169,7 +171,12 @@ describe('accountDetail', () => {
         includeInAnalysis: true,
         transferTreatment: 'notApplicable',
         archived: false,
-        balance: { kind: 'known', amount: money(101_00), asOf: day('2026-03-12'), basedOn: 'csv' },
+        balance: {
+          kind: BALANCE_KIND.known,
+          amount: money(101_00),
+          asOf: day('2026-03-12'),
+          basedOn: BALANCE_SOURCE.csv,
+        },
         coveredThrough: day('2026-03-12'),
       });
     });
@@ -177,7 +184,9 @@ describe('accountDetail', () => {
 
   describe('anAccountWithNoBalanceKnown', () => {
     it('saysSoSoTheScreenCanOfferToEnterOne', () => {
-      expect(accountDetail(account, activity([], [])).balance).toEqual({ kind: 'unknown' });
+      expect(accountDetail(account, activity([], [])).balance).toEqual({
+        kind: BALANCE_KIND.unknown,
+      });
     });
   });
 });

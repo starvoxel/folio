@@ -120,6 +120,8 @@ export { FORMAT_VERSION } from './file/manifest.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';
 export {
+  BALANCE_KIND,
+  BALANCE_SOURCE,
   accountDetail,
   coveredThrough,
   currentBalance,
@@ -128,6 +130,7 @@ export {
   type AccountActivity,
   type AccountDetail,
   type AccountSettingsSnapshot,
+  type BalanceSource,
   type CurrentBalance,
   type KnownBalance,
   type PostedAmount,

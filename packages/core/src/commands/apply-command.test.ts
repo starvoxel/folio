@@ -91,6 +91,7 @@ describe('applyCommand', () => {
           includeInAnalysis: false,
           transferTreatment: 'savings',
           archivePeriods: [],
+          startingBalance: null,
         },
       ]);
     });

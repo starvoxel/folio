@@ -169,6 +169,7 @@ function planAddAccount(
     provider: command.provider ?? null,
     ...settled.value,
     archivePeriods: [],
+    startingBalance: null,
   };
   return changeSet([
     {

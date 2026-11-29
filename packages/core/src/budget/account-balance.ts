@@ -11,12 +11,25 @@ import { addMoney, sumMoney, type Money } from '../domain/money.js';
 import { isArchived, type Account, type AccountType, type TransferTreatment } from './account.js';
 import type { BudgetModel } from './model.js';
 
+/** Where a known balance came from, named once so a typo cannot compile. */
+export const BALANCE_SOURCE = {
+  csv: 'csv',
+  confirmed: 'confirmed',
+  starting: 'starting',
+} as const;
+
+/** One of the balance sources. */
+export type BalanceSource = (typeof BALANCE_SOURCE)[keyof typeof BALANCE_SOURCE];
+
+/** Whether the current balance is known, named once so a typo cannot compile. */
+export const BALANCE_KIND = { known: 'known', unknown: 'unknown' } as const;
+
 /** A balance the bank or the person stated, true at the end of its date. */
 export interface KnownBalance {
   readonly date: LocalDate;
   readonly amount: Money;
   /** A figure from an imported file, or one the person confirmed. */
-  readonly source: 'csv' | 'confirmed';
+  readonly source: Exclude<BalanceSource, typeof BALANCE_SOURCE.starting>;
 }
 
 /** What the balance needs to know about one transaction. */
@@ -38,13 +51,13 @@ export interface AccountActivity {
 /** The balance of an account now, or the fact that none is known (S1.18). */
 export type CurrentBalance =
   | {
-      readonly kind: 'known';
+      readonly kind: typeof BALANCE_KIND.known;
       readonly amount: Money;
       /** The latest date the figure covers; null while it is only an undated starting balance. */
       readonly asOf: LocalDate | null;
-      readonly basedOn: 'csv' | 'confirmed' | 'starting';
+      readonly basedOn: BalanceSource;
     }
-  | { readonly kind: 'unknown' };
+  | { readonly kind: typeof BALANCE_KIND.unknown };
 
 /** What the account detail view shows (S1.17). */
 export interface AccountDetail {
@@ -59,7 +72,11 @@ export interface AccountDetail {
 }
 
 /** Which source wins when two balances share a date: the person's word over a file over a guess. */
-const SOURCE_RANK = { confirmed: 3, csv: 2, starting: 1 } as const;
+const SOURCE_RANK: Readonly<Record<BalanceSource, number>> = {
+  [BALANCE_SOURCE.confirmed]: 3,
+  [BALANCE_SOURCE.csv]: 2,
+  [BALANCE_SOURCE.starting]: 1,
+};
 
 /**
  * Work out the current balance: the latest known balance, adjusted by the transactions dated after
@@ -71,12 +88,16 @@ const SOURCE_RANK = { confirmed: 3, csv: 2, starting: 1 } as const;
  * @returns The balance, or `unknown`.
  */
 export function currentBalance(account: Account, activity: AccountActivity): CurrentBalance {
-  const candidates: { date: LocalDate; amount: Money; source: keyof typeof SOURCE_RANK }[] = [
+  const candidates: { date: LocalDate; amount: Money; source: BalanceSource }[] = [
     ...activity.knownBalances,
   ];
   const starting = account.startingBalance;
   if (starting?.on != null) {
-    candidates.push({ date: starting.on, amount: starting.amount, source: 'starting' });
+    candidates.push({
+      date: starting.on,
+      amount: starting.amount,
+      source: BALANCE_SOURCE.starting,
+    });
   }
   const latest = candidates.reduce<(typeof candidates)[number] | null>(
     (best, candidate) =>
@@ -89,8 +110,13 @@ export function currentBalance(account: Account, activity: AccountActivity): Cur
   );
   if (latest === null) {
     return starting !== null && activity.transactions.length === 0
-      ? { kind: 'known', amount: starting.amount, asOf: null, basedOn: 'starting' }
-      : { kind: 'unknown' };
+      ? {
+          kind: BALANCE_KIND.known,
+          amount: starting.amount,
+          asOf: null,
+          basedOn: BALANCE_SOURCE.starting,
+        }
+      : { kind: BALANCE_KIND.unknown };
   }
   const later = activity.transactions.filter((posted) => posted.date > latest.date);
   const lastDate = later.reduce(
@@ -98,7 +124,7 @@ export function currentBalance(account: Account, activity: AccountActivity): Cur
     latest.date,
   );
   return {
-    kind: 'known',
+    kind: BALANCE_KIND.known,
     amount: addMoney(latest.amount, sumMoney(later.map((posted) => posted.amount))),
     asOf: lastDate,
     basedOn: latest.source,
