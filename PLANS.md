@@ -36,6 +36,7 @@ Not blocking, pick up any time: diagnostic logging milestone 7, save diagnostic 
 
 ## Later
 
+- Categorization: analyse example CSVs supplied by Jeremy and decide whether a richer engine than rules plus regular expressions is wanted.
 - Budget targets and goals per category (version 2).
 - PDF statement import, reusing the import preview step.
 - Bulk tagging across categories.

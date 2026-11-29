@@ -25,7 +25,7 @@ Decisions are AD-9 (computed order, RE2 or a time-limited worker for patterns), 
 4. _Locked months are untouched_ (C1.12, C1.18 aside): every recategorization part is tagged with its month and refused by the lock guard. A category rename or archive is a global part and shows everywhere without changing a total.
 5. _Merge_ (C1.2) is one command: rules and open-month lines move to the target, locked months keep their stored treatment (AD-3), and the source stays as archived.
 6. _Splits_ (C1.13) are lines on one transaction whose amounts sum to the original, checked by the schema and the command.
-7. _Pattern conditions_ use the engine chosen in AD-9; an invalid pattern is rejected on save (assumption in the PRD).
+7. _Categorization is rules, and rules are mostly regular expressions_ on the description, with amount, account and provider conditions beside them. Patterns use the engine chosen in AD-9, and an invalid pattern is rejected on save (assumption in the PRD). A richer engine is not planned: once example CSVs are supplied for analysis, we decide from the data whether one is wanted (listed under Later in `PLANS.md`).
 
 ## Milestones
 
@@ -87,3 +87,4 @@ Answered by Jeremy, 2026-11-28:
 1. Pattern engine: RE2 compiled to WebAssembly. Milestone 1 runs the licence check and, only if no maintained, permissively licensed build passes, falls back to a time-limited worker.
 2. The Transactions page is built here, not in Reporting; the reporting plan wires drill-down to it.
 3. Archiving a category in use offers a target category for its open-month lines; if none is chosen they become uncategorized (and so block closing until resolved). Locked months keep their stored treatment.
+4. Categorization stays rules plus regular expressions (Jeremy, 2026-11-29). A richer engine waits for analysis of example CSVs, which Jeremy will supply.
