@@ -10,6 +10,7 @@ import type { Id } from '../domain/id.js';
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
 import type { AccountType, TransferTreatment } from '../budget/account.js';
+import type { Category } from '../budget/category.js';
 
 /** The kind of every command, named once so a typo cannot compile. */
 export const COMMAND_KIND = {
@@ -23,6 +24,7 @@ export const COMMAND_KIND = {
   removeCategory: 'removeCategory',
   setStartingBalance: 'setStartingBalance',
   dateStartingBalance: 'dateStartingBalance',
+  applyTemplate: 'applyTemplate',
 } as const;
 
 /** One of the command kinds. */
@@ -46,6 +48,7 @@ export const FAILURE = {
   invalidParent: 'invalidParent',
   startingBalanceDated: 'startingBalanceDated',
   noStartingBalance: 'noStartingBalance',
+  categoryInUse: 'categoryInUse',
 } as const;
 
 /** The edits to an account that `updateAccount` may make; omitted fields stay as they are. */
@@ -111,6 +114,11 @@ export type Command =
       readonly id: Id<'Account'>;
       /** The day before the earliest imported row, set when the first import is confirmed. */
       readonly on: LocalDate;
+    }
+  | {
+      readonly kind: typeof COMMAND_KIND.applyTemplate;
+      /** The whole category set, Income first or anywhere in it; it replaces the current one. */
+      readonly categories: readonly Category[];
     };
 
 /** What a command needs to know that the model does not hold. */

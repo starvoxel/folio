@@ -11,6 +11,9 @@ export type { AutomationApi, PageSnapshot } from './app/automation.js';
 export { PAGE_IDS, PAGES, type PageDefinition, type PageId } from './app/pages.js';
 export { testIds } from './app/test-ids.js';
 export {
+  CREATE_FAILURE_KIND,
+  OPEN_FAILURE_KIND,
+  SAVE_FAILURE_KIND,
   createFileSession,
   type CreateFailure,
   type FileSession,

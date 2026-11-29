@@ -8,6 +8,7 @@
 
 import {
   createBudget,
+  DECODE_FAILURE_CODE,
   decodeFolio,
   encodeFolio,
   err,
@@ -22,6 +23,7 @@ import {
 } from '@folio/core';
 import {
   FILE_EVENT_KIND,
+  HOST_ERROR_CODE,
   hostErrorCode,
   OPEN_FAILURE_REASON,
   type FileEvent,
@@ -53,13 +55,40 @@ export interface OpenedFile {
   readonly fromBackup: boolean;
 }
 
+/** The kind of every open failure, named once so a typo cannot compile. */
+export const OPEN_FAILURE_KIND = {
+  locked: 'locked',
+  notFound: 'notFound',
+  unreadable: 'unreadable',
+  invalidFile: 'invalidFile',
+} as const;
+
+/** The kind of every create failure. */
+export const CREATE_FAILURE_KIND = {
+  cancelled: 'cancelled',
+  locked: 'locked',
+  writeFailed: 'writeFailed',
+} as const;
+
+/** The kind of every save failure. */
+export const SAVE_FAILURE_KIND = {
+  noFile: 'noFile',
+  changedOnDisk: 'changedOnDisk',
+  fileGone: 'fileGone',
+  failed: 'failed',
+} as const;
+
 /** Why a file could not be opened. */
 export type OpenFailure =
-  | { readonly kind: 'locked'; readonly holder: string; readonly stale: boolean }
-  | { readonly kind: 'notFound' }
-  | { readonly kind: 'unreadable' }
   | {
-      readonly kind: 'invalidFile';
+      readonly kind: typeof OPEN_FAILURE_KIND.locked;
+      readonly holder: string;
+      readonly stale: boolean;
+    }
+  | { readonly kind: typeof OPEN_FAILURE_KIND.notFound }
+  | { readonly kind: typeof OPEN_FAILURE_KIND.unreadable }
+  | {
+      readonly kind: typeof OPEN_FAILURE_KIND.invalidFile;
       readonly failure: DecodeFailure;
       /** The newest backup, when the damage is the kind a backup can repair. */
       readonly backup: FileRef | null;
@@ -67,16 +96,20 @@ export type OpenFailure =
 
 /** Why a file could not be created. */
 export type CreateFailure =
-  | { readonly kind: 'cancelled' }
-  | { readonly kind: 'locked'; readonly holder: string; readonly stale: boolean }
-  | { readonly kind: 'writeFailed' };
+  | { readonly kind: typeof CREATE_FAILURE_KIND.cancelled }
+  | {
+      readonly kind: typeof CREATE_FAILURE_KIND.locked;
+      readonly holder: string;
+      readonly stale: boolean;
+    }
+  | { readonly kind: typeof CREATE_FAILURE_KIND.writeFailed };
 
 /** Why a save did not happen. Nothing is written in any of these cases. */
 export type SaveFailure =
-  | { readonly kind: 'noFile' }
-  | { readonly kind: 'changedOnDisk' }
-  | { readonly kind: 'fileGone' }
-  | { readonly kind: 'failed' };
+  | { readonly kind: typeof SAVE_FAILURE_KIND.noFile }
+  | { readonly kind: typeof SAVE_FAILURE_KIND.changedOnDisk }
+  | { readonly kind: typeof SAVE_FAILURE_KIND.fileGone }
+  | { readonly kind: typeof SAVE_FAILURE_KIND.failed };
 
 /** Options of `open`. */
 export interface OpenOptions {
@@ -112,7 +145,9 @@ interface Open {
   readonly carried: CarriedParts;
 }
 
-const DAMAGE_A_BACKUP_CANNOT_REPAIR: ReadonlySet<DecodeFailure['code']> = new Set(['newerFormat']);
+const DAMAGE_A_BACKUP_CANNOT_REPAIR: ReadonlySet<DecodeFailure['code']> = new Set([
+  DECODE_FAILURE_CODE.newerFormat,
+]);
 
 /**
  * Make a file name to suggest from a budget's name.
@@ -130,7 +165,9 @@ function suggestedFileName(name: string): string {
  * @returns A missing file, or an unreadable one for every other cause.
  */
 function readFailureKind(error: unknown): 'notFound' | 'unreadable' {
-  return hostErrorCode(error) === 'notFound' ? 'notFound' : 'unreadable';
+  return hostErrorCode(error) === HOST_ERROR_CODE.notFound
+    ? OPEN_FAILURE_KIND.notFound
+    : OPEN_FAILURE_KIND.unreadable;
 }
 
 /**
@@ -177,8 +214,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   // What a lock that was not acquired means for an open: held by someone, or not even asked.
   const failLock = (refusal: LockRefusal): Result<never, OpenFailure> =>
     refusal === 'failed'
-      ? failOpen(OPEN_FAILURE_REASON.unreadable, { kind: 'unreadable' })
-      : failOpen(OPEN_FAILURE_REASON.locked, { kind: 'locked', ...refusal });
+      ? failOpen(OPEN_FAILURE_REASON.unreadable, { kind: OPEN_FAILURE_KIND.unreadable })
+      : failOpen(OPEN_FAILURE_REASON.locked, { kind: OPEN_FAILURE_KIND.locked, ...refusal });
 
   // Let go of a file that was locked for an open that then failed to read it.
   const failRead = async (file: FileRef, error: unknown): Promise<Result<never, OpenFailure>> => {
@@ -208,7 +245,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           : await store.latestBackup(file).catch(() => null);
       await release(file);
       return failOpen(decoded.error.code, {
-        kind: 'invalidFile',
+        kind: OPEN_FAILURE_KIND.invalidFile,
         failure: decoded.error,
         backup,
       });
@@ -242,7 +279,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     create: async (name) => {
       const location = await deps.chooseSaveLocation(suggestedFileName(name));
       if (location === null) {
-        return err({ kind: 'cancelled' });
+        return err({ kind: CREATE_FAILURE_KIND.cancelled });
       }
       if (open?.file.path === location.path) {
         // The lock is ours already; letting go of the old file afterwards would free the new one.
@@ -251,7 +288,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       const locked = await lockFile(location, false);
       if (!locked.ok) {
         return err(
-          locked.error === 'failed' ? { kind: 'writeFailed' } : { kind: 'locked', ...locked.error },
+          locked.error === 'failed'
+            ? { kind: CREATE_FAILURE_KIND.writeFailed }
+            : { kind: CREATE_FAILURE_KIND.locked, ...locked.error },
         );
       }
       const previous = open;
@@ -271,7 +310,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         return ok({ model, file: location, damagedLines: [], fromBackup: false });
       } catch {
         await release(location);
-        return err({ kind: 'writeFailed' });
+        return err({ kind: CREATE_FAILURE_KIND.writeFailed });
       }
     },
 
@@ -319,19 +358,24 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
 
     save: async (model) => {
       if (open === null) {
-        return err({ kind: 'noFile' });
+        return err({ kind: SAVE_FAILURE_KIND.noFile });
       }
       const { file, stamp, carried } = open;
       try {
         const bytes = await encodeFolio(model, { digest, appVersion: deps.appVersion, carried });
         const saved = await store.save(file, bytes, stamp);
         if (saved.kind === 'changedOnDisk') {
-          return err({ kind: 'changedOnDisk' });
+          return err({ kind: SAVE_FAILURE_KIND.changedOnDisk });
         }
         open = { file, stamp: saved.stamp, carried };
         return ok(null);
       } catch (error) {
-        return err({ kind: hostErrorCode(error) === 'notFound' ? 'fileGone' : 'failed' });
+        return err({
+          kind:
+            hostErrorCode(error) === HOST_ERROR_CODE.notFound
+              ? SAVE_FAILURE_KIND.fileGone
+              : SAVE_FAILURE_KIND.failed,
+        });
       }
     },
 

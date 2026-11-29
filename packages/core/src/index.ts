@@ -115,7 +115,7 @@ export { checkLocks, type MonthLockedFailure } from './commands/lock-guard.js';
 export { decodeFolio, encodeFolio } from './file/codec.js';
 export type { CarriedParts, DecodeOptions, DecodeOutcome, EncodeOptions } from './file/codec.js';
 export type { Digest } from './file/digest.js';
-export type { DamagedLine, DecodeFailure } from './file/failures.js';
+export { DECODE_FAILURE_CODE, type DamagedLine, type DecodeFailure } from './file/failures.js';
 export { FORMAT_VERSION } from './file/manifest.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';
@@ -132,3 +132,16 @@ export {
   type KnownBalance,
   type PostedAmount,
 } from './budget/account-balance.js';
+export {
+  CATEGORY_TEMPLATES,
+  TEMPLATE_IDS,
+  instantiateTemplate,
+  type CategoryTemplate,
+  type TemplateCategory,
+  type TemplateId,
+} from './templates/category-templates.js';
+export {
+  COPY_FROM_FILE_COPIES_RULES,
+  categoriesFromFile,
+  type CopyOptions,
+} from './templates/copy-categories.js';

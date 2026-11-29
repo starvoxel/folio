@@ -29,6 +29,8 @@ import {
 
 import { createFileSession, type OpenedFile } from './file-session.js';
 import { webDigest } from './web-digest.js';
+import { DECODE_FAILURE_CODE } from '@folio/core';
+import { CREATE_FAILURE_KIND, OPEN_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 
 const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
 const other: FileRef = { path: '/data/Other.folio', name: 'Other.folio' };
@@ -131,7 +133,7 @@ describe('FileSession.create', () => {
       host.controls.queueSaveDialog(null);
       expect(await session.create('Household')).toEqual({
         ok: false,
-        error: { kind: 'cancelled' },
+        error: { kind: CREATE_FAILURE_KIND.cancelled },
       });
       expect(host.controls.fileEvents).toEqual([]);
     });
@@ -144,7 +146,7 @@ describe('FileSession.create', () => {
       host.controls.queueSaveDialog(where);
       expect(await session.create('Household')).toEqual({
         ok: false,
-        error: { kind: 'locked', holder: 'LAPTOP', stale: false },
+        error: { kind: CREATE_FAILURE_KIND.locked, holder: 'LAPTOP', stale: false },
       });
       expect(host.controls.fileBytes(where.path)).toBeUndefined();
     });
@@ -177,7 +179,7 @@ describe('FileSession.create', () => {
       failing.host.controls.queueSaveDialog(other);
       expect(await failing.session.create('Other')).toEqual({
         ok: false,
-        error: { kind: 'writeFailed' },
+        error: { kind: CREATE_FAILURE_KIND.writeFailed },
       });
       expect(failing.host.controls.heldLocks).toEqual([where.path]);
       expect(failing.session.current).toEqual(where);
@@ -206,7 +208,10 @@ describe('FileSession.open', () => {
   describe('aMissingFile', () => {
     it('failsWithNotFoundAndHoldsNoLock', async () => {
       const { host, session } = setup();
-      expect(await session.open(where)).toEqual({ ok: false, error: { kind: 'notFound' } });
+      expect(await session.open(where)).toEqual({
+        ok: false,
+        error: { kind: OPEN_FAILURE_KIND.notFound },
+      });
       expect(host.controls.heldLocks).toEqual([]);
       expect(host.controls.fileEvents).toEqual([
         { kind: FILE_EVENT_KIND.openFailed, reason: OPEN_FAILURE_REASON.notFound },
@@ -225,7 +230,7 @@ describe('FileSession.open', () => {
       busy.host.controls.lockFromElsewhere(where.path, 'LAPTOP', false);
       expect(await busy.session.open(where)).toEqual({
         ok: false,
-        error: { kind: 'locked', holder: 'LAPTOP', stale: false },
+        error: { kind: OPEN_FAILURE_KIND.locked, holder: 'LAPTOP', stale: false },
       });
 
       const stale = setup({ [where.path]: bytes });
@@ -274,7 +279,7 @@ describe('FileSession.open', () => {
       host.controls.putFile(where.path, new Uint8Array([1, 2, 3]));
       const failed = await session.open(where);
       expect(!failed.ok && failed.error.kind === 'invalidFile' && failed.error.failure).toEqual({
-        code: 'notAZip',
+        code: DECODE_FAILURE_CODE.notAZip,
       });
     });
   });
@@ -391,7 +396,7 @@ describe('FileSession.save', () => {
       const created = await session.create('Household 2027');
       host.controls.putFile(where.path, new Uint8Array([7, 7]));
       const result = await session.save(modelOf(created));
-      expect(result).toEqual({ ok: false, error: { kind: 'changedOnDisk' } });
+      expect(result).toEqual({ ok: false, error: { kind: SAVE_FAILURE_KIND.changedOnDisk } });
       expect(host.controls.fileBytes(where.path)).toEqual(new Uint8Array([7, 7]));
     });
   });
@@ -401,7 +406,7 @@ describe('FileSession.save', () => {
       const { session } = setup();
       expect(await session.save(emptyModel)).toEqual({
         ok: false,
-        error: { kind: 'noFile' },
+        error: { kind: SAVE_FAILURE_KIND.noFile },
       });
     });
   });

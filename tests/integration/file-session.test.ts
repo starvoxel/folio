@@ -23,6 +23,10 @@ import { createFileHost, type FileHost } from '../../apps/desktop/src/main/file-
 import type { Logger } from '../../apps/desktop/src/main/logger.js';
 import { nodeFsOps } from '../../apps/desktop/src/main/node-fs-ops.js';
 import { createPathGrants } from '../../apps/desktop/src/main/path-grants.js';
+import {
+  OPEN_FAILURE_KIND,
+  SAVE_FAILURE_KIND,
+} from '../../packages/renderer/src/session/file-session.js';
 
 const quiet: Logger = {
   debug: () => undefined,
@@ -131,7 +135,10 @@ describe('FileSession', () => {
       await holder.create('Household 2027');
       const second = makeApp('b');
       const refused = await second.open(location);
-      expect(!refused.ok && refused.error).toMatchObject({ kind: 'locked', stale: false });
+      expect(!refused.ok && refused.error).toMatchObject({
+        kind: OPEN_FAILURE_KIND.locked,
+        stale: false,
+      });
       await holder.close();
       expect((await second.open(location)).ok).toBe(true);
     });
@@ -143,7 +150,7 @@ describe('FileSession', () => {
       const created = await app.create('Household 2027');
       await writeFile(location.path, 'changed by another program');
       const result = await app.save(created.ok ? created.value.model : emptyOf());
-      expect(result).toEqual({ ok: false, error: { kind: 'changedOnDisk' } });
+      expect(result).toEqual({ ok: false, error: { kind: SAVE_FAILURE_KIND.changedOnDisk } });
       expect(await readFile(location.path, 'utf8')).toBe('changed by another program');
     });
   });
@@ -154,7 +161,7 @@ describe('FileSession', () => {
       const created = await app.create('Household 2027');
       await unlink(location.path);
       const result = await app.save(created.ok ? created.value.model : emptyOf());
-      expect(result).toEqual({ ok: false, error: { kind: 'fileGone' } });
+      expect(result).toEqual({ ok: false, error: { kind: SAVE_FAILURE_KIND.fileGone } });
     });
   });
 });

@@ -11,6 +11,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
 import {
+  HOST_ERROR_CODE,
   HostError,
   tagHostErrorMessage,
   type FileContents,
@@ -61,7 +62,9 @@ async function call<Value>(channel: string, ...args: unknown[]): Promise<Value> 
  * @returns A promise that always rejects with an `unavailable` HostError.
  */
 function notImplemented(): Promise<never> {
-  return Promise.reject(new HostError('unavailable', 'This host operation is not built yet'));
+  return Promise.reject(
+    new HostError(HOST_ERROR_CODE.unavailable, 'This host operation is not built yet'),
+  );
 }
 
 /**
