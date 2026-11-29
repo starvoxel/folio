@@ -46,13 +46,13 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 ### 3. The start screen and the navigation
 
 - Does: the start screen (last file, status tiles, recent files with lock state, Open another, New), the option to open the last file at launch, the navigation pane and command bar wired to every page, the hamburger entries and their non-menu routes (H1.14, H1.15), and the month picker, which opens on the oldest open month.
-- Acceptance criteria: the status tiles match the model (open month, items to review, accounts waiting, last month closed); recent files that no longer exist or are locked say so; every page is reachable by keyboard; layouts follow the width classes (AD-21); light and dark screenshots.
+- Acceptance criteria: the status tiles match the model (open month, items to review, accounts waiting, last month closed); recent files that no longer exist or are locked say so; a module that is off shows no navigation items and a module that is on shows its own; every page is reachable by keyboard; layouts follow the width classes (AD-21); light and dark screenshots.
 - Verified by: component tests, the integration matrix of profiles and widths, an end-to-end scenario.
 
 ### 4. The Settings page
 
 - Does: the Settings page shell, a Modules section (switch a module on or off), and the section registry (adopting the minimal ones from CSV import milestone 6), the sections this plan owns (theme, autosave interval, minimum gap between saves, auto-open, backup interval and retention, About), and the registration of every other plan's section.
-- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; online lookups appear as planned and off (H1.9).
+- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; online lookups appear as planned and off (H1.9); switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable.
 - Verified by: component tests and an integration test.
 
 ### 5. Backups and the corrupt-file flow

@@ -12,7 +12,7 @@ A household can drop one or more provider CSVs on Folio, check a preview of exac
 
 ## Scope
 
-- In: the CSV reader; provider profiles as data, with the six bundled ones; detection and the one-time column mapping; sign direction and amount parsing, including the rule for more than two decimals that AD-7 left open; the pipeline stages up to the `ImportDraft`; the transaction and known-balance records in the file; the import command and its undo parts; the preview, the import dialog and the profile list in Settings; the CSV fixtures; unit, integration and the end-to-end scenarios.
+- In: the CSV reader; provider profiles as data, with the six bundled ones; detection and the one-time column mapping; sign direction and amount parsing, including the rule for more than two decimals that AD-7 left open; the pipeline stages up to the `ImportDraft`; the transaction records in the file and the known balances written as observations of the [modular file foundation](modular-file-foundation.md); the import command and its undo parts; the preview, the import dialog and the profile list in Settings; the CSV fixtures; unit, integration and the end-to-end scenarios.
 - Out: the rules engine and categories beyond a stage seam that calls them (the categorization plan, C); transfer pairing beyond a stage seam (the transfers plan, T); the review queue that suspicious flags continue into (M); the main-process file drop (Electron foundations, milestone 3); PDF import (Later); online merchant lookup (Later).
 
 ## Approach
@@ -48,8 +48,8 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ### 3. The import command, the file records and undo
 
-- Depends on: setup and accounts milestone 2 for the part schema; this plan defines the `transactions` and known-balance schemas and the setup plan's registry picks them up.
-- Does: the transaction record (AD-6: lines, source fingerprint), the known-balance record (I1.17), the confirm command with its month-tagged parts, the undo inverse, the covered-through calculation and its update on import, the suspicious dismiss and confirmed-fraud commands (I1.22) with their note, and the audit entries.
+- Depends on: the [modular file foundation](modular-file-foundation.md) for the module registry and the shared observation record; this plan defines the household `transactions` schema (`household/transactions.jsonl`) and the registry picks it up.
+- Does: the transaction record (AD-6: lines, source fingerprint), a known balance written as an observation with source `csv` (I1.17), the confirm command with its month-tagged parts, the undo inverse, the covered-through calculation and its update on import, the suspicious dismiss and confirmed-fraud commands (I1.22) with their note, and the audit entries.
 - Acceptance criteria: confirming adds exactly the rows the preview showed; undo removes them all; undo after one of the months closed removes only the open months' rows; confirmed fraud carries a note and is recorded; a file round-trips with its transactions and byte-identical output (setup plan milestone 2).
 - Verified by: unit and property tests (confirm then undo restores the model), and an integration test on a real temporary file.
 

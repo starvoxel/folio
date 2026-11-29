@@ -27,7 +27,7 @@ Decisions are AD-3 (stored results at close), AD-6 and AD-7 (cents, lines), AD-1
 
 ## Milestones
 
-Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [month-end review](month-end-review-and-locking.md) milestones 2 to 4 (checklist, close, re-confirmation seam) and 6 (Close page); [CSV import](csv-import.md) milestone 3 (known balances); [reporting](reporting.md) milestone 2 (chart models). The plan ships after rows 3 to 9 of the build order.
+Depends on: the [modular file foundation](modular-file-foundation.md) (observations and the module layout); [month-end review](month-end-review-and-locking.md) milestones 2 to 4 (checklist, close, re-confirmation seam) and 6 (Close page); [CSV import](csv-import.md) milestone 3 (known balances); [reporting](reporting.md) milestone 2 (chart models). The plan ships after rows 3 to 9 of the build order.
 
 ### 1. Balance calculation
 

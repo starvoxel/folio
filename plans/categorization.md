@@ -29,7 +29,7 @@ Decisions are AD-9 (computed order, RE2 or a time-limited worker for patterns), 
 
 ## Milestones
 
-Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (categories in the model, the `rules` part registered) and [CSV import](csv-import.md) milestone 3 (the transaction record and the rules seam). Milestones 1 to 3 here are pure and start once those are done. Milestone 4 needs setup milestone 3 (real save) and import milestone 6 (profiles in Settings). The pages (4 and 5) need Electron foundations milestone 3 only through the shell they sit in.
+Depends on: the [modular file foundation](modular-file-foundation.md) (the account split and module layout); [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (categories in the model, the `rules` part registered) and [CSV import](csv-import.md) milestone 3 (the transaction record and the rules seam). Milestones 1 to 3 here are pure and start once those are done. Milestone 4 needs setup milestone 3 (real save) and import milestone 6 (profiles in Settings). The pages (4 and 5) need Electron foundations milestone 3 only through the shell they sit in.
 
 ### 1. Rules engine
 

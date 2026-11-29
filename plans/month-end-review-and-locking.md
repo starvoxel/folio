@@ -12,8 +12,8 @@ A household reviews a month's exceptions, writes a note, closes the month, and f
 
 ## Scope
 
-- In: the `months` part schema and month state; the close checklist (pure); close, reopen and re-confirmation commands; month history; frozen results and totals; the review queue and full pass; the month note; the Overview page's status, checklist, notes and history cards; the Close page; the thresholds in the file.
-- Out: totals, charts and the spending lists on Overview (A); net worth balances and entries (N; the checklist items for them are present and report "not applicable" until N ships, as M1.5 allows); undo and its history handling (H, which consumes the month tags); backup rotation (H).
+- In: the shared calendar's `months` part (state, note, history) and the household closed-months part, with the household `CloseParticipant` of the [modular file foundation](modular-file-foundation.md); the close checklist (pure); close, reopen and re-confirmation commands; month history; the household frozen results and totals; the review queue and full pass; the month note; the Overview page's status, checklist, notes and history cards; the Close page; the thresholds in the file.
+- Out: totals, charts and the spending lists on Overview (A); net worth balances and entries (N; they are the net worth module's own close items, present only when that module is on, as M1.5 allows); undo and its history handling (H, which consumes the month tags); backup rotation (H).
 
 ## Approach
 
@@ -29,7 +29,7 @@ Decisions are AD-3 (close stores each line's treatment and the month's totals), 
 
 ## Milestones
 
-Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, module layout and observations these plans build on); [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2). Milestones 1 to 4 here are pure and start once the first three are done.
+Depends on: the [modular file foundation](modular-file-foundation.md) (the shared calendar and the close participant interface); [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2). Milestones 1 to 4 here are pure and start once the first three are done.
 
 ### 1. Month state and the real lock guard
 
