@@ -93,8 +93,8 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (done
 ## Requirements
 
 - Security: carried data is untrusted input; it is validated as JSON within the existing size and entry limits and never evaluated; a module name in a manifest is matched against a pattern before it becomes a path inside the zip.
-- Privacy: a module name and version may appear in a log; no part content, account name or id does.
-- Logging: open logs the modules and versions found at Info; a carried module logs its name at Warn once per open; a refused delete of a shared record logs the kind and the module name at Info, never the id.
+- Privacy: a module name and version and the app's own ids may appear in a log (the message standard of AD-10 already allows ids); no part content, account name, description, amount or other personal information does.
+- Logging: open logs the modules and versions found at Info; a carried module logs its name at Warn once per open; a refused delete of a shared record logs the kind, the id and the module name at Info.
 - Reliability: a failure at any step of decode or migration leaves the file as it was.
 
 ## Risks
