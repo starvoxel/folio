@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
 
       - name: Run branch cleanup
-        uses: starvoxel/ai-foundation/.github/actions/cleanup-branches@c8670ffdaaab7aa13a76635eb454662e4548e173 # v0.9.1
+        uses: starvoxel/ai-foundation/.github/actions/cleanup-branches@5450d27173bba8ceb6a0cd148f59ddd24278c330 # v0.10.0
         with:
           enforce: ${{ vars.CLEANUP_ENFORCE }}
           dry-run: ${{ inputs.dry_run }}
