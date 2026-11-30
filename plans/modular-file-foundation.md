@@ -45,7 +45,10 @@ Checked on 2026-11-29. Setup milestones 1 and 2 are done, so the pieces below ar
 7. _Modules talk through published interfaces._ A module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings per period; later, contributions by account and year). A consumer declares which interfaces it uses as optional and falls back to manual entry when the module is off. Nothing imports another module's other files, and an architecture check fails it. This is AD-3's rule for areas, applied to modules.
 8. _One close for every enabled module._ A month has one state (open, closed, needing re-confirmation) in the shared calendar, with its history and note. Closing asks each enabled module through a `CloseParticipant` (the checklist items it adds, and `freeze(month)`) and each module stores its own frozen figures in its own part, keyed by month. The lock guard refuses a change to any module's data in a closed month. Reopen is one guarded action. With only net worth on, close confirms balances and nothing else.
 9. _Switching a module on or off is a command._ Switching on creates empty parts if absent and adds its close items to open months only. Switching off hides its pages and close items and keeps its data; closed months keep what they were frozen with.
-10. _The code is laid out the same way._ `core/src/shared/` (accounts, observations, settings, calendar), `core/src/modules/household/` and `core/src/modules/networth/`, beside the existing `domain/`, `commands/`, `file/` and `support/`. dependency-cruiser rules fail a module that imports another module's internals or the shared core importing a module.
+10. _Sharing has a test and a gate._ A record kind is shared only when two or more modules need the same record's identity and it means something without any module. Otherwise it stays in its module, and others use a published read interface (design 7). The shared kinds are a short catalogue in AD-2 (owner, id type, extension rule, reference rule); adding one is an AD amendment, so the shared core cannot quietly grow. A kind that starts in a module is promoted when a second module needs it, by a migration of both modules' versions.
+11. _Identity is separate from location._ Ids are global and typed (`Id<'Account'>`), never prefixed by module, and records refer to each other by id only. Moving a record's home from a module to the shared core changes where it is stored, not any reference to it.
+12. _One reference rule._ A module declares which shared ids it references, in its registry. Deleting a shared record is refused while any module refers to it, a carried module included (milestone 2 does this for accounts by scanning); archiving is always allowed.
+13. _The code is laid out the same way._ `core/src/shared/` (accounts, observations, settings, calendar), `core/src/modules/household/` and `core/src/modules/networth/`, beside the existing `domain/`, `commands/`, `file/` and `support/`. dependency-cruiser rules fail a module that imports another module's internals or the shared core importing a module.
 
 ## Milestones
 
@@ -77,13 +80,13 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (done
 
 ### 5. The module registry, enable and disable, and the layout
 
-- Does: the module registry in `core`, `enabledModules` in the shared settings with its commands, the `CloseParticipant` and published-interface types, the regrouped folders, and the dependency rules.
-- Acceptance criteria: a file with only net worth enabled has no household part and opens; enabling a module creates its empty parts; disabling keeps its data and a later enable restores it; the dependency rules fail a deliberate cross-module import and a shared-core import of a module (checked by a test that adds one).
+- Does: the module registry in `core`, `enabledModules` in the shared settings with its commands, the `CloseParticipant` and published-interface types, the declared references of design 12, the regrouped folders, the dependency rules, and a test-only fixture module (not shipped) that extends accounts, references them, writes observations, takes part in close and is carried by a build that does not register it.
+- Acceptance criteria: the fixture module works with no change to the shared core or to either shipped module; deleting a shared record any module references is refused; a file with only net worth enabled has no household part and opens; enabling a module creates its empty parts; disabling keeps its data and a later enable restores it; the dependency rules fail a deliberate cross-module import and a shared-core import of a module (checked by a test that adds one).
 - Verified by: unit tests and the architecture run.
 
 ### 6. Records and documents
 
-- Does: AD-2, AD-3, AD-4, AD-11 and AD-14 amended, the arc42 `key_files`, the PRD's Product structure section, and the setup, month-end, net worth and app shell plans updated to the shapes above.
+- Does: AD-2 (including the catalogue of shared kinds), AD-3, AD-4, AD-11 and AD-14 amended, the arc42 `key_files`, the PRD's Product structure section, and the setup, month-end, net worth and app shell plans updated to the shapes above.
 - Acceptance criteria: all checks and test kinds pass; `aif index architecture --check` is valid.
 - Verified by: CI.
 
@@ -111,6 +114,7 @@ Answered by Jeremy, 2026-11-29:
 5. A module can be switched on at any time; switching it off hides it and keeps its data.
 6. The full foundation is built now, before the format freezes.
 7. The PRD gets a Product structure section only; the area documents are not restructured.
+8. A record kind moves into the shared core when a second module needs it, not before (Jeremy, 2026-11-30, answering a review question). Shared kinds are a catalogue in AD-2 with an owner, id type, extension rule and reference rule, and a change to it is an AD amendment.
 
 ## Open questions
 
