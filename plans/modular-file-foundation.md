@@ -115,7 +115,4 @@ Answered by Jeremy, 2026-11-29:
 6. The full foundation is built now, before the format freezes.
 7. The PRD gets a Product structure section only; the area documents are not restructured.
 8. A record kind moves into the shared core when a second module needs it, not before (Jeremy, 2026-11-30, answering a review question). The catalogue of shared kinds is in AD-2, and a change to it is an AD amendment.
-
-## Open questions
-
-1. Are free-form net worth entries (a house, a car) a separate list in the net worth module, or accounts of a free-form kind? [Engineer, at the net worth plan] _Recommendation:_ a separate list, with observations pointing at either an account or an entry, so an entry never needs the account rules (types, archive periods, transfers).
+9. Free-form net worth entries (a house, a car, and at first investment accounts) are a separate list in the net worth module, not accounts, so they carry none of the account rules (types, archive periods, transfers). Observations point at an account or an entry by id. The data is expected to be used across modules: when Investments needs it, the entry becomes a shared kind by the promotion rule of decision 8 (a migration, ids unchanged), and household references it lightly by id for transfers (Jeremy, 2026-12-01, answering a review question).

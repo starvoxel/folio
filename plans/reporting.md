@@ -23,7 +23,7 @@ Decisions are AD-3 (every number comes from the classifier; locked months from s
 2. _The average counts only locked months_ (A1.8), 6 by default and switchable to 3 or 12 per view. With fewer locked months than the window it uses what exists and says how many; with none, comparisons are hidden (A1.13).
 3. _Chart models are pure_: series data in cents, colours from the design tokens, a click target for each element that names a drill-down filter (A1.6), and a table with the same numbers. ECharts sits behind them and registers only the components used.
 4. _The donut rules are data, not drawing:_ the main level lists every parent; the subcategory level shows the top nine plus Other; uncategorized is separate and never inside Other (A1.16). Overspend is spending plus savings above money in (A1.18).
-5. _Colours come from a fixed ordered palette by category id_; categories beyond it repeat with a pattern so colour is never the only cue.
+5. _Colours come from a fixed ordered palette by category id_, in two families so direction reads at a glance: money out (debits) and money in (credits, refunds) draw from distinct hues, and a series keeps its family everywhere. Categories beyond a family repeat with a pattern so colour is never the only cue.
 6. _Drill-down is a filter object_ (month, account, category, treatment) handed to the Transactions page, so chart, legend row and table row all open the same list.
 
 ## Milestones
