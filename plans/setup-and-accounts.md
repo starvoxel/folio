@@ -50,13 +50,13 @@ Not present, and needed: any budget entity (account, category, month, settings i
 
 ### Account type defaults (S1.3, S1.4)
 
-| Type             | In month-end analysis | Money moved into it counts as |
-| ---------------- | --------------------- | ----------------------------- |
-| Chequing         | included              | not applicable                |
-| Savings          | included              | not applicable                |
-| Credit card      | included              | not applicable                |
-| Mortgage         | excluded              | spending (housing)            |
-| Other or custom  | asked at add time     | asked at add time             |
+| Type            | In month-end analysis | Money moved into it counts as |
+| --------------- | --------------------- | ----------------------------- |
+| Chequing        | included              | not applicable                |
+| Savings         | included              | not applicable                |
+| Credit card     | included              | not applicable                |
+| Mortgage        | excluded              | spending (housing)            |
+| Other or custom | asked at add time     | asked at add time             |
 
 The transfer treatment for included accounts is the business of area T; setup stores the field and offers it only when the account is excluded.
 
