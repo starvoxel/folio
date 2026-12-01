@@ -21,7 +21,7 @@ Decisions are AD-3 (stored results at close), AD-6 and AD-7 (cents, lines), AD-1
 
 1. _A balance is computed when transactions exist, and typed when they do not:_ with the household module on, the nearest known balance (a CSV balance column or a confirmed figure) plus or minus the transactions between (N1.1); with it off, the entered observations (source `entered`) are the whole answer, so net worth works alone. The function is pure and reads the shared observation records.
 2. _Close stores the figures:_ each account's balance, each free-form value and the total go into the net worth module's own snapshot part, keyed by month, so the chart never shifts (N1.8); net worth is a `CloseParticipant` of the [modular file foundation](modular-file-foundation.md) and needs no household module. Overrides keep a note.
-3. _All accounts count_, including those excluded from analysis, liabilities subtract (N1.3), and an account counts until the month it is archived (N1.12). Investment accounts are valued by entering market value; only transfers in and out matter (N1.6).
+3. _All accounts count_, including those excluded from analysis, liabilities subtract (N1.3), and an account counts until the month it is archived (N1.12). Investments (RRSP, TFSA, RESP, other) are free-form entries of an investment kind, not accounts, valued by entering market value; trades and dividends are ignored (N1.6).
 4. _Free-form entries default to the last value_ and are asked for once per close (N1.5); gone means archived, with past values kept (N1.10). A rename shows in every month; switching asset and debt changes locked months' net worth presentation but not their spending totals, an exception Jeremy accepted (Decisions).
 5. _The M seams become real:_ the checklist items for closing balances and free-form values, and the re-confirmation comparison (M1.11), take their implementations from here.
 
@@ -76,3 +76,8 @@ Answered by Jeremy, 2026-11-28:
 
 1. Switching a free-form entry between asset and debt changes locked months' net worth as the PRD writes it; it never changes a spending total. This exception to "locked months never change" is accepted.
 2. The chart starts at the first locked month; earlier months are not charted.
+3. Investments (RRSP, TFSA, RESP and other) are free-form net worth entries of an investment kind, not accounts (Jeremy, 2026-12-01). The setup plan's account types and the PRD's S1.3 and S1.4 were changed to match. When Investments arrives the entry kind is promoted to a shared record ([foundation](modular-file-foundation.md) decision 9).
+
+## Open questions
+
+1. A transfer from chequing into an investment must name an entry as its destination, and the PRD's T1.4 to T1.6 (transfers into an excluded account, defaults by type) still speak of investment account types. How a transfer references an entry and where its savings treatment is set must be settled in the [transfers plan](transfers-and-savings.md) and the PRD before either is approved. [Engineer, with Jeremy] _Recommendation:_ a transfer's destination may be an entry id; an investment entry carries the savings-or-spending setting with the default "savings".

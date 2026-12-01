@@ -55,8 +55,6 @@ Not present, and needed: any budget entity (account, category, month, settings i
 | Chequing         | included              | not applicable                |
 | Savings          | included              | not applicable                |
 | Credit card      | included              | not applicable                |
-| RRSP, TFSA, RESP | excluded              | savings                       |
-| Other investment | excluded              | savings                       |
 | Mortgage         | excluded              | spending (housing)            |
 | Other or custom  | asked at add time     | asked at add time             |
 
@@ -127,7 +125,7 @@ File-format pieces, from this plan:
 2. `buildFolioFile` in a shared test support module (`tests/support/`), a deterministic writer over the real codec and a model builder with a seeded `IdSource` and a fixed clock. It is the one way fixtures are made, so they cannot drift from the format.
 3. A fixture script (`npm run fixtures`) that writes these files to a git-ignored folder, so the suite uses current-format files and never a stale binary:
    - `new-empty.folio`: what Create produces.
-   - `household-small.folio`: three accounts (chequing, credit card, TFSA), the Simple template, current month only.
+   - `household-small.folio`: three accounts (chequing, savings, credit card), the Simple template, current month only.
    - `household-archived.folio`: one account archived mid-month and one unarchived, for S1.12 to S1.15.
    - `setup-unfinished.folio`: left after step 2 (S1.11).
    - Damaged variants for H1.11: `corrupt-checksum.folio`, `corrupt-truncated.folio`, `corrupt-jsonl-line.folio`, `newer-format.folio`, and a plain text file named `.folio`.
