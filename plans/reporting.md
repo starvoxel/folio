@@ -39,7 +39,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the house
 ### 2. Chart models
 
 - Does: donut, stacked bar, column bars and diverging bars as chart models with table equivalents and drill-down filters; the ECharts bindings; the accessible label (AD-13's own, not ECharts').
-- Acceptance criteria: each model's numbers equal its table's; the top-nine-plus-Other rule and the uncategorized rule hold; a zero month and a one-month history render without error; money is formatted from integers.
+- Acceptance criteria: each model's numbers equal its table's; the top-nine-plus-Other rule and the uncategorized rule hold; a zero month and a one-month history render without error; money is formatted from integers; a series keeps its colour family in every chart, and a category with both refunds and spending uses the money-out family.
 - Verified by: unit tests of the models and component tests of the bindings.
 
 ### 3. Overview totals and the month breakdown
@@ -81,5 +81,5 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the house
 
 Answered by Jeremy, 2026-11-28:
 
-1. Category colours come from a fixed ordered palette by category id; extras repeat with a pattern so colour is never the only cue. User-chosen colours are a later idea.
+1. Category colours come from a fixed ordered palette by category id, in a money-out family and a money-in family (approach item 5, Jeremy, 2026-12-01); extras repeat with a pattern so colour is never the only cue. User-chosen colours are a later idea.
 2. The month picker defaults to the oldest open month.

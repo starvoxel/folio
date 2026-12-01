@@ -19,7 +19,7 @@ At each close the household confirms every account's balance and the value of it
 
 Decisions are AD-3 (stored results at close), AD-6 and AD-7 (cents, lines), AD-13 (a line or area chart is a new chart model), AD-10 (overrides are audit entries). Affected arc42 sections: 03, 04, 09.
 
-1. _A balance is computed when transactions exist, and typed when they do not:_ with the household module on, the nearest known balance (a CSV balance column or a confirmed figure) plus or minus the transactions between (N1.1); with it off, the typed ledger of entered balance observations is the whole answer, so net worth works alone. The function is pure and reads the shared observation records.
+1. _A balance is computed when transactions exist, and typed when they do not:_ with the household module on, the nearest known balance (a CSV balance column or a confirmed figure) plus or minus the transactions between (N1.1); with it off, the entered observations (source `entered`) are the whole answer, so net worth works alone. The function is pure and reads the shared observation records.
 2. _Close stores the figures:_ each account's balance, each free-form value and the total go into the net worth module's own snapshot part, keyed by month, so the chart never shifts (N1.8); net worth is a `CloseParticipant` of the [modular file foundation](modular-file-foundation.md) and needs no household module. Overrides keep a note.
 3. _All accounts count_, including those excluded from analysis, liabilities subtract (N1.3), and an account counts until the month it is archived (N1.12). Investment accounts are valued by entering market value; only transfers in and out matter (N1.6).
 4. _Free-form entries default to the last value_ and are asked for once per close (N1.5); gone means archived, with past values kept (N1.10). A rename shows in every month; switching asset and debt changes locked months' net worth presentation but not their spending totals, an exception Jeremy accepted (Decisions).
@@ -32,7 +32,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (observati
 ### 1. Balance calculation
 
 - Does: the pure balance function, the net worth total with assets and liabilities, and the archive rule.
-- Acceptance criteria: a CSV balance and later transactions give the right balance; a confirmed figure replaces a CSV balance as the nearest known one; an account archived in a month is ignored in that month; a mortgage subtracts; excluded accounts count.
+- Acceptance criteria: a CSV balance and later transactions give the right balance; a confirmed figure replaces a CSV balance as the nearest known one; an account archived in a month is ignored in that month; a mortgage subtracts; excluded accounts count; with the household module off, the latest entered observation on or before the month end is the balance.
 - Verified by: unit and property tests.
 
 ### 2. Free-form entries and the `networth` part
@@ -43,7 +43,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (observati
 
 ### 3. Close integration
 
-- Does: the checklist items and the close step 4 (the table of figures with source, editable value and confirm, "Confirm all"), overrides with their notes, the frozen figures, and the re-confirmation comparison.
+- Does: the checklist items, the command that writes each confirmed or overridden figure as a `confirmed` or `entered` observation (the only writer besides import), and the close step 4 (the table of figures with source, editable value and confirm, "Confirm all"), overrides with their notes, the frozen figures, and the re-confirmation comparison.
 - Acceptance criteria: closing stores every figure and a later import never changes it; an override carries its note and a history entry; closing a reopened month with a changed balance flags every later locked month and its net worth is marked untrusted until re-confirmed; closing without valued entries is blocked and says which.
 - Verified by: unit tests, an integration test on a real temporary file, and the end-to-end close scenario extended.
 
