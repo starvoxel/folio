@@ -23,7 +23,7 @@ Decisions are AD-3 (every number comes from the classifier; locked months from s
 2. _The average counts only locked months_ (A1.8), 6 by default and switchable to 3 or 12 per view. With fewer locked months than the window it uses what exists and says how many; with none, comparisons are hidden (A1.13).
 3. _Chart models are pure_: series data in cents, colours from the design tokens, a click target for each element that names a drill-down filter (A1.6), and a table with the same numbers. ECharts sits behind them and registers only the components used.
 4. _The donut rules are data, not drawing:_ the main level lists every parent; the subcategory level shows the top nine plus Other; uncategorized is separate and never inside Other (A1.16). Overspend is spending plus savings above money in (A1.18).
-5. _Colours come from a fixed ordered palette by category id_, in two families so direction reads at a glance: money out (debits) and money in (credits, refunds) draw from distinct hues, and a series keeps its family everywhere. Categories beyond a family repeat with a pattern so colour is never the only cue.
+5. _Colours come from a fixed ordered palette by category id_, in a negative and a positive family wherever a chart has a direction, so it reads at a glance: money out (debits) and money in (credits, refunds) in household charts, and liabilities and assets in net worth charts. Each pair is defined once with the chart design tokens, and a series keeps its family everywhere. Categories beyond a family repeat with a pattern so colour is never the only cue.
 6. _Drill-down is a filter object_ (month, account, category, treatment) handed to the Transactions page, so chart, legend row and table row all open the same list.
 
 ## Milestones
@@ -39,7 +39,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the house
 ### 2. Chart models
 
 - Does: donut, stacked bar, column bars and diverging bars as chart models with table equivalents and drill-down filters; the ECharts bindings; the accessible label (AD-13's own, not ECharts').
-- Acceptance criteria: each model's numbers equal its table's; the top-nine-plus-Other rule and the uncategorized rule hold; a zero month and a one-month history render without error; money is formatted from integers; a series keeps its colour family in every chart, and a category with both refunds and spending uses the money-out family.
+- Acceptance criteria: each model's numbers equal its table's; the top-nine-plus-Other rule and the uncategorized rule hold; a zero month and a one-month history render without error; money is formatted from integers; a series keeps its colour family in every chart, and a category with both refunds and spending uses the money-out family; the chart design tokens define one negative and one positive family for debit and credit and the same for liability and asset.
 - Verified by: unit tests of the models and component tests of the bindings.
 
 ### 3. Overview totals and the month breakdown
@@ -81,5 +81,5 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the house
 
 Answered by Jeremy, 2026-11-28:
 
-1. Category colours come from a fixed ordered palette by category id, in a money-out family and a money-in family (approach item 5, Jeremy, 2026-12-01); extras repeat with a pattern so colour is never the only cue. User-chosen colours are a later idea.
+1. Category colours come from a fixed ordered palette by category id, with a negative and a positive family for every directional pair: debit and credit, liability and asset (approach item 5, Jeremy, 2026-12-01); extras repeat with a pattern so colour is never the only cue. User-chosen colours are a later idea.
 2. The month picker defaults to the oldest open month.

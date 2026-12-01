@@ -50,7 +50,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (observati
 ### 4. The Net worth page
 
 - Does: the chart of locked months split into assets and liabilities with change since last month and since the start of the year, the breakdown at a chosen month, add, rename and archive in place.
-- Acceptance criteria: only locked months appear; the bars start at a stated baseline; a table with the same figures sits beside the chart; every control has an accessible name; light and dark screenshots.
+- Acceptance criteria: only locked months appear; the bars start at a stated baseline; a table with the same figures sits beside the chart; assets and liabilities use the positive and negative families defined by the [reporting plan](reporting.md) (approach item 5), never colour alone; every control has an accessible name; light and dark screenshots.
 - Verified by: component tests, the integration run, an end-to-end scenario.
 
 ### 5. Records and documents
