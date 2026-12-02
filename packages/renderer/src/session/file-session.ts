@@ -14,6 +14,7 @@ import {
   err,
   ok,
   type BudgetModel,
+  type CarriedModules,
   type CarriedParts,
   type Clock,
   type DamagedLine,
@@ -143,6 +144,7 @@ interface Open {
   readonly file: FileRef;
   readonly stamp: FileStamp;
   readonly carried: CarriedParts;
+  readonly carriedModules: CarriedModules;
 }
 
 const DAMAGE_A_BACKUP_CANNOT_REPAIR: ReadonlySet<DecodeFailure['code']> = new Set([
@@ -250,12 +252,20 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         backup,
       });
     }
-    const { model, carried, damagedLines } = decoded.value;
+    const { model, carried, carriedModules, modules, damagedLines } = decoded.value;
     if (!fromBackup) {
       await backUpQuietly(file, contents);
     }
-    open = { file, stamp, carried };
-    report({ kind: FILE_EVENT_KIND.opened, damagedLines: damagedLines.length, fromBackup });
+    open = { file, stamp, carried, carriedModules };
+    report({
+      kind: FILE_EVENT_KIND.opened,
+      damagedLines: damagedLines.length,
+      fromBackup,
+      modules: modules.map(({ name, version }) => ({ name, version })),
+    });
+    for (const { name, version } of modules.filter((module) => module.carried)) {
+      report({ kind: FILE_EVENT_KIND.moduleCarried, name, version });
+    }
     return ok({ model, file, damagedLines, fromBackup });
   };
 
@@ -302,7 +312,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           throw new Error('Unexpected save result');
         }
         await backUpQuietly(location, bytes);
-        open = { file: location, stamp: saved.stamp, carried: {} };
+        open = { file: location, stamp: saved.stamp, carried: {}, carriedModules: {} };
         if (previous !== null) {
           await release(previous.file);
         }
@@ -360,14 +370,19 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       if (open === null) {
         return err({ kind: SAVE_FAILURE_KIND.noFile });
       }
-      const { file, stamp, carried } = open;
+      const { file, stamp, carried, carriedModules } = open;
       try {
-        const bytes = await encodeFolio(model, { digest, appVersion: deps.appVersion, carried });
+        const bytes = await encodeFolio(model, {
+          digest,
+          appVersion: deps.appVersion,
+          carried,
+          carriedModules,
+        });
         const saved = await store.save(file, bytes, stamp);
         if (saved.kind === 'changedOnDisk') {
           return err({ kind: SAVE_FAILURE_KIND.changedOnDisk });
         }
-        open = { file, stamp: saved.stamp, carried };
+        open = { file, stamp: saved.stamp, carried, carriedModules };
         return ok(null);
       } catch (error) {
         return err({

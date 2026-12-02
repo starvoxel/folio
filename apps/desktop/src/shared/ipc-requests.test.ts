@@ -201,12 +201,21 @@ describe('parseFileEvent', () => {
         kind: FILE_EVENT_KIND.created,
       });
       expect(
-        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: 0, fromBackup: false }),
+        parseFileEvent({
+          kind: FILE_EVENT_KIND.opened,
+          damagedLines: 0,
+          fromBackup: false,
+          modules: [{ name: 'household', version: 1 }],
+        }),
       ).toEqual({
         kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,
         fromBackup: false,
+        modules: [{ name: 'household', version: 1 }],
       });
+      expect(
+        parseFileEvent({ kind: FILE_EVENT_KIND.moduleCarried, name: 'garden', version: 3 }),
+      ).toEqual({ kind: FILE_EVENT_KIND.moduleCarried, name: 'garden', version: 3 });
       expect(
         parseFileEvent({ kind: FILE_EVENT_KIND.openFailed, reason: OPEN_FAILURE_REASON.locked }),
       ).toEqual({
@@ -223,14 +232,22 @@ describe('parseFileEvent', () => {
       expect(
         parseFileEvent({ kind: FILE_EVENT_KIND.openFailed, reason: 'my secret note' }),
       ).toBeNull();
+      const opened = {
+        kind: FILE_EVENT_KIND.opened,
+        damagedLines: 0,
+        fromBackup: false,
+        modules: [],
+      };
+      expect(parseFileEvent({ ...opened, damagedLines: -1 })).toBeNull();
+      expect(parseFileEvent({ ...opened, damagedLines: 1.5 })).toBeNull();
+      expect(parseFileEvent({ ...opened, fromBackup: 'yes' })).toBeNull();
+      expect(parseFileEvent({ ...opened, modules: undefined })).toBeNull();
       expect(
-        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: -1, fromBackup: false }),
+        parseFileEvent({ ...opened, modules: [{ name: 'Acme Corp', version: 1 }] }),
       ).toBeNull();
+      expect(parseFileEvent({ ...opened, modules: [{ name: 'garden', version: 0 }] })).toBeNull();
       expect(
-        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: 1.5, fromBackup: false }),
-      ).toBeNull();
-      expect(
-        parseFileEvent({ kind: FILE_EVENT_KIND.opened, damagedLines: 1, fromBackup: 'yes' }),
+        parseFileEvent({ kind: FILE_EVENT_KIND.moduleCarried, name: '../x', version: 1 }),
       ).toBeNull();
       expect(parseFileEvent({ kind: FILE_EVENT_KIND.created, note: 'Acme Corp' })).toEqual({
         kind: FILE_EVENT_KIND.created,

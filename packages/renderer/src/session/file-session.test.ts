@@ -12,6 +12,8 @@ import {
   applyCommand,
   COMMAND_KIND,
   createBudget,
+  decodeFolio,
+  encodeFolio,
   fixedClock,
   id,
   localDate,
@@ -29,13 +31,17 @@ import {
 
 import { createFileSession, type OpenedFile } from './file-session.js';
 import { webDigest } from './web-digest.js';
-import { DECODE_FAILURE_CODE } from '@folio/core';
+import { DECODE_FAILURE_CODE, KNOWN_MODULES } from '@folio/core';
 import { CREATE_FAILURE_KIND, OPEN_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 
 const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
 const other: FileRef = { path: '/data/Other.folio', name: 'Other.folio' };
 const clock = fixedClock(localDate('2026-11-28'));
 const emptyModel = createBudget('x', clock);
+const KNOWN_MODULE_LOGS = Object.entries(KNOWN_MODULES).map(([name, { version }]) => ({
+  name,
+  version,
+}));
 
 /**
  * @param files - Files that exist from the start.
@@ -188,6 +194,41 @@ describe('FileSession.create', () => {
 });
 
 describe('FileSession.open', () => {
+  describe('aFileWithAModuleThisAppCannotRead', () => {
+    it('reportsItAndSavingKeepsItByteForByte', async () => {
+      const notes = new TextEncoder().encode('{ "kept" :  true }');
+      const bytes = await encodeFolio(emptyModel, {
+        digest: webDigest,
+        carriedModules: {
+          garden: {
+            version: 3,
+            parts: [{ name: 'beds', file: 'garden/beds.json', kind: 'json', bytes: notes }],
+          },
+        },
+      });
+      const { host, session } = setup({ [where.path]: bytes });
+
+      const opened = await session.open(where);
+      await session.save(modelOf(opened));
+
+      expect(host.controls.fileEvents).toEqual([
+        {
+          kind: FILE_EVENT_KIND.opened,
+          damagedLines: 0,
+          fromBackup: false,
+          modules: [{ name: 'garden', version: 3 }, ...KNOWN_MODULE_LOGS],
+        },
+        { kind: FILE_EVENT_KIND.moduleCarried, name: 'garden', version: 3 },
+      ]);
+      const reopened = await decodeFolio(host.controls.fileBytes(where.path) ?? new Uint8Array(), {
+        digest: webDigest,
+      });
+      expect(reopened.ok && reopened.value.carriedModules['garden']?.parts[0]?.bytes).toEqual(
+        notes,
+      );
+    });
+  });
+
   describe('aFileThatWasCreated', () => {
     it('opensAtOnceWithNoAccountsAndTheCreationMonth', async () => {
       const first = setup();
@@ -200,7 +241,12 @@ describe('FileSession.open', () => {
       expect(opened.ok && opened.value.model.settings.createdOn).toBe('2026-11-28');
       expect(second.host.controls.backups).toHaveLength(1);
       expect(second.host.controls.fileEvents).toEqual([
-        { kind: FILE_EVENT_KIND.opened, damagedLines: 0, fromBackup: false },
+        {
+          kind: FILE_EVENT_KIND.opened,
+          damagedLines: 0,
+          fromBackup: false,
+          modules: KNOWN_MODULE_LOGS,
+        },
       ]);
     });
   });
@@ -328,6 +374,7 @@ describe('FileSession.openBackup', () => {
         kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,
         fromBackup: true,
+        modules: KNOWN_MODULE_LOGS,
       });
       expect((await session.save(withAccount(modelOf(recovered)))).ok).toBe(true);
       expect(host.controls.fileBytes(where.path)).not.toEqual(new Uint8Array([9, 9, 9]));

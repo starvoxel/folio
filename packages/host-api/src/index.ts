@@ -17,6 +17,7 @@ export {
   tagHostErrorMessage,
   type FileContents,
   type FileEvent,
+  type ModuleLog,
   type FileFilter,
   type FileRef,
   type FileStamp,

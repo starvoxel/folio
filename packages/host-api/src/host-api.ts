@@ -89,7 +89,14 @@ export const FILE_EVENT_KIND = {
   created: 'created',
   opened: 'opened',
   openFailed: 'openFailed',
+  moduleCarried: 'moduleCarried',
 } as const;
+
+/** A module found in a file, as the log may say it: its name and version, nothing else. */
+export interface ModuleLog {
+  readonly name: string;
+  readonly version: number;
+}
 
 /**
  * What the file session tells the host to log (AD-10). It is a closed list of facts, never text,
@@ -101,8 +108,10 @@ export type FileEvent =
       readonly kind: typeof FILE_EVENT_KIND.opened;
       readonly damagedLines: number;
       readonly fromBackup: boolean;
+      readonly modules: readonly ModuleLog[];
     }
-  | { readonly kind: typeof FILE_EVENT_KIND.openFailed; readonly reason: OpenFailureReason };
+  | { readonly kind: typeof FILE_EVENT_KIND.openFailed; readonly reason: OpenFailureReason }
+  | ({ readonly kind: typeof FILE_EVENT_KIND.moduleCarried } & ModuleLog);
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */
 export type MenuCommand =

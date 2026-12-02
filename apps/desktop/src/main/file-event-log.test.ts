@@ -42,11 +42,21 @@ describe('logFileEvent', () => {
   });
 
   describe('anOpenedFile', () => {
-    it('logsOnlyCountsAndFlags', () => {
+    it('logsOnlyCountsFlagsAndModuleNamesWithVersions', () => {
       const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.opened];
-      expect(linesFor({ kind: FILE_EVENT_KIND.opened, damagedLines: 2, fromBackup: true })).toEqual(
-        [`${level} ${message} {"damagedLines":2,"fromBackup":true}`],
-      );
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.opened,
+          damagedLines: 2,
+          fromBackup: true,
+          modules: [
+            { name: 'household', version: 1 },
+            { name: 'garden', version: 3 },
+          ],
+        }),
+      ).toEqual([
+        `${level} ${message} {"damagedLines":2,"fromBackup":true,"modules":"household@1,garden@3"}`,
+      ]);
     });
   });
 

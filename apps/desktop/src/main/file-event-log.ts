@@ -34,12 +34,21 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
   [FILE_EVENT_KIND.opened]: {
     level: 'info',
     message: 'opened a budget file',
-    fields: (event) => ({ damagedLines: event.damagedLines, fromBackup: event.fromBackup }),
+    fields: (event) => ({
+      damagedLines: event.damagedLines,
+      fromBackup: event.fromBackup,
+      modules: event.modules.map((module) => `${module.name}@${String(module.version)}`).join(','),
+    }),
   },
   [FILE_EVENT_KIND.openFailed]: {
     level: 'warn',
     message: 'could not open a budget file',
     fields: (event) => ({ reason: event.reason }),
+  },
+  [FILE_EVENT_KIND.moduleCarried]: {
+    level: 'warn',
+    message: 'carried a module this app cannot read',
+    fields: (event) => ({ module: event.name, version: event.version }),
   },
 };
 
