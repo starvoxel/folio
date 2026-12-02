@@ -16,6 +16,7 @@ import type { Digest } from './digest.js';
 import { DECODE_FAILURE_CODE, type DamagedLine, type DecodeFailure } from './failures.js';
 import {
   FORMAT_VERSION,
+  MAX_MODULES,
   MODULE_NAME_PATTERN,
   PART_NAME_PATTERN,
   SHARED_MODULE,
@@ -230,6 +231,19 @@ function carriedFileFits(module: string, file: string): boolean {
 }
 
 /**
+ * @param listed - The modules a file lists.
+ * @param support - The modules this app writes whether or not the file lists them.
+ * @returns How many modules the file would list once saved. The limit is on this count, so a file
+ * that opened can always be saved into one that opens again.
+ */
+function savedModuleCount(
+  listed: Iterable<string>,
+  support: Readonly<Record<string, ModuleSupport>>,
+): number {
+  return new Set([...listed, ...Object.keys(support)]).size;
+}
+
+/**
  * @param module - A carried module's name.
  * @param name - A carried part's name.
  * @returns True when the name belongs to the summary or to a part another module registers, which a
@@ -248,6 +262,9 @@ function isReservedName(module: string, name: string): boolean {
  * parts would share a name or a file, which is a bug.
  */
 function assertCarriedModules(carriedModules: CarriedModules): void {
+  if (savedModuleCount(Object.keys(carriedModules), KNOWN_MODULES) > MAX_MODULES) {
+    throw new RangeError('A carried module does not fit the format');
+  }
   const names = new Set<string>();
   const files = new Set<string>();
   for (const [module, held] of Object.entries(carriedModules)) {
@@ -481,6 +498,9 @@ export async function decodeFolio(
     return manifest;
   }
   const support = options.modules ?? KNOWN_MODULES;
+  if (savedModuleCount(Object.keys(manifest.value.modules), support) > MAX_MODULES) {
+    return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
+  }
   const carriedNames = modulesToCarry(manifest.value, support);
   const texts = await readParts(manifest.value, unzipped.value, options.digest, carriedNames);
   if (!texts.ok) {

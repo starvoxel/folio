@@ -660,6 +660,38 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('aFileWithAsManyModulesAsTheLimitAllows', () => {
+    it('opensAndSavesAndOpensAgain', async () => {
+      const room = MAX_MODULES - Object.keys(KNOWN_MODULES).length;
+      let file = await encodeFolio(household, { digest });
+      for (let n = 0; n < room; n += 1) {
+        file = await withModule(file, `extra${String(n)}`, 1, {});
+      }
+      const first = await decodeFolio(file, { digest });
+      const saved = await encodeFolio(household, {
+        digest,
+        carriedModules: first.ok ? first.value.carriedModules : {},
+      });
+
+      expect(first.ok).toBe(true);
+      expect((await decodeFolio(saved, { digest })).ok).toBe(true);
+    });
+
+    it('refusesOneMoreAtOpenAndAtSave', async () => {
+      const over = MAX_MODULES - Object.keys(KNOWN_MODULES).length + 1;
+      const carriedModules = Object.fromEntries(
+        Array.from({ length: over }, (_, n) => [`extra${String(n)}`, { version: 1, parts: [] }]),
+      );
+      await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(RangeError);
+
+      let file = await encodeFolio(household, { digest });
+      for (const name of Object.keys(carriedModules)) {
+        file = await withModule(file, name, 1, {});
+      }
+      expect(await failureOf(file)).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+    });
+  });
+
   describe('aKnownModuleNewerThanThisApp', () => {
     it('isCarriedUnreadAndWrittenBackAtItsOwnVersion', async () => {
       const valid = await encodeFolio(household, { digest });
