@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
 import { describe, expect, it } from 'vitest';
 
 import { fixedClock } from '../../domain/clock.js';
@@ -200,6 +201,7 @@ const context = {
   lockedMonths: [],
   accountHasTransactions: () => false,
   modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
   isCategoryUsed: () => false,
 };
 

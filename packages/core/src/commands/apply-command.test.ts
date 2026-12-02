@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SHIPPED_REGISTRY } from '../file/module-registry.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -35,6 +36,7 @@ const noContext: CommandContext = {
   lockedMonths: [],
   accountHasTransactions: () => false,
   modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
 };
 
 /**

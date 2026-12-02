@@ -8,6 +8,7 @@
 
 import type { Clock } from '../domain/clock.js';
 import type { LocalDate } from '../domain/local-date.js';
+import { MODULE } from '../file/modules.js';
 import type { Account } from '../shared/account.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
 import type { Observation } from '../shared/observation.js';
@@ -30,6 +31,8 @@ export interface HouseholdSettings {
   readonly name: string;
   readonly createdOn: LocalDate;
   readonly setup: SetupState;
+  /** The modules switched on; a file can hold a module's data while it is off (AD-11). */
+  readonly enabledModules: readonly string[];
 }
 
 /** The budget held in memory (AD-1); every edit goes through a command (AD-4). */
@@ -41,20 +44,31 @@ export interface BudgetModel {
   /** Dated values for accounts and entries, oldest added first. */
   readonly observations: readonly Observation[];
   readonly categories: readonly Category[];
+  /** The content of each part of a registered module this model has no typed field for, by part name. */
+  readonly moduleParts: Readonly<Record<string, unknown>>;
 }
 
 /**
- * Make the model a new file starts with: no accounts, only the Income category.
+ * Make the model a new file starts with: no accounts, and the Income category when Household is on.
  * @param name - The budget name.
  * @param clock - Supplies the creation date.
+ * @param enabledModules - The modules to switch on; both shipped ones unless the caller says.
  * @returns The new model.
  */
-export function createBudget(name: string, clock: Clock): BudgetModel {
+export function createBudget(
+  name: string,
+  clock: Clock,
+  enabledModules: readonly string[] = [MODULE.household, MODULE.networth],
+): BudgetModel {
+  const household = enabledModules.includes(MODULE.household);
   return {
-    settings: { name, createdOn: clock.today(), setup: { completedSteps: [] } },
+    settings: { name, createdOn: clock.today(), setup: { completedSteps: [] }, enabledModules },
     accounts: [],
     householdAccounts: [],
     observations: [],
-    categories: [{ id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null }],
+    categories: household
+      ? [{ id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null }]
+      : [],
+    moduleParts: {},
   };
 }

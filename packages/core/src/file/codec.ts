@@ -24,7 +24,8 @@ import {
   type Manifest,
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
-import { KNOWN_MODULES, MODULE, type ModuleSupport } from './modules.js';
+import { MODULE, type ModuleSupport } from './modules.js';
+import { SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
 import {
   accountSettingsPartSchema,
@@ -35,7 +36,7 @@ import {
   observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
-import { PART_REGISTRY, type PartKind, type PartSpec } from './parts.js';
+import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';
 import { strToU8 } from 'fflate';
@@ -81,6 +82,8 @@ export interface EncodeOptions {
   readonly appVersion?: string;
   readonly carried?: CarriedParts;
   readonly carriedModules?: CarriedModules;
+  /** The modules this build registers; the shipped ones unless a test passes its own. */
+  readonly registry?: ModuleRegistry;
 }
 
 /** What `decodeFolio` needs. */
@@ -88,8 +91,8 @@ export interface DecodeOptions {
   readonly digest: Digest;
   /** The shared parts' chain of upgrades; the real one unless a test passes its own. */
   readonly migrations?: readonly MigrationStep[];
-  /** The modules this app reads and their chains; `KNOWN_MODULES` unless a test passes its own. */
-  readonly modules?: Readonly<Record<string, ModuleSupport>>;
+  /** The modules this build registers; the shipped ones unless a test passes its own. */
+  readonly registry?: ModuleRegistry;
 }
 
 /** A file that opened: the model, what was carried, and any lines that were dropped. */
@@ -144,11 +147,13 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     'account-settings': model.householdAccounts,
     observations: model.observations,
     categories: model.categories,
+    ...model.moduleParts,
   };
+  const registry = options.registry ?? SHIPPED_REGISTRY;
   const entries: ZipEntry[] = [];
   const parts: Manifest['parts'] = [];
   const carriedModules = options.carriedModules ?? {};
-  assertCarriedModules(carriedModules);
+  assertCarriedModules(carriedModules, registry);
   const add = async (
     name: string,
     module: string,
@@ -169,7 +174,8 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     SUMMARY_FILE,
     `${stableStringify(summaryOf(model), 2)}\n`,
   );
-  for (const spec of PART_REGISTRY.filter((part) => !Object.hasOwn(carriedModules, part.module))) {
+  const present = presentModules(registry, model, content, options, carriedModules);
+  for (const spec of registry.parts.filter((part) => present.has(part.module))) {
     const value = spec.carried ? (options.carried?.[spec.name] ?? spec.empty) : content[spec.name];
     if (spec.carried && !isValidCarried(spec, value)) {
       throw new RangeError(`Carried part ${spec.name} does not fit its schema`);
@@ -187,7 +193,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     format: 'folio',
     formatVersion: FORMAT_VERSION,
     ...(options.appVersion === undefined ? {} : { appVersion: options.appVersion }),
-    modules: moduleVersions(carriedModules),
+    modules: moduleVersions(carriedModules, present, registry),
     parts,
   };
   return zipEntries([
@@ -197,14 +203,57 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
 }
 
 /**
- * @param carriedModules - The modules this app cannot read.
- * @returns The `modules` map to write: every module this app knows at its version, and every
- * carried one at the version it came with.
+ * @param registry - The registered modules.
+ * @param model - The model.
+ * @param content - What the model gives each part it types.
+ * @param options - The carried parts.
+ * @param carriedModules - The modules this app cannot read, which are written from their bytes.
+ * @returns The modules to write: the shared core, and each registered module that is on or holds
+ * anything, so switching one off keeps its data and a file never lists a module nobody used.
  */
-function moduleVersions(carriedModules: CarriedModules): Manifest['modules'] {
+function presentModules(
+  registry: ModuleRegistry,
+  model: BudgetModel,
+  content: Readonly<Record<string, unknown>>,
+  options: EncodeOptions,
+  carriedModules: CarriedModules,
+): Set<string> {
+  const present = new Set([SHARED_MODULE]);
+  const holds = (spec: PartSpec): boolean => {
+    const value = spec.carried ? options.carried?.[spec.name] : content[spec.name];
+    return stableStringify(value ?? spec.empty, 0) !== stableStringify(spec.empty, 0);
+  };
+  for (const definition of registry.definitions) {
+    if (Object.hasOwn(carriedModules, definition.name)) {
+      continue;
+    }
+    if (
+      model.settings.enabledModules.includes(definition.name) ||
+      registry.parts.some((spec) => spec.module === definition.name && holds(spec))
+    ) {
+      present.add(definition.name);
+    }
+  }
+  return present;
+}
+
+/**
+ * @param carriedModules - The modules this app cannot read.
+ * @param present - The registered modules to write.
+ * @param registry - The registered modules.
+ * @returns The `modules` map to write: every module present at its version, and every carried one
+ * at the version it came with.
+ */
+function moduleVersions(
+  carriedModules: CarriedModules,
+  present: ReadonlySet<string>,
+  registry: ModuleRegistry,
+): Manifest['modules'] {
   const versions: Record<string, { version: number }> = {};
-  for (const [name, support] of Object.entries(KNOWN_MODULES)) {
-    versions[name] = { version: support.version };
+  for (const [name, support] of Object.entries(registry.support)) {
+    if (present.has(name)) {
+      versions[name] = { version: support.version };
+    }
   }
   for (const [name, held] of Object.entries(carriedModules)) {
     versions[name] = { version: held.version };
@@ -236,25 +285,27 @@ function savedModuleCount(
 }
 
 /**
+ * @param registry - The registered modules.
  * @param module - A carried module's name.
  * @param name - A carried part's name.
  * @returns True when the name belongs to the summary or to a part another module registers, which a
  * carried part may not take over.
  */
-function isReservedName(module: string, name: string): boolean {
+function isReservedName(registry: ModuleRegistry, module: string, name: string): boolean {
   return (
     name === SUMMARY_PART ||
-    PART_REGISTRY.some((spec) => spec.name === name && spec.module !== module)
+    registry.parts.some((spec) => spec.name === name && spec.module !== module)
   );
 }
 
 /**
  * @param carriedModules - Every module offered to be carried.
+ * @param registry - The registered modules.
  * @throws {RangeError} When a name, file or version could not have come from `decodeFolio`, or two
  * parts would share a name or a file, which is a bug.
  */
-function assertCarriedModules(carriedModules: CarriedModules): void {
-  if (savedModuleCount(Object.keys(carriedModules), KNOWN_MODULES) > MAX_MODULES) {
+function assertCarriedModules(carriedModules: CarriedModules, registry: ModuleRegistry): void {
+  if (savedModuleCount(Object.keys(carriedModules), registry.support) > MAX_MODULES) {
     throw new RangeError('A carried module does not fit the format');
   }
   const names = new Set<string>();
@@ -269,7 +320,7 @@ function assertCarriedModules(carriedModules: CarriedModules): void {
       fine =
         fine &&
         PART_NAME_PATTERN.test(part.name) &&
-        !isReservedName(module, part.name) &&
+        !isReservedName(registry, module, part.name) &&
         carriedFileFits(module, part.file) &&
         !names.has(part.name) &&
         !files.has(part.file);
@@ -358,6 +409,7 @@ function readManifest(entries: Map<string, Uint8Array>): Result<Manifest, Decode
  * @param entries - The unzipped entries.
  * @param digest - The digest.
  * @param carried - The modules this app does not read; their parts are not looked for here.
+ * @param registry - The registered modules.
  * @returns The text of each part by name, or the first part that is missing or damaged.
  */
 async function readParts(
@@ -365,11 +417,12 @@ async function readParts(
   entries: Map<string, Uint8Array>,
   digest: Digest,
   carried: ReadonlySet<string>,
+  registry: ModuleRegistry,
 ): Promise<Result<Map<string, string>, DecodeFailure>> {
   const texts = new Map<string, string>();
   const wanted = [
     { name: SUMMARY_PART, module: SHARED_MODULE, fileName: SUMMARY_FILE },
-    ...PART_REGISTRY.filter((spec) => !carried.has(spec.module)),
+    ...registry.parts.filter((spec) => isRead(spec, manifest, carried)),
   ];
   for (const spec of wanted) {
     const listed = manifest.parts.find((part) => part.name === spec.name);
@@ -386,6 +439,20 @@ async function readParts(
     texts.set(spec.name, entryText(bytes));
   }
   return ok(texts);
+}
+
+/**
+ * @param spec - A registered part.
+ * @param manifest - The manifest.
+ * @param carried - The modules this app does not read.
+ * @returns True when the file holds the part for this app to read: its module is shared, or listed
+ * and not carried. A module the file does not list has no parts.
+ */
+function isRead(spec: PartSpec, manifest: Manifest, carried: ReadonlySet<string>): boolean {
+  if (carried.has(spec.module)) {
+    return false;
+  }
+  return spec.module === SHARED_MODULE || Object.hasOwn(manifest.modules, spec.module);
 }
 
 /**
@@ -415,6 +482,7 @@ function isJsonText(text: string, kind: PartKind): boolean {
  * @param entries - The unzipped entries.
  * @param digest - The digest.
  * @param carried - The modules to keep.
+ * @param registry - The registered modules.
  * @returns The carried modules, or the first part that is missing, damaged or not JSON.
  */
 async function readCarriedModules(
@@ -422,12 +490,13 @@ async function readCarriedModules(
   entries: Map<string, Uint8Array>,
   digest: Digest,
   carried: ReadonlySet<string>,
+  registry: ModuleRegistry,
 ): Promise<Result<CarriedModules, DecodeFailure>> {
   const modules: Record<string, CarriedModule> = {};
   for (const module of [...carried].sort()) {
     const kept: CarriedModulePart[] = [];
     for (const part of manifest.parts.filter((listed) => listed.module === module)) {
-      if (!carriedFileFits(module, part.file) || isReservedName(module, part.name)) {
+      if (!carriedFileFits(module, part.file) || isReservedName(registry, module, part.name)) {
         return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
       }
       const bytes = entries.get(part.file);
@@ -489,12 +558,19 @@ export async function decodeFolio(
   if (!manifest.ok) {
     return manifest;
   }
-  const support = options.modules ?? KNOWN_MODULES;
+  const registry = options.registry ?? SHIPPED_REGISTRY;
+  const support = registry.support;
   if (savedModuleCount(Object.keys(manifest.value.modules), support) > MAX_MODULES) {
     return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
   }
   const carriedNames = modulesToCarry(manifest.value, support);
-  const texts = await readParts(manifest.value, unzipped.value, options.digest, carriedNames);
+  const texts = await readParts(
+    manifest.value,
+    unzipped.value,
+    options.digest,
+    carriedNames,
+    registry,
+  );
   if (!texts.ok) {
     return texts;
   }
@@ -503,19 +579,20 @@ export async function decodeFolio(
     unzipped.value,
     options.digest,
     carriedNames,
+    registry,
   );
   if (!carriedModules.ok) {
     return carriedModules;
   }
-  const raw = readRawParts(texts.value, carriedNames);
+  const raw = readRawParts(texts.value, registry);
   if (!raw.ok) {
     return raw;
   }
-  const migrated = migrateByModule(raw.value, manifest.value, options, support);
+  const migrated = migrateByModule(raw.value, manifest.value, options, registry);
   if (!migrated.ok) {
     return migrated;
   }
-  const assembled = assemble(migrated.value, carriedNames);
+  const assembled = assemble(migrated.value, carriedNames, manifest.value, registry);
   if (!assembled.ok) {
     return assembled;
   }
@@ -526,16 +603,16 @@ export async function decodeFolio(
 }
 
 /**
- * @param texts - The text of each part by name.
- * @param carriedNames - The modules this app does not read.
- * @returns The parts of the modules this app reads, parsed: JSON values, or lines for JSONL.
+ * @param texts - The text of each part the file holds for this app, by name.
+ * @param registry - The registered modules.
+ * @returns Those parts, parsed: JSON values, or lines for JSONL.
  */
 function readRawParts(
   texts: Map<string, string>,
-  carriedNames: ReadonlySet<string>,
+  registry: ModuleRegistry,
 ): Result<Record<string, unknown>, DecodeFailure> {
   const raw: Record<string, unknown> = {};
-  for (const spec of PART_REGISTRY.filter((part) => !carriedNames.has(part.module))) {
+  for (const spec of registry.parts.filter((part) => texts.has(part.name))) {
     const text = texts.get(spec.name) ?? '';
     if (spec.kind === 'jsonl') {
       raw[spec.name] = readLines(text);
@@ -556,18 +633,18 @@ function readRawParts(
  * @param raw - The parts as read.
  * @param manifest - The manifest, for each module's version.
  * @param options - The chains.
- * @param support - The modules this app reads.
+ * @param registry - The registered modules.
  * @returns The parts at each module's current version, or the module and version that failed.
  */
 function migrateByModule(
   raw: Record<string, unknown>,
   manifest: Manifest,
   options: DecodeOptions,
-  support: Readonly<Record<string, ModuleSupport>>,
+  registry: ModuleRegistry,
 ): Result<Record<string, unknown>, DecodeFailure> {
   const migrated: Record<string, unknown> = {};
-  for (const module of new Set(PART_REGISTRY.map((spec) => spec.module))) {
-    const own = module === SHARED_MODULE ? undefined : support[module];
+  for (const module of new Set(registry.parts.map((spec) => spec.module))) {
+    const own = module === SHARED_MODULE ? undefined : registry.support[module];
     const listed = manifest.modules[module];
     const plan =
       module === SHARED_MODULE
@@ -582,9 +659,9 @@ function migrateByModule(
     if (plan === undefined) {
       continue;
     }
-    const names = PART_REGISTRY.filter((spec) => spec.module === module && spec.name in raw).map(
-      (spec) => spec.name,
-    );
+    const names = registry.parts
+      .filter((spec) => spec.module === module && spec.name in raw)
+      .map((spec) => spec.name);
     const result = runMigrations(
       Object.fromEntries(names.map((name) => [name, raw[name]])),
       plan.from,
@@ -663,37 +740,78 @@ function keepValidLines<S extends z.ZodType>(
 }
 
 /**
+ * @param manifest - The manifest.
+ * @param carriedNames - The modules this app does not read.
+ * @param registry - The registered modules.
+ * @param enabled - The modules the settings switch on.
+ * @returns The first enabled module this app reads that the file does not hold, or undefined.
+ * A file that switches one on and lacks it is not one Folio wrote.
+ */
+function missingEnabledModule(
+  manifest: Manifest,
+  carriedNames: ReadonlySet<string>,
+  registry: ModuleRegistry,
+  enabled: readonly string[],
+): string | undefined {
+  return enabled.find(
+    (name) =>
+      Object.hasOwn(registry.support, name) &&
+      !carriedNames.has(name) &&
+      !Object.hasOwn(manifest.modules, name),
+  );
+}
+
+/**
  * Validate the parts and build the model.
- * @param raw - The parts at the current version.
+ * @param raw - The parts at the current version; a module the file lacks has none.
  * @param carriedNames - The modules this app does not read; their parts are left empty.
+ * @param manifest - The manifest, for which modules the file holds.
+ * @param registry - The registered modules.
  * @returns The outcome, or the first part that does not fit its schema or breaks a rule.
  */
 function assemble(
   raw: Record<string, unknown>,
   carriedNames: ReadonlySet<string>,
+  manifest: Manifest,
+  registry: ModuleRegistry,
 ): Result<Omit<DecodeOutcome, 'carriedModules' | 'modules'>, DecodeFailure> {
   const settings = validatePart('settings', settingsPartSchema, raw['settings']);
   const accounts = validatePart('accounts', accountsPartSchema, raw['accounts']);
-  const householdCarried = carriedNames.has(MODULE.household);
-  const accountSettings = householdCarried
-    ? ok([])
-    : validatePart('account-settings', accountSettingsPartSchema, raw['account-settings']);
-  const categories = householdCarried
-    ? ok([])
-    : validatePart('categories', categoriesPartSchema, raw['categories']);
   if (!settings.ok) {
     return settings;
   }
   if (!accounts.ok) {
     return accounts;
   }
+  const householdRead =
+    !carriedNames.has(MODULE.household) && Object.hasOwn(manifest.modules, MODULE.household);
+  const accountSettings = householdRead
+    ? validatePart('account-settings', accountSettingsPartSchema, raw['account-settings'])
+    : ok([]);
+  const categories = householdRead
+    ? validatePart('categories', categoriesPartSchema, raw['categories'])
+    : ok([]);
   if (!accountSettings.ok) {
     return accountSettings;
   }
   if (!categories.ok) {
     return categories;
   }
+  const missing = missingEnabledModule(
+    manifest,
+    carriedNames,
+    registry,
+    settings.value.enabledModules,
+  );
+  if (missing !== undefined) {
+    return err({
+      code: DECODE_FAILURE_CODE.schemaInvalid,
+      part: 'settings',
+      issues: [{ path: 'enabledModules', message: 'A module is enabled but the file lacks it' }],
+    });
+  }
   const carried: Record<string, readonly unknown[]> = {};
+  const moduleParts: Record<string, unknown> = {};
   const damagedLines: DamagedLine[] = [];
   const model: BudgetModel = {
     settings: settings.value,
@@ -706,24 +824,48 @@ function assemble(
     accounts: accounts.value,
     householdAccounts: accountSettings.value,
     categories: categories.value,
+    moduleParts,
   };
-  const broken = [...checkModel(model, { household: !householdCarried }).entries()][0];
+  for (const spec of registry.parts.filter(
+    (part) => part.name in raw && !TYPED_PARTS.has(part.name),
+  )) {
+    const value = raw[spec.name];
+    if (spec.carried) {
+      const read = readCarriedPart(spec, value, damagedLines);
+      if (!read.ok) {
+        return read;
+      }
+      carried[spec.name] = read.value;
+    } else if (spec.kind === 'json') {
+      const checked = validatePart(spec.name, spec.schema, value);
+      if (!checked.ok) {
+        return checked;
+      }
+      moduleParts[spec.name] = checked.value;
+    } else {
+      moduleParts[spec.name] = keepValidLines(spec.name, spec.schema, value, damagedLines);
+    }
+  }
+  const broken = [...checkModel(model, { household: householdRead }).entries()][0];
   if (broken !== undefined) {
     return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: broken[0], issues: broken[1] });
   }
-  for (const spec of PART_REGISTRY.filter(
-    (part) => part.carried && !carriedNames.has(part.module),
-  )) {
-    const value = raw[spec.name];
-    if (spec.kind === 'json') {
-      const list = validatePart(spec.name, carriedJsonSchema, value);
-      if (!list.ok) {
-        return list;
-      }
-      carried[spec.name] = list.value;
-      continue;
-    }
-    carried[spec.name] = keepValidLines(spec.name, carriedLineSchema, value, damagedLines);
-  }
   return ok({ model, carried, damagedLines });
+}
+
+/**
+ * @param spec - A part whose owning plan has not landed.
+ * @param value - What was read.
+ * @param damaged - Where the numbers of dropped lines are recorded.
+ * @returns Its records, or the failure.
+ */
+function readCarriedPart(
+  spec: PartSpec,
+  value: unknown,
+  damaged: DamagedLine[],
+): Result<readonly unknown[], DecodeFailure> {
+  if (spec.kind === 'json') {
+    return validatePart(spec.name, carriedJsonSchema, value);
+  }
+  return ok(keepValidLines(spec.name, carriedLineSchema, value, damaged));
 }

@@ -12,6 +12,7 @@ import type { Money } from '../domain/money.js';
 import type { AccountType } from '../shared/account.js';
 import type { TransferTreatment } from '../modules/household/household-account.js';
 import type { Category } from '../modules/household/category.js';
+import type { ModuleRegistry } from '../file/module-registry.js';
 import type { ObservationSource, ObservationSubject } from '../shared/observation.js';
 
 /** The kind of every command. */
@@ -27,6 +28,8 @@ export const COMMAND_KIND = {
   setStartingBalance: 'setStartingBalance',
   dateStartingBalance: 'dateStartingBalance',
   applyTemplate: 'applyTemplate',
+  enableModule: 'enableModule',
+  disableModule: 'disableModule',
   addObservation: 'addObservation',
   removeObservation: 'removeObservation',
 } as const;
@@ -57,6 +60,9 @@ export const FAILURE = {
   noHouseholdSettings: 'noHouseholdSettings',
   unknownObservation: 'unknownObservation',
   duplicateOwner: 'duplicateOwner',
+  unknownModule: 'unknownModule',
+  alreadyEnabled: 'alreadyEnabled',
+  notEnabled: 'notEnabled',
 } as const;
 
 /** What the household module is told about an account; omitted fields take the type's defaults. */
@@ -91,6 +97,8 @@ export type Command =
       readonly note?: string;
     }
   | { readonly kind: typeof COMMAND_KIND.removeObservation; readonly id: Id<'Observation'> }
+  | { readonly kind: typeof COMMAND_KIND.enableModule; readonly module: string }
+  | { readonly kind: typeof COMMAND_KIND.disableModule; readonly module: string }
   | {
       readonly kind: typeof COMMAND_KIND.addAccount;
       readonly id: Id<'Account'>;
@@ -154,6 +162,8 @@ export interface CommandContext {
   readonly accountHasTransactions: (accountId: Id<'Account'>) => boolean;
   /** The names of the carried modules whose data mentions an account; a delete is refused while any do. */
   readonly modulesReferencing: (accountId: Id<'Account'>) => readonly string[];
+  /** The modules this build registers, which decide what can be switched on. */
+  readonly registry: ModuleRegistry;
 }
 
 /** The refusal codes that say nothing more than the code. */

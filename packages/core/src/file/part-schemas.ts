@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { ACCOUNT_TYPES } from '../shared/account.js';
 import { OBSERVATION_SOURCE, type ObservationSource } from '../shared/observation.js';
+import { MAX_MODULES, MODULE_NAME_PATTERN } from './manifest.js';
 import { idSchema, localDateSchema, moneySchema } from '../support/schema.js';
 
 const accountId = idSchema<'Account'>();
@@ -67,6 +68,7 @@ export const settingsPartSchema = z.object({
   name: z.string(),
   createdOn: localDateSchema,
   setup: z.object({ completedSteps: z.array(z.enum(['accounts', 'categories', 'import'])) }),
+  enabledModules: z.array(z.string().regex(MODULE_NAME_PATTERN)).max(MAX_MODULES),
 });
 
 /** A part whose owning plan has not landed: any list, carried through unread. */

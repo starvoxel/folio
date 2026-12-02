@@ -20,6 +20,8 @@ import { money } from '../domain/money.js';
 import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { KNOWN_MODULES } from './modules.js';
+import { createModuleRegistry, SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
+import type { ModuleSupport } from './modules.js';
 import { MAX_MODULES } from './manifest.js';
 import type { MigrationStep } from './migrations.js';
 import { PART_REGISTRY } from './parts.js';
@@ -39,6 +41,7 @@ const context = {
   lockedMonths: [],
   accountHasTransactions: (): boolean => false,
   modulesReferencing: (): string[] => [],
+  registry: SHIPPED_REGISTRY,
 };
 
 /**
@@ -211,6 +214,16 @@ function bigModel(count: number): BudgetModel {
     startingBalance: null,
   }));
   return { ...base, accounts };
+}
+
+/** The shipped modules with some versions and chains replaced. */
+function registryWith(changes: Readonly<Record<string, ModuleSupport>>): ModuleRegistry {
+  return createModuleRegistry(
+    SHIPPED_REGISTRY.definitions.map((definition) => ({
+      ...definition,
+      ...(changes[definition.name] ?? {}),
+    })),
+  );
 }
 
 describe('encodeFolio', () => {
@@ -934,10 +947,7 @@ describe('decodeFolio', () => {
       };
       const decoded = await decodeFolio(valid, {
         digest,
-        modules: {
-          household: { version: 2, migrations: [step] },
-          networth: { version: 1, migrations: [] },
-        },
+        registry: registryWith({ household: { version: 2, migrations: [step] } }),
       });
       expect(decoded.ok).toBe(true);
       expect(seen).toEqual([['account-settings', 'categories', 'transactions', 'rules']]);
@@ -948,10 +958,7 @@ describe('decodeFolio', () => {
       const failing: MigrationStep = { from: 1, migrate: () => err('failed') };
       const decoded = await decodeFolio(valid, {
         digest,
-        modules: {
-          household: { version: 1, migrations: [] },
-          networth: { version: 2, migrations: [failing] },
-        },
+        registry: registryWith({ networth: { version: 2, migrations: [failing] } }),
       });
       expect(!decoded.ok && decoded.error).toEqual({
         code: DECODE_FAILURE_CODE.migrationFailed,

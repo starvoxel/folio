@@ -18,6 +18,7 @@ import {
   id,
   localDate,
   money,
+  SHIPPED_REGISTRY,
 } from '@folio/core';
 import {
   createHostFileStore,
@@ -38,6 +39,7 @@ const context = {
   lockedMonths: [],
   accountHasTransactions: () => false,
   modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
   isCategoryUsed: () => false,
 };
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');

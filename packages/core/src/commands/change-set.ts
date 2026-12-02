@@ -33,6 +33,20 @@ export type ChangePart =
       readonly scope: 'global';
     } & EntityChange<HouseholdAccount>)
   | ({ readonly kind: 'observation'; readonly scope: 'global' } & EntityChange<Observation>)
+  | {
+      readonly kind: 'enabledModules';
+      readonly scope: 'global';
+      readonly before: readonly string[];
+      readonly after: readonly string[];
+    }
+  | {
+      readonly kind: 'modulePart';
+      readonly scope: 'global';
+      /** The part's name. */
+      readonly name: string;
+      readonly before: { readonly value: unknown } | null;
+      readonly after: { readonly value: unknown } | null;
+    }
   | ({ readonly kind: 'category'; readonly scope: 'global' } & EntityChange<Category>);
 
 /** The kinds of part. */
@@ -81,6 +95,19 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
     observations: replaceIn(model.observations, part),
   }),
   category: (model, part) => ({ ...model, categories: replaceIn(model.categories, part) }),
+  enabledModules: (model, part) => ({
+    ...model,
+    settings: { ...model.settings, enabledModules: part.after },
+  }),
+  modulePart: (model, part) => {
+    const rest = Object.fromEntries(
+      Object.entries(model.moduleParts).filter(([name]) => name !== part.name),
+    );
+    return {
+      ...model,
+      moduleParts: part.after === null ? rest : { ...rest, [part.name]: part.after.value },
+    };
+  },
 };
 
 /** How each kind of part is swapped for its inverse. */
@@ -89,6 +116,8 @@ const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
   householdAccount: (part) => ({ ...part, before: part.after, after: part.before }),
   observation: (part) => ({ ...part, before: part.after, after: part.before }),
   category: (part) => ({ ...part, before: part.after, after: part.before }),
+  enabledModules: (part) => ({ ...part, before: part.after, after: part.before }),
+  modulePart: (part) => ({ ...part, before: part.after, after: part.before }),
 };
 
 /**

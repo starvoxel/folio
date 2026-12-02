@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
 import { describe, expect, it } from 'vitest';
 
 import { INCOME_CATEGORY_ID } from './category.js';
@@ -91,7 +92,12 @@ describe('applyTemplate', () => {
         const result = applyCommand(
           empty,
           { kind: COMMAND_KIND.applyTemplate, categories },
-          { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
+          {
+            lockedMonths: [],
+            accountHasTransactions: () => false,
+            modulesReferencing: () => [],
+            registry: SHIPPED_REGISTRY,
+          },
         );
         expect(result.ok && result.value.model.categories).toEqual(categories);
       }

@@ -150,6 +150,24 @@ export {
 export { modulesMentioning } from './file/carried-references.js';
 export { KNOWN_MODULES, MODULE, type ModuleSupport } from './file/modules.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
+export {
+  closeItemsFor,
+  createModuleRegistry,
+  definitionOf,
+  modulesReferencing,
+  publishedFunction,
+  SHIPPED_REGISTRY,
+  type ModuleDefinition,
+  type ModuleRegistry,
+} from './file/module-registry.js';
+export {
+  REFERENCEABLE_KIND,
+  type CloseItem,
+  type CloseParticipant,
+  type PublishedFunction,
+  type ReferenceableKind,
+  type ReferenceDeclaration,
+} from './shared/module-contract.js';
 export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';
 export {
   BALANCE_KIND,

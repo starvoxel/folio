@@ -23,6 +23,7 @@ import {
   localDate,
   type BudgetModel,
   type Command,
+  SHIPPED_REGISTRY,
 } from '@folio/core';
 import type { FileStore } from '@folio/host-api';
 import { copyCategoriesFromFile } from '../../packages/renderer/src/session/copy-from-file.js';
@@ -47,6 +48,7 @@ const context = {
   lockedMonths: [],
   accountHasTransactions: () => false,
   modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
 };
 let root = '';
 let counter = 0;

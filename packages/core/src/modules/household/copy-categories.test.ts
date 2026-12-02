@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
 import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../../commands/apply-command.js';
@@ -41,6 +42,7 @@ function sourceModel(): BudgetModel {
     lockedMonths: [],
     accountHasTransactions: () => false,
     modulesReferencing: () => [],
+    registry: SHIPPED_REGISTRY,
   };
   const applied = applyCommand(
     model,
@@ -102,7 +104,12 @@ describe('categoriesFromFile', () => {
         ? applyCommand(
             target,
             { kind: COMMAND_KIND.applyTemplate, categories: copied.value },
-            { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
+            {
+              lockedMonths: [],
+              accountHasTransactions: () => false,
+              modulesReferencing: () => [],
+              registry: SHIPPED_REGISTRY,
+            },
           )
         : null;
       expect(applied?.ok && applied.value.model.categories).toEqual(
