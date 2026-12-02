@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestones 1 to 5 done; 6 and 7 approved, not started         |
+| Status      | Milestones 1 to 6 done; 7 approved, not started               |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -86,7 +86,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: the fixture module works with no change to the shared core or to either shipped module; deleting a shared record any module references is refused; a file with only net worth enabled has no household part and opens; enabling a module creates its empty parts; disabling keeps its data and a later enable restores it; the dependency rules fail a deliberate cross-module import and a shared-core import of a module (checked by a test that adds one).
 - Verified by: unit tests and the architecture run.
 
-### 6. Rework of setup milestones 3 to 5
+### 6. Rework of setup milestones 3 to 5 (done)
 
 - Does: the file session, the category templates and Copy from an existing file, account management and the balance rule rewritten over the account split, the module registry and the grouped parts of milestones 1 to 5, with the new-file step choosing which modules to enable carried to setup milestone 6.
 - Acceptance criteria: every acceptance criterion of setup milestones 3 to 5 still passes, unchanged in meaning; a file created, saved and reopened keeps its modules, owners and carried parts byte for byte; an account with transactions cannot be deleted, only archived; the existing end-to-end open and save scenarios pass.
@@ -134,3 +134,4 @@ Made while building, for review:
 14. A module's data a build has no typed field for lives in `BudgetModel.moduleParts`, keyed by part name, so a registered module needs no change to the model; shipped modules keep typed fields. A module is written when it is enabled or any of its parts differs from empty, so disabling never loses data and a file never lists an unused module. `createBudget` enables both shipped modules by default; the new-file choice arrives in milestone 6 of this plan.
 15. Household's own references (transactions to accounts) are not declared yet: its transactions part is still carried, and `accountHasTransactions` plus the carried scan cover it. A part of a registered module that is also carried by this build is the one case where its content cannot be scanned for ids.
 16. Enabling a module that this build registers but the file carries (a newer version) changes the settings, but the file keeps the carried bytes, so nothing durable changes until the app can read that version.
+17. The rework of setup milestones 3 to 5 happened as each earlier milestone changed a shape (session, templates, copy, accounts and the balance rule moved with them), so milestone 6 adds the check that was missing: an integration test saves a file with a joint account and a module this build does not know back byte for byte. The new-file choice of modules stays with setup milestone 6.
