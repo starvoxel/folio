@@ -27,7 +27,7 @@ export interface PartSpec {
   /** The module that owns the part: `shared` for the always-on core (AD-2). */
   readonly module: string;
   readonly kind: PartKind;
-  /** The file inside the zip. */
+  /** The file inside the zip: `<module>/<name>` with the kind's extension. */
   readonly fileName: string;
   /** For `json` the schema of the whole value; for `jsonl` the schema of each line. */
   readonly schema: z.ZodType;
@@ -37,81 +37,52 @@ export interface PartSpec {
   readonly empty: unknown;
 }
 
+/** The extension of each part kind's file. */
+const EXTENSION: Readonly<Record<PartKind, string>> = { json: 'json', jsonl: 'jsonl' };
+
+/** What one module says about one of its parts; the rest of the spec follows from it. */
+type PartDeclaration = Omit<PartSpec, 'module' | 'fileName'>;
+
 /**
- * The only list of parts (AD-2). Encode, decode, the manifest and the fixtures all walk it, in this
- * order, so a later plan adds a part, or gives a carried one a real schema, in one place.
+ * @param module - The module that owns the parts.
+ * @param declarations - Its parts, in the order they are written.
+ * @returns The registry entries, each with its file under the module's folder.
+ */
+function registryOf(module: string, declarations: readonly PartDeclaration[]): readonly PartSpec[] {
+  return declarations.map((part) => ({
+    ...part,
+    module,
+    fileName: `${module}/${part.name}.${EXTENSION[part.kind]}`,
+  }));
+}
+
+/** The always-on core: the file's settings, accounts, the calendar of months and the audit log. */
+const SHARED_PARTS = registryOf(SHARED_MODULE, [
+  { name: 'settings', kind: 'json', schema: settingsPartSchema, carried: false, empty: {} },
+  { name: 'accounts', kind: 'json', schema: accountsPartSchema, carried: false, empty: [] },
+  { name: 'months', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
+  { name: 'audit', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
+]);
+
+/** The household module: categories, transactions and rules. */
+const HOUSEHOLD_PARTS = registryOf(MODULE.household, [
+  { name: 'categories', kind: 'json', schema: categoriesPartSchema, carried: false, empty: [] },
+  { name: 'transactions', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
+  { name: 'rules', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
+]);
+
+/** The net worth module. */
+const NETWORTH_PARTS = registryOf(MODULE.networth, [
+  { name: 'networth', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
+]);
+
+/**
+ * The only list of parts (AD-2): each module's registry in one list, which encode, decode, the
+ * manifest and the fixtures walk, so a later plan adds a part, a module, or gives a carried part a
+ * real schema in one place.
  */
 export const PART_REGISTRY: readonly PartSpec[] = [
-  {
-    name: 'settings',
-    module: SHARED_MODULE,
-    kind: 'json',
-    fileName: 'settings.json',
-    schema: settingsPartSchema,
-    carried: false,
-    empty: {},
-  },
-  {
-    name: 'accounts',
-    module: SHARED_MODULE,
-    kind: 'json',
-    fileName: 'accounts.json',
-    schema: accountsPartSchema,
-    carried: false,
-    empty: [],
-  },
-  {
-    name: 'categories',
-    module: MODULE.household,
-    kind: 'json',
-    fileName: 'categories.json',
-    schema: categoriesPartSchema,
-    carried: false,
-    empty: [],
-  },
-  {
-    name: 'transactions',
-    module: MODULE.household,
-    kind: 'jsonl',
-    fileName: 'transactions.jsonl',
-    schema: carriedLineSchema,
-    carried: true,
-    empty: [],
-  },
-  {
-    name: 'rules',
-    module: MODULE.household,
-    kind: 'json',
-    fileName: 'rules.json',
-    schema: carriedJsonSchema,
-    carried: true,
-    empty: [],
-  },
-  {
-    name: 'months',
-    module: SHARED_MODULE,
-    kind: 'json',
-    fileName: 'months.json',
-    schema: carriedJsonSchema,
-    carried: true,
-    empty: [],
-  },
-  {
-    name: 'networth',
-    module: MODULE.networth,
-    kind: 'json',
-    fileName: 'networth.json',
-    schema: carriedJsonSchema,
-    carried: true,
-    empty: [],
-  },
-  {
-    name: 'audit',
-    module: SHARED_MODULE,
-    kind: 'jsonl',
-    fileName: 'audit.jsonl',
-    schema: carriedLineSchema,
-    carried: true,
-    empty: [],
-  },
+  ...SHARED_PARTS,
+  ...HOUSEHOLD_PARTS,
+  ...NETWORTH_PARTS,
 ];
