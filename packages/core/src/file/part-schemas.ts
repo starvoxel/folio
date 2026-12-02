@@ -32,6 +32,16 @@ export const accountsPartSchema = z.array(
   }),
 );
 
+/** One line of the `observations` part (AD-2). */
+export const observationLineSchema = z.object({
+  id: idSchema<'Observation'>(),
+  subject: accountId.or(idSchema<'Entry'>()),
+  date: localDateSchema,
+  value: moneySchema,
+  source: z.enum(['csv', 'confirmed', 'entered']),
+  note: z.string().optional(),
+});
+
 /** The `account-settings` part: what the household module says about accounts, keyed by account id. */
 export const accountSettingsPartSchema = z.array(
   z.object({

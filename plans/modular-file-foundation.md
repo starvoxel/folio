@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestones 1 to 3 done; 4 to 7 approved, not started          |
+| Status      | Milestones 1 to 4 done; 5 to 7 approved, not started          |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -74,7 +74,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: an account exists and archives with no household settings; a joint account lists two owners; an owner id that no record explains is accepted and kept; every existing account test still passes against the split, unchanged in meaning, except the tests of the removed investment types, which are deleted with them and not weakened; no account type or default refers to an investment; household-only fields cannot be set from the shared core.
 - Verified by: unit tests and the command-then-inverse property test from setup milestone 1.
 
-### 4. Observations
+### 4. Observations (done)
 
 - Does: the observation record, its JSONL part and schema in the shared core, queries (latest at or before a date for a subject, all for a subject), and a command to add and remove one with month tags and inverses.
 - Acceptance criteria: the latest-at-or-before query returns the right value across sources; a later observation does not change an earlier lookup; a locked-month stub refuses a change; a damaged line loses only that line (AD-2).

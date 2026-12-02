@@ -45,6 +45,13 @@ export function checkModel(
       }
     });
   });
+  const seenObservations = new Set<string>();
+  model.observations.forEach((observation, index) => {
+    if (seenObservations.has(observation.id)) {
+      add('observations', String(index), 'Duplicate id');
+    }
+    seenObservations.add(observation.id);
+  });
   if (!read.household) {
     return issues;
   }

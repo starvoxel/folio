@@ -16,6 +16,7 @@ import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
+import { money } from '../domain/money.js';
 import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { KNOWN_MODULES } from './modules.js';
@@ -508,6 +509,55 @@ describe('decodeFolio', () => {
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'settings',
       });
+    });
+  });
+
+  describe('observations', () => {
+    const observed = build(household, [
+      {
+        kind: COMMAND_KIND.addObservation,
+        id: id<'Observation'>('cccccccc-0000-4000-8000-000000000001'),
+        subject: accountId(1),
+        date: localDate('2026-03-31'),
+        value: money(120_00),
+        source: 'csv',
+        note: 'March statement',
+      },
+      {
+        kind: COMMAND_KIND.addObservation,
+        id: id<'Observation'>('cccccccc-0000-4000-8000-000000000002'),
+        subject: id<'Entry'>('dddddddd-0000-4000-8000-000000000001'),
+        date: localDate('2026-04-30'),
+        value: money(-5_00),
+        source: 'entered',
+      },
+    ]);
+
+    it('surviveEncodeThenDecode', async () => {
+      const decoded = await decodeFolio(await encodeFolio(observed, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.observations).toEqual(observed.observations);
+    });
+
+    it('loseOnlyTheDamagedLine', async () => {
+      const valid = await encodeFolio(observed, { digest });
+      const first = JSON.stringify(observed.observations[0]);
+      const text = `${first}\n{"id": broken\n{"id":"not an id"}\n${JSON.stringify(observed.observations[1])}\n`;
+      const decoded = await decodeFolio(await forge(valid, { 'shared/observations.jsonl': text }), {
+        digest,
+      });
+      expect(decoded.ok && decoded.value.model.observations).toEqual(observed.observations);
+      expect(decoded.ok && decoded.value.damagedLines).toEqual([
+        { part: 'observations', line: 2 },
+        { part: 'observations', line: 3 },
+      ]);
+    });
+
+    it('failWhenAnIdIsListedTwice', async () => {
+      const valid = await encodeFolio(observed, { digest });
+      const line = JSON.stringify(observed.observations[0]);
+      expect(
+        await failureOf(await forge(valid, { 'shared/observations.jsonl': `${line}\n${line}\n` })),
+      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'observations' });
     });
   });
 
