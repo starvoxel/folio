@@ -28,7 +28,7 @@ _Alternatives kept in reserve_ (all MIT or ISC): Recharts, visx, Chart.js, Obser
 
 ## AD-14. Package layout, UI state and testing
 
-_Decision._ The repository is a workspace of packages (the scaffold plan names the tooling): `core` (all domain logic, never imports Node, the DOM, React or Electron), `host-api` (the interfaces from AD-19 and a mock), `renderer` (React screens, chart models, app components), and the `desktop` app that holds the Electron main process. A read-only `web` app comes later. Layers inside `core` are folders (`domain`, `commands`, `persistence` and so on), not extra packages.
+_Decision._ The repository is a workspace of packages (the scaffold plan names the tooling): `core` (all domain logic, never imports Node, the DOM, React or Electron), `host-api` (the interfaces from AD-19 and a mock), `renderer` (React screens, chart models, app components), and the `desktop` app that holds the Electron main process. A read-only `web` app comes later. Layers inside `core` are folders (`domain`, `commands`, `persistence` and so on), not extra packages. _Amended 2026-11-29:_ the domain model is laid out by module, `core/src/shared/` (always on) and `core/src/modules/<name>/`, with the existing layer folders beside them. dependency-cruiser fails a module that imports another module's internals, and the shared core importing any module.
 
 UI state lives in a core store that components read through `useSyncExternalStore`. Components stay thin: when logic needs more than a trivial test, it belongs in `core` or in a small pure module in the renderer, and is unit tested.
 

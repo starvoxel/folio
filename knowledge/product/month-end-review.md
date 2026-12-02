@@ -40,6 +40,23 @@ One household, several members sharing one budget file. All members have equal a
 - Assumption, not in the write-up: categorization effort falls month over month, with manual fixes per import trending down as rules accumulate.
 - Assumption, not in the write-up: a month can be imported, reviewed and closed without leaving the app or editing a spreadsheet.
 
+## Product structure
+
+Folio is a set of modules that share one file. Each module works alone, and the modules feed one another where both are on. The areas below belong to the first two modules.
+
+| Module      | Status | Areas or ideas                                                                                                         |
+| ----------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Household   | v1     | S, I, C, T, M, A and H below: accounts, import, categories, transfers, month-end review, reporting, shell and settings |
+| Net worth   | v1     | N below; usable with no Household module, from hand-entered balances                                                   |
+| Investments | Later  | Tracking and estimating                                                                                                |
+| Retirement  | Later  | A retirement calculator                                                                                                |
+
+- A file records which modules it holds and which are on. A module can be switched on at any time; switching it off hides it and keeps its data. A module the app does not know is kept untouched.
+- One close covers every module that is on: closing a month checks and freezes each one's figures, and reopening is one guarded action.
+- An account has an owners list of person ids: empty means the household, and a joint account lists two. v1 has no person records and no per-person views, so the list stays empty; it exists so tax room and retirement can be per person later without changing the file.
+- Ideas that need more than one module, all Later: a TFSA, FHSA and RRSP room calculator; a retirement budget from current household spending; retirement savings goals compared with actual contributions.
+- Architecture: [AD-2](../architecture/09_02_file_and_host.md#ad-2-the-budget-file-is-a-zip-of-json-and-jsonl-parts) and the [modular file foundation plan](../../plans/modular-file-foundation.md).
+
 ## Feature areas
 
 | Area | Doc                                                                       | Covers                                                       |
@@ -59,6 +76,14 @@ Net worth (N) requirements are all "should" because the area ships after the cor
 
 Priority: areas S, I, C, T, M, A, H are the core month-end views and ship first; N ships after them (ranked below spending trends).
 
+## Requirement IDs
+
+An ID is permanent: plans, tests and architecture docs cite it, so it is never renumbered, reused or given a letter suffix.
+
+- A new requirement takes the next unused number in its area (H1.18 after H1.17), wherever it sits in the table. Table order is for reading only.
+- A requirement that refines or splits an existing one may take a child ID one level down (H1.6.1, H1.6.2). The parent keeps its meaning, and children do not nest further.
+- A removed requirement keeps its number, struck out or marked withdrawn, and is not reused. Gaps in the numbering (such as M1.8 and I1.19) are retired IDs, not mistakes.
+
 ## Monthly flow
 
 Import → Categorize → Review → Close. Review sends unresolved items back to Categorize. Closing feeds trend and net worth history. Reopening is possible but deliberately rare and guarded ([M](month-end-review-close.md)).
@@ -67,21 +92,22 @@ Months are calendar months; statements are not. Each transaction is filed under 
 
 ## Later versions and out of scope
 
-| Item                                                        | Status                                                  |
-| ----------------------------------------------------------- | ------------------------------------------------------- |
-| Budget targets and goals per category                       | Version 2                                               |
-| PDF statement import (reuses the preview step)              | Later                                                   |
-| Bulk tagging across categories                              | Later                                                   |
-| Optional file password and encryption                       | Later                                                   |
-| Printable month summary and CSV export                      | Later                                                   |
-| Opt-in online merchant lookup                               | Research first, then decide                             |
-| Two people editing at once                                  | Not handled in v1                                       |
-| Direct bank connections                                     | Out of scope                                            |
-| More than one currency                                      | Out of scope                                            |
-| Linux desktop                                               | Later; best effort after Windows and macOS              |
-| Server backend for the budget data, instead of a local file | Later; not built in v1; opt-in and household-controlled |
-| Web app (read-only first)                                   | Later, after the desktop core                           |
-| Phone app                                                   | Later; not required                                     |
+| Item                                                               | Status                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------- |
+| Investments and Retirement modules, and features that span modules | Later                                                   |
+| Budget targets and goals per category                              | Version 2                                               |
+| PDF statement import (reuses the preview step)                     | Later                                                   |
+| Bulk tagging across categories                                     | Later                                                   |
+| Optional file password and encryption                              | Later                                                   |
+| Printable month summary and CSV export                             | Later                                                   |
+| Opt-in online merchant lookup                                      | Research first, then decide                             |
+| Two people editing at once                                         | Not handled in v1                                       |
+| Direct bank connections                                            | Out of scope                                            |
+| More than one currency                                             | Out of scope                                            |
+| Linux desktop                                                      | Later; best effort after Windows and macOS              |
+| Server backend for the budget data, instead of a local file        | Later; not built in v1; opt-in and household-controlled |
+| Web app (read-only first)                                          | Later, after the desktop core                           |
+| Phone app                                                          | Later; not required                                     |
 
 ## Assumptions and open questions
 

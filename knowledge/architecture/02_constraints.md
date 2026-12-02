@@ -64,7 +64,7 @@ The build enforces what it can: strict compiler settings, lint with warnings as 
 
 - A locked month changes only through the guarded reopen (M1.7, M1.14, H1.8).
 - Months close in order (M1.17).
-- Closing, reopening and completing an import save immediately (H1.6b).
+- Closing and reopening a month save immediately (H1.6.2); autosave and the save after an import honour a minimum gap between saves (H1.6.4); saving never blocks the UI (H1.6.5).
 
 ## Branches age out
 

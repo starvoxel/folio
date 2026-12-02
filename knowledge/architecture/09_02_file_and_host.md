@@ -44,6 +44,19 @@ _Version 1 (in `packages/core/src/file/`)._ The container is pure bytes in, byte
 - _Determinism._ Entries are written in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time. The same model gives the same bytes on every machine.
 - _Failures._ `notAZip` (also for a zip that claims more than 64 MiB for an entry, 256 MiB in all, or more than 64 entries, checked before anything is inflated), `manifestMissing`, `manifestInvalid`, `newerFormat`, `partMissing`, `checksumMismatch`, `schemaInvalid` (part and path, no value) and `migrationFailed`. The migration chain is empty while version 1 is a draft.
 
+_Amended 2026-11-29: modules._ Folio is a set of modules sharing one file, each usable alone (Household and Net worth first; Investments and Retirement later). The shared core is always on: settings, accounts and their owners, dated observations, the calendar of months with their state, and the audit log. A module adds parts and never changes the core's. The manifest gains a `modules` map with a version for each module present, parts are grouped by module (`shared/accounts.json`, `household/transactions.jsonl`), and migrations are one chain per module. A module this app does not know, or knows only in an older version, is carried: validated as generic JSON within the size limits, kept unread and written back unchanged, so an older app never loses or alters what a newer one wrote. `newerFormat` remains only for the container itself. Which modules are switched on is a file setting (AD-11). _Shared kinds._ A record kind is shared only when two or more modules need the same record's identity and it means something without any module; otherwise it stays in its module and others read it through a published interface (AD-3). Adding a kind to the catalogue below is an amendment here. A kind that starts in a module is promoted when a second module needs it, by a migration of both modules' versions. Ids are global and typed and records refer to each other by id only, so promotion moves a record's home and no reference to it.
+
+| Kind         | Id                       | Extension rule                                                  | Reference rule                                                   |
+| ------------ | ------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Settings     | none (one record)        | Each module keeps its own settings in its own part              | Not applicable                                                   |
+| Accounts     | `Id<'Account'>`          | Per-module records keyed by the account id                      | Deleting is refused while any module refers to it; archive works |
+| Owners       | `Id<'Person'>` (bare id) | None yet; a people part is an additive migration later          | No record to delete, so none                                     |
+| Observations | `Id<'Observation'>`      | A module reads them by subject; it adds none of its own fields  | Removing one is refused while another module's record cites it   |
+| Months       | `YearMonth`              | Each module freezes its figures in its own part, keyed by month | Never deleted                                                    |
+| Audit log    | none (append-only)       | Entries name the module that made the change                    | Never deleted                                                    |
+
+A module that is carried counts as referring to an id when its part mentions it.
+
 Filtering stays in memory: array methods over the model plus a few lookup indexes (by month, by account) that change sets keep up to date. An in-memory database was rejected because it would be a second copy of the data to keep in sync with every command, undo and redo.
 
 _Consequences._ There is no native dependency. Encryption, when it comes, is AES-GCM over the file's bytes, and attachments (PDF import) become zip entries. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
@@ -57,6 +70,8 @@ _Decision._
 | Provider profiles, transfer matching window, rolling average length, coverage tolerance, review and suspicious-transaction thresholds, online-lookup opt-in | Theme, autosave interval, auto-open last file, recent files, backup location |
 
 The online-lookup opt-in lives in the file because it decides whether household data leaves the computer.
+
+_Amended 2026-11-29: modules._ The file also records which modules are switched on, in the shared settings; each module's household-level settings (the row above is the household module's) live in its own part. Machine settings stay per person on the machine and are not per module, except where a module adds one.
 
 ## AD-12. Backups, lock file and on-disk change check
 
