@@ -32,16 +32,17 @@ import {
   categoriesPartSchema,
   settingsPartSchema,
 } from './part-schemas.js';
-import { PART_REGISTRY, type PartSpec } from './parts.js';
+import { PART_REGISTRY, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';
 import { strToU8 } from 'fflate';
 
 const MANIFEST_FILE = 'manifest.json';
 const SUMMARY_FILE = 'summary.json';
+const SUMMARY_PART = 'summary';
 
 /** What follows `<module>/` in the file of a carried part. */
-const CARRIED_FILE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/u;
+const CARRIED_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
 
 /** Content of parts whose owning plan has not landed, by part name, carried through unread. */
 export type CarriedParts = Readonly<Record<string, readonly unknown[]>>;
@@ -50,7 +51,7 @@ export type CarriedParts = Readonly<Record<string, readonly unknown[]>>;
 export interface CarriedModulePart {
   readonly name: string;
   readonly file: string;
-  readonly kind: 'json' | 'jsonl';
+  readonly kind: PartKind;
   readonly bytes: Uint8Array;
 }
 
@@ -142,13 +143,11 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
   const entries: ZipEntry[] = [];
   const parts: Manifest['parts'] = [];
   const carriedModules = options.carriedModules ?? {};
-  for (const [module, held] of Object.entries(carriedModules)) {
-    assertCarriedModule(module, held);
-  }
+  assertCarriedModules(carriedModules);
   const add = async (
     name: string,
     module: string,
-    kind: 'json' | 'jsonl',
+    kind: PartKind,
     file: string,
     data: string | Uint8Array,
   ): Promise<void> => {
@@ -159,7 +158,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     parts.push({ name, module, file, kind, sha256: await options.digest(bytes) });
   };
   await add(
-    'summary',
+    SUMMARY_PART,
     SHARED_MODULE,
     'json',
     SUMMARY_FILE,
@@ -232,18 +231,45 @@ function carriedFileFits(module: string, file: string): boolean {
 
 /**
  * @param module - A carried module's name.
- * @param held - Its content.
- * @throws {RangeError} When a name or file could not have come from `decodeFolio`, which is a bug.
+ * @param name - A carried part's name.
+ * @returns True when the name belongs to the summary or to a part another module registers, which a
+ * carried part may not take over.
  */
-function assertCarriedModule(module: string, held: CarriedModule): void {
-  const fine =
-    module !== SHARED_MODULE &&
-    MODULE_NAME_PATTERN.test(module) &&
-    held.parts.every(
-      (part) => PART_NAME_PATTERN.test(part.name) && carriedFileFits(module, part.file),
-    );
-  if (!fine) {
-    throw new RangeError('A carried module does not fit the format');
+function isReservedName(module: string, name: string): boolean {
+  return (
+    name === SUMMARY_PART ||
+    PART_REGISTRY.some((spec) => spec.name === name && spec.module !== module)
+  );
+}
+
+/**
+ * @param carriedModules - Every module offered to be carried.
+ * @throws {RangeError} When a name, file or version could not have come from `decodeFolio`, or two
+ * parts would share a name or a file, which is a bug.
+ */
+function assertCarriedModules(carriedModules: CarriedModules): void {
+  const names = new Set<string>();
+  const files = new Set<string>();
+  for (const [module, held] of Object.entries(carriedModules)) {
+    let fine =
+      module !== SHARED_MODULE &&
+      MODULE_NAME_PATTERN.test(module) &&
+      Number.isSafeInteger(held.version) &&
+      held.version >= 1;
+    for (const part of held.parts) {
+      fine =
+        fine &&
+        PART_NAME_PATTERN.test(part.name) &&
+        !isReservedName(module, part.name) &&
+        carriedFileFits(module, part.file) &&
+        !names.has(part.name) &&
+        !files.has(part.file);
+      names.add(part.name);
+      files.add(part.file);
+    }
+    if (!fine) {
+      throw new RangeError('A carried module does not fit the format');
+    }
   }
 }
 
@@ -333,7 +359,7 @@ async function readParts(
 ): Promise<Result<Map<string, string>, DecodeFailure>> {
   const texts = new Map<string, string>();
   const wanted = [
-    { name: 'summary', fileName: SUMMARY_FILE },
+    { name: SUMMARY_PART, module: SHARED_MODULE, fileName: SUMMARY_FILE },
     ...PART_REGISTRY.filter((spec) => !carried.has(spec.module)),
   ];
   for (const spec of wanted) {
@@ -341,6 +367,9 @@ async function readParts(
     const bytes = listed === undefined ? undefined : entries.get(listed.file);
     if (listed === undefined || bytes === undefined) {
       return err({ code: DECODE_FAILURE_CODE.partMissing, part: spec.name });
+    }
+    if (listed.module !== spec.module || listed.file !== spec.fileName) {
+      return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
     }
     if ((await digest(bytes)) !== listed.sha256) {
       return err({ code: DECODE_FAILURE_CODE.checksumMismatch, part: spec.name });
@@ -355,7 +384,7 @@ async function readParts(
  * @param kind - Its kind.
  * @returns True when it is JSON, or JSON on every non-blank line; nothing else is looked at.
  */
-function isJsonText(text: string, kind: 'json' | 'jsonl'): boolean {
+function isJsonText(text: string, kind: PartKind): boolean {
   try {
     if (kind === 'json') {
       JSON.parse(text);
@@ -389,7 +418,7 @@ async function readCarriedModules(
   for (const module of [...carried].sort()) {
     const kept: CarriedModulePart[] = [];
     for (const part of manifest.parts.filter((listed) => listed.module === module)) {
-      if (!carriedFileFits(module, part.file)) {
+      if (!carriedFileFits(module, part.file) || isReservedName(module, part.name)) {
         return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
       }
       const bytes = entries.get(part.file);
@@ -525,24 +554,31 @@ function migrateByModule(
   support: Readonly<Record<string, ModuleSupport>>,
 ): Result<Record<string, unknown>, DecodeFailure> {
   const migrated: Record<string, unknown> = {};
-  const modules = new Set(PART_REGISTRY.map((spec) => spec.module));
-  for (const module of modules) {
-    const parts = Object.fromEntries(
-      PART_REGISTRY.filter((spec) => spec.module === module && spec.name in raw).map((spec) => [
-        spec.name,
-        raw[spec.name],
-      ]),
-    );
+  for (const module of new Set(PART_REGISTRY.map((spec) => spec.module))) {
     const own = module === SHARED_MODULE ? undefined : support[module];
-    const from =
-      module === SHARED_MODULE ? manifest.formatVersion : manifest.modules[module]?.version;
-    if (from === undefined || (module !== SHARED_MODULE && own === undefined)) {
+    const listed = manifest.modules[module];
+    const plan =
+      module === SHARED_MODULE
+        ? {
+            from: manifest.formatVersion,
+            chain: options.migrations ?? MIGRATIONS,
+            target: FORMAT_VERSION,
+          }
+        : own === undefined || listed === undefined
+          ? undefined
+          : { from: listed.version, chain: own.migrations, target: own.version };
+    if (plan === undefined) {
       continue;
     }
-    const result =
-      module === SHARED_MODULE
-        ? runMigrations(parts, from, options.migrations ?? MIGRATIONS)
-        : runMigrations(parts, from, own?.migrations ?? [], own?.version ?? from);
+    const names = PART_REGISTRY.filter((spec) => spec.module === module && spec.name in raw).map(
+      (spec) => spec.name,
+    );
+    const result = runMigrations(
+      Object.fromEntries(names.map((name) => [name, raw[name]])),
+      plan.from,
+      plan.chain,
+      plan.target,
+    );
     if (!result.ok) {
       return err({
         code: DECODE_FAILURE_CODE.migrationFailed,
@@ -550,7 +586,10 @@ function migrateByModule(
         fromVersion: result.error.fromVersion,
       });
     }
-    Object.assign(migrated, result.value);
+    // Only the module's own parts come back, so a step cannot overwrite another module's.
+    for (const name of names) {
+      migrated[name] = result.value[name];
+    }
   }
   return ok(migrated);
 }

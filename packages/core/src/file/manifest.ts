@@ -20,6 +20,9 @@ export const MODULE_NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/u;
 /** A part name, matched for the same reason. */
 export const PART_NAME_PATTERN = /^[a-z][a-z0-9-]{0,63}$/u;
 
+/** The most modules a file may list; the log accepts the same number, so a file that opens can be logged. */
+export const MAX_MODULES = 32;
+
 /** One file the manifest vouches for. */
 export const manifestPartSchema = z.object({
   name: z.string().regex(PART_NAME_PATTERN),
@@ -47,9 +50,10 @@ export const manifestSchema = z
   })
   .refine(
     (manifest) =>
+      Object.keys(manifest.modules).length <= MAX_MODULES &&
       !(SHARED_MODULE in manifest.modules) &&
       manifest.parts.every(
-        (part) => part.module === SHARED_MODULE || part.module in manifest.modules,
+        (part) => part.module === SHARED_MODULE || Object.hasOwn(manifest.modules, part.module),
       ) &&
       new Set(manifest.parts.map((part) => part.name)).size === manifest.parts.length &&
       new Set(manifest.parts.map((part) => part.file)).size === manifest.parts.length,

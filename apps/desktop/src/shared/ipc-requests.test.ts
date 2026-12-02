@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { MAX_MODULES } from '@folio/core';
 import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from '@folio/host-api';
 
 import {
@@ -246,6 +247,11 @@ describe('parseFileEvent', () => {
         parseFileEvent({ ...opened, modules: [{ name: 'Acme Corp', version: 1 }] }),
       ).toBeNull();
       expect(parseFileEvent({ ...opened, modules: [{ name: 'garden', version: 0 }] })).toBeNull();
+      const tooMany = Array.from({ length: MAX_MODULES + 1 }, () => ({
+        name: 'garden',
+        version: 1,
+      }));
+      expect(parseFileEvent({ ...opened, modules: tooMany })).toBeNull();
       expect(
         parseFileEvent({ kind: FILE_EVENT_KIND.moduleCarried, name: '../x', version: 1 }),
       ).toBeNull();

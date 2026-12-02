@@ -7,7 +7,7 @@
 // ------------------------------
 import { describe, expect, it } from 'vitest';
 
-import { FORMAT_VERSION, MODULE_NAME_PATTERN } from './manifest.js';
+import { FORMAT_VERSION, MODULE_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
 import { KNOWN_MODULES, MODULE } from './modules.js';
 import { PART_REGISTRY } from './parts.js';
 
@@ -15,7 +15,7 @@ describe('KNOWN_MODULES', () => {
   describe('everyModuleTheRegistryUses', () => {
     it('isKnownWithAVersionAndAChain', () => {
       const used = new Set(
-        PART_REGISTRY.map((spec) => spec.module).filter((name) => name !== 'shared'),
+        PART_REGISTRY.map((spec) => spec.module).filter((name) => name !== SHARED_MODULE),
       );
       expect([...used].sort()).toEqual(Object.keys(KNOWN_MODULES).sort());
       for (const support of Object.values(KNOWN_MODULES)) {

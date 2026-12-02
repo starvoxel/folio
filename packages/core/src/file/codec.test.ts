@@ -16,9 +16,10 @@ import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
-import { decodeFolio, encodeFolio } from './codec.js';
+import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { KNOWN_MODULES } from './modules.js';
+import { MAX_MODULES } from './manifest.js';
 import type { MigrationStep } from './migrations.js';
 import { PART_REGISTRY } from './parts.js';
 import { testDigest } from './test-digest.js';
@@ -277,6 +278,8 @@ describe('encodeFolio', () => {
         ['a.b', 'a.b/a.json'],
         ['garden', 'other/a.json'],
         ['garden', 'garden/../a.json'],
+        ['garden', 'garden/..'],
+        ['garden', 'garden/.'],
       ];
       for (const [module, file] of cases) {
         const carriedModules = {
@@ -285,6 +288,34 @@ describe('encodeFolio', () => {
             parts: [{ name: 'a', file, kind: 'json' as const, bytes: strToU8('{}') }],
           },
         };
+        await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(
+          RangeError,
+        );
+      }
+    });
+  });
+
+  describe('carriedPartsThatCollide', () => {
+    it('throwForAReservedNameADuplicateNameOrFileAndABadVersion', async () => {
+      const part = (name: string, file: string): CarriedModulePart => ({
+        name,
+        file,
+        kind: 'json',
+        bytes: strToU8('{}'),
+      });
+      const cases: CarriedModules[] = [
+        { garden: { version: 1, parts: [part('accounts', 'garden/a.json')] } },
+        { garden: { version: 1, parts: [part('summary', 'garden/a.json')] } },
+        { garden: { version: 1, parts: [part('a', 'garden/a.json'), part('a', 'garden/b.json')] } },
+        { garden: { version: 1, parts: [part('a', 'garden/a.json'), part('b', 'garden/a.json')] } },
+        {
+          garden: { version: 1, parts: [part('a', 'garden/a.json')] },
+          bees: { version: 1, parts: [part('a', 'bees/a.json')] },
+        },
+        { garden: { version: 0, parts: [] } },
+        { garden: { version: 1.5, parts: [] } },
+      ];
+      for (const carriedModules of cases) {
         await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(
           RangeError,
         );
@@ -593,6 +624,42 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('aPartThatTakesOverARegisteredPart', () => {
+    it('failsWithManifestInvalidSoNothingIsReadFromTheWrongModule', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 1, { 'accounts.json': strToU8('[]') });
+      const manifest = JSON.parse(
+        entryText(entryBytes(file, 'manifest.json') ?? new Uint8Array()),
+      ) as Mutable;
+      const taken = {
+        ...manifest,
+        parts: manifest.parts
+          .filter((part) => part['module'] !== 'garden' && part['name'] !== 'accounts')
+          .concat(manifest.parts.filter((part) => part['module'] === 'garden')),
+      };
+      expect(
+        await failureOf(await forge(file, { 'manifest.json': JSON.stringify(taken) })),
+      ).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+    });
+
+    it('failsWithManifestInvalidWhenTheModuleOrFileOfARegisteredPartChanges', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const manifest = JSON.parse(
+        entryText(entryBytes(valid, 'manifest.json') ?? new Uint8Array()),
+      ) as Mutable;
+      const moved = {
+        ...manifest,
+        modules: { ...manifest.modules, garden: { version: 1 } },
+        parts: manifest.parts.map((part) =>
+          part['name'] === 'accounts' ? { ...part, module: 'garden' } : part,
+        ),
+      };
+      expect(
+        await failureOf(await forge(valid, { 'manifest.json': JSON.stringify(moved) })),
+      ).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+    });
+  });
+
   describe('aKnownModuleNewerThanThisApp', () => {
     it('isCarriedUnreadAndWrittenBackAtItsOwnVersion', async () => {
       const valid = await encodeFolio(household, { digest });
@@ -618,7 +685,7 @@ describe('decodeFolio', () => {
       expect(decoded.ok && decoded.value.model.accounts).toEqual(household.accounts);
       expect(decoded.ok && decoded.value.model.categories).toEqual([]);
 
-      const saved = await encodeFolio(household, {
+      const saved = await encodeFolio(decoded.ok ? decoded.value.model : household, {
         digest,
         carriedModules: decoded.ok ? decoded.value.carriedModules : {},
       });
@@ -664,6 +731,19 @@ describe('decodeFolio', () => {
           parts: m.parts.map((p, i) => (i === 2 ? { ...p, file: m.parts[1]?.['file'] } : p)),
         }),
         (m) => ({ ...m, modules: undefined }),
+        (m) => ({
+          ...m,
+          parts: m.parts.map((p, i) => (i === 1 ? { ...p, module: 'constructor' } : p)),
+        }),
+        (m) => ({
+          ...m,
+          modules: {
+            ...m.modules,
+            ...Object.fromEntries(
+              Array.from({ length: MAX_MODULES }, (_, n) => [`extra${String(n)}`, { version: 1 }]),
+            ),
+          },
+        }),
       ];
       const valid = await encodeFolio(household, { digest });
       for (const change of changes) {
@@ -686,11 +766,16 @@ describe('decodeFolio', () => {
             : new Uint8Array(),
         ),
       ) as Mutable;
-      manifest.parts = manifest.parts.map((part) =>
-        part['module'] === 'garden' ? { ...part, file: 'garden/../beds.json' } : part,
-      );
-      const forged = await forge(good, { 'manifest.json': JSON.stringify(manifest) });
-      expect(await failureOf(forged)).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+      for (const climbing of ['garden/../beds.json', 'garden/..', 'garden/.']) {
+        const changed = {
+          ...manifest,
+          parts: manifest.parts.map((part) =>
+            part['module'] === 'garden' ? { ...part, file: climbing } : part,
+          ),
+        };
+        const forged = await forge(good, { 'manifest.json': JSON.stringify(changed) });
+        expect(await failureOf(forged)).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+      }
     });
   });
 

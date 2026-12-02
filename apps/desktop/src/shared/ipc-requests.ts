@@ -18,7 +18,7 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from '@folio/host-api';
-import { MODULE_NAME_PATTERN } from '@folio/core';
+import { MAX_MODULES, MODULE_NAME_PATTERN } from '@folio/core';
 
 /** The largest file the host will read, write or back up. A household's budget is a few MB (AD-1). */
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
@@ -241,8 +241,6 @@ export function parseMenuPath(value: unknown): readonly string[] | null {
     : null;
 }
 
-const MAX_LOGGED_MODULES = 32;
-
 /**
  * @param value - Untrusted input.
  * @returns A module's name and version when the name is a module name and the version a positive
@@ -267,7 +265,7 @@ function parseModuleLog(value: unknown): ModuleLog | null {
  * @returns The list of modules, or null when it is not a short list of valid ones.
  */
 function parseModuleLogs(value: unknown): readonly ModuleLog[] | null {
-  if (!Array.isArray(value) || value.length > MAX_LOGGED_MODULES) {
+  if (!Array.isArray(value) || value.length > MAX_MODULES) {
     return null;
   }
   const modules = value.map(parseModuleLog);
