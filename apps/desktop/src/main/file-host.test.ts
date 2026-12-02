@@ -14,6 +14,7 @@ import { createFileHost } from './file-host.js';
 import type { Logger } from './logger.js';
 import { createMemoryFs } from './memory-fs.js';
 import { createPathGrants } from './path-grants.js';
+import { HOST_ERROR_CODE } from '@folio/host-api';
 
 const chosen = { path: join(resolve('/data'), 'Household.folio'), name: 'Household.folio' };
 const stranger = { path: join(resolve('/etc'), 'passwd'), name: 'passwd' };
@@ -65,7 +66,7 @@ describe('createFileHost', () => {
         host.backUp(stranger, new Uint8Array([1])),
       ];
       for (const call of calls) {
-        await expect(call).rejects.toMatchObject({ code: 'permissionDenied' });
+        await expect(call).rejects.toMatchObject({ code: HOST_ERROR_CODE.permissionDenied });
       }
       expect(lines).toHaveLength(5);
       expect(lines.every((line) => line.startsWith('warn') && !line.includes('passwd'))).toBe(true);
@@ -134,6 +135,46 @@ describe('createFileHost', () => {
       expect(backup.path).toBe(join(backupRoot, 'hash', 'Household_20260101-000000.folio'));
       expect(fs.files.has(backup.path)).toBe(true);
       expect(lines.at(-1)).toBe('info wrote a backup {"bytes":1,"pruned":0}');
+    });
+  });
+
+  describe('latestBackup', () => {
+    it('returnsNullWhenThereAreNoBackups', async () => {
+      const { host } = setup();
+      expect(await host.latestBackup(chosen)).toBeNull();
+    });
+
+    it('returnsTheNewestBackupAndGrantsReadingIt', async () => {
+      const { host } = setup();
+      await host.backUp(chosen, new Uint8Array([1]));
+      const second = await host.backUp(chosen, new Uint8Array([2]));
+      const latest = await host.latestBackup(chosen);
+      expect(latest).toEqual(second);
+      expect(latest === null ? null : (await host.readFile(latest)).bytes).toEqual(
+        new Uint8Array([2]),
+      );
+    });
+
+    it('grantsReadingOnlySoThePageCannotReplaceTheBackup', async () => {
+      const { host } = setup();
+      const backup = await host.backUp(chosen, new Uint8Array([1]));
+      const latest = await host.latestBackup(chosen);
+      expect(latest).toEqual(backup);
+      const offered = latest ?? backup;
+      await expect(host.readFile(offered)).resolves.toBeDefined();
+      await expect(host.writeFileAtomic(offered, new Uint8Array([9]), null)).rejects.toMatchObject({
+        code: HOST_ERROR_CODE.permissionDenied,
+      });
+      await expect(host.acquireLock(offered)).rejects.toMatchObject({
+        code: HOST_ERROR_CODE.permissionDenied,
+      });
+    });
+
+    it('refusesAFileThePersonDidNotChoose', async () => {
+      const { host } = setup();
+      await expect(host.latestBackup(stranger)).rejects.toMatchObject({
+        code: HOST_ERROR_CODE.permissionDenied,
+      });
     });
   });
 });

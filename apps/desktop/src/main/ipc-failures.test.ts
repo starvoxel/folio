@@ -11,12 +11,13 @@ import { describe, expect, it } from 'vitest';
 import { HostError } from '@folio/host-api';
 
 import { failureFor, invalidRequest } from './ipc-failures.js';
+import { HOST_ERROR_CODE } from '@folio/host-api';
 
 describe('failureFor', () => {
   describe('aHostError', () => {
     it('keepsItsCodeAndUsesFixedText', () => {
       expect(failureFor(new HostError('notFound', '/secret/path.folio is missing'))).toEqual({
-        code: 'notFound',
+        code: HOST_ERROR_CODE.notFound,
         message: 'The file does not exist',
       });
     });

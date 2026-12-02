@@ -1,0 +1,70 @@
+// ------------------------------
+// file-event-log.test.ts
+//
+// Author: Starvoxel AI Agent - 2026-11-28
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import { describe, expect, it } from 'vitest';
+
+import { FILE_EVENT_KIND, OPEN_FAILURE_REASON, type FileEvent } from '@folio/host-api';
+
+import { FILE_EVENT_LOG, logFileEvent } from './file-event-log.js';
+import type { Logger } from './logger.js';
+
+/**
+ * @param event - The event to log.
+ * @returns The lines the logger received.
+ */
+function linesFor(event: FileEvent): string[] {
+  const lines: string[] = [];
+  const note = (level: string) => (message: string, fields?: Record<string, unknown>) => {
+    lines.push(`${level} ${message} ${JSON.stringify(fields ?? {})}`);
+  };
+  const logger: Logger = {
+    debug: note('debug'),
+    info: note('info'),
+    warn: note('warn'),
+    error: note('error'),
+    logError: note('error'),
+  };
+  logFileEvent(logger, event);
+  return lines;
+}
+
+describe('logFileEvent', () => {
+  describe('aCreatedFile', () => {
+    it('logsFixedTextAtInfo', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.created];
+      expect(linesFor({ kind: FILE_EVENT_KIND.created })).toEqual([`${level} ${message} {}`]);
+    });
+  });
+
+  describe('anOpenedFile', () => {
+    it('logsOnlyCountsAndFlags', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.opened];
+      expect(linesFor({ kind: FILE_EVENT_KIND.opened, damagedLines: 2, fromBackup: true })).toEqual(
+        [`${level} ${message} {"damagedLines":2,"fromBackup":true}`],
+      );
+    });
+  });
+
+  describe('aFailedOpen', () => {
+    it('logsTheReasonCodeAtWarn', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.openFailed];
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.openFailed,
+          reason: OPEN_FAILURE_REASON.checksumMismatch,
+        }),
+      ).toEqual([`${level} ${message} {"reason":"checksumMismatch"}`]);
+    });
+  });
+
+  describe('everyKind', () => {
+    it('hasAnEntryWithFixedText', () => {
+      expect(Object.keys(FILE_EVENT_LOG).sort()).toEqual(Object.values(FILE_EVENT_KIND).sort());
+    });
+  });
+});

@@ -9,6 +9,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 
 import { err, ok, type Result } from '../support/result.js';
+import { DECODE_FAILURE_CODE } from './failures.js';
 
 /** A file inside the container. */
 export interface ZipEntry {
@@ -82,7 +83,9 @@ export function zipEntries(entries: readonly ZipEntry[]): Uint8Array {
  * @param bytes - The file's bytes.
  * @returns The entries by name, or `notAZip` for anything that is not a readable zip.
  */
-export function unzipEntries(bytes: Uint8Array): Result<Map<string, Uint8Array>, 'notAZip'> {
+export function unzipEntries(
+  bytes: Uint8Array,
+): Result<Map<string, Uint8Array>, typeof DECODE_FAILURE_CODE.notAZip> {
   try {
     const seen = { refused: false, bytes: 0, entries: 0 };
     const files = unzipSync(bytes, {
@@ -97,9 +100,9 @@ export function unzipEntries(bytes: Uint8Array): Result<Map<string, Uint8Array>,
         return !refuse;
       },
     });
-    return seen.refused ? err('notAZip') : ok(new Map(Object.entries(files)));
+    return seen.refused ? err(DECODE_FAILURE_CODE.notAZip) : ok(new Map(Object.entries(files)));
   } catch {
-    return err('notAZip');
+    return err(DECODE_FAILURE_CODE.notAZip);
   }
 }
 

@@ -62,6 +62,48 @@ export interface LockOptions {
   readonly takeOverStale?: boolean;
 }
 
+/** Why opening a budget file failed, as the host logs it; a closed list, so no text crosses over. */
+export const OPEN_FAILURE_REASON = {
+  locked: 'locked',
+  notFound: 'notFound',
+  unreadable: 'unreadable',
+  notAZip: 'notAZip',
+  manifestMissing: 'manifestMissing',
+  manifestInvalid: 'manifestInvalid',
+  newerFormat: 'newerFormat',
+  partMissing: 'partMissing',
+  checksumMismatch: 'checksumMismatch',
+  schemaInvalid: 'schemaInvalid',
+  migrationFailed: 'migrationFailed',
+} as const;
+
+/** One of the open failure reasons. */
+export type OpenFailureReason = (typeof OPEN_FAILURE_REASON)[keyof typeof OPEN_FAILURE_REASON];
+
+/** Every open failure reason, for checking untrusted input. */
+export const OPEN_FAILURE_REASONS: readonly OpenFailureReason[] =
+  Object.values(OPEN_FAILURE_REASON);
+
+/** The kind of every file event, named once so a typo cannot compile. */
+export const FILE_EVENT_KIND = {
+  created: 'created',
+  opened: 'opened',
+  openFailed: 'openFailed',
+} as const;
+
+/**
+ * What the file session tells the host to log (AD-10). It is a closed list of facts, never text,
+ * names or amounts, so a log line cannot carry financial data whatever the page sends.
+ */
+export type FileEvent =
+  | { readonly kind: typeof FILE_EVENT_KIND.created }
+  | {
+      readonly kind: typeof FILE_EVENT_KIND.opened;
+      readonly damagedLines: number;
+      readonly fromBackup: boolean;
+    }
+  | { readonly kind: typeof FILE_EVENT_KIND.openFailed; readonly reason: OpenFailureReason };
+
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */
 export type MenuCommand =
   | 'new'
@@ -113,7 +155,15 @@ export interface HostInfo {
 export type Unsubscribe = () => void;
 
 /** Why a host call failed. */
-export type HostErrorCode = 'notFound' | 'permissionDenied' | 'unavailable' | 'invalid';
+export const HOST_ERROR_CODE = {
+  notFound: 'notFound',
+  permissionDenied: 'permissionDenied',
+  unavailable: 'unavailable',
+  invalid: 'invalid',
+} as const;
+
+/** One of the host error codes. */
+export type HostErrorCode = (typeof HOST_ERROR_CODE)[keyof typeof HOST_ERROR_CODE];
 
 /** A failed host call. The message never contains file contents or amounts. */
 export class HostError extends Error {
@@ -131,12 +181,7 @@ export class HostError extends Error {
   }
 }
 
-const HOST_ERROR_CODES: readonly HostErrorCode[] = [
-  'notFound',
-  'permissionDenied',
-  'unavailable',
-  'invalid',
-];
+const HOST_ERROR_CODES: readonly HostErrorCode[] = Object.values(HOST_ERROR_CODE);
 
 /**
  * Put a code in front of a message, for crossing Electron's context bridge, which copies an
@@ -197,6 +242,10 @@ export interface HostApi {
   releaseLock(file: FileRef): Promise<void>;
   /** Copy bytes into the app-data backup folder and return where they went (AD-12). */
   backUp(file: FileRef, bytes: Uint8Array): Promise<FileRef>;
+  /** The newest backup of a file, which the person may then read; null when there is none. */
+  latestBackup(file: FileRef): Promise<FileRef | null>;
+  /** Record a file event in the log. It is fire and forget: a failure to log is never an error. */
+  logFileEvent(event: FileEvent): Promise<void>;
   /** Read the machine settings (AD-11) as untrusted JSON; null when none are stored yet. */
   readSettings(): Promise<unknown>;
   /** Replace the machine settings. */

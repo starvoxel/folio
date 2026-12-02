@@ -20,6 +20,7 @@ import { serializeLock } from '../../apps/desktop/src/main/lock-file.js';
 import type { Logger } from '../../apps/desktop/src/main/logger.js';
 import { nodeFsOps } from '../../apps/desktop/src/main/node-fs-ops.js';
 import { createPathGrants } from '../../apps/desktop/src/main/path-grants.js';
+import { HOST_ERROR_CODE } from '@folio/host-api';
 
 const quiet: Logger = {
   debug: () => undefined,
@@ -220,9 +221,11 @@ describe('pathsThePersonDidNotChoose', () => {
       const host = makeHost('a');
       const other = { path: join(root, 'other.folio'), name: 'other.folio' };
       await expect(host.writeFileAtomic(other, text('x'), null)).rejects.toMatchObject({
-        code: 'permissionDenied',
+        code: HOST_ERROR_CODE.permissionDenied,
       });
-      await expect(host.readFile(other)).rejects.toMatchObject({ code: 'permissionDenied' });
+      await expect(host.readFile(other)).rejects.toMatchObject({
+        code: HOST_ERROR_CODE.permissionDenied,
+      });
       expect(await readdir(root)).toEqual([]);
     });
   });

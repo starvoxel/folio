@@ -7,8 +7,10 @@
 // ------------------------------
 
 import {
+  HOST_ERROR_CODE,
   HostError,
   type FileContents,
+  type FileEvent,
   type FileRef,
   type FileStamp,
   type HostApi,
@@ -45,7 +47,14 @@ export interface MockHostControls {
   /** Mark a file as locked by another computer. */
   lockFromElsewhere(path: string, holder: string, stale: boolean): void;
   /** Backups made so far, oldest first. */
-  readonly backups: readonly { readonly file: FileRef; readonly bytes: Uint8Array }[];
+  readonly backups: readonly {
+    readonly file: FileRef;
+    readonly bytes: Uint8Array;
+    /** The path of the file this is a backup of. */
+    readonly source: string;
+  }[];
+  /** File events logged so far, oldest first. */
+  readonly fileEvents: readonly FileEvent[];
   /** Files shown in the file manager so far. */
   readonly revealed: readonly FileRef[];
   /** How many times the app asked to quit. */
@@ -89,8 +98,9 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const files = new Map<string, StoredFile>();
   const foreignLocks = new Map<string, ForeignLock>();
   const ownLocks = new Set<string>();
-  const backups: { file: FileRef; bytes: Uint8Array }[] = [];
+  const backups: { file: FileRef; bytes: Uint8Array; source: string }[] = [];
   const revealed: FileRef[] = [];
+  const fileEvents: FileEvent[] = [];
   const menuListeners = new Set<(command: MenuCommand) => void>();
   const dropListeners = new Set<(files: readonly FileRef[]) => void>();
   const openAnswers: (FileRef | null)[] = [];
@@ -130,6 +140,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     fileBytes: (path) => files.get(path)?.bytes.slice(),
     lockFromElsewhere: (path, holder, stale) => void foreignLocks.set(path, { holder, stale }),
     backups,
+    fileEvents,
     revealed,
     get quitCount() {
       return quitCount;
@@ -150,14 +161,14 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     readFile: (file): Promise<FileContents> => {
       const found = files.get(file.path);
       if (found === undefined) {
-        return Promise.reject(new HostError('notFound', 'The file does not exist'));
+        return Promise.reject(new HostError(HOST_ERROR_CODE.notFound, 'The file does not exist'));
       }
       return Promise.resolve({ bytes: found.bytes.slice(), stamp: found.stamp });
     },
     writeFileAtomic: (file, bytes, expected): Promise<WriteResult> => {
       const current = files.get(file.path);
       if (expected !== null && current === undefined) {
-        return Promise.reject(new HostError('notFound', 'The file does not exist'));
+        return Promise.reject(new HostError(HOST_ERROR_CODE.notFound, 'The file does not exist'));
       }
       if (expected !== null && current !== undefined && !sameStamp(expected, current.stamp)) {
         return Promise.resolve({ kind: 'changedOnDisk', current: current.stamp });
@@ -183,8 +194,15 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
         path: `backups/${String(backups.length + 1)}-${nameOf(file.path)}`,
         name: nameOf(file.path),
       };
-      backups.push({ file: copy, bytes: bytes.slice() });
+      backups.push({ file: copy, bytes: bytes.slice(), source: file.path });
+      store(copy.path, bytes);
       return Promise.resolve(copy);
+    },
+    latestBackup: (file) =>
+      Promise.resolve(backups.findLast((backup) => backup.source === file.path)?.file ?? null),
+    logFileEvent: (event) => {
+      fileEvents.push(event);
+      return Promise.resolve();
     },
     readSettings: () => Promise.resolve(settings),
     writeSettings: (next) => {
