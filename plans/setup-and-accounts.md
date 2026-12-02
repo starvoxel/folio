@@ -38,7 +38,7 @@ Not present, and needed: any budget entity (account, category, month, settings i
 
 ### Design
 
-1. _The format is pure._ `core/src/file/` turns a model into bytes and bytes into a model, with no file system. A file is a zip of `manifest.json`, `summary.json` and one part per area. Version 1 has these parts: `accounts`, `categories`, `settings` (the household settings of AD-11, plus setup state), `transactions` (JSONL), `rules`, `months`, `networth` and `audit` (JSONL). The last five belong to later plans. Here each is registered with a name, a kind (JSON or JSONL) and a placeholder schema for an empty part, so a file created by this plan opens in the app that later fills those parts. The owning plan replaces the placeholder schema when it lands.
+1. _The format is pure._ `core/src/file/` turns a model into bytes and bytes into a model, with no file system. A file is a zip of `manifest.json`, `summary.json` and one part per area, grouped by module (`shared/`, `household/`, and later others) as the [modular file foundation](modular-file-foundation.md) sets out. The parts and their module are listed in the foundation plan: the shared `settings` (name, creation date, setup state, enabled modules), `accounts`, `observations` and `months`; the household `categories`, account settings, `transactions` (JSONL), `rules` and closed months; the net worth parts; and `audit` (JSONL). The manifest lists the modules present. The parts other plans own (transactions, rules, months, net worth, observations, audit) are carried here. Here each is registered with a name, a kind (JSON or JSONL) and a placeholder schema for an empty part, so a file created by this plan opens in the app that later fills those parts. The owning plan replaces the placeholder schema when it lands.
 2. _One registry drives everything._ A part registry (name, kind, schema, `empty()`, migrations) is the only place that knows the parts. Encode, decode, the manifest checksums and the fixtures all iterate it, so a later plan adds a part in one place.
 3. _Decoding never trusts input and never throws._ It returns a `Result` with a failure code: `notAZip`, `manifestMissing`, `manifestInvalid`, `partMissing`, `checksumMismatch`, `schemaInvalid`, `lineDamaged` (JSONL: report the line number, keep the rest, as AD-2 promises), `newerFormat` and `migrationFailed`. Failure details name the part and line, never a value (no financial data in diagnostics, AD-10). The host maps these to the error and Open a backup offer of H1.11.
 4. _Output is deterministic._ Fixed zip timestamps, entries in registry order, stable key order in JSON. The same model gives the same bytes, so fixtures can be compared and regenerated without noise, and the regression suite can assert on a file byte for byte.
@@ -50,15 +50,13 @@ Not present, and needed: any budget entity (account, category, month, settings i
 
 ### Account type defaults (S1.3, S1.4)
 
-| Type             | In month-end analysis | Money moved into it counts as |
-| ---------------- | --------------------- | ----------------------------- |
-| Chequing         | included              | not applicable                |
-| Savings          | included              | not applicable                |
-| Credit card      | included              | not applicable                |
-| RRSP, TFSA, RESP | excluded              | savings                       |
-| Other investment | excluded              | savings                       |
-| Mortgage         | excluded              | spending (housing)            |
-| Other or custom  | asked at add time     | asked at add time             |
+| Type            | In month-end analysis | Money moved into it counts as |
+| --------------- | --------------------- | ----------------------------- |
+| Chequing        | included              | not applicable                |
+| Savings         | included              | not applicable                |
+| Credit card     | included              | not applicable                |
+| Mortgage        | excluded              | spending (housing)            |
+| Other or custom | asked at add time     | asked at add time             |
 
 The transfer treatment for included accounts is the business of area T; setup stores the field and offers it only when the account is excluded.
 
@@ -81,7 +79,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 
 ### 3. Create, open and save through the file store
 
-- Depends on: [Electron foundations](electron-foundations.md), milestone 2 (atomic save, sidecar lock with stale-lock detection, rotating backups, the on-disk change check). Everything before this milestone is written against the host mock; this milestone is where the real host is needed. It can start as soon as milestone 2 of that plan has its acceptance criteria met, and it fixes the shape of `FileSession` for the first time against the real thing.
+- Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, the module registry and the grouped parts, which this milestone and later ones are written against), and [Electron foundations](electron-foundations.md), milestone 2 (atomic save, sidecar lock with stale-lock detection, rotating backups, the on-disk change check). Everything before this milestone is written against the host mock; this milestone is where the real host is needed. It can start as soon as milestone 2 of that plan has its acceptance criteria met, and it fixes the shape of `FileSession` for the first time against the real thing.
 - Does: `FileSession` with `create(name)`, `open(ref)`, `save()` and `close()`. Create builds an empty model, encodes it and saves it to a location chosen with the save dialog, so the file exists on disk, is locked and can be backed up before the first edit (S1.1). Open takes the lock, reads, decodes, makes the backup of AD-12, and maps every decode failure to a user message and, for corruption, the offer to open the most recent backup (H1.11). Save passes the stamp from the last read, and a `changedOnDisk` result becomes the warning of AD-12 rather than an overwrite.
 - Acceptance criteria: a created file opens at once with no accounts and the current month; a file with a flipped byte shows the corrupt-file error and offers the backup; a second open of a locked file shows the in-use warning; saving a file that changed on disk is refused with the warning; integration tests run each case on real temporary folders on Windows and macOS.
 - Verified by: the integration run in CI.
@@ -100,9 +98,9 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 
 ### 6. The setup dialog
 
-- Depends on: the [CSV import plan](csv-import.md) for the last step (S1.8). Until the import flow exists, the step is shown disabled with an explanation and Finish is available (S1.11).
-- Does: the dialog launched from the start screen: name (default "Household" plus next year, per the design notes), accounts (name, type, provider, starting balance, a running list), categories (template cards; after a template is chosen, a review screen where every category can be toggled on or off, renamed, added or removed, because the template is only a starting set), then the import step. The dialog can be closed at any step and the file opens with what was entered; unfinished steps are reachable from their normal screens and recorded in `setup` state. All text and controls follow the design notes and the design system boundary (AD-15).
-- Acceptance criteria: each step works with the keyboard alone and every control has an accessible name; focus is inside the dialog on open and Escape closes it (with the unsaved setup kept in the file); leaving setup after step 2 opens a valid file; a screenshot of each step in light and dark.
+- Depends on: the [modular file foundation](modular-file-foundation.md) for the module commands, and the [CSV import plan](csv-import.md) for the last step (S1.8). The first step also asks which modules to switch on (Household and Net worth, Household on by default); the choice is the enable command of the foundation plan and can be changed later from Settings. Until the import flow exists, the step is shown disabled with an explanation and Finish is available (S1.11).
+- Does: the dialog launched from the start screen: name (default "Household" plus next year, per the design notes), accounts (name, type, provider, starting balance, a running list), categories (template cards; after a template is chosen, a review screen where every category can be toggled on or off, renamed, added or removed, because the template is only a starting set), then the import step; the first step also offers the modules to switch on (Household on by default, Net worth optional), using the enable command of the foundation plan. The dialog can be closed at any step and the file opens with what was entered; unfinished steps are reachable from their normal screens and recorded in `setup` state. All text and controls follow the design notes and the design system boundary (AD-15).
+- Acceptance criteria: each step works with the keyboard alone and every control has an accessible name; focus is inside the dialog on open and Escape closes it (with the unsaved setup kept in the file); leaving setup after step 2 opens a valid file; a screenshot of each step in light and dark; a file created with only Net worth on has no household parts and opens; switching Household on later from Settings works.
 - Verified by: component tests, the integration run with the mock host, and the end-to-end scenario from the regression suite.
 
 ### 7. Accounts page and account detail
@@ -127,7 +125,7 @@ File-format pieces, from this plan:
 2. `buildFolioFile` in a shared test support module (`tests/support/`), a deterministic writer over the real codec and a model builder with a seeded `IdSource` and a fixed clock. It is the one way fixtures are made, so they cannot drift from the format.
 3. A fixture script (`npm run fixtures`) that writes these files to a git-ignored folder, so the suite uses current-format files and never a stale binary:
    - `new-empty.folio`: what Create produces.
-   - `household-small.folio`: three accounts (chequing, credit card, TFSA), the Simple template, current month only.
+   - `household-small.folio`: three accounts (chequing, savings, credit card), the Simple template, current month only.
    - `household-archived.folio`: one account archived mid-month and one unarchived, for S1.12 to S1.15.
    - `setup-unfinished.folio`: left after step 2 (S1.11).
    - Damaged variants for H1.11: `corrupt-checksum.folio`, `corrupt-truncated.folio`, `corrupt-jsonl-line.folio`, `newer-format.folio`, and a plain text file named `.folio`.

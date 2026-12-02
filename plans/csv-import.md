@@ -12,7 +12,7 @@ A household can drop one or more provider CSVs on Folio, check a preview of exac
 
 ## Scope
 
-- In: the CSV reader; provider profiles as data, with the six bundled ones; detection and the one-time column mapping; sign direction and amount parsing, including the rule for more than two decimals that AD-7 left open; the pipeline stages up to the `ImportDraft`; the transaction and known-balance records in the file; the import command and its undo parts; the preview, the import dialog and the profile list in Settings; the CSV fixtures; unit, integration and the end-to-end scenarios.
+- In: the CSV reader; provider profiles as data, with the six bundled ones; detection and the one-time column mapping; sign direction and amount parsing, including the rule for more than two decimals that AD-7 left open; the pipeline stages up to the `ImportDraft`; the transaction records in the file and the known balances written as observations of the [modular file foundation](modular-file-foundation.md); the import command and its undo parts; the preview, the import dialog and the profile list in Settings; the CSV fixtures; unit, integration and the end-to-end scenarios.
 - Out: the rules engine and categories beyond a stage seam that calls them (the categorization plan, C); transfer pairing beyond a stage seam (the transfers plan, T); the review queue that suspicious flags continue into (M); the main-process file drop (Electron foundations, milestone 3); PDF import (Later); online merchant lookup (Later).
 
 ## Approach
@@ -27,7 +27,7 @@ Decisions are AD-8 (the pipeline), AD-6 (transactions have lines), AD-7 (money, 
 6. _Duplicates:_ same account, date, amount and normalised description as an existing transaction (the PRD's definition, so re-importing an identical file flags every row). Normalised means case-folded, whitespace collapsed, and a provider's known noise removed. Within one file, two identical rows are two transactions (a real double purchase), and only rows matching already-imported transactions are flagged. The user can keep or skip each flagged row.
 7. _Suspicious flags are local and cheap._ Four checks (new merchant with a large amount, repeated charges in a short window, an amount far above the merchant's norm, foreign-currency or unusual-merchant-code markers) read only the file's existing transactions and the draft. They run in the staging step, produce a reason string each, never block and are measured so a slow check is a failing test. Thresholds are household settings with defaults (I1.24; AD-11 lists them in the file). Fraud marking itself is a command in this plan; excluding confirmed fraud from totals is the classifier's job (AD-3, first rule).
 8. _Each imported row keeps a source fingerprint_ (file hash, row number, raw row text) for duplicate detection and audit (AD-8). The raw row can contain a merchant name and an amount, so it lives only in the file's `transactions` part and never in a log, an error or a test snapshot outside fixtures.
-9. _Confirming is one command with month-tagged parts_ (AD-5), saved immediately (H1.6b) through the file session. Undo removes the rows in still-open months of the import (I1.15, as relaxed by AD-5).
+9. _Confirming is one command with month-tagged parts_ (AD-5), saved through the file session under the save rules of the [app shell plan](app-shell-and-settings.md) (H1.6.4: an import saves at once unless the last save was within the minimum gap, then once when the gap ends). Undo removes the rows in still-open months of the import (I1.15, as relaxed by AD-5).
 10. _The renderer drives a state machine_ (choose, detect or map, account, preview, importing, done or failed) in a pure module with unit tests; the dialog only renders it. Files arrive from the file dialog, a drop event or an account's Import button (S1.21) as paths read through the host.
 
 ## Milestones
@@ -48,8 +48,8 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ### 3. The import command, the file records and undo
 
-- Depends on: setup and accounts milestone 2 for the part schema; this plan defines the `transactions` and known-balance schemas and the setup plan's registry picks them up.
-- Does: the transaction record (AD-6: lines, source fingerprint), the known-balance record (I1.17), the confirm command with its month-tagged parts, the undo inverse, the covered-through calculation and its update on import, the suspicious dismiss and confirmed-fraud commands (I1.22) with their note, and the audit entries.
+- Depends on: the [modular file foundation](modular-file-foundation.md) for the module registry and the shared observation record; this plan defines the household `transactions` schema (`household/transactions.jsonl`) and the registry picks it up.
+- Does: the transaction record (AD-6: lines, source fingerprint), a known balance written as an observation with source `csv` (I1.17), the confirm command with its month-tagged parts, the undo inverse, the covered-through calculation and its update on import, the suspicious dismiss and confirmed-fraud commands (I1.22) with their note, and the audit entries.
 - Acceptance criteria: confirming adds exactly the rows the preview showed; undo removes them all; undo after one of the months closed removes only the open months' rows; confirmed fraud carries a note and is recorded; a file round-trips with its transactions and byte-identical output (setup plan milestone 2).
 - Verified by: unit and property tests (confirm then undo restores the model), and an integration test on a real temporary file.
 
@@ -62,13 +62,13 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 ### 5. Entry points and the setup step
 
 - Depends on: setup and accounts milestone 3 (real save and open); Electron foundations milestone 3 for drops.
-- Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, immediate save after a confirmed import (H1.6b), the account detail's Import button (S1.21), and the last setup step of S1.8 using the same dialog.
-- Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import after Import is pressed; setup's last step imports through the same code path as the normal dialog (no copy).
+- Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, the save after a confirmed import (H1.6.4), the account detail's Import button (S1.21), and the last setup step of S1.8 using the same dialog.
+- Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import once the save runs (at once if the last save is older than the minimum gap, otherwise when the gap ends; tested with a fixed clock and the mock host), and two imports inside the gap produce one save; setup's last step imports through the same code path as the normal dialog (no copy).
 - Verified by: the end-to-end scenarios in the regression suite, milestone 3.
 
 ### 6. Provider profiles in Settings
 
-- Does: the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
+- Does: a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
 - Acceptance criteria: a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
 - Verified by: component tests and an integration test.
 
