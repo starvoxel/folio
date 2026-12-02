@@ -12,7 +12,7 @@ import type { Money } from '../domain/money.js';
 import type { AccountType, TransferTreatment } from '../budget/account.js';
 import type { Category } from '../budget/category.js';
 
-/** The kind of every command, named once so a typo cannot compile. */
+/** The kind of every command. */
 export const COMMAND_KIND = {
   addAccount: 'addAccount',
   updateAccount: 'updateAccount',
@@ -30,7 +30,7 @@ export const COMMAND_KIND = {
 /** One of the command kinds. */
 export type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 
-/** Why a command can be refused, named once so a typo cannot compile. */
+/** Why a command can be refused. */
 export const FAILURE = {
   monthLocked: 'monthLocked',
   nameEmpty: 'nameEmpty',

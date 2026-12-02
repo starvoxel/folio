@@ -11,7 +11,7 @@ import { addMoney, sumMoney, type Money } from '../domain/money.js';
 import { isArchived, type Account, type AccountType, type TransferTreatment } from './account.js';
 import type { BudgetModel } from './model.js';
 
-/** Where a known balance came from, named once so a typo cannot compile. */
+/** Where a known balance came from. */
 export const BALANCE_SOURCE = {
   csv: 'csv',
   confirmed: 'confirmed',
@@ -21,7 +21,7 @@ export const BALANCE_SOURCE = {
 /** One of the balance sources. */
 export type BalanceSource = (typeof BALANCE_SOURCE)[keyof typeof BALANCE_SOURCE];
 
-/** Whether the current balance is known, named once so a typo cannot compile. */
+/** Whether the current balance is known. */
 export const BALANCE_KIND = { known: 'known', unknown: 'unknown' } as const;
 
 /** A balance the bank or the person stated, true at the end of its date. */
