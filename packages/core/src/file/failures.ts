@@ -8,7 +8,7 @@
 
 import type { ValidationIssue } from '../support/schema.js';
 
-/** Why a file could not be opened, named once so a typo cannot compile. */
+/** Why a file could not be opened. */
 export const DECODE_FAILURE_CODE = {
   notAZip: 'notAZip',
   manifestMissing: 'manifestMissing',
