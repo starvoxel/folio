@@ -110,6 +110,21 @@ describe('fixtureModule', () => {
       expect(result.ok).toBe(true);
     });
 
+    it('notGetInTheWayWhileItHoldsNothing', () => {
+      const result = applyCommand(
+        withAccounts,
+        { kind: COMMAND_KIND.deleteAccount, id: ACCOUNT },
+        context,
+      );
+      expect(result.ok).toBe(true);
+    });
+
+    it('stillRefuseWhileDisabledButPopulated', () => {
+      const off = run(planted, { kind: COMMAND_KIND.disableModule, module: GARDEN });
+      const refused = applyCommand(off, { kind: COMMAND_KIND.deleteAccount, id: ACCOUNT }, context);
+      expect(!refused.ok && refused.error.code).toBe(FAILURE.referencedByModule);
+    });
+
     it('writeObservationsOfAccounts', () => {
       const observed = run(planted, {
         kind: COMMAND_KIND.addObservation,
@@ -181,6 +196,25 @@ describe('moduleSwitch', () => {
       expect(enabled.categories).toHaveLength(1);
       const bytes = await encodeFolio(enabled, { digest });
       expect(fileNames(bytes)).toContain('household/categories.json');
+    });
+
+    it('beUndoneByItsInverse', () => {
+      const bare = createBudget('Home', clock, []);
+      const result = applyCommand(
+        bare,
+        { kind: COMMAND_KIND.enableModule, module: MODULE.household },
+        context,
+      );
+      expect(
+        result.ok && applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet)),
+      ).toEqual(bare);
+    });
+
+    it('saveAnEnabledModuleWhoseContentWasNeverSet', async () => {
+      const bare = createBudget('Home', clock, [GARDEN]);
+      const bytes = await encodeFolio(bare, { digest, registry: FIXTURE_REGISTRY });
+      const opened = await decodeFolio(bytes, { digest, registry: FIXTURE_REGISTRY });
+      expect(opened.ok).toBe(true);
     });
 
     it('refuseAnUnknownOrAlreadyEnabledModule', () => {

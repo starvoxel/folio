@@ -178,8 +178,11 @@ export function modulesReferencing(
     .filter((definition) =>
       definition.references.some(
         // Account is the only kind today; the check keeps the next kind from matching it.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        (ref) => ref.kind === kind && ref.idsIn(moduleParts[ref.part]).includes(id),
+        (ref) =>
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          ref.kind === kind &&
+          Object.hasOwn(moduleParts, ref.part) &&
+          ref.idsIn(moduleParts[ref.part]).includes(id),
       ),
     )
     .map((definition) => definition.name)

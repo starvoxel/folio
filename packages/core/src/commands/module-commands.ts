@@ -38,7 +38,9 @@ export function planEnableModule(
   const empties: ChangePart[] = context.registry.parts
     .filter(
       (spec) =>
-        spec.module === command.module && !spec.carried && !(spec.name in model.moduleParts),
+        spec.module === command.module &&
+        !spec.carried &&
+        !Object.hasOwn(model.moduleParts, spec.name),
     )
     .filter((spec) => !TYPED_PARTS.has(spec.name))
     .map((spec) => ({

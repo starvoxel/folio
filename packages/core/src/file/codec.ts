@@ -142,12 +142,12 @@ function summaryOf(model: BudgetModel): unknown {
  */
 export async function encodeFolio(model: BudgetModel, options: EncodeOptions): Promise<Uint8Array> {
   const content: Record<string, unknown> = {
+    ...model.moduleParts,
     settings: model.settings,
     accounts: model.accounts,
     'account-settings': model.householdAccounts,
     observations: model.observations,
     categories: model.categories,
-    ...model.moduleParts,
   };
   const registry = options.registry ?? SHIPPED_REGISTRY;
   const entries: ZipEntry[] = [];
@@ -176,7 +176,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
   );
   const present = presentModules(registry, model, content, options, carriedModules);
   for (const spec of registry.parts.filter((part) => present.has(part.module))) {
-    const value = spec.carried ? (options.carried?.[spec.name] ?? spec.empty) : content[spec.name];
+    const value = (spec.carried ? options.carried?.[spec.name] : content[spec.name]) ?? spec.empty;
     if (spec.carried && !isValidCarried(spec, value)) {
       throw new RangeError(`Carried part ${spec.name} does not fit its schema`);
     }
@@ -259,6 +259,15 @@ function moduleVersions(
     versions[name] = { version: held.version };
   }
   return versions;
+}
+
+/**
+ * @param manifest - The manifest.
+ * @param module - A module's name.
+ * @returns The version the manifest lists for it, or 1 when it does not list it.
+ */
+function listedVersion(manifest: Manifest, module: string): number {
+  return Object.hasOwn(manifest.modules, module) ? (manifest.modules[module]?.version ?? 1) : 1;
 }
 
 /**
@@ -515,7 +524,7 @@ async function readCarriedModules(
       }
       kept.push({ name: part.name, file: part.file, kind: part.kind, bytes });
     }
-    modules[module] = { version: manifest.modules[module]?.version ?? 1, parts: kept };
+    modules[module] = { version: listedVersion(manifest, module), parts: kept };
   }
   return ok(modules);
 }
@@ -644,8 +653,11 @@ function migrateByModule(
 ): Result<Record<string, unknown>, DecodeFailure> {
   const migrated: Record<string, unknown> = {};
   for (const module of new Set(registry.parts.map((spec) => spec.module))) {
-    const own = module === SHARED_MODULE ? undefined : registry.support[module];
-    const listed = manifest.modules[module];
+    const own =
+      module !== SHARED_MODULE && Object.hasOwn(registry.support, module)
+        ? registry.support[module]
+        : undefined;
+    const listed = Object.hasOwn(manifest.modules, module) ? manifest.modules[module] : undefined;
     const plan =
       module === SHARED_MODULE
         ? {
@@ -660,7 +672,7 @@ function migrateByModule(
       continue;
     }
     const names = registry.parts
-      .filter((spec) => spec.module === module && spec.name in raw)
+      .filter((spec) => spec.module === module && Object.hasOwn(raw, spec.name))
       .map((spec) => spec.name);
     const result = runMigrations(
       Object.fromEntries(names.map((name) => [name, raw[name]])),
@@ -827,7 +839,7 @@ function assemble(
     moduleParts,
   };
   for (const spec of registry.parts.filter(
-    (part) => part.name in raw && !TYPED_PARTS.has(part.name),
+    (part) => Object.hasOwn(raw, part.name) && !TYPED_PARTS.has(part.name),
   )) {
     const value = raw[spec.name];
     if (spec.carried) {
