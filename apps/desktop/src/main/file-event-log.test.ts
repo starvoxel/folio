@@ -72,6 +72,22 @@ describe('logFileEvent', () => {
     });
   });
 
+  describe('aRefusedDelete', () => {
+    it('logsTheRecordKindItsIdAndTheModuleAtInfo', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.referenceRefused];
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.referenceRefused,
+          record: 'account',
+          id: 'aaaaaaaa-0000-4000-8000-000000000001',
+          module: 'garden',
+        }),
+      ).toEqual([
+        `${level} ${message} {"record":"account","id":"aaaaaaaa-0000-4000-8000-000000000001","module":"garden"}`,
+      ]);
+    });
+  });
+
   describe('everyKind', () => {
     it('hasAnEntryWithFixedText', () => {
       expect(Object.keys(FILE_EVENT_LOG).sort()).toEqual(Object.values(FILE_EVENT_KIND).sort());

@@ -36,6 +36,7 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
 const context = {
   lockedMonths: [],
   accountHasTransactions: (): boolean => false,
+  modulesReferencing: (): string[] => [],
 };
 
 /**

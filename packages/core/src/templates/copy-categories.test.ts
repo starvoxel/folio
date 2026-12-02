@@ -40,6 +40,7 @@ function sourceModel(): BudgetModel {
   const context = {
     lockedMonths: [],
     accountHasTransactions: () => false,
+    modulesReferencing: () => [],
   };
   const applied = applyCommand(
     model,
@@ -101,7 +102,7 @@ describe('categoriesFromFile', () => {
         ? applyCommand(
             target,
             { kind: COMMAND_KIND.applyTemplate, categories: copied.value },
-            { lockedMonths: [], accountHasTransactions: () => false },
+            { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
           )
         : null;
       expect(applied?.ok && applied.value.model.categories).toEqual(

@@ -34,6 +34,7 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
 const noContext: CommandContext = {
   lockedMonths: [],
   accountHasTransactions: () => false,
+  modulesReferencing: () => [],
 };
 
 /**
@@ -301,6 +302,25 @@ describe('applyCommand', () => {
       ).toEqual({
         code: FAILURE.hasTransactions,
       });
+    });
+  });
+
+  describe('deleteAccountReferencedByACarriedModule', () => {
+    it('isRefusedNamingTheModules', () => {
+      const context: CommandContext = { ...noContext, modulesReferencing: () => ['garden'] };
+      expect(
+        refusal(withChequing, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) }, context),
+      ).toEqual({ code: FAILURE.referencedByModule, modules: ['garden'] });
+    });
+
+    it('stillAllowsArchiving', () => {
+      const context: CommandContext = { ...noContext, modulesReferencing: () => ['garden'] };
+      const result = applyCommand(
+        withChequing,
+        { kind: COMMAND_KIND.archiveAccount, id: accountId(1), on: localDate('2026-03-15') },
+        context,
+      );
+      expect(result.ok).toBe(true);
     });
   });
 

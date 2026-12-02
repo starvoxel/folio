@@ -27,6 +27,7 @@ import {
   type CommandContext,
   type CommandFailure,
   type CommandKind,
+  type PlainFailureCode,
 } from './command.js';
 import { checkLocks } from './lock-guard.js';
 
@@ -301,6 +302,10 @@ function planDeleteAccount(
   if (context.accountHasTransactions(before.id)) {
     return err({ code: FAILURE.hasTransactions });
   }
+  const modules = context.modulesReferencing(before.id);
+  if (modules.length > 0) {
+    return err({ code: FAILURE.referencedByModule, modules });
+  }
   return changeSet([
     { kind: 'account', scope: 'global', before: { index, value: before }, after: null },
   ]);
@@ -448,9 +453,7 @@ function planApplyTemplate(
  * @param categories - The proposed set.
  * @returns The refusal code, or null when the set is sound.
  */
-function checkCategorySet(
-  categories: readonly Category[],
-): Exclude<CommandFailure['code'], typeof FAILURE.monthLocked> | null {
+function checkCategorySet(categories: readonly Category[]): PlainFailureCode | null {
   const seen = new Set<string>();
   const mains = new Set(categories.filter((c) => c.parentId === null).map((c) => c.id));
   if (!mains.has(INCOME_CATEGORY_ID)) {

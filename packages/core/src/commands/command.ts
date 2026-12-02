@@ -49,6 +49,7 @@ export const FAILURE = {
   startingBalanceDated: 'startingBalanceDated',
   noStartingBalance: 'noStartingBalance',
   categoryInUse: 'categoryInUse',
+  referencedByModule: 'referencedByModule',
 } as const;
 
 /** The edits to an account that `updateAccount` may make; omitted fields stay as they are. */
@@ -126,7 +127,15 @@ export interface CommandContext {
   readonly lockedMonths: readonly YearMonth[];
   /** Whether an account has any transactions; the transactions part belongs to a later plan. */
   readonly accountHasTransactions: (accountId: Id<'Account'>) => boolean;
+  /** The names of the carried modules whose data mentions an account; a delete is refused while any do. */
+  readonly modulesReferencing: (accountId: Id<'Account'>) => readonly string[];
 }
+
+/** The refusal codes that say nothing more than the code. */
+export type PlainFailureCode = Exclude<
+  (typeof FAILURE)[keyof typeof FAILURE],
+  typeof FAILURE.monthLocked | typeof FAILURE.referencedByModule
+>;
 
 /** Why a command was refused. None of them carries a name or an amount. */
 export type CommandFailure =
@@ -134,4 +143,9 @@ export type CommandFailure =
       readonly code: typeof FAILURE.monthLocked;
       readonly months: readonly YearMonth[];
     }
-  | { readonly code: Exclude<(typeof FAILURE)[keyof typeof FAILURE], typeof FAILURE.monthLocked> };
+  | {
+      readonly code: typeof FAILURE.referencedByModule;
+      /** Which carried modules refer to the account, by name. */
+      readonly modules: readonly string[];
+    }
+  | { readonly code: PlainFailureCode };

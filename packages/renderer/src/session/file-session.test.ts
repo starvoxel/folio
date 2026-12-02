@@ -77,7 +77,7 @@ function withAccount(model: BudgetModel): BudgetModel {
       name: 'Everyday',
       type: 'chequing',
     },
-    { lockedMonths: [], accountHasTransactions: () => false },
+    { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
   );
   if (!result.ok) {
     throw new Error('Refused');
@@ -295,8 +295,8 @@ describe('FileSession.open', () => {
       await made.session.create('Household 2027');
       const good = bytesOf(made.host, where);
       const damaged = good.slice();
-      const middle = Math.floor(damaged.length / 2);
-      damaged[middle] = (damaged[middle] ?? 0) ^ 0xff;
+      const inTheManifest = 50;
+      damaged[inTheManifest] = (damaged[inTheManifest] ?? 0) ^ 0xff;
 
       const { host, session } = setup({ [where.path]: good });
       await session.open(where);
