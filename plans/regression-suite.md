@@ -1,10 +1,10 @@
 # Plan: UI regression suite
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by |            |
-| Created     | 2026-11-11 |
+| Field       | Value              |
+| ----------- | ------------------ |
+| Status      | Approved           |
+| Approved by | Jeremy, 2026-12-02 |
+| Created     | 2026-11-11         |
 
 ## Goal
 
