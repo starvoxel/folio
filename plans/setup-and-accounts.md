@@ -1,10 +1,10 @@
 # Plan: Setup and accounts
 
-| Field       | Value                                                |
-| ----------- | ---------------------------------------------------- |
-| Status      | Milestones 1 to 5 done; 6 to 8 approved, not started |
-| Approved by | Jeremy                                               |
-| Created     | 2026-11-21                                           |
+| Field       | Value                                                                      |
+| ----------- | -------------------------------------------------------------------------- |
+| Status      | Milestones 1 to 5 done; 6 to 8 approved, not started                       |
+| Approved by | Jeremy, re-approved 2026-12-02 after the foundation and investment changes |
+| Created     | 2026-11-21                                                                 |
 
 ## Goal
 
@@ -79,7 +79,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 
 ### 3. Create, open and save through the file store (done)
 
-- Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, the module registry and the grouped parts, which this milestone and later ones are written against), and [Electron foundations](electron-foundations.md), milestone 2 (atomic save, sidecar lock with stale-lock detection, rotating backups, the on-disk change check). Everything before this milestone is written against the host mock; this milestone is where the real host is needed. It can start as soon as milestone 2 of that plan has its acceptance criteria met, and it fixes the shape of `FileSession` for the first time against the real thing.
+- Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, the module registry and the grouped parts, which this milestone was rewritten over in foundation milestone 6), and [Electron foundations](electron-foundations.md), milestone 2 (atomic save, sidecar lock with stale-lock detection, rotating backups, the on-disk change check). Everything before this milestone is written against the host mock; this milestone is where the real host is needed. It can start as soon as milestone 2 of that plan has its acceptance criteria met, and it fixes the shape of `FileSession` for the first time against the real thing.
 - Does: `FileSession` with `create(name)`, `open(ref)`, `save()` and `close()`. Create builds an empty model, encodes it and saves it to a location chosen with the save dialog, so the file exists on disk, is locked and can be backed up before the first edit (S1.1). Open takes the lock, reads, decodes, makes the backup of AD-12, and maps every decode failure to a user message and, for corruption, the offer to open the most recent backup (H1.11). Save passes the stamp from the last read, and a `changedOnDisk` result becomes the warning of AD-12 rather than an overwrite.
 - Acceptance criteria: a created file opens at once with no accounts and the current month; a file with a flipped byte shows the corrupt-file error and offers the backup; a second open of a locked file shows the in-use warning; saving a file that changed on disk is refused with the warning; integration tests run each case on real temporary folders on Windows and macOS.
 - Verified by: the integration run in CI.
@@ -163,6 +163,8 @@ Answered by Jeremy, 2026-11-22:
 4. The starting balance is entered as an amount only and dated when the first import is confirmed (the day before the earliest row). It can be skipped. Credit card and mortgage balances are labelled "Amount owed", typed positive and stored negative.
 5. Copy from an existing file copies categories only for now, says rules are not copied yet, and gains rules, including provider rules, in the categorization plan.
 6. Jeremy will supply the six providers' CSV header lines and date and sign conventions with invented rows, for the CSV import plan's fixture folder.
+7. The minimal command and change-set seam lives in `core/src/commands/` and this plan builds it, with only what setup needs (the AD-5 tags, the lock guard, the inverse); undo and audit extend it when planned (Jeremy, 2026-12-02).
+8. The manifest checksum digest is SHA-256 behind an injected `Digest`, as with `Clock` and `IdSource` (Jeremy, 2026-12-02).
 
 Made while building, for review (milestones 4 and 5):
 
@@ -172,5 +174,4 @@ Made while building, for review (milestones 4 and 5):
 
 ## Open questions
 
-1. Where does the minimal command and change-set seam live, and does S build it? [Engineer, at milestone 1] _Recommendation:_ yes, in `core/src/commands/`, with only what S needs (the AD-5 tags, the lock guard, the inverse). A separate plan for it would block S on code with one consumer; undo and audit extend it when they are planned.
-2. Does the digest for manifest checksums go through an injected interface? [Engineer, at milestone 2] _Recommendation:_ yes, SHA-256 behind a `Digest` the caller passes, as with `Clock` and `IdSource`. The alternative, a hand-written hash in `core`, is crypto code we would have to maintain; the alternative of typing the DOM or Node into `core` breaks its boundary.
+None.

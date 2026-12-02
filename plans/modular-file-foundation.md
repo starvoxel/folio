@@ -1,10 +1,10 @@
 # Plan: Modular file foundation
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by |            |
-| Created     | 2026-11-29 |
+| Field       | Value                                                         |
+| ----------- | ------------------------------------------------------------- |
+| Status      | Approved                                                      |
+| Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
+| Created     | 2026-11-29                                                    |
 
 ## Goal
 
@@ -21,18 +21,20 @@ Decisions are AD-1 (the file is a document in memory), AD-2 (the container), AD-
 
 ### What exists today
 
-Checked on 2026-11-29. Setup milestones 1 and 2 are done, so the pieces below are built and this plan reopens them.
+Checked on 2026-11-29 for milestones 1 and 2, and extended on 2026-12-02 after setup milestones 3 to 5 landed. Those five milestones are done, so the pieces below are built and this plan reopens them.
 
-| Built                                                                                                                            | Where                                                                     | Change here                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| One flat part registry: `settings`, `accounts`, `categories`, and carried `transactions`, `rules`, `months`, `networth`, `audit` | `file/parts.ts`                                                           | Each part gains a module; file names become `<module>/<part>`                                       |
-| A manifest with one `formatVersion`, `appVersion` and a checksum per part; `newerFormat` refuses the whole file                  | `file/manifest.ts`, `codec.ts`                                            | A `modules` map with a version each; a newer module is carried, not refused                         |
-| One `Account` with household fields (`provider`, `includeInAnalysis`, `transferTreatment`)                                       | `budget/account.ts`                                                       | Split into a shared account and household settings; `owners` added                                  |
-| `BudgetModel` with settings, accounts and categories                                                                             | `budget/model.ts`                                                         | Renamed and regrouped by module                                                                     |
-| One migration chain, the part schemas, the model checks and the failure codes                                                    | `file/migrations.ts`, `part-schemas.ts`, `model-checks.ts`, `failures.ts` | A chain and schemas per module; the checks and failures gain the module name                        |
-| `summary.json` at the zip root, built from the model                                                                             | `file/codec.ts`                                                           | Stays at the root; the shared core and each module contribute its fields                            |
-| File settings (`name`, `createdOn`, `setup`) in one `settings` part                                                              | `budget/model.ts`, `part-schemas.ts`                                      | These and `enabledModules` become the shared settings; a module's own settings live in its own part |
-| Commands, change sets, the lock guard                                                                                            | `commands/`                                                               | Unchanged; module commands register in the same map                                                 |
+| Built                                                                                                                                             | Where                                                                                    | Change here                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| One flat part registry: `settings`, `accounts`, `categories`, and carried `transactions`, `rules`, `months`, `networth`, `audit`                  | `file/parts.ts`                                                                          | Each part gains a module; file names become `<module>/<part>`                                       |
+| A manifest with one `formatVersion`, `appVersion` and a checksum per part; `newerFormat` refuses the whole file                                   | `file/manifest.ts`, `codec.ts`                                                           | A `modules` map with a version each; a newer module is carried, not refused                         |
+| One `Account` with household fields (`provider`, `includeInAnalysis`, `transferTreatment`)                                                        | `budget/account.ts`                                                                      | Split into a shared account and household settings; `owners` added                                  |
+| `BudgetModel` with settings, accounts and categories                                                                                              | `budget/model.ts`                                                                        | Renamed and regrouped by module                                                                     |
+| One migration chain, the part schemas, the model checks and the failure codes                                                                     | `file/migrations.ts`, `part-schemas.ts`, `model-checks.ts`, `failures.ts`                | A chain and schemas per module; the checks and failures gain the module name                        |
+| `summary.json` at the zip root, built from the model                                                                                              | `file/codec.ts`                                                                          | Stays at the root; the shared core and each module contribute its fields                            |
+| File settings (`name`, `createdOn`, `setup`) in one `settings` part                                                                               | `budget/model.ts`, `part-schemas.ts`                                                     | These and `enabledModules` become the shared settings; a module's own settings live in its own part |
+| The file session (create, open, save, close), the category templates and Copy from an existing file, and account management with the balance rule | `file/` session code, `budget/` templates and account commands (setup milestones 3 to 5) | Rewritten over the account split, the registry and the grouped parts (milestone 6)                  |
+| Investment account types (`rrsp`, `tfsa`, `resp`, `otherInvestment`) with a savings default                                                       | `budget/account.ts` and its tests, the codec tests                                       | Removed: investments are net worth entries, not accounts (milestone 3)                              |
+| Commands, change sets, the lock guard                                                                                                             | `commands/`                                                                              | Unchanged; module commands register in the same map                                                 |
 
 ### Design
 
@@ -52,7 +54,7 @@ Checked on 2026-11-29. Setup milestones 1 and 2 are done, so the pieces below ar
 
 ## Milestones
 
-Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (done; reopened here). Setup milestone 3 and later wait for this plan, because the file session, the new-file flow and the Accounts page are written against the account model and registry changed here. The pure milestones here need no host.
+Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done; reopened here). Setup milestone 6 and later wait for this plan, because the new-file flow and the Accounts page are written against the account model and registry changed here. The pure milestones here need no host.
 
 ### 1. Module manifest and the carry rule
 
@@ -68,8 +70,8 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (done
 
 ### 3. The account split and owners
 
-- Does: the shared account with `owners`, the household account settings keyed by account id, the existing account commands and rules (`isIncludedInMonth`, can-delete, type defaults) rewritten over the split, and the schema changes.
-- Acceptance criteria: an account exists and archives with no household settings; a joint account lists two owners; an owner id that no record explains is accepted and kept; every existing account test still passes against the split, unchanged in meaning; household-only fields cannot be set from the shared core.
+- Does: the shared account with `owners`, the household account settings keyed by account id, the existing account commands and rules (`isIncludedInMonth`, can-delete, type defaults) rewritten over the split, the investment account types (`rrsp`, `tfsa`, `resp`, `otherInvestment`) and their savings default removed because investments are net worth entries, and the schema changes.
+- Acceptance criteria: an account exists and archives with no household settings; a joint account lists two owners; an owner id that no record explains is accepted and kept; every existing account test still passes against the split, unchanged in meaning, except the tests of the removed investment types, which are deleted with them and not weakened; no account type or default refers to an investment; household-only fields cannot be set from the shared core.
 - Verified by: unit tests and the command-then-inverse property test from setup milestone 1.
 
 ### 4. Observations
@@ -84,7 +86,13 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 and 2 (done
 - Acceptance criteria: the fixture module works with no change to the shared core or to either shipped module; deleting a shared record any module references is refused; a file with only net worth enabled has no household part and opens; enabling a module creates its empty parts; disabling keeps its data and a later enable restores it; the dependency rules fail a deliberate cross-module import and a shared-core import of a module (checked by a test that adds one).
 - Verified by: unit tests and the architecture run.
 
-### 6. Records and documents
+### 6. Rework of setup milestones 3 to 5
+
+- Does: the file session, the category templates and Copy from an existing file, account management and the balance rule rewritten over the account split, the module registry and the grouped parts of milestones 1 to 5, with the new-file step choosing which modules to enable carried to setup milestone 6.
+- Acceptance criteria: every acceptance criterion of setup milestones 3 to 5 still passes, unchanged in meaning; a file created, saved and reopened keeps its modules, owners and carried parts byte for byte; an account with transactions cannot be deleted, only archived; the existing end-to-end open and save scenarios pass.
+- Verified by: the existing unit, integration and end-to-end suites, rewritten over the new shapes and not weakened.
+
+### 7. Records and documents
 
 - Does: AD-2 (including the catalogue of shared kinds), AD-3, AD-4, AD-11 and AD-14 amended, the arc42 `key_files`, the PRD's Product structure section, and the setup, month-end, net worth and app shell plans updated to the shapes above.
 - Acceptance criteria: all checks and test kinds pass; `aif index architecture --check` is valid.
