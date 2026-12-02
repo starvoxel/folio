@@ -170,6 +170,42 @@ describe('FileSession', () => {
     });
   });
 
+  describe('aCreatedFileWithAJointAccount', () => {
+    it('reopensWithTheSameModelAfterSave', async () => {
+      const app = makeApp('a');
+      const created = await app.create('Household 2027');
+      if (!created.ok) {
+        throw new Error('Could not create');
+      }
+      const added = applyCommand(
+        created.value.model,
+        {
+          kind: COMMAND_KIND.addAccount,
+          id: id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
+          name: 'Joint',
+          type: 'chequing',
+          owners: [
+            id<'Person'>('bbbbbbbb-0000-4000-8000-000000000001'),
+            id<'Person'>('bbbbbbbb-0000-4000-8000-000000000002'),
+          ],
+        },
+        {
+          lockedMonths: [],
+          accountHasTransactions: () => false,
+          modulesReferencing: () => [],
+          registry: SHIPPED_REGISTRY,
+        },
+      );
+      if (!added.ok) {
+        throw new Error('Could not add the account');
+      }
+      expect((await app.save(added.value.model)).ok).toBe(true);
+      await app.close();
+      const reopened = await makeApp('b').open(location);
+      expect(reopened.ok && reopened.value.model).toEqual(added.value.model);
+    });
+  });
+
   describe('aFileWithAFlippedByte', () => {
     it('showsTheCorruptFileErrorAndOpensTheBackupInstead', async () => {
       const first = makeApp('a');
