@@ -64,7 +64,7 @@ _Amended 2026-11-29: modules._ Folio is a set of modules sharing one file, each 
 | Months       | `YearMonth`              | Each module freezes its figures in its own part, keyed by month | Never deleted                                                    |
 | Audit log    | none (append-only)       | Entries name the module that made the change                    | Never deleted                                                    |
 
-A module that is carried counts as referring to an id when its part mentions it.
+A module that is carried counts as referring to an id when its part mentions it. Deleting an account is enforced today (declared references and the carried scan); removing an observation is not yet, because nothing but tests writes one and no module cites it (foundation plan decision 12).
 
 Filtering stays in memory: array methods over the model plus a few lookup indexes (by month, by account) that change sets keep up to date. An in-memory database was rejected because it would be a second copy of the data to keep in sync with every command, undo and redo.
 
