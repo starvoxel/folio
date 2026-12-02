@@ -84,7 +84,7 @@ export type OpenFailureReason = (typeof OPEN_FAILURE_REASON)[keyof typeof OPEN_F
 export const OPEN_FAILURE_REASONS: readonly OpenFailureReason[] =
   Object.values(OPEN_FAILURE_REASON);
 
-/** The kind of every file event, named once so a typo cannot compile. */
+/** The kind of every file event. */
 export const FILE_EVENT_KIND = {
   created: 'created',
   opened: 'opened',

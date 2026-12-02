@@ -55,7 +55,7 @@ export interface OpenedFile {
   readonly fromBackup: boolean;
 }
 
-/** The kind of every open failure, named once so a typo cannot compile. */
+/** The kind of every open failure. */
 export const OPEN_FAILURE_KIND = {
   locked: 'locked',
   notFound: 'notFound',

@@ -2,7 +2,7 @@
 
 | Field       | Value                                                                      |
 | ----------- | -------------------------------------------------------------------------- |
-| Status      | Milestones 1 and 2 done; 3 to 8 approved, not started                      |
+| Status      | Milestones 1 to 5 done; 6 to 8 approved, not started                       |
 | Approved by | Jeremy, re-approved 2026-12-02 after the foundation and investment changes |
 | Created     | 2026-11-21                                                                 |
 
@@ -77,20 +77,20 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 - Acceptance criteria: a model survives encode then decode unchanged (property test over generated models); the same model encodes to identical bytes twice; each failure code is produced by a purpose-built input (a flipped byte, a truncated zip, a missing part, a damaged JSONL line, a manifest claiming a newer version) and none of them throws or names a value; a damaged JSONL line loses one record and reports its line; a file of version N+1 is refused with `newerFormat` and not opened.
 - Verified by: the unit run; a 2,000-account, 30,000-transaction synthetic model is encoded and decoded once in an integration test to show the codec is not accidentally quadratic (the real size and open-time budget stays with the performance initiative).
 
-### 3. Create, open and save through the file store
+### 3. Create, open and save through the file store (done)
 
 - Depends on: the [modular file foundation](modular-file-foundation.md) (the account split, the module registry and the grouped parts, which this milestone and later ones are written against), and [Electron foundations](electron-foundations.md), milestone 2 (atomic save, sidecar lock with stale-lock detection, rotating backups, the on-disk change check). Everything before this milestone is written against the host mock; this milestone is where the real host is needed. It can start as soon as milestone 2 of that plan has its acceptance criteria met, and it fixes the shape of `FileSession` for the first time against the real thing.
 - Does: `FileSession` with `create(name)`, `open(ref)`, `save()` and `close()`. Create builds an empty model, encodes it and saves it to a location chosen with the save dialog, so the file exists on disk, is locked and can be backed up before the first edit (S1.1). Open takes the lock, reads, decodes, makes the backup of AD-12, and maps every decode failure to a user message and, for corruption, the offer to open the most recent backup (H1.11). Save passes the stamp from the last read, and a `changedOnDisk` result becomes the warning of AD-12 rather than an overwrite.
 - Acceptance criteria: a created file opens at once with no accounts and the current month; a file with a flipped byte shows the corrupt-file error and offers the backup; a second open of a locked file shows the in-use warning; saving a file that changed on disk is refused with the warning; integration tests run each case on real temporary folders on Windows and macOS.
 - Verified by: the integration run in CI.
 
-### 4. Category templates and Copy from an existing file
+### 4. Category templates and Copy from an existing file (done)
 
 - Does: the templates Detailed household and Simple as bundled data, and the logic of the toggle-and-edit step that follows choosing one (each category on or off, renamed, added, removed; Income stays on) validated by the category schema (contents are in Decisions). The screen itself is built with the review step of the setup dialog in milestone 6, which already describes it, so it is built once (changed from "the screen" in this milestone, 2026-11-28; raised in the milestone 4 pull request); `applyTemplate`; Copy from an existing file, which opens a second file read-only through the same codec and copies its categories. Rules, including provider rules, are copied by the same command once the rules part has a real schema (area C); until then the option copies categories only and says so.
 - Acceptance criteria: both templates include Income and a Fees & interest category with Interest charges and Bank fees (C1.15); every template validates; copying from a file never takes its transactions, accounts or months; copying from a corrupt or newer-format file reports the failure and changes nothing; renaming, adding and removing at both levels after applying a template works, and Income cannot be removed.
 - Verified by: unit tests and one integration test that copies between two real files.
 
-### 5. Account management
+### 5. Account management (done)
 
 - Does: the commands of milestone 1 wired to the file session; starting balance handling (S1.5); the account detail data: current balance, covered-through date, type, provider and analysis setting (S1.17), and the latest-known-balance rule (S1.18). The balance function reads the transactions part and known-balance records through a narrow interface that the CSV import plan fills, so this milestone ships with "no balance known, enter one" as the only reachable case in the app until import lands and is tested against a hand-built transactions list.
 - Acceptance criteria: an account with transactions cannot be deleted, only archived; an archived account disappears from the picker list and from `isIncludedInMonth` for every month it was archived in; unarchiving does not change anything in a locked month (test with a locked-month stub); changing the analysis flag or transfer treatment leaves a stored month's frozen results unchanged (test with a stub month).
@@ -165,6 +165,12 @@ Answered by Jeremy, 2026-11-22:
 6. Jeremy will supply the six providers' CSV header lines and date and sign conventions with invented rows, for the CSV import plan's fixture folder.
 7. The minimal command and change-set seam lives in `core/src/commands/` and this plan builds it, with only what setup needs (the AD-5 tags, the lock guard, the inverse); undo and audit extend it when planned (Jeremy, 2026-12-02).
 8. The manifest checksum digest is SHA-256 behind an injected `Digest`, as with `Clock` and `IdSource` (Jeremy, 2026-12-02).
+
+Made while building, for review (milestones 4 and 5):
+
+7. The toggle-and-edit screen for a template is built once, with the setup dialog's review step (milestone 6); milestone 4 delivered its logic.
+8. A balance is true at the end of its date, so only later transactions are added. On one date a confirmed figure beats a file's balance, which beats a starting balance. An undated starting balance counts only while the account has no transactions.
+9. Typing a negative amount for a credit card or mortgage is read as the account being in credit and stored positive.
 
 ## Open questions
 
