@@ -9,11 +9,16 @@
 import { z } from 'zod';
 
 import { ACCOUNT_TYPES } from '../budget/account.js';
+import { OBSERVATION_SOURCE, type ObservationSource } from '../budget/observation.js';
 import { idSchema, localDateSchema, moneySchema } from '../support/schema.js';
 
 const accountId = idSchema<'Account'>();
 const categoryId = idSchema<'Category'>();
 const personId = idSchema<'Person'>();
+const observationSources = Object.values(OBSERVATION_SOURCE) as [
+  ObservationSource,
+  ...ObservationSource[],
+];
 
 const archivePeriodSchema = z.object({
   archivedFrom: localDateSchema,
@@ -38,7 +43,7 @@ export const observationLineSchema = z.object({
   subject: accountId.or(idSchema<'Entry'>()),
   date: localDateSchema,
   value: moneySchema,
-  source: z.enum(['csv', 'confirmed', 'entered']),
+  source: z.enum(observationSources),
   note: z.string().optional(),
 });
 

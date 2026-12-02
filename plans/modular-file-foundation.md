@@ -128,3 +128,6 @@ Answered by Jeremy, 2026-11-29:
 Made while building, for review:
 
 10. The starting balance stays on the shared account in milestone 3 (Design 5 lists only `id`, `name`, `type`, `owners` and `archivePeriods`): it describes the account, not a module, and observations only arrive in milestone 4. Household settings are absent for an account in a file without Household, so `snapshotAccountSettings` leaves that account out and a month-close consumer must read absence as no household treatment.
+11. Observations are a shared, non-carried JSONL part, so one damaged line loses only that line. The subject is not validated: account and entry ids look alike at runtime and entries belong to another module. Deleting an account removes its observations.
+12. Refusing to remove an observation that a carried module cites (AD-2) is deferred to milestone 5, which extends the carried-reference scan (`CommandContext.modulesReferencing`) to observation ids; nothing in this build writes observations outside tests.
+13. `account-balance.ts` and `observation.ts` each rank sources and break ties differently (first listed wins there, later added here). When the balance moves onto observations, keep one table and one tie rule and say so, so no old result silently reverses.
