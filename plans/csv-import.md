@@ -103,8 +103,9 @@ Answered by Jeremy, 2026-11-22:
 2. The suspicious checks use the proposed defaults, all changeable in Settings (I1.24): large means at least $500 and at least three times the account's median row; repeated means three charges with the same normalised description within 3 days; far above the norm means over three times that merchant's median with at least four earlier rows; foreign markers come from the provider's own currency or country columns where present. The first month is a calibration.
 3. A profile made by mapping columns applies to later files with the same layout through normal detection; the preview still shows the provider and account before anything is added.
 4. A CSV is limited to 20 MB and 50,000 rows, with a clear message.
+5. The encodings and delimiters that must work on day one are those of the provider templates Jeremy supplies at the start of the importer; the encoding details of each provider are not yet known, so milestone 1 reads them from those samples and adds others as a profile field when a real sample needs it (Jeremy, 2026-12-02).
+6. Import ships with null seams: rows arrive uncategorized and the categorization plan fills the stage (Jeremy, 2026-12-02).
 
 ## Open questions
 
-1. Which encodings and delimiters must work on day one? [Engineer, at milestone 1] _Recommendation:_ UTF-8 (with or without a byte-order mark) and Windows-1252; comma and semicolon. Tab and others are added as a profile field if a real sample needs it.
-2. Does the import wait for the rules and transfer plans, or ship with null seams? [Engineer, at milestone 2] _Recommendation:_ ship with the seams so import can be used and tested first; rows arrive uncategorized, and the categorization plan fills the stage.
+None.

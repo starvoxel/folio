@@ -62,8 +62,11 @@ This plan follows the [app scaffold plan](app-scaffold.md), which provides the w
 - The capture job must fail loudly and be read: every Electron update pull request shows its output, including notices.
 - Security and logging as in the app scaffold plan.
 
+## Decisions
+
+- Windows and macOS captures stay on standard runners until a capture is unreliable, then a larger or self-hosted runner is revisited (Jeremy, 2026-12-02).
+- Unsigned-install instructions live in the README (Jeremy, 2026-12-02).
+
 ## Open questions
 
-- Whether the Windows and macOS captures need a self-hosted or larger runner for reliable results. [Engineer, at milestone 1]
-- Whether `apps/web` is kept as a real app or discarded after the check. [Jeremy, at milestone 5]
-- Where unsigned-install instructions live (README, a docs page, or inside the app). [Jeremy, at milestone 6]
+- Whether `apps/web` is kept as a real app or discarded after the check. [Jeremy, at milestone 5] Deferred by Jeremy, 2026-12-02, to milestone 5.

@@ -77,7 +77,8 @@ Answered by Jeremy, 2026-11-28:
 1. Switching a free-form entry between asset and debt changes locked months' net worth as the PRD writes it; it never changes a spending total. This exception to "locked months never change" is accepted.
 2. The chart starts at the first locked month; earlier months are not charted.
 3. Investments (RRSP, TFSA, RESP and other) are free-form net worth entries of an investment kind, not accounts (Jeremy, 2026-12-01). The setup plan's account types and the PRD's S1.3 and S1.4 were changed to match. When Investments arrives the entry kind is promoted to a shared record ([foundation](modular-file-foundation.md) decision 9).
+4. A transfer's destination is referenced by id everywhere, and an investment entry is a valid destination; a transfer into an investment always counts as savings, with no setting. Where an investment is chosen by hand the UI shows the whole list of investments (Jeremy, 2026-12-02). PRD T1.6 and the [transfers plan](transfers-and-savings.md) were changed to match.
 
 ## Open questions
 
-1. A transfer from chequing into an investment must name an entry as its destination, and the PRD's T1.4 to T1.6 (transfers into an excluded account, defaults by type) still speak of investment account types. How a transfer references an entry and where its savings treatment is set must be settled in the [transfers plan](transfers-and-savings.md) and the PRD before either is approved. [Engineer, with Jeremy] _Recommendation:_ a transfer's destination may be an entry id; an investment entry carries the savings-or-spending setting with the default "savings".
+None.

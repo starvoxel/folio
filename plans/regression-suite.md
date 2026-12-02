@@ -18,6 +18,7 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 - Platforms: Windows and macOS runners run the end-to-end suite; Linux runners run the fast kinds (lint, type check, architecture, unit, integration). Linux is not a v1 platform.
 - Cadence: a short smoke subset on every pull request, the full suite nightly and on demand.
 - The repository is public, so hosted runners are free on all three OSes.
+- Baseline images: one window size at scale 1, in light and dark; standard and compact (density) variants are added later (Jeremy, 2026-12-02).
 - First scenarios: launch and main window; open or create a `.folio` file; import a provider CSV; dialogs and focus.
 
 ## Scope
@@ -89,5 +90,4 @@ Depends on the [app scaffold plan](app-scaffold.md), milestone 4 (the desktop ap
 
 ## Open questions
 
-- Which window size, scale and theme set defines the baseline images? [Engineer, at milestone 2]
-- Should the suite be a required check for all pull requests or only Dependabot's? [Jeremy, after milestone 5]
+- Should the suite be a required check for all pull requests or only Dependabot's? [Jeremy, after milestone 5] Deferred by Jeremy, 2026-12-02, to after milestone 5.

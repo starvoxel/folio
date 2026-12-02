@@ -163,8 +163,9 @@ Answered by Jeremy, 2026-11-22:
 4. The starting balance is entered as an amount only and dated when the first import is confirmed (the day before the earliest row). It can be skipped. Credit card and mortgage balances are labelled "Amount owed", typed positive and stored negative.
 5. Copy from an existing file copies categories only for now, says rules are not copied yet, and gains rules, including provider rules, in the categorization plan.
 6. Jeremy will supply the six providers' CSV header lines and date and sign conventions with invented rows, for the CSV import plan's fixture folder.
+7. The minimal command and change-set seam lives in `core/src/commands/` and this plan builds it, with only what setup needs (the AD-5 tags, the lock guard, the inverse); undo and audit extend it when planned (Jeremy, 2026-12-02).
+8. The manifest checksum digest is SHA-256 behind an injected `Digest`, as with `Clock` and `IdSource` (Jeremy, 2026-12-02).
 
 ## Open questions
 
-1. Where does the minimal command and change-set seam live, and does S build it? [Engineer, at milestone 1] _Recommendation:_ yes, in `core/src/commands/`, with only what S needs (the AD-5 tags, the lock guard, the inverse). A separate plan for it would block S on code with one consumer; undo and audit extend it when they are planned.
-2. Does the digest for manifest checksums go through an injected interface? [Engineer, at milestone 2] _Recommendation:_ yes, SHA-256 behind a `Digest` the caller passes, as with `Clock` and `IdSource`. The alternative, a hand-written hash in `core`, is crypto code we would have to maintain; the alternative of typing the DOM or Node into `core` breaks its boundary.
+None.
