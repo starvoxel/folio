@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ACCOUNT_TYPES,
-  accountDefaults,
   enteredBalance,
   isArchived,
   isLiability,
@@ -25,28 +24,15 @@ const base: Account = {
   id: id('11111111-1111-4111-8111-111111111111'),
   name: 'Everyday',
   type: 'chequing',
-  provider: null,
-  includeInAnalysis: true,
-  transferTreatment: 'notApplicable',
+  owners: [],
   archivePeriods: [],
   startingBalance: null,
 };
 
-describe('accountDefaults', () => {
-  describe('everyTypeWithADefault', () => {
-    it('hasNoTreatmentWhenIncludedAndOneWhenExcluded', () => {
-      for (const type of ACCOUNT_TYPES) {
-        const defaults = accountDefaults(type);
-        if (defaults !== null) {
-          expect(defaults.transferTreatment === 'notApplicable').toBe(defaults.includeInAnalysis);
-        }
-      }
-    });
-  });
-
-  describe('theOtherType', () => {
-    it('hasNoDefaultSoItIsAskedAtAddTime', () => {
-      expect(ACCOUNT_TYPES.filter((type) => accountDefaults(type) === null)).toEqual(['other']);
+describe('ACCOUNT_TYPES', () => {
+  describe('theTypes', () => {
+    it('namesNoInvestmentBecauseInvestmentsAreNetWorthEntries', () => {
+      expect(ACCOUNT_TYPES).toEqual(['chequing', 'savings', 'creditCard', 'mortgage', 'other']);
     });
   });
 });
@@ -93,7 +79,7 @@ describe('storedBalance', () => {
   describe('anAssetType', () => {
     it('keepsTheSign', () => {
       expect(storedBalance('chequing', money(5_00))).toBe(5_00);
-      expect(storedBalance('tfsa', money(-5_00))).toBe(-5_00);
+      expect(storedBalance('savings', money(-5_00))).toBe(-5_00);
     });
   });
 

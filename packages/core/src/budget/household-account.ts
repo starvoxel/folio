@@ -1,0 +1,50 @@
+// ------------------------------
+// household-account.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-02
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import type { Id } from '../domain/id.js';
+import type { AccountType } from './account.js';
+
+/** How money moved into an account counts. Included accounts have no treatment (area T). */
+export type TransferTreatment = 'notApplicable' | 'savings' | 'spending';
+
+/**
+ * What the household module says about one account (S1.2): kept in its own part, keyed by the
+ * account's id, so an account exists and archives with none.
+ */
+export interface HouseholdAccount {
+  readonly id: Id<'Account'>;
+  readonly provider: string | null;
+  readonly includeInAnalysis: boolean;
+  readonly transferTreatment: TransferTreatment;
+}
+
+/** The analysis and transfer settings an account of a type starts with (S1.4). */
+export interface AccountDefaults {
+  readonly includeInAnalysis: boolean;
+  readonly transferTreatment: TransferTreatment;
+}
+
+const INCLUDED: AccountDefaults = { includeInAnalysis: true, transferTreatment: 'notApplicable' };
+
+/** What each account type starts with; `other` is null because it is asked at add time (S1.4). */
+const DEFAULTS_BY_TYPE: Readonly<Record<AccountType, AccountDefaults | null>> = {
+  chequing: INCLUDED,
+  savings: INCLUDED,
+  creditCard: INCLUDED,
+  mortgage: { includeInAnalysis: false, transferTreatment: 'spending' },
+  other: null,
+};
+
+/**
+ * Find what a new account of a type starts with.
+ * @param type - The account type.
+ * @returns The defaults, or null for `other`, which is asked at add time (S1.4).
+ */
+export function accountDefaults(type: AccountType): AccountDefaults | null {
+  return DEFAULTS_BY_TYPE[type];
+}

@@ -61,9 +61,19 @@ const household = build(empty, [
     id: accountId(2),
     name: 'Visa',
     type: 'creditCard',
-    provider: 'RBC',
+    household: { provider: 'RBC' },
   },
-  { kind: COMMAND_KIND.addAccount, id: accountId(3), name: 'TFSA', type: 'tfsa' },
+  {
+    kind: COMMAND_KIND.addAccount,
+    id: accountId(3),
+    name: 'Joint savings',
+    type: 'savings',
+    owners: [
+      id<'Person'>('bbbbbbbb-0000-4000-8000-000000000001'),
+      id<'Person'>('bbbbbbbb-0000-4000-8000-000000000002'),
+    ],
+    household: null,
+  },
   { kind: COMMAND_KIND.archiveAccount, id: accountId(3), on: localDate('2026-05-10') },
   { kind: COMMAND_KIND.addCategory, id: categoryId(1), name: 'Food', parentId: null },
   { kind: COMMAND_KIND.addCategory, id: categoryId(2), name: 'Groceries', parentId: categoryId(1) },
@@ -194,9 +204,7 @@ function bigModel(count: number): BudgetModel {
     id: id<'Account'>(`aaaaaaaa-0000-4000-8000-${String(index).padStart(12, '0')}`),
     name: `Account ${String(index)}`,
     type: 'chequing',
-    provider: null,
-    includeInAnalysis: true,
-    transferTreatment: 'notApplicable',
+    owners: [],
     archivePeriods: [],
     startingBalance: null,
   }));
@@ -349,7 +357,7 @@ describe('decodeFolio', () => {
           kind: fc.constant(COMMAND_KIND.addAccount),
           id: fc.integer({ min: 1, max: 5 }).map(accountId),
           name: names,
-          type: fc.constantFrom('chequing', 'creditCard', 'rrsp', 'mortgage'),
+          type: fc.constantFrom('chequing', 'creditCard', 'savings', 'mortgage'),
         }),
         fc.record({
           kind: fc.constant(COMMAND_KIND.archiveAccount),
@@ -503,6 +511,21 @@ describe('decodeFolio', () => {
   });
 
   describe('aFileThatBreaksARuleNoSchemaChecks', () => {
+    it('failsForHouseholdSettingsOfAnAccountThatDoesNotExist', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const orphan = JSON.stringify([
+        {
+          id: accountId(9),
+          provider: null,
+          includeInAnalysis: true,
+          transferTreatment: 'notApplicable',
+        },
+      ]);
+      expect(
+        await failureOf(await forge(valid, { 'household/account-settings.json': orphan })),
+      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'account-settings' });
+    });
+
     it('failsForDuplicateIdsAndAMissingIncome', async () => {
       const valid = await encodeFolio(household, { digest });
       const account = household.accounts[0];
@@ -725,6 +748,7 @@ describe('decodeFolio', () => {
       });
       expect(decoded.ok && decoded.value.model.accounts).toEqual(household.accounts);
       expect(decoded.ok && decoded.value.model.categories).toEqual([]);
+      expect(decoded.ok && decoded.value.model.householdAccounts).toEqual([]);
 
       const saved = await encodeFolio(decoded.ok ? decoded.value.model : household, {
         digest,
@@ -841,7 +865,7 @@ describe('decodeFolio', () => {
         },
       });
       expect(decoded.ok).toBe(true);
-      expect(seen).toEqual([['categories', 'transactions', 'rules']]);
+      expect(seen).toEqual([['account-settings', 'categories', 'transactions', 'rules']]);
     });
 
     it('failNamingTheModuleAndVersionThatStopped', async () => {

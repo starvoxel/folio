@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestones 1 and 2 done; 3 to 7 approved, not started         |
+| Status      | Milestones 1 to 3 done; 4 to 7 approved, not started          |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -68,7 +68,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: the same model gives the same bytes on every machine (determinism holds); every part belongs to exactly one module; a fixture opens in an app that has the module and in one that carries it; deleting an account an unknown module refers to is refused with a message naming the module.
 - Verified by: unit tests and the byte-for-byte fixture comparison.
 
-### 3. The account split and owners
+### 3. The account split and owners (done)
 
 - Does: the shared account with `owners`, the household account settings keyed by account id, the existing account commands and rules (`isIncludedInMonth`, can-delete, type defaults) rewritten over the split, the investment account types (`rrsp`, `tfsa`, `resp`, `otherInvestment`) and their savings default removed because investments are net worth entries, and the schema changes.
 - Acceptance criteria: an account exists and archives with no household settings; a joint account lists two owners; an owner id that no record explains is accepted and kept; every existing account test still passes against the split, unchanged in meaning, except the tests of the removed investment types, which are deleted with them and not weakened; no account type or default refers to an investment; household-only fields cannot be set from the shared core.

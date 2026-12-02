@@ -72,18 +72,21 @@ export {
 } from './settings/machine-settings.js';
 export {
   ACCOUNT_TYPES,
-  accountDefaults,
   enteredBalance,
   isArchived,
   isLiability,
   storedBalance,
   type Account,
-  type AccountDefaults,
   type AccountType,
   type ArchivePeriod,
   type StartingBalance,
-  type TransferTreatment,
 } from './budget/account.js';
+export {
+  accountDefaults,
+  type AccountDefaults,
+  type HouseholdAccount,
+  type TransferTreatment,
+} from './budget/household-account.js';
 export { isIncludedInMonth } from './budget/account-rules.js';
 export { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './budget/category.js';
 export {
@@ -105,6 +108,7 @@ export {
   COMMAND_KIND,
   FAILURE,
   type AccountChanges,
+  type HouseholdAccountInput,
   type Command,
   type CommandContext,
   type CommandFailure,

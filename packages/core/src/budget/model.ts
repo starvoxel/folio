@@ -9,6 +9,7 @@
 import type { Clock } from '../domain/clock.js';
 import type { LocalDate } from '../domain/local-date.js';
 import type { Account } from './account.js';
+import type { HouseholdAccount } from './household-account.js';
 import { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './category.js';
 
 /** The steps of the setup dialog, in order. */
@@ -30,6 +31,8 @@ export interface HouseholdSettings {
 export interface BudgetModel {
   readonly settings: HouseholdSettings;
   readonly accounts: readonly Account[];
+  /** Household settings by account id; an account may have none. */
+  readonly householdAccounts: readonly HouseholdAccount[];
   readonly categories: readonly Category[];
 }
 
@@ -43,6 +46,7 @@ export function createBudget(name: string, clock: Clock): BudgetModel {
   return {
     settings: { name, createdOn: clock.today(), setup: { completedSteps: [] } },
     accounts: [],
+    householdAccounts: [],
     categories: [{ id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null }],
   };
 }

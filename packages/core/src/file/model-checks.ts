@@ -11,16 +11,16 @@ import { INCOME_CATEGORY_ID } from '../budget/category.js';
 import type { ValidationIssue } from '../support/schema.js';
 
 /**
- * Check what a schema cannot: ids are unique, every subcategory has a main parent, Income exists
- * and archive periods are in order. A file that breaks them was not written by Folio.
+ * Check what a schema cannot: ids are unique, every subcategory has a main parent, Income exists,
+ * archive periods are in order and every account setting belongs to an account. A file that breaks them was not written by Folio.
  * @param model - A model whose parts each passed their schema.
  * @param read - What was read.
- * @param read.categories - False when the module that owns categories is carried, so they are empty.
+ * @param read.household - False when the household module is carried, so its parts are empty.
  * @returns Where it breaks a rule, with the part and position and no value; empty when sound.
  */
 export function checkModel(
   model: BudgetModel,
-  read: { readonly categories: boolean } = { categories: true },
+  read: { readonly household: boolean } = { household: true },
 ): Map<string, ValidationIssue[]> {
   const issues = new Map<string, ValidationIssue[]>();
   const add = (part: string, path: string, message: string): void => {
@@ -42,9 +42,19 @@ export function checkModel(
       }
     });
   });
-  if (!read.categories) {
+  if (!read.household) {
     return issues;
   }
+  const seenSettings = new Set<string>();
+  model.householdAccounts.forEach((settings, index) => {
+    if (seenSettings.has(settings.id)) {
+      add('account-settings', String(index), 'Duplicate id');
+    }
+    seenSettings.add(settings.id);
+    if (!seenAccounts.has(settings.id)) {
+      add('account-settings', `${index}.id`, 'No such account');
+    }
+  });
   const mains = new Set(model.categories.filter((c) => c.parentId === null).map((c) => c.id));
   const seenCategories = new Set<string>();
   model.categories.forEach((category, index) => {

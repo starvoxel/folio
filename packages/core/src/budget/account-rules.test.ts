@@ -22,9 +22,7 @@ function accountWith(...archivePeriods: ArchivePeriod[]): Account {
     id: id('11111111-1111-4111-8111-111111111111'),
     name: 'Everyday',
     type: 'chequing',
-    provider: null,
-    includeInAnalysis: true,
-    transferTreatment: 'notApplicable',
+    owners: [],
     archivePeriods,
     startingBalance: null,
   };

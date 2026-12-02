@@ -75,26 +75,112 @@ const withChequing = run(empty, {
 
 describe('applyCommand', () => {
   describe('addAccountOfAKnownType', () => {
-    it('usesTheTypeDefaults', () => {
+    it('usesTheTypeDefaultsForTheHouseholdSettings', () => {
       const model = run(empty, {
         kind: COMMAND_KIND.addAccount,
         id: accountId(1),
-        name: '  TFSA  ',
-        type: 'tfsa',
-        provider: 'Questrade',
+        name: '  Home loan  ',
+        type: 'mortgage',
+        household: { provider: 'RBC' },
       });
       expect(model.accounts).toEqual([
         {
           id: accountId(1),
-          name: 'TFSA',
-          type: 'tfsa',
-          provider: 'Questrade',
-          includeInAnalysis: false,
-          transferTreatment: 'savings',
+          name: 'Home loan',
+          type: 'mortgage',
+          owners: [],
           archivePeriods: [],
           startingBalance: null,
         },
       ]);
+      expect(model.householdAccounts).toEqual([
+        {
+          id: accountId(1),
+          provider: 'RBC',
+          includeInAnalysis: false,
+          transferTreatment: 'spending',
+        },
+      ]);
+    });
+  });
+
+  describe('addAccountWithNoHouseholdSettings', () => {
+    it('existsAndArchivesWithNone', () => {
+      const added = run(empty, {
+        kind: COMMAND_KIND.addAccount,
+        id: accountId(1),
+        name: 'Cash',
+        type: 'other',
+        household: null,
+      });
+      const archived = run(added, {
+        kind: COMMAND_KIND.archiveAccount,
+        id: accountId(1),
+        on: localDate('2026-03-15'),
+      });
+      expect(added.householdAccounts).toEqual([]);
+      expect(archived.accounts[0]?.archivePeriods).toHaveLength(1);
+    });
+
+    it('refusesHouseholdEditsBecauseThereAreNoSettings', () => {
+      const added = run(empty, {
+        kind: COMMAND_KIND.addAccount,
+        id: accountId(1),
+        name: 'Cash',
+        type: 'chequing',
+        household: null,
+      });
+      expect(
+        refusal(added, {
+          kind: COMMAND_KIND.updateAccount,
+          id: accountId(1),
+          changes: { household: { provider: 'RBC' } },
+        }),
+      ).toEqual({ code: FAILURE.noHouseholdSettings });
+    });
+  });
+
+  describe('owners', () => {
+    it('listTwoIdsForAJointAccountAndKeepAnIdNothingExplains', () => {
+      const [a, b] = [
+        id<'Person'>('bbbbbbbb-0000-4000-8000-000000000001'),
+        id<'Person'>('bbbbbbbb-0000-4000-8000-000000000002'),
+      ];
+      const added = run(empty, {
+        kind: COMMAND_KIND.addAccount,
+        id: accountId(1),
+        name: 'Joint',
+        type: 'chequing',
+        owners: [a, b],
+      });
+      expect(added.accounts[0]?.owners).toEqual([a, b]);
+      const changed = run(added, {
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { owners: [b] },
+      });
+      expect(changed.accounts[0]?.owners).toEqual([b]);
+    });
+
+    it('refuseTheSamePersonTwice', () => {
+      const a = id<'Person'>('bbbbbbbb-0000-4000-8000-000000000001');
+      expect(
+        refusal(empty, {
+          kind: COMMAND_KIND.addAccount,
+          id: accountId(1),
+          name: 'Joint',
+          type: 'chequing',
+          owners: [a, a],
+        }),
+      ).toEqual({ code: FAILURE.duplicateOwner });
+    });
+  });
+
+  describe('deleteAccount', () => {
+    it('removesTheHouseholdSettingsWithTheAccount', () => {
+      expect(
+        run(withChequing, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) }).householdAccounts,
+      ).toEqual([]);
     });
   });
 
@@ -107,7 +193,7 @@ describe('applyCommand', () => {
         type: 'other',
       };
       expect(refusal(empty, command)).toEqual({ code: FAILURE.choiceRequired });
-      expect(refusal(empty, { ...command, includeInAnalysis: false })).toEqual({
+      expect(refusal(empty, { ...command, household: { includeInAnalysis: false } })).toEqual({
         code: FAILURE.choiceRequired,
       });
     });
@@ -118,10 +204,9 @@ describe('applyCommand', () => {
         id: accountId(1),
         name: 'Cash',
         type: 'other',
-        includeInAnalysis: false,
-        transferTreatment: 'spending',
+        household: { includeInAnalysis: false, transferTreatment: 'spending' },
       });
-      expect(model.accounts[0]?.transferTreatment).toBe('spending');
+      expect(model.householdAccounts[0]?.transferTreatment).toBe('spending');
     });
   });
 
@@ -132,10 +217,9 @@ describe('applyCommand', () => {
         id: accountId(1),
         name: 'Cash',
         type: 'other',
-        includeInAnalysis: true,
-        transferTreatment: 'spending',
+        household: { includeInAnalysis: true, transferTreatment: 'spending' },
       });
-      expect(model.accounts[0]?.transferTreatment).toBe('notApplicable');
+      expect(model.householdAccounts[0]?.transferTreatment).toBe('notApplicable');
     });
   });
 
@@ -167,8 +251,8 @@ describe('applyCommand', () => {
         id: accountId(1),
         changes: { type: 'savings' },
       });
-      expect(model.accounts[0]).toMatchObject({
-        type: 'savings',
+      expect(model.accounts[0]?.type).toBe('savings');
+      expect(model.householdAccounts[0]).toMatchObject({
         includeInAnalysis: true,
         transferTreatment: 'notApplicable',
       });
@@ -199,14 +283,14 @@ describe('applyCommand', () => {
       const command: Command = {
         kind: COMMAND_KIND.updateAccount,
         id: accountId(1),
-        changes: { includeInAnalysis: false },
+        changes: { household: { includeInAnalysis: false } },
       };
       expect(refusal(withChequing, command)).toEqual({ code: FAILURE.choiceRequired });
       const model = run(withChequing, {
         ...command,
-        changes: { includeInAnalysis: false, transferTreatment: 'savings' },
+        changes: { household: { includeInAnalysis: false, transferTreatment: 'savings' } },
       });
-      expect(model.accounts[0]).toMatchObject({
+      expect(model.householdAccounts[0]).toMatchObject({
         includeInAnalysis: false,
         transferTreatment: 'savings',
       });
@@ -515,7 +599,7 @@ describe('applyCommand', () => {
   });
 });
 
-const accountTypes = fc.constantFrom('chequing', 'savings', 'creditCard', 'tfsa', 'mortgage');
+const accountTypes = fc.constantFrom('chequing', 'savings', 'creditCard', 'mortgage');
 const dayOfYear = fc
   .record({ month: fc.integer({ min: 1, max: 12 }), day: fc.integer({ min: 1, max: 28 }) })
   .map(({ month, day }) =>
