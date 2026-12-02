@@ -600,6 +600,10 @@ describe('applyCommand', () => {
 });
 
 const accountTypes = fc.constantFrom('chequing', 'savings', 'creditCard', 'mortgage');
+const ownerPool = [1, 2, 3].map((n) =>
+  id<'Person'>(`bbbbbbbb-0000-4000-8000-00000000000${String(n)}`),
+);
+const owners = fc.subarray(ownerPool);
 const dayOfYear = fc
   .record({ month: fc.integer({ min: 1, max: 12 }), day: fc.integer({ min: 1, max: 28 }) })
   .map(({ month, day }) =>
@@ -621,11 +625,31 @@ const anyCommand: fc.Arbitrary<Command> = fc.oneof(
     id: fc.integer({ min: 1, max: 4 }).map(accountId),
     name: fc.constantFrom('A', 'B', ' '),
     type: accountTypes,
+    owners,
+    household: fc.oneof(
+      fc.constant(null),
+      fc.record({ provider: fc.constantFrom('RBC', null) }, { requiredKeys: [] }),
+    ),
   }),
   fc.record({
     kind: fc.constant(COMMAND_KIND.updateAccount),
     id: fc.integer({ min: 1, max: 4 }).map(accountId),
-    changes: fc.record({ name: fc.constantFrom('X', 'Y') }),
+    changes: fc.record(
+      {
+        name: fc.constantFrom('X', 'Y'),
+        type: accountTypes,
+        owners,
+        household: fc.record(
+          {
+            provider: fc.constantFrom('TD', null),
+            includeInAnalysis: fc.boolean(),
+            transferTreatment: fc.constantFrom('savings', 'spending'),
+          },
+          { requiredKeys: [] },
+        ),
+      },
+      { requiredKeys: [] },
+    ),
   }),
   fc.record({
     kind: fc.constantFrom(COMMAND_KIND.archiveAccount, COMMAND_KIND.unarchiveAccount),

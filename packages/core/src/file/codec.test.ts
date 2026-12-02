@@ -29,6 +29,7 @@ import type { Account } from '../budget/account.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
 
 const digest = testDigest;
+const OWNER = 'bbbbbbbb-0000-4000-8000-000000000001';
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
   id<'Account'>(`aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
@@ -511,6 +512,30 @@ describe('decodeFolio', () => {
   });
 
   describe('aFileThatBreaksARuleNoSchemaChecks', () => {
+    it('failsForAnOwnerListedTwiceAndForSettingsListedTwice', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const accounts = JSON.parse(
+        entryText(entryBytes(valid, 'shared/accounts.json') ?? new Uint8Array()),
+      ) as { owners: string[] }[];
+      const twice = accounts.map((account) => ({
+        ...account,
+        owners: [OWNER, OWNER],
+      }));
+      expect(
+        await failureOf(await forge(valid, { 'shared/accounts.json': JSON.stringify(twice) })),
+      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'accounts' });
+      const settings = JSON.parse(
+        entryText(entryBytes(valid, 'household/account-settings.json') ?? new Uint8Array()),
+      ) as unknown[];
+      expect(
+        await failureOf(
+          await forge(valid, {
+            'household/account-settings.json': JSON.stringify([...settings, ...settings]),
+          }),
+        ),
+      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'account-settings' });
+    });
+
     it('failsForHouseholdSettingsOfAnAccountThatDoesNotExist', async () => {
       const valid = await encodeFolio(household, { digest });
       const orphan = JSON.stringify([

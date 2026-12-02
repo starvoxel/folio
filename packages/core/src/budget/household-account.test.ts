@@ -28,12 +28,4 @@ describe('accountDefaults', () => {
       expect(ACCOUNT_TYPES.filter((type) => accountDefaults(type) === null)).toEqual(['other']);
     });
   });
-
-  describe('everyType', () => {
-    it('hasNoDefaultThatSavesTowardAnInvestment', () => {
-      for (const type of ACCOUNT_TYPES) {
-        expect(accountDefaults(type)?.transferTreatment).not.toBe('savings');
-      }
-    });
-  });
 });

@@ -124,3 +124,7 @@ Answered by Jeremy, 2026-11-29:
 7. The PRD gets a Product structure section only; the area documents are not restructured.
 8. A record kind moves into the shared core when a second module needs it, not before (Jeremy, 2026-11-30, answering a review question). The catalogue of shared kinds is in AD-2, and a change to it is an AD amendment.
 9. Free-form net worth entries (a house, a car, and investments such as an RRSP or TFSA) are a separate list in the net worth module, not accounts, so they carry none of the account rules (types, archive periods, transfers). Observations point at an account or an entry by id. The data is expected to be used across modules: when Investments needs a record such as an investment holding, the entry kind becomes a shared kind by the promotion rule of decision 8 (a migration, ids unchanged), and household references it lightly by id for transfers (Jeremy, 2026-12-01, answering a review question).
+
+Made while building, for review:
+
+10. The starting balance stays on the shared account in milestone 3 (Design 5 lists only `id`, `name`, `type`, `owners` and `archivePeriods`): it describes the account, not a module, and observations only arrive in milestone 4. Household settings are absent for an account in a file without Household, so `snapshotAccountSettings` leaves that account out and a month-close consumer must read absence as no household treatment.

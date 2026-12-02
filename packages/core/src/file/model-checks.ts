@@ -32,6 +32,9 @@ export function checkModel(
       add('accounts', String(index), 'Duplicate id');
     }
     seenAccounts.add(account.id);
+    if (new Set(account.owners).size !== account.owners.length) {
+      add('accounts', `${index}.owners`, 'Duplicate owner');
+    }
     account.archivePeriods.forEach((period, at) => {
       const open = period.unarchivedOn === null;
       if (

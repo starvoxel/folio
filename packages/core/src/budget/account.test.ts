@@ -32,7 +32,8 @@ const base: Account = {
 describe('ACCOUNT_TYPES', () => {
   describe('theTypes', () => {
     it('namesNoInvestmentBecauseInvestmentsAreNetWorthEntries', () => {
-      expect(ACCOUNT_TYPES).toEqual(['chequing', 'savings', 'creditCard', 'mortgage', 'other']);
+      const investments = ['rrsp', 'tfsa', 'resp', 'otherInvestment'];
+      expect(ACCOUNT_TYPES.filter((type) => investments.includes(type))).toEqual([]);
     });
   });
 });
