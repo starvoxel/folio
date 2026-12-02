@@ -164,6 +164,12 @@ Answered by Jeremy, 2026-11-22:
 5. Copy from an existing file copies categories only for now, says rules are not copied yet, and gains rules, including provider rules, in the categorization plan.
 6. Jeremy will supply the six providers' CSV header lines and date and sign conventions with invented rows, for the CSV import plan's fixture folder.
 
+Made while building, for review (milestones 4 and 5):
+
+7. The toggle-and-edit screen for a template is built once, with the setup dialog's review step (milestone 6); milestone 4 delivered its logic.
+8. A balance is true at the end of its date, so only later transactions are added. On one date a confirmed figure beats a file's balance, which beats a starting balance. An undated starting balance counts only while the account has no transactions.
+9. Typing a negative amount for a credit card or mortgage is read as the account being in credit and stored positive.
+
 ## Open questions
 
 1. Where does the minimal command and change-set seam live, and does S build it? [Engineer, at milestone 1] _Recommendation:_ yes, in `core/src/commands/`, with only what S needs (the AD-5 tags, the lock guard, the inverse). A separate plan for it would block S on code with one consumer; undo and audit extend it when they are planned.
