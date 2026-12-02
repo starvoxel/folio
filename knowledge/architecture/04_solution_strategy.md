@@ -55,16 +55,16 @@ Unit tests sit next to the code they test as `*.test.ts`. The scaffold plan ([ap
 
 ## Technology choices at a glance
 
-| Concern       | Choice                                                                                               | Decision     |
-| ------------- | ---------------------------------------------------------------------------------------------------- | ------------ |
-| Stack         | Electron with React and TypeScript; Windows and macOS first; web later                               | AD-17        |
-| File format   | Zip of JSON and JSONL parts with a manifest and checksums; fflate; schema validation at the boundary | AD-2         |
-| Money         | Integer cents in a branded type, with checked arithmetic that throws instead of losing precision     | AD-7         |
-| UI state      | A core store read through `useSyncExternalStore`; components stay thin                               | AD-14        |
-| Design system | Fluent UI React v9, behind app components                                                            | AD-15        |
-| Tables        | TanStack Virtual with Fluent table markup                                                            | AD-15        |
-| Charts        | ECharts behind chart models                                                                          | AD-13        |
-| Host boundary | `HostApi` and `FileStore`; Electron, mock and (later) browser implementations                        | AD-19        |
-| Testing       | Vitest (unit, integration), fast-check, dependency-cruiser (architecture), Playwright (end-to-end)   | AD-14, AD-16 |
-| Privacy       | Hardened renderer, fuses, deny-all requests, a CI network capture on every Electron update           | AD-18        |
-| Packaging     | Windows installer and macOS disk image, unsigned for the household; no auto-update                   | AD-20        |
+| Concern       | Choice                                                                                                                      | Decision     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Stack         | Electron with React and TypeScript; Windows and macOS first; web later                                                      | AD-17        |
+| File format   | Zip of JSON and JSONL parts with a manifest (modules and versions) and checksums; fflate; schema validation at the boundary | AD-2         |
+| Money         | Integer cents in a branded type, with checked arithmetic that throws instead of losing precision                            | AD-7         |
+| UI state      | A core store read through `useSyncExternalStore`; components stay thin                                                      | AD-14        |
+| Design system | Fluent UI React v9, behind app components                                                                                   | AD-15        |
+| Tables        | TanStack Virtual with Fluent table markup                                                                                   | AD-15        |
+| Charts        | ECharts behind chart models                                                                                                 | AD-13        |
+| Host boundary | `HostApi` and `FileStore`; Electron, mock and (later) browser implementations                                               | AD-19        |
+| Testing       | Vitest (unit, integration), fast-check, dependency-cruiser (architecture), Playwright (end-to-end)                          | AD-14, AD-16 |
+| Privacy       | Hardened renderer, fuses, deny-all requests, a CI network capture on every Electron update                                  | AD-18        |
+| Packaging     | Windows installer and macOS disk image, unsigned for the household; no auto-update                                          | AD-20        |
