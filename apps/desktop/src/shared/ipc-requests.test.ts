@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_MODULES } from '@folio/core';
-import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from '@folio/host-api';
+import { FILE_EVENT_KIND, LOGGED_RECORD, OPEN_FAILURE_REASON } from '@folio/host-api';
 
 import {
   parseBackUpRequest,
@@ -235,7 +235,7 @@ describe('parseFileEvent', () => {
       ).toBeNull();
       const refused = {
         kind: FILE_EVENT_KIND.referenceRefused,
-        record: 'account',
+        record: LOGGED_RECORD.account,
         id: 'aaaaaaaa-0000-4000-8000-000000000001',
         module: 'garden',
       };

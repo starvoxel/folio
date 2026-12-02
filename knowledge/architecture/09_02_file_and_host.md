@@ -8,6 +8,7 @@ key_files:
   - packages/core/src/file/parts.ts
   - packages/core/src/file/manifest.ts
   - packages/core/src/file/modules.ts
+  - packages/core/src/file/carried-references.ts
   - packages/core/src/file/zip-bytes.ts
   - packages/host-api/src/host-api.ts
   - apps/desktop/src/main/file-host.ts

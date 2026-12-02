@@ -23,6 +23,7 @@ import {
   createHostFileStore,
   createMockHost,
   FILE_EVENT_KIND,
+  LOGGED_RECORD,
   type FileEvent,
   type FileRef,
 } from '@folio/host-api';
@@ -116,7 +117,7 @@ describe('BudgetDocument', () => {
       expect(document.store.getState().model.accounts).toHaveLength(1);
       expect(events.at(-1)).toEqual({
         kind: FILE_EVENT_KIND.referenceRefused,
-        record: 'account',
+        record: LOGGED_RECORD.account,
         id: accountId,
         module: 'garden',
       });

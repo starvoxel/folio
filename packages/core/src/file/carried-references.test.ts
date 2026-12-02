@@ -43,6 +43,15 @@ describe('modulesMentioning', () => {
     });
   });
 
+  describe('anIdWrittenInUpperCaseOrWithEscapes', () => {
+    it('stillCounts', () => {
+      expect(modulesMentioning({ a: holding(ID.toUpperCase()) }, ID)).toEqual(['a']);
+      expect(
+        modulesMentioning({ a: holding(ID.replace('aaaaaaaa', '\\u0061aaaaaaa')) }, ID),
+      ).toEqual(['a']);
+    });
+  });
+
   describe('noMention', () => {
     it('givesNothing', () => {
       expect(modulesMentioning({ garden: holding('[1]') }, ID)).toEqual([]);

@@ -8,6 +8,7 @@
 
 import {
   FILE_EVENT_KIND,
+  LOGGED_RECORD,
   OPEN_FAILURE_REASONS,
   type FileEvent,
   type FileFilter,
@@ -297,12 +298,12 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     }
     case FILE_EVENT_KIND.referenceRefused: {
       const { id, module } = value;
-      return value['record'] === 'account' &&
+      return value['record'] === LOGGED_RECORD.account &&
         typeof id === 'string' &&
         parseId(id).ok &&
         typeof module === 'string' &&
         MODULE_NAME_PATTERN.test(module)
-        ? { kind: FILE_EVENT_KIND.referenceRefused, record: 'account', id, module }
+        ? { kind: FILE_EVENT_KIND.referenceRefused, record: LOGGED_RECORD.account, id, module }
         : null;
     }
     case FILE_EVENT_KIND.moduleCarried: {

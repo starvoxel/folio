@@ -18,9 +18,21 @@ import { entryText } from './zip-bytes.js';
  * @returns The names of the modules that mention it, in name order.
  */
 export function modulesMentioning(carriedModules: CarriedModules, id: string): string[] {
+  const needle = id.toLowerCase();
   return Object.keys(carriedModules)
     .sort()
     .filter((name) =>
-      (carriedModules[name]?.parts ?? []).some((part) => entryText(part.bytes).includes(id)),
+      (carriedModules[name]?.parts ?? []).some((part) => readableText(part.bytes).includes(needle)),
     );
+}
+
+/**
+ * @param bytes - A carried part.
+ * @returns Its text in lower case with `\u00xx` escapes written out, so an id matches however the
+ * other module wrote it.
+ */
+function readableText(bytes: Uint8Array): string {
+  return entryText(bytes)
+    .replace(/\\u00([0-9a-fA-F]{2})/gu, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .toLowerCase();
 }

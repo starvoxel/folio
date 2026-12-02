@@ -8,7 +8,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { FILE_EVENT_KIND, OPEN_FAILURE_REASON, type FileEvent } from '@folio/host-api';
+import {
+  FILE_EVENT_KIND,
+  LOGGED_RECORD,
+  OPEN_FAILURE_REASON,
+  type FileEvent,
+} from '@folio/host-api';
 
 import { FILE_EVENT_LOG, logFileEvent } from './file-event-log.js';
 import type { Logger } from './logger.js';
@@ -78,7 +83,7 @@ describe('logFileEvent', () => {
       expect(
         linesFor({
           kind: FILE_EVENT_KIND.referenceRefused,
-          record: 'account',
+          record: LOGGED_RECORD.account,
           id: 'aaaaaaaa-0000-4000-8000-000000000001',
           module: 'garden',
         }),

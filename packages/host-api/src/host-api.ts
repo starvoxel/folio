@@ -93,6 +93,9 @@ export const FILE_EVENT_KIND = {
   referenceRefused: 'referenceRefused',
 } as const;
 
+/** The kinds of record a log line may name when a delete is refused. */
+export const LOGGED_RECORD = { account: 'account' } as const;
+
 /** A module found in a file, as the log may say it: its name and version, nothing else. */
 export interface ModuleLog {
   readonly name: string;
@@ -116,7 +119,7 @@ export type FileEvent =
   | {
       /** A delete was refused because a carried module refers to the record. */
       readonly kind: typeof FILE_EVENT_KIND.referenceRefused;
-      readonly record: 'account';
+      readonly record: (typeof LOGGED_RECORD)[keyof typeof LOGGED_RECORD];
       readonly id: string;
       readonly module: string;
     };

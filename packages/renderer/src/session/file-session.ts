@@ -27,6 +27,7 @@ import {
 import {
   FILE_EVENT_KIND,
   HOST_ERROR_CODE,
+  LOGGED_RECORD,
   hostErrorCode,
   OPEN_FAILURE_REASON,
   type FileEvent,
@@ -406,7 +407,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       for (const module of modules) {
         report({
           kind: FILE_EVENT_KIND.referenceRefused,
-          record: 'account',
+          record: LOGGED_RECORD.account,
           id: accountId,
           module,
         });
