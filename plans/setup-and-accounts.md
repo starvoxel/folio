@@ -1,10 +1,10 @@
 # Plan: Setup and accounts
 
-| Field       | Value                                                 |
-| ----------- | ----------------------------------------------------- |
-| Status      | Milestones 1 and 2 done; 3 to 8 approved, not started |
-| Approved by | Jeremy                                                |
-| Created     | 2026-11-21                                            |
+| Field       | Value                                                                      |
+| ----------- | -------------------------------------------------------------------------- |
+| Status      | Milestones 1 and 2 done; 3 to 8 approved, not started                      |
+| Approved by | Jeremy, re-approved 2026-12-02 after the foundation and investment changes |
+| Created     | 2026-11-21                                                                 |
 
 ## Goal
 
