@@ -17,6 +17,9 @@ import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
 import { decodeFolio, encodeFolio } from './codec.js';
+import { err, ok } from '../support/result.js';
+import { KNOWN_MODULES } from './modules.js';
+import type { MigrationStep } from './migrations.js';
 import { PART_REGISTRY } from './parts.js';
 import { testDigest } from './test-digest.js';
 import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
@@ -114,6 +117,66 @@ async function failureOf(bytes: Uint8Array): Promise<DecodeFailure> {
   return result.error;
 }
 
+/**
+ * Add a module to a valid file, with its parts as the exact bytes given.
+ * @param bytes - A valid file.
+ * @param module - The module's name.
+ * @param version - The version it claims.
+ * @param files - Its files by name inside the module's folder, as bytes.
+ * @returns The file with the module listed, its parts checksummed.
+ */
+async function withModule(
+  bytes: Uint8Array,
+  module: string,
+  version: number,
+  files: Readonly<Record<string, Uint8Array>>,
+): Promise<Uint8Array> {
+  const unzipped = unzipEntries(bytes);
+  if (!unzipped.ok) {
+    throw new Error('Not a zip');
+  }
+  const manifest = JSON.parse(
+    entryText(unzipped.value.get('manifest.json') ?? new Uint8Array()),
+  ) as {
+    modules: Record<string, { version: number }>;
+    parts: Record<string, unknown>[];
+  };
+  manifest.modules[module] = { version };
+  const added: { name: string; bytes: Uint8Array }[] = [];
+  for (const [file, data] of Object.entries(files)) {
+    const path = `${module}/${file}`;
+    manifest.parts.push({
+      name: file.replace(/\.[a-z]+$/u, ''),
+      module,
+      file: path,
+      kind: file.endsWith('.jsonl') ? 'jsonl' : 'json',
+      sha256: await digest(data),
+    });
+    added.push({ name: path, bytes: data });
+  }
+  const kept = [...unzipped.value]
+    .filter(([name]) => name !== 'manifest.json')
+    .map(([name, data]) => ({ name, bytes: data }));
+  return zipEntries([{ name: 'manifest.json', text: JSON.stringify(manifest) }, ...kept, ...added]);
+}
+
+/**
+ * @param bytes - A file.
+ * @param file - A file inside it.
+ * @returns That file's bytes.
+ */
+function entryBytes(bytes: Uint8Array, file: string): Uint8Array | undefined {
+  const unzipped = unzipEntries(bytes);
+  return unzipped.ok ? unzipped.value.get(file) : undefined;
+}
+
+interface Mutable {
+  modules: Record<string, { version: number }>;
+  parts: Record<string, unknown>[];
+}
+
+const withBom = (text: string): Uint8Array => new Uint8Array([0xef, 0xbb, 0xbf, ...strToU8(text)]);
+
 const ACCOUNTS = 2_000;
 const TRANSACTIONS = 30_000;
 // Generous: the test timeout only has to catch a codec that is quadratic, which would take minutes.
@@ -184,6 +247,48 @@ describe('encodeFolio', () => {
         name: 'Household 2027',
         openMonth: '2026-11',
       });
+    });
+  });
+
+  describe('theManifestModules', () => {
+    it('listsEveryKnownModuleAtItsVersionAndEachPartUnderItsModule', async () => {
+      const bytes = await encodeFolio(household, { digest });
+      const manifest = JSON.parse(
+        entryText(entryBytes(bytes, 'manifest.json') ?? new Uint8Array()),
+      ) as {
+        modules: unknown;
+        parts: { name: string; module: string }[];
+      };
+      expect(manifest.modules).toEqual({
+        household: { version: KNOWN_MODULES['household']?.version },
+        networth: { version: KNOWN_MODULES['networth']?.version },
+      });
+      expect(manifest.parts.map((part) => [part.name, part.module])).toEqual([
+        ['summary', 'shared'],
+        ...PART_REGISTRY.map((part) => [part.name, part.module]),
+      ]);
+    });
+  });
+
+  describe('aCarriedModuleThatDoesNotFit', () => {
+    it('throwsForASharedNameADottedNameAFileOutsideItsFolderAndOneThatClimbsOut', async () => {
+      const cases: readonly (readonly [string, string])[] = [
+        ['shared', 'shared/a.json'],
+        ['a.b', 'a.b/a.json'],
+        ['garden', 'other/a.json'],
+        ['garden', 'garden/../a.json'],
+      ];
+      for (const [module, file] of cases) {
+        const carriedModules = {
+          [module]: {
+            version: 1,
+            parts: [{ name: 'a', file, kind: 'json' as const, bytes: strToU8('{}') }],
+          },
+        };
+        await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(
+          RangeError,
+        );
+      }
     });
   });
 
@@ -401,6 +506,231 @@ describe('decodeFolio', () => {
         { part: 'audit', line: 5 },
       ]);
       expect(decoded.ok && decoded.value.model).toEqual(household);
+    });
+  });
+
+  describe('aModuleThisAppDoesNotKnow', () => {
+    it('opensWithTheKnownModulesWorkingAndReportsTheModuleByNameAndVersion', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('[1]') });
+      const decoded = await decodeFolio(file, { digest });
+
+      expect(decoded.ok && decoded.value.model).toEqual(household);
+      expect(decoded.ok && decoded.value.modules).toEqual([
+        { name: 'garden', version: 3, carried: true },
+        { name: 'household', version: 1, carried: false },
+        { name: 'networth', version: 1, carried: false },
+      ]);
+    });
+
+    it('isWrittenBackByteForByteWithAValidChecksum', async () => {
+      const original = withBom('{ "a" :  1 }\n');
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 3, { 'beds.json': original });
+      const decoded = await decodeFolio(file, { digest });
+      const carriedModules = decoded.ok ? decoded.value.carriedModules : {};
+
+      const saved = await encodeFolio(household, { digest, carriedModules });
+      const reopened = await decodeFolio(saved, { digest });
+
+      expect(entryBytes(saved, 'garden/beds.json')).toEqual(original);
+      expect(reopened.ok && reopened.value.carriedModules['garden']?.version).toBe(3);
+    });
+
+    it('failsTheChecksumLikeAnyPartWhenDamaged', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('[1]') });
+      const unzipped = unzipEntries(file);
+      const entries = [...(unzipped.ok ? unzipped.value : [])].map(([name, data]) => ({
+        name,
+        bytes: name === 'garden/beds.json' ? strToU8('[2]') : data,
+      }));
+      expect(await failureOf(zipEntries(entries))).toEqual({
+        code: DECODE_FAILURE_CODE.checksumMismatch,
+        part: 'beds',
+      });
+    });
+
+    it('failsNamingThePartWhenItIsNotJson', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('not json') });
+      expect(await failureOf(file)).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'beds',
+      });
+    });
+  });
+
+  describe('anyCarriedModule', () => {
+    it('comesBackUnchangedAfterDecodeThenEncode', async () => {
+      const valid = await encodeFolio(household, { digest });
+      await fc.assert(
+        fc.asyncProperty(
+          fc.constantFrom('garden', 'aviation', 'x1'),
+          fc.integer({ min: 1, max: 40 }),
+          fc.array(fc.tuple(fc.jsonValue(), fc.constantFrom('', ' ', '\n\n', '  \t')), {
+            maxLength: 4,
+          }),
+          async (module, version, docs) => {
+            const files = Object.fromEntries(
+              docs.map(([value, pad], index) => [
+                `part${String(index)}.json`,
+                withBom(`${pad}${JSON.stringify(value)}${pad}`),
+              ]),
+            );
+            const file = await withModule(valid, module, version, files);
+            const first = await decodeFolio(file, { digest });
+            const carriedModules = first.ok ? first.value.carriedModules : {};
+            const saved = await encodeFolio(household, { digest, carriedModules });
+            const second = await decodeFolio(saved, { digest });
+
+            expect(first.ok).toBe(true);
+            expect(second.ok && second.value.carriedModules).toEqual(carriedModules);
+          },
+        ),
+        { numRuns: 40 },
+      );
+    });
+  });
+
+  describe('aKnownModuleNewerThanThisApp', () => {
+    it('isCarriedUnreadAndWrittenBackAtItsOwnVersion', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const unzipped = unzipEntries(valid);
+      const manifest = JSON.parse(
+        entryText(
+          unzipped.ok
+            ? (unzipped.value.get('manifest.json') ?? new Uint8Array())
+            : new Uint8Array(),
+        ),
+      ) as {
+        modules: Record<string, { version: number }>;
+      };
+      manifest.modules['household'] = { version: 9 };
+      const newer = await forge(valid, { 'manifest.json': JSON.stringify(manifest) });
+
+      const decoded = await decodeFolio(newer, { digest });
+      expect(decoded.ok && decoded.value.modules).toContainEqual({
+        name: 'household',
+        version: 9,
+        carried: true,
+      });
+      expect(decoded.ok && decoded.value.model.accounts).toEqual(household.accounts);
+      expect(decoded.ok && decoded.value.model.categories).toEqual([]);
+
+      const saved = await encodeFolio(household, {
+        digest,
+        carriedModules: decoded.ok ? decoded.value.carriedModules : {},
+      });
+      expect(entryBytes(saved, 'categories.json')).toEqual(entryBytes(valid, 'categories.json'));
+      const again = await decodeFolio(saved, { digest });
+      expect(again.ok && again.value.modules).toContainEqual({
+        name: 'household',
+        version: 9,
+        carried: true,
+      });
+    });
+  });
+
+  describe('aContainerNewerThanThisApp', () => {
+    it('isStillRefusedWhateverItsModules', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 1, {});
+      const unzipped = unzipEntries(file);
+      const manifest = JSON.parse(
+        entryText(
+          unzipped.ok
+            ? (unzipped.value.get('manifest.json') ?? new Uint8Array())
+            : new Uint8Array(),
+        ),
+      ) as { formatVersion: number };
+      manifest.formatVersion = 2;
+      const newer = await forge(file, { 'manifest.json': JSON.stringify(manifest) });
+      expect(await failureOf(newer)).toEqual({
+        code: DECODE_FAILURE_CODE.newerFormat,
+        formatVersion: 2,
+      });
+    });
+  });
+
+  describe('aManifestThatBreaksTheModuleRules', () => {
+    it('failsWithManifestInvalidForEachBreak', async () => {
+      const changes: readonly ((manifest: Mutable) => unknown)[] = [
+        (m) => ({ ...m, modules: { ...m.modules, shared: { version: 1 } } }),
+        (m) => ({ ...m, modules: { ...m.modules, '../x': { version: 1 } } }),
+        (m) => ({ ...m, parts: m.parts.map((p, i) => (i === 1 ? { ...p, module: 'ghost' } : p)) }),
+        (m) => ({
+          ...m,
+          parts: m.parts.map((p, i) => (i === 2 ? { ...p, file: m.parts[1]?.['file'] } : p)),
+        }),
+        (m) => ({ ...m, modules: undefined }),
+      ];
+      const valid = await encodeFolio(household, { digest });
+      for (const change of changes) {
+        const manifest = JSON.parse(
+          entryText(entryBytes(valid, 'manifest.json') ?? new Uint8Array()),
+        ) as Mutable;
+        const forged = await forge(valid, { 'manifest.json': JSON.stringify(change(manifest)) });
+        expect(await failureOf(forged)).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+      }
+    });
+
+    it('failsWithManifestInvalidForACarriedFileOutsideItsFolder', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const good = await withModule(valid, 'garden', 1, { 'beds.json': strToU8('[]') });
+      const unzipped = unzipEntries(good);
+      const manifest = JSON.parse(
+        entryText(
+          unzipped.ok
+            ? (unzipped.value.get('manifest.json') ?? new Uint8Array())
+            : new Uint8Array(),
+        ),
+      ) as Mutable;
+      manifest.parts = manifest.parts.map((part) =>
+        part['module'] === 'garden' ? { ...part, file: 'garden/../beds.json' } : part,
+      );
+      const forged = await forge(good, { 'manifest.json': JSON.stringify(manifest) });
+      expect(await failureOf(forged)).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+    });
+  });
+
+  describe('migrations', () => {
+    it('runForEachModuleOnItsOwnPartsOnly', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const seen: string[][] = [];
+      const step: MigrationStep = {
+        from: 1,
+        migrate: (parts) => {
+          seen.push(Object.keys(parts));
+          return ok(parts);
+        },
+      };
+      const decoded = await decodeFolio(valid, {
+        digest,
+        modules: {
+          household: { version: 2, migrations: [step] },
+          networth: { version: 1, migrations: [] },
+        },
+      });
+      expect(decoded.ok).toBe(true);
+      expect(seen).toEqual([['categories', 'transactions', 'rules']]);
+    });
+
+    it('failNamingTheModuleAndVersionThatStopped', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const failing: MigrationStep = { from: 1, migrate: () => err('failed') };
+      const decoded = await decodeFolio(valid, {
+        digest,
+        modules: {
+          household: { version: 1, migrations: [] },
+          networth: { version: 2, migrations: [failing] },
+        },
+      });
+      expect(!decoded.ok && decoded.error).toEqual({
+        code: DECODE_FAILURE_CODE.migrationFailed,
+        module: 'networth',
+        fromVersion: 1,
+      });
     });
   });
 

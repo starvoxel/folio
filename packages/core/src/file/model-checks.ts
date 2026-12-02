@@ -14,9 +14,14 @@ import type { ValidationIssue } from '../support/schema.js';
  * Check what a schema cannot: ids are unique, every subcategory has a main parent, Income exists
  * and archive periods are in order. A file that breaks them was not written by Folio.
  * @param model - A model whose parts each passed their schema.
+ * @param read - What was read.
+ * @param read.categories - False when the module that owns categories is carried, so they are empty.
  * @returns Where it breaks a rule, with the part and position and no value; empty when sound.
  */
-export function checkModel(model: BudgetModel): Map<string, ValidationIssue[]> {
+export function checkModel(
+  model: BudgetModel,
+  read: { readonly categories: boolean } = { categories: true },
+): Map<string, ValidationIssue[]> {
   const issues = new Map<string, ValidationIssue[]>();
   const add = (part: string, path: string, message: string): void => {
     issues.set(part, [...(issues.get(part) ?? []), { path, message }]);
@@ -37,6 +42,9 @@ export function checkModel(model: BudgetModel): Map<string, ValidationIssue[]> {
       }
     });
   });
+  if (!read.categories) {
+    return issues;
+  }
   const mains = new Set(model.categories.filter((c) => c.parentId === null).map((c) => c.id));
   const seenCategories = new Set<string>();
   model.categories.forEach((category, index) => {

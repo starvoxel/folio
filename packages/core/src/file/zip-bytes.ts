@@ -11,11 +11,10 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { err, ok, type Result } from '../support/result.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
 
-/** A file inside the container. */
-export interface ZipEntry {
-  readonly name: string;
-  readonly text: string;
-}
+/** A file inside the container: text to encode, or bytes to write as they are. */
+export type ZipEntry =
+  | { readonly name: string; readonly text: string }
+  | { readonly name: string; readonly bytes: Uint8Array };
 
 /** The most one entry may expand to; a bigger claim is refused before anything is inflated. */
 export const MAX_ENTRY_BYTES = 64 * 1024 * 1024;
@@ -63,14 +62,17 @@ function fixTimestamps(zip: Uint8Array): void {
 }
 
 /**
- * Zip text entries in the given order with fixed timestamps.
+ * Zip entries in the given order with fixed timestamps.
  * @param entries - The entries, in the order they are written.
  * @returns The zip bytes, the same for the same entries on any machine.
  */
 export function zipEntries(entries: readonly ZipEntry[]): Uint8Array {
   const files: Zippable = {};
   for (const entry of entries) {
-    files[entry.name] = [strToU8(entry.text), { mtime: PLACEHOLDER_MTIME }];
+    files[entry.name] = [
+      'text' in entry ? strToU8(entry.text) : entry.bytes,
+      { mtime: PLACEHOLDER_MTIME },
+    ];
   }
   const zip = zipSync(files);
   fixTimestamps(zip);

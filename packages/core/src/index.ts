@@ -113,10 +113,20 @@ export {
 export { applyCommand, type CommandOutcome } from './commands/apply-command.js';
 export { checkLocks, type MonthLockedFailure } from './commands/lock-guard.js';
 export { decodeFolio, encodeFolio } from './file/codec.js';
-export type { CarriedParts, DecodeOptions, DecodeOutcome, EncodeOptions } from './file/codec.js';
+export type {
+  CarriedModule,
+  CarriedModulePart,
+  CarriedModules,
+  CarriedParts,
+  DecodeOptions,
+  DecodeOutcome,
+  EncodeOptions,
+  ModuleReport,
+} from './file/codec.js';
 export type { Digest } from './file/digest.js';
 export { DECODE_FAILURE_CODE, type DamagedLine, type DecodeFailure } from './file/failures.js';
-export { FORMAT_VERSION } from './file/manifest.js';
+export { FORMAT_VERSION, MODULE_NAME_PATTERN, SHARED_MODULE } from './file/manifest.js';
+export { KNOWN_MODULES, MODULE, type ModuleSupport } from './file/modules.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';
 export {

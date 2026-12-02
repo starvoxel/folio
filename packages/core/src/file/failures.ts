@@ -36,7 +36,12 @@ export type DecodeFailure =
       readonly part: string;
       readonly issues: readonly ValidationIssue[];
     }
-  | { readonly code: typeof DECODE_FAILURE_CODE.migrationFailed; readonly fromVersion: number };
+  | {
+      readonly code: typeof DECODE_FAILURE_CODE.migrationFailed;
+      /** `shared` for the container's own parts, otherwise the module's name. */
+      readonly module: string;
+      readonly fromVersion: number;
+    };
 
 /** A JSONL line that was dropped because it did not parse or did not fit its schema. */
 export interface DamagedLine {

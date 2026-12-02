@@ -19,7 +19,7 @@ export interface MigrationStep {
 }
 
 /**
- * The chain of upgrades from older files. It is empty while version 1 is still a draft: until the
+ * The chain of upgrades from older files, for the shared parts. It is empty while version 1 is still a draft: until the
  * core views have shipped, fixtures are regenerated, not migrated (plans/setup-and-accounts.md).
  */
 export const MIGRATIONS: readonly MigrationStep[] = [];
@@ -28,16 +28,18 @@ export const MIGRATIONS: readonly MigrationStep[] = [];
  * Bring parts up to the current version, one step per version.
  * @param parts - The parts as read.
  * @param fromVersion - The version they were written in.
- * @param chain - The steps; the real chain unless a test passes its own.
+ * @param chain - The steps; the shared chain unless a caller passes a module's.
+ * @param target - The version to reach: the container's unless a module's is given.
  * @returns The parts at the current version, or the version a missing or failing step stopped at.
  */
 export function runMigrations(
   parts: RawParts,
   fromVersion: number,
   chain: readonly MigrationStep[] = MIGRATIONS,
+  target: number = FORMAT_VERSION,
 ): Result<RawParts, { readonly fromVersion: number }> {
   let current = parts;
-  for (let version = fromVersion; version < FORMAT_VERSION; version += 1) {
+  for (let version = fromVersion; version < target; version += 1) {
     const step = chain.find((candidate) => candidate.from === version);
     const migrated = step?.migrate(current);
     if (migrated?.ok !== true) {
