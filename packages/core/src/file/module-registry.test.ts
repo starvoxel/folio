@@ -1,0 +1,280 @@
+// ------------------------------
+// module-registry.test.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-02
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import { describe, expect, it } from 'vitest';
+
+import { applyCommand } from '../commands/apply-command.js';
+import { invertChangeSet, applyChangeSet } from '../commands/change-set.js';
+import { COMMAND_KIND, FAILURE, type Command, type CommandContext } from '../commands/command.js';
+import { createBudget, type BudgetModel } from '../budget/model.js';
+import { fixedClock } from '../domain/clock.js';
+import { id } from '../domain/id.js';
+import { localDate } from '../domain/local-date.js';
+import { money } from '../domain/money.js';
+import { decodeFolio, encodeFolio } from './codec.js';
+import { modulesMentioning } from './carried-references.js';
+import { FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
+import { MODULE } from './modules.js';
+import {
+  closeItemsFor,
+  createModuleRegistry,
+  publishedFunction,
+  SHIPPED_REGISTRY,
+} from './module-registry.js';
+import { testDigest } from './test-digest.js';
+import { DECODE_FAILURE_CODE } from './failures.js';
+import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
+
+const digest = testDigest;
+const clock = fixedClock(localDate('2026-12-02'));
+const ACCOUNT = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const OTHER = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
+const GARDEN = FIXTURE_MODULE.name;
+const context: CommandContext = {
+  lockedMonths: [],
+  accountHasTransactions: () => false,
+  modulesReferencing: () => [],
+  registry: FIXTURE_REGISTRY,
+};
+
+/**
+ * @param model - The starting model.
+ * @param command - The command to run.
+ * @returns The new model; the test fails if the command was refused.
+ */
+function run(model: BudgetModel, command: Command): BudgetModel {
+  const result = applyCommand(model, command, context);
+  if (!result.ok) {
+    throw new Error(`Refused: ${result.error.code}`);
+  }
+  return result.value.model;
+}
+
+/**
+ * @param bytes - A saved file.
+ * @returns The names of its files.
+ */
+function fileNames(bytes: Uint8Array): string[] {
+  const unzipped = unzipEntries(bytes);
+  return unzipped.ok ? [...unzipped.value.keys()] : [];
+}
+
+const withAccounts = [ACCOUNT, OTHER].reduce(
+  (model, account, index) =>
+    run(model, {
+      kind: COMMAND_KIND.addAccount,
+      id: account,
+      name: `Account ${String(index)}`,
+      type: 'chequing',
+    }),
+  createBudget('Home', clock),
+);
+const gardenOn = run(withAccounts, { kind: COMMAND_KIND.enableModule, module: GARDEN });
+const planted: BudgetModel = {
+  ...gardenOn,
+  moduleParts: { [FIXTURE_PART]: [{ plot: 'north', account: ACCOUNT }] },
+};
+
+describe('fixtureModule', () => {
+  describe('registered', () => {
+    it('saveAndReopenItsPartsWithoutChangingTheShippedModules', async () => {
+      const bytes = await encodeFolio(planted, { digest, registry: FIXTURE_REGISTRY });
+      const opened = await decodeFolio(bytes, { digest, registry: FIXTURE_REGISTRY });
+      expect(opened.ok && opened.value.model).toEqual(planted);
+      expect(fileNames(bytes)).toContain(`garden/${FIXTURE_PART}.json`);
+    });
+
+    it('refuseDeletingAnAccountItNames', () => {
+      const refused = applyCommand(
+        planted,
+        { kind: COMMAND_KIND.deleteAccount, id: ACCOUNT },
+        context,
+      );
+      expect(!refused.ok && refused.error).toEqual({
+        code: FAILURE.referencedByModule,
+        modules: [GARDEN],
+      });
+    });
+
+    it('deleteAnAccountNoPlotNames', () => {
+      const result = applyCommand(
+        planted,
+        { kind: COMMAND_KIND.deleteAccount, id: OTHER },
+        context,
+      );
+      expect(result.ok).toBe(true);
+    });
+
+    it('writeObservationsOfAccounts', () => {
+      const observed = run(planted, {
+        kind: COMMAND_KIND.addObservation,
+        id: id<'Observation'>('dddddddd-0000-4000-8000-000000000001'),
+        subject: ACCOUNT,
+        date: localDate('2026-12-01'),
+        value: money(1000),
+        source: 'entered',
+      });
+      expect(observed.observations).toHaveLength(1);
+    });
+  });
+
+  describe('close', () => {
+    it('addItemsOnlyWhileEnabled', () => {
+      const month = { year: 2026, month: 12 } as never;
+      expect(closeItemsFor(FIXTURE_REGISTRY, [MODULE.household, GARDEN], month, planted)).toEqual([
+        { code: 'waterPlots' },
+      ]);
+      expect(closeItemsFor(FIXTURE_REGISTRY, [MODULE.household], month, planted)).toEqual([]);
+    });
+  });
+
+  describe('published', () => {
+    it('beAbsentWhileTheModuleIsOff', () => {
+      expect(publishedFunction(FIXTURE_REGISTRY, [], GARDEN, 'plotCount')).toBeUndefined();
+      expect(publishedFunction(FIXTURE_REGISTRY, [GARDEN], GARDEN, 'plotCount')).toBeTypeOf(
+        'function',
+      );
+    });
+  });
+
+  describe('carried', () => {
+    it('beKeptByteForByteByABuildThatDoesNotRegisterIt', async () => {
+      const bytes = await encodeFolio(planted, { digest, registry: FIXTURE_REGISTRY });
+      const opened = await decodeFolio(bytes, { digest });
+      expect(opened.ok && Object.keys(opened.value.carriedModules)).toEqual([GARDEN]);
+      if (!opened.ok) {
+        return;
+      }
+      const resaved = await encodeFolio(opened.value.model, {
+        digest,
+        carriedModules: opened.value.carriedModules,
+      });
+      const back = await decodeFolio(resaved, { digest, registry: FIXTURE_REGISTRY });
+      expect(back.ok && back.value.model.moduleParts).toEqual(planted.moduleParts);
+      expect(modulesMentioning(opened.value.carriedModules, ACCOUNT)).toEqual([GARDEN]);
+    });
+  });
+});
+
+describe('moduleSwitch', () => {
+  describe('aFileWithOnlyNetWorth', () => {
+    const only = createBudget('Net worth', clock, [MODULE.networth]);
+
+    it('holdNoHouseholdPartAndOpen', async () => {
+      const bytes = await encodeFolio(only, { digest });
+      expect(fileNames(bytes).some((name) => name.startsWith('household/'))).toBe(false);
+      const opened = await decodeFolio(bytes, { digest });
+      expect(opened.ok && opened.value.model).toEqual(only);
+      expect(opened.ok && opened.value.modules.map((m) => m.name)).toEqual([MODULE.networth]);
+    });
+  });
+
+  describe('enabling', () => {
+    it('createTheModulesEmptyParts', async () => {
+      const bare = createBudget('Home', clock, []);
+      const enabled = run(bare, { kind: COMMAND_KIND.enableModule, module: MODULE.household });
+      expect(enabled.categories).toHaveLength(1);
+      const bytes = await encodeFolio(enabled, { digest });
+      expect(fileNames(bytes)).toContain('household/categories.json');
+    });
+
+    it('refuseAnUnknownOrAlreadyEnabledModule', () => {
+      const codes = [
+        { kind: COMMAND_KIND.enableModule, module: 'nursery' },
+        { kind: COMMAND_KIND.enableModule, module: MODULE.household },
+        { kind: COMMAND_KIND.disableModule, module: 'nursery' },
+        { kind: COMMAND_KIND.disableModule, module: GARDEN },
+      ].map((command) => {
+        const result = applyCommand(withAccounts, command, context);
+        return !result.ok && result.error.code;
+      });
+      expect(codes).toEqual([
+        FAILURE.unknownModule,
+        FAILURE.alreadyEnabled,
+        FAILURE.unknownModule,
+        FAILURE.notEnabled,
+      ]);
+    });
+  });
+
+  describe('disabling', () => {
+    it('keepTheDataAndALaterEnableRestoresIt', async () => {
+      const off = run(planted, { kind: COMMAND_KIND.disableModule, module: GARDEN });
+      expect(off.settings.enabledModules).not.toContain(GARDEN);
+      const bytes = await encodeFolio(off, { digest, registry: FIXTURE_REGISTRY });
+      const opened = await decodeFolio(bytes, { digest, registry: FIXTURE_REGISTRY });
+      expect(opened.ok && opened.value.model.moduleParts).toEqual(planted.moduleParts);
+      const on = run(off, { kind: COMMAND_KIND.enableModule, module: GARDEN });
+      expect(on.moduleParts).toEqual(planted.moduleParts);
+    });
+
+    it('beUndoneByItsInverse', () => {
+      const result = applyCommand(
+        planted,
+        { kind: COMMAND_KIND.disableModule, module: GARDEN },
+        context,
+      );
+      expect(
+        result.ok && applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet)),
+      ).toEqual(planted);
+    });
+  });
+
+  describe('aFileThatEnablesWhatItLacks', () => {
+    it('beRefusedNamingTheSettings', async () => {
+      const bytes = await encodeFolio(createBudget('Home', clock), { digest });
+      const unzipped = unzipEntries(bytes);
+      const manifest = JSON.parse(
+        entryText(
+          unzipped.ok
+            ? (unzipped.value.get('manifest.json') ?? new Uint8Array())
+            : new Uint8Array(),
+        ),
+      ) as { modules: Record<string, unknown>; parts: { module: string }[] };
+      const lacking = {
+        ...manifest,
+        modules: { networth: manifest.modules['networth'] },
+        parts: manifest.parts.filter((part) => part.module !== MODULE.household),
+      };
+      const entries = unzipped.ok
+        ? [...unzipped.value]
+            .filter(([name]) => name !== 'manifest.json' && !name.startsWith('household/'))
+            .map(([name, data]) => ({ name, bytes: data }))
+        : [];
+      const opened = await decodeFolio(
+        zipEntries([{ name: 'manifest.json', text: JSON.stringify(lacking) }, ...entries]),
+        { digest },
+      );
+      expect(!opened.ok && opened.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'settings',
+      });
+    });
+  });
+});
+
+describe('createModuleRegistry', () => {
+  describe('aDefinitionThatCannotBeRegistered', () => {
+    it('beRefused', () => {
+      const dupe = [...SHIPPED_REGISTRY.definitions, SHIPPED_REGISTRY.definitions[0]];
+      const sharedName = { ...FIXTURE_MODULE, name: 'shared' };
+      const takesAPartName = {
+        ...FIXTURE_MODULE,
+        parts: [{ ...FIXTURE_MODULE.parts[0], name: 'accounts' }],
+        references: [],
+      };
+      const unknownPart = {
+        ...FIXTURE_MODULE,
+        references: [{ ...FIXTURE_MODULE.references[0], part: 'missing' }],
+      };
+      for (const definitions of [dupe, [sharedName], [takesAPartName], [unknownPart]]) {
+        expect(() => createModuleRegistry(definitions as never)).toThrow(RangeError);
+      }
+    });
+  });
+});
