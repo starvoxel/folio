@@ -8,10 +8,11 @@
 
 import type { Id } from '../domain/id.js';
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
+import type { Money } from '../domain/money.js';
 import type { AccountType, TransferTreatment } from '../budget/account.js';
 import type { Category } from '../budget/category.js';
 
-/** The kind of every command, named once so a typo cannot compile. */
+/** The kind of every command. */
 export const COMMAND_KIND = {
   addAccount: 'addAccount',
   updateAccount: 'updateAccount',
@@ -21,13 +22,15 @@ export const COMMAND_KIND = {
   addCategory: 'addCategory',
   renameCategory: 'renameCategory',
   removeCategory: 'removeCategory',
+  setStartingBalance: 'setStartingBalance',
+  dateStartingBalance: 'dateStartingBalance',
   applyTemplate: 'applyTemplate',
 } as const;
 
 /** One of the command kinds. */
 export type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 
-/** Why a command can be refused, named once so a typo cannot compile. */
+/** Why a command can be refused. */
 export const FAILURE = {
   monthLocked: 'monthLocked',
   nameEmpty: 'nameEmpty',
@@ -43,6 +46,8 @@ export const FAILURE = {
   dateOutOfOrder: 'dateOutOfOrder',
   incomeProtected: 'incomeProtected',
   invalidParent: 'invalidParent',
+  startingBalanceDated: 'startingBalanceDated',
+  noStartingBalance: 'noStartingBalance',
   categoryInUse: 'categoryInUse',
 } as const;
 
@@ -98,6 +103,18 @@ export type Command =
       readonly name: string;
     }
   | { readonly kind: typeof COMMAND_KIND.removeCategory; readonly id: Id<'Category'> }
+  | {
+      readonly kind: typeof COMMAND_KIND.setStartingBalance;
+      readonly id: Id<'Account'>;
+      /** What the person typed, or null to skip it (S1.5); the sign for owed amounts is applied here. */
+      readonly entered: Money | null;
+    }
+  | {
+      readonly kind: typeof COMMAND_KIND.dateStartingBalance;
+      readonly id: Id<'Account'>;
+      /** The day before the earliest imported row, set when the first import is confirmed. */
+      readonly on: LocalDate;
+    }
   | {
       readonly kind: typeof COMMAND_KIND.applyTemplate;
       /** The whole category set, Income first or anywhere in it; it replaces the current one. */

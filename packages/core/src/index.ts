@@ -73,11 +73,15 @@ export {
 export {
   ACCOUNT_TYPES,
   accountDefaults,
+  enteredBalance,
   isArchived,
+  isLiability,
+  storedBalance,
   type Account,
   type AccountDefaults,
   type AccountType,
   type ArchivePeriod,
+  type StartingBalance,
   type TransferTreatment,
 } from './budget/account.js';
 export { isIncludedInMonth } from './budget/account-rules.js';
@@ -115,6 +119,22 @@ export { DECODE_FAILURE_CODE, type DamagedLine, type DecodeFailure } from './fil
 export { FORMAT_VERSION } from './file/manifest.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';
+export {
+  BALANCE_KIND,
+  BALANCE_SOURCE,
+  accountDetail,
+  coveredThrough,
+  currentBalance,
+  pickableAccounts,
+  snapshotAccountSettings,
+  type AccountActivity,
+  type AccountDetail,
+  type AccountSettingsSnapshot,
+  type BalanceSource,
+  type CurrentBalance,
+  type KnownBalance,
+  type PostedAmount,
+} from './budget/account-balance.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,

@@ -18,7 +18,7 @@ import {
 } from '@folio/core';
 import { HOST_ERROR_CODE, hostErrorCode, type FileRef, type FileStore } from '@folio/host-api';
 
-/** The kind of every copy failure, named once so a typo cannot compile. */
+/** The kind of every copy failure. */
 export const COPY_FAILURE_KIND = {
   notFound: 'notFound',
   unreadable: 'unreadable',
