@@ -8,10 +8,14 @@
 
 import type { Clock } from '../domain/clock.js';
 import type { LocalDate } from '../domain/local-date.js';
-import type { Account } from './account.js';
-import type { HouseholdAccount } from './household-account.js';
-import type { Observation } from './observation.js';
-import { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './category.js';
+import type { Account } from '../shared/account.js';
+import type { HouseholdAccount } from '../modules/household/household-account.js';
+import type { Observation } from '../shared/observation.js';
+import {
+  INCOME_CATEGORY_ID,
+  INCOME_CATEGORY_NAME,
+  type Category,
+} from '../modules/household/category.js';
 
 /** The steps of the setup dialog, in order. */
 export type SetupStep = 'accounts' | 'categories' | 'import';

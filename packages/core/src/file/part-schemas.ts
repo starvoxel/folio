@@ -8,8 +8,8 @@
 
 import { z } from 'zod';
 
-import { ACCOUNT_TYPES } from '../budget/account.js';
-import { OBSERVATION_SOURCE, type ObservationSource } from '../budget/observation.js';
+import { ACCOUNT_TYPES } from '../shared/account.js';
+import { OBSERVATION_SOURCE, type ObservationSource } from '../shared/observation.js';
 import { idSchema, localDateSchema, moneySchema } from '../support/schema.js';
 
 const accountId = idSchema<'Account'>();

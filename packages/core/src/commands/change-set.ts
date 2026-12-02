@@ -7,11 +7,11 @@
 // ------------------------------
 
 import type { YearMonth } from '../domain/local-date.js';
-import type { Account } from '../budget/account.js';
+import type { Account } from '../shared/account.js';
 import type { BudgetModel } from '../budget/model.js';
-import type { Category } from '../budget/category.js';
-import type { HouseholdAccount } from '../budget/household-account.js';
-import type { Observation } from '../budget/observation.js';
+import type { Category } from '../modules/household/category.js';
+import type { HouseholdAccount } from '../modules/household/household-account.js';
+import type { Observation } from '../shared/observation.js';
 
 /** An entity and its position in its list, so an undo puts it back where it was. */
 export interface Placed<T> {

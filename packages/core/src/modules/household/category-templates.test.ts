@@ -8,13 +8,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { INCOME_CATEGORY_ID } from '../budget/category.js';
-import { createBudget } from '../budget/model.js';
-import { applyCommand } from '../commands/apply-command.js';
-import { COMMAND_KIND } from '../commands/command.js';
-import { fixedClock } from '../domain/clock.js';
-import { localDate } from '../domain/local-date.js';
-import { checkModel } from '../file/model-checks.js';
+import { INCOME_CATEGORY_ID } from './category.js';
+import { createBudget } from '../../budget/model.js';
+import { applyCommand } from '../../commands/apply-command.js';
+import { COMMAND_KIND } from '../../commands/command.js';
+import { fixedClock } from '../../domain/clock.js';
+import { localDate } from '../../domain/local-date.js';
+import { checkModel } from '../../file/model-checks.js';
 import { CATEGORY_TEMPLATES, instantiateTemplate, TEMPLATE_IDS } from './category-templates.js';
 
 /**

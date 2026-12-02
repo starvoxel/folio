@@ -6,14 +6,14 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { isArchived, storedBalance, type Account, type AccountType } from '../budget/account.js';
+import { isArchived, storedBalance, type Account, type AccountType } from '../shared/account.js';
 import {
   accountDefaults,
   type HouseholdAccount,
   type TransferTreatment,
-} from '../budget/household-account.js';
-import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
-import { categoriesInUse } from '../budget/category-usage.js';
+} from '../modules/household/household-account.js';
+import { INCOME_CATEGORY_ID, type Category } from '../modules/household/category.js';
+import { categoriesInUse } from '../modules/household/category-usage.js';
 import type { BudgetModel } from '../budget/model.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';

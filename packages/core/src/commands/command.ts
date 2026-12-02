@@ -9,10 +9,10 @@
 import type { Id } from '../domain/id.js';
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
-import type { AccountType } from '../budget/account.js';
-import type { TransferTreatment } from '../budget/household-account.js';
-import type { Category } from '../budget/category.js';
-import type { ObservationSource, ObservationSubject } from '../budget/observation.js';
+import type { AccountType } from '../shared/account.js';
+import type { TransferTreatment } from '../modules/household/household-account.js';
+import type { Category } from '../modules/household/category.js';
+import type { ObservationSource, ObservationSubject } from '../shared/observation.js';
 
 /** The kind of every command. */
 export const COMMAND_KIND = {

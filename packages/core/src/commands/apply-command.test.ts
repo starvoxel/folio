@@ -9,13 +9,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
+import { INCOME_CATEGORY_ID, type Category } from '../modules/household/category.js';
 import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate, yearMonth } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
-import { instantiateTemplate } from '../templates/category-templates.js';
+import { instantiateTemplate } from '../modules/household/category-templates.js';
 import { applyCommand } from './apply-command.js';
 import { applyChangeSet, invertChangeSet } from './change-set.js';
 import {

@@ -8,13 +8,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { fixedClock } from '../domain/clock.js';
-import { id } from '../domain/id.js';
-import { localDate } from '../domain/local-date.js';
-import { money } from '../domain/money.js';
-import { applyCommand } from '../commands/apply-command.js';
-import { COMMAND_KIND, type Command } from '../commands/command.js';
-import type { Account } from './account.js';
+import { fixedClock } from '../../domain/clock.js';
+import { id } from '../../domain/id.js';
+import { localDate } from '../../domain/local-date.js';
+import { money } from '../../domain/money.js';
+import { applyCommand } from '../../commands/apply-command.js';
+import { COMMAND_KIND, type Command } from '../../commands/command.js';
+import type { Account } from '../../shared/account.js';
 import {
   accountDetail,
   BALANCE_KIND,
@@ -28,7 +28,7 @@ import {
   type PostedAmount,
 } from './account-balance.js';
 import type { HouseholdAccount } from './household-account.js';
-import { createBudget, type BudgetModel } from './model.js';
+import { createBudget, type BudgetModel } from '../../budget/model.js';
 
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const account: Account = {

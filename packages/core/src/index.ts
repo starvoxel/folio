@@ -80,13 +80,13 @@ export {
   type AccountType,
   type ArchivePeriod,
   type StartingBalance,
-} from './budget/account.js';
+} from './shared/account.js';
 export {
   accountDefaults,
   type AccountDefaults,
   type HouseholdAccount,
   type TransferTreatment,
-} from './budget/household-account.js';
+} from './modules/household/household-account.js';
 export {
   latestAtOrBefore,
   OBSERVATION_SOURCE,
@@ -94,9 +94,13 @@ export {
   type Observation,
   type ObservationSource,
   type ObservationSubject,
-} from './budget/observation.js';
-export { isIncludedInMonth } from './budget/account-rules.js';
-export { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './budget/category.js';
+} from './shared/observation.js';
+export { isIncludedInMonth } from './shared/account-rules.js';
+export {
+  INCOME_CATEGORY_ID,
+  INCOME_CATEGORY_NAME,
+  type Category,
+} from './modules/household/category.js';
 export {
   createBudget,
   type BudgetModel,
@@ -162,7 +166,7 @@ export {
   type CurrentBalance,
   type KnownBalance,
   type PostedAmount,
-} from './budget/account-balance.js';
+} from './modules/household/account-balance.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,
@@ -170,9 +174,9 @@ export {
   type CategoryTemplate,
   type TemplateCategory,
   type TemplateId,
-} from './templates/category-templates.js';
+} from './modules/household/category-templates.js';
 export {
   COPY_FROM_FILE_COPIES_RULES,
   categoriesFromFile,
   type CopyOptions,
-} from './templates/copy-categories.js';
+} from './modules/household/copy-categories.js';

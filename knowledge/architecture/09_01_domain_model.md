@@ -8,15 +8,15 @@ key_files:
   - packages/core/src/domain/clock.ts
   - packages/core/src/commands/apply-command.ts
   - packages/core/src/commands/command.ts
-  - packages/core/src/budget/category-usage.ts
-  - packages/core/src/templates/category-templates.ts
-  - packages/core/src/templates/copy-categories.ts
+  - packages/core/src/modules/household/category-usage.ts
+  - packages/core/src/modules/household/category-templates.ts
+  - packages/core/src/modules/household/copy-categories.ts
   - packages/core/src/commands/change-set.ts
   - packages/core/src/commands/lock-guard.ts
-  - packages/core/src/budget/account-rules.ts
-  - packages/core/src/budget/account-balance.ts
-  - packages/core/src/budget/household-account.ts
-  - packages/core/src/budget/observation.ts
+  - packages/core/src/shared/account-rules.ts
+  - packages/core/src/modules/household/account-balance.ts
+  - packages/core/src/modules/household/household-account.ts
+  - packages/core/src/shared/observation.ts
   - packages/core/src/commands/observation-commands.ts
 ---
 
@@ -65,7 +65,7 @@ _Observations (foundation milestone 4)._ A dated value for a subject (an account
 
 _Accounts in practice (Setup and accounts milestone 5)._ An account may carry a starting balance (S1.5): a signed amount and a date that stays empty until the first import is confirmed, when `dateStartingBalance` sets it to the day before the earliest imported row; until then it can be entered, changed or skipped with `setStartingBalance`. A credit card or mortgage is entered as an amount owed, typed positive, and stored negative. The current balance (S1.18) is the latest known balance (a file's balance column, a confirmed figure, or the dated starting balance; on one date the person's word wins over a file, which wins over a guess) plus the transactions dated after it, or `unknown` so the screen can offer to enter one. It reads the account's history through a narrow `AccountActivity` shape that the import plan will fill, so until then only the starting balance or `unknown` is reachable. The account detail (S1.17) collects it with the covered-through date, type and household settings (null when it has none), `pickableAccounts` leaves archived accounts out of pickers, and `snapshotAccountSettings` copies every household account's analysis settings so a month can freeze them when it closes, out of reach of later edits to the live account.
 
-_Templates and copying (Setup and accounts milestone 4)._ The two starter category sets (Simple, Detailed household; every Detailed main category has subcategories) are bundled data in `packages/core/src/templates/`, and `instantiateTemplate` gives them fresh ids, Income keeping its fixed one. `applyTemplate` is a command like any other: it replaces the whole category set with a given list, checked for empty names, repeated ids, a third level and a missing Income, and refused with `categoryInUse` once anything refers to a category. That is read from the model (`categoriesInUse`), not passed in by the caller: nothing in the model refers to a category yet, so it finds none today, and the plans that add transactions and rules extend it without touching the commands or their callers. Setup lets the person switch categories off or edit them before applying; what is switched off is simply left out of the list, and later edits use the add, rename and remove commands. Copy from an existing file reads the other file through `decodeFolio` and keeps only its categories, with fresh ids, so its accounts, transactions and months never come across and a damaged or newer file fails as it does everywhere else. Rules are not copied yet: they have no schema until the categorization plan.
+_Templates and copying (Setup and accounts milestone 4)._ The two starter category sets (Simple, Detailed household; every Detailed main category has subcategories) are bundled data in `packages/core/src/modules/household/`, and `instantiateTemplate` gives them fresh ids, Income keeping its fixed one. `applyTemplate` is a command like any other: it replaces the whole category set with a given list, checked for empty names, repeated ids, a third level and a missing Income, and refused with `categoryInUse` once anything refers to a category. That is read from the model (`categoriesInUse`), not passed in by the caller: nothing in the model refers to a category yet, so it finds none today, and the plans that add transactions and rules extend it without touching the commands or their callers. Setup lets the person switch categories off or edit them before applying; what is switched off is simply left out of the list, and later edits use the add, rename and remove commands. Copy from an existing file reads the other file through `decodeFolio` and keeps only its categories, with fresh ids, so its accounts, transactions and months never come across and a damaged or newer file fails as it does everywhere else. Rules are not copied yet: they have no schema until the categorization plan.
 
 ## AD-5. Undo replays month-tagged change sets
 

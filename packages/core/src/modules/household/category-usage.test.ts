@@ -8,10 +8,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { fixedClock } from '../domain/clock.js';
-import { localDate } from '../domain/local-date.js';
+import { fixedClock } from '../../domain/clock.js';
+import { localDate } from '../../domain/local-date.js';
 import { categoriesInUse } from './category-usage.js';
-import { createBudget } from './model.js';
+import { createBudget } from '../../budget/model.js';
 
 describe('categoriesInUse', () => {
   describe('aModelThatNothingRefersToACategoryIn', () => {

@@ -26,7 +26,7 @@ import { PART_REGISTRY } from './parts.js';
 import { testDigest } from './test-digest.js';
 import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
 import type { DecodeFailure } from './failures.js';
-import type { Account } from '../budget/account.js';
+import type { Account } from '../shared/account.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
 
 const digest = testDigest;
