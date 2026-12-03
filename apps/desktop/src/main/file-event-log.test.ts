@@ -8,10 +8,14 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { MODULE } from '@folio/core';
 import { FILE_EVENT_KIND, OPEN_FAILURE_REASON, type FileEvent } from '@folio/host-api';
 
 import { FILE_EVENT_LOG, logFileEvent } from './file-event-log.js';
 import type { Logger } from './logger.js';
+
+// A name this build does not know: the log must carry any module name, not only the shipped ones.
+const UNKNOWN_MODULE = 'garden';
 
 /**
  * @param event - The event to log.
@@ -42,11 +46,21 @@ describe('logFileEvent', () => {
   });
 
   describe('anOpenedFile', () => {
-    it('logsOnlyCountsAndFlags', () => {
+    it('logsOnlyCountsFlagsAndModuleNamesWithVersions', () => {
       const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.opened];
-      expect(linesFor({ kind: FILE_EVENT_KIND.opened, damagedLines: 2, fromBackup: true })).toEqual(
-        [`${level} ${message} {"damagedLines":2,"fromBackup":true}`],
-      );
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.opened,
+          damagedLines: 2,
+          fromBackup: true,
+          modules: [
+            { name: MODULE.household, version: 1 },
+            { name: UNKNOWN_MODULE, version: 3 },
+          ],
+        }),
+      ).toEqual([
+        `${level} ${message} {"damagedLines":2,"fromBackup":true,"modules":"household@1,garden@3"}`,
+      ]);
     });
   });
 

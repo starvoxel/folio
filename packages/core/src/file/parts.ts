@@ -8,6 +8,8 @@
 
 import type { z } from 'zod';
 
+import { SHARED_MODULE } from './manifest.js';
+import { MODULE } from './modules.js';
 import {
   accountsPartSchema,
   carriedJsonSchema,
@@ -22,6 +24,8 @@ export type PartKind = 'json' | 'jsonl';
 /** What the registry knows about one part. */
 export interface PartSpec {
   readonly name: string;
+  /** The module that owns the part: `shared` for the always-on core (AD-2). */
+  readonly module: string;
   readonly kind: PartKind;
   /** The file inside the zip. */
   readonly fileName: string;
@@ -40,6 +44,7 @@ export interface PartSpec {
 export const PART_REGISTRY: readonly PartSpec[] = [
   {
     name: 'settings',
+    module: SHARED_MODULE,
     kind: 'json',
     fileName: 'settings.json',
     schema: settingsPartSchema,
@@ -48,6 +53,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'accounts',
+    module: SHARED_MODULE,
     kind: 'json',
     fileName: 'accounts.json',
     schema: accountsPartSchema,
@@ -56,6 +62,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'categories',
+    module: MODULE.household,
     kind: 'json',
     fileName: 'categories.json',
     schema: categoriesPartSchema,
@@ -64,6 +71,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'transactions',
+    module: MODULE.household,
     kind: 'jsonl',
     fileName: 'transactions.jsonl',
     schema: carriedLineSchema,
@@ -72,6 +80,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'rules',
+    module: MODULE.household,
     kind: 'json',
     fileName: 'rules.json',
     schema: carriedJsonSchema,
@@ -80,6 +89,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'months',
+    module: SHARED_MODULE,
     kind: 'json',
     fileName: 'months.json',
     schema: carriedJsonSchema,
@@ -88,6 +98,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'networth',
+    module: MODULE.networth,
     kind: 'json',
     fileName: 'networth.json',
     schema: carriedJsonSchema,
@@ -96,6 +107,7 @@ export const PART_REGISTRY: readonly PartSpec[] = [
   },
   {
     name: 'audit',
+    module: SHARED_MODULE,
     kind: 'jsonl',
     fileName: 'audit.jsonl',
     schema: carriedLineSchema,

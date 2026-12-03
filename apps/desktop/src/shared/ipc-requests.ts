@@ -14,9 +14,11 @@ import {
   type FileRef,
   type FileStamp,
   type LockOptions,
+  type ModuleLog,
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from '@folio/host-api';
+import { MAX_MODULES, MODULE_NAME_PATTERN } from '@folio/core';
 
 /** The largest file the host will read, write or back up. A household's budget is a few MB (AD-1). */
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
@@ -240,6 +242,37 @@ export function parseMenuPath(value: unknown): readonly string[] | null {
 }
 
 /**
+ * @param value - Untrusted input.
+ * @returns A module's name and version when the name is a module name and the version a positive
+ * integer, so a log line can carry it; otherwise null.
+ */
+function parseModuleLog(value: unknown): ModuleLog | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { name, version } = value;
+  return typeof name === 'string' &&
+    MODULE_NAME_PATTERN.test(name) &&
+    typeof version === 'number' &&
+    Number.isSafeInteger(version) &&
+    version >= 1
+    ? { name, version }
+    : null;
+}
+
+/**
+ * @param value - Untrusted input.
+ * @returns The list of modules, or null when it is not a short list of valid ones.
+ */
+function parseModuleLogs(value: unknown): readonly ModuleLog[] | null {
+  if (!Array.isArray(value) || value.length > MAX_MODULES) {
+    return null;
+  }
+  const modules = value.map(parseModuleLog);
+  return modules.every((module) => module !== null) ? modules : null;
+}
+
+/**
  * Check a file event from the page against the closed list the log accepts.
  * @param value - Untrusted input.
  * @returns The event, or null when it is not one of the known events.
@@ -253,12 +286,18 @@ export function parseFileEvent(value: unknown): FileEvent | null {
       return { kind: FILE_EVENT_KIND.created };
     case FILE_EVENT_KIND.opened: {
       const { damagedLines, fromBackup } = value;
+      const modules = parseModuleLogs(value['modules']);
       return typeof damagedLines === 'number' &&
         Number.isSafeInteger(damagedLines) &&
         damagedLines >= 0 &&
-        typeof fromBackup === 'boolean'
-        ? { kind: FILE_EVENT_KIND.opened, damagedLines, fromBackup }
+        typeof fromBackup === 'boolean' &&
+        modules !== null
+        ? { kind: FILE_EVENT_KIND.opened, damagedLines, fromBackup, modules }
         : null;
+    }
+    case FILE_EVENT_KIND.moduleCarried: {
+      const module = parseModuleLog(value);
+      return module === null ? null : { kind: FILE_EVENT_KIND.moduleCarried, ...module };
     }
     case FILE_EVENT_KIND.openFailed: {
       const reason = OPEN_FAILURE_REASONS.find((known) => known === value['reason']);
