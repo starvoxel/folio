@@ -21,7 +21,7 @@ export const MODULE_NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/u;
 export const PART_NAME_PATTERN = /^[a-z][a-z0-9-]{0,63}$/u;
 
 /** The most modules a file may list; the log accepts the same number, so a file that opens can be logged. */
-export const MAX_MODULES = 32;
+export const MAX_MODULES = 16;
 
 /** One file the manifest vouches for. */
 export const manifestPartSchema = z.object({
