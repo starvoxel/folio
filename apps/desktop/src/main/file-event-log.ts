@@ -50,6 +50,11 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     message: 'carried a module this app cannot read',
     fields: (event) => ({ module: event.name, version: event.version }),
   },
+  [FILE_EVENT_KIND.referenceRefused]: {
+    level: 'info',
+    message: 'refused to delete a record a carried module refers to',
+    fields: (event) => ({ record: event.record, id: event.id, module: event.module }),
+  },
 };
 
 /**

@@ -8,8 +8,25 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { COMMAND_KIND, FAILURE, fixedClock, id, localDate, money } from '@folio/core';
-import { createHostFileStore, createMockHost, type FileRef } from '@folio/host-api';
+import {
+  applyCommand,
+  COMMAND_KIND,
+  createBudget,
+  encodeFolio,
+  FAILURE,
+  fixedClock,
+  id,
+  localDate,
+  money,
+} from '@folio/core';
+import {
+  createHostFileStore,
+  createMockHost,
+  FILE_EVENT_KIND,
+  LOGGED_RECORD,
+  type FileEvent,
+  type FileRef,
+} from '@folio/host-api';
 
 import { createBudgetDocument } from './budget-document.js';
 import { createFileSession } from './file-session.js';
@@ -20,6 +37,7 @@ const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 20
 const context = {
   lockedMonths: [],
   accountHasTransactions: () => false,
+  modulesReferencing: () => [],
   isCategoryUsed: () => false,
 };
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
@@ -45,6 +63,67 @@ async function setup() {
 }
 
 describe('BudgetDocument', () => {
+  describe('deletingAnAccountACarriedModuleMentions', () => {
+    it('isRefusedNamingTheModuleAndLogged', async () => {
+      const clock = fixedClock(localDate('2026-11-28'));
+      const added = applyCommand(
+        createBudget('Household 2027', clock),
+        { kind: COMMAND_KIND.addAccount, id: accountId, name: 'Everyday', type: 'chequing' },
+        context,
+      );
+      if (!added.ok) {
+        throw new Error('Expected the account to be added');
+      }
+      const bytes = await encodeFolio(added.value.model, {
+        digest: webDigest,
+        carriedModules: {
+          garden: {
+            version: 4,
+            parts: [
+              {
+                name: 'beds',
+                file: 'garden/beds.json',
+                kind: 'json',
+                bytes: new TextEncoder().encode(`[{"account":"${accountId}"}]`),
+              },
+            ],
+          },
+        },
+      });
+      const events: FileEvent[] = [];
+      const session = createFileSession({
+        store: createHostFileStore(createMockHost({ files: { [where.path]: bytes } })),
+        digest: webDigest,
+        clock,
+        appVersion: '0.0.0-test',
+        chooseSaveLocation: () => Promise.resolve(where),
+        report: (event) => events.push(event),
+      });
+      const opened = await session.open(where);
+      if (!opened.ok) {
+        throw new Error('Expected the file to open');
+      }
+      const document = createBudgetDocument(session, opened.value, () => ({
+        ...context,
+        modulesReferencing: (account) => session.modulesReferencing(account),
+      }));
+
+      const refused = document.dispatch({ kind: COMMAND_KIND.deleteAccount, id: accountId });
+
+      expect(!refused.ok && refused.error).toEqual({
+        code: FAILURE.referencedByModule,
+        modules: ['garden'],
+      });
+      expect(document.store.getState().model.accounts).toHaveLength(1);
+      expect(events.at(-1)).toEqual({
+        kind: FILE_EVENT_KIND.referenceRefused,
+        record: LOGGED_RECORD.account,
+        id: accountId,
+        module: 'garden',
+      });
+    });
+  });
+
   describe('aNewlyOpenedFile', () => {
     it('isCleanWithItsModel', async () => {
       const { document } = await setup();

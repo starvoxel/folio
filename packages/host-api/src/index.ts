@@ -10,6 +10,7 @@ export {
   FORM_FACTORS,
   HostError,
   FILE_EVENT_KIND,
+  LOGGED_RECORD,
   HOST_ERROR_CODE,
   hostErrorCode,
   OPEN_FAILURE_REASON,

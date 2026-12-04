@@ -12,6 +12,7 @@ import {
   decodeFolio,
   encodeFolio,
   err,
+  modulesMentioning,
   ok,
   type BudgetModel,
   type CarriedModules,
@@ -20,11 +21,13 @@ import {
   type DamagedLine,
   type DecodeFailure,
   type Digest,
+  type Id,
   type Result,
 } from '@folio/core';
 import {
   FILE_EVENT_KIND,
   HOST_ERROR_CODE,
+  LOGGED_RECORD,
   hostErrorCode,
   OPEN_FAILURE_REASON,
   type FileEvent,
@@ -133,6 +136,10 @@ export interface FileSession {
   openBackup(original: FileRef, backup: FileRef): Promise<Result<OpenedFile, OpenFailure>>;
   /** Save the model to the open file, refusing when it changed on disk since it was read. */
   save(model: BudgetModel): Promise<Result<null, SaveFailure>>;
+  /** The carried modules of the open file that mention an account, for the delete rule. */
+  modulesReferencing(accountId: Id<'Account'>): readonly string[];
+  /** Log that a delete was refused because carried modules refer to the account. */
+  reportReferenceRefused(accountId: Id<'Account'>, modules: readonly string[]): void;
   /** Release the lock and forget the file. */
   close(): Promise<void>;
 }
@@ -390,6 +397,19 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
             hostErrorCode(error) === HOST_ERROR_CODE.notFound
               ? SAVE_FAILURE_KIND.fileGone
               : SAVE_FAILURE_KIND.failed,
+        });
+      }
+    },
+
+    modulesReferencing: (accountId) => modulesMentioning(open?.carriedModules ?? {}, accountId),
+
+    reportReferenceRefused: (accountId, modules) => {
+      for (const module of modules) {
+        report({
+          kind: FILE_EVENT_KIND.referenceRefused,
+          record: LOGGED_RECORD.account,
+          id: accountId,
+          module,
         });
       }
     },

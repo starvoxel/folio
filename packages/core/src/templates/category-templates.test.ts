@@ -91,7 +91,7 @@ describe('applyTemplate', () => {
         const result = applyCommand(
           empty,
           { kind: COMMAND_KIND.applyTemplate, categories },
-          { lockedMonths: [], accountHasTransactions: () => false },
+          { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
         );
         expect(result.ok && result.value.model.categories).toEqual(categories);
       }

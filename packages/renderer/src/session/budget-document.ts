@@ -8,7 +8,9 @@
 
 import {
   applyCommand,
+  COMMAND_KIND,
   createStore,
+  FAILURE,
   type BudgetModel,
   type Command,
   type CommandContext,
@@ -59,6 +61,11 @@ export function createBudgetDocument(
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {
         store.setState(() => ({ model: result.value.model, dirty: true }));
+      } else if (
+        result.error.code === FAILURE.referencedByModule &&
+        command.kind === COMMAND_KIND.deleteAccount
+      ) {
+        session.reportReferenceRefused(command.id, result.error.modules);
       }
       return result;
     },

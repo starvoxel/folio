@@ -8,6 +8,7 @@
 
 import {
   FILE_EVENT_KIND,
+  LOGGED_RECORD,
   OPEN_FAILURE_REASONS,
   type FileEvent,
   type FileFilter,
@@ -18,7 +19,7 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from '@folio/host-api';
-import { MAX_MODULES, MODULE_NAME_PATTERN } from '@folio/core';
+import { MAX_MODULES, MODULE_NAME_PATTERN, parseId } from '@folio/core';
 
 /** The largest file the host will read, write or back up. A household's budget is a few MB (AD-1). */
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
@@ -293,6 +294,16 @@ export function parseFileEvent(value: unknown): FileEvent | null {
         typeof fromBackup === 'boolean' &&
         modules !== null
         ? { kind: FILE_EVENT_KIND.opened, damagedLines, fromBackup, modules }
+        : null;
+    }
+    case FILE_EVENT_KIND.referenceRefused: {
+      const { id, module } = value;
+      return value['record'] === LOGGED_RECORD.account &&
+        typeof id === 'string' &&
+        parseId(id).ok &&
+        typeof module === 'string' &&
+        MODULE_NAME_PATTERN.test(module)
+        ? { kind: FILE_EVENT_KIND.referenceRefused, record: LOGGED_RECORD.account, id, module }
         : null;
     }
     case FILE_EVENT_KIND.moduleCarried: {

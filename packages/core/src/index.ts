@@ -131,6 +131,7 @@ export {
   MODULE_NAME_PATTERN,
   SHARED_MODULE,
 } from './file/manifest.js';
+export { modulesMentioning } from './file/carried-references.js';
 export { KNOWN_MODULES, MODULE, type ModuleSupport } from './file/modules.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';

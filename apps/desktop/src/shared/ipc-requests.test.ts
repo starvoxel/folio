@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_MODULES } from '@folio/core';
-import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from '@folio/host-api';
+import { FILE_EVENT_KIND, LOGGED_RECORD, OPEN_FAILURE_REASON } from '@folio/host-api';
 
 import {
   parseBackUpRequest,
@@ -233,6 +233,16 @@ describe('parseFileEvent', () => {
       expect(
         parseFileEvent({ kind: FILE_EVENT_KIND.openFailed, reason: 'my secret note' }),
       ).toBeNull();
+      const refused = {
+        kind: FILE_EVENT_KIND.referenceRefused,
+        record: LOGGED_RECORD.account,
+        id: 'aaaaaaaa-0000-4000-8000-000000000001',
+        module: 'garden',
+      };
+      expect(parseFileEvent(refused)).toEqual(refused);
+      expect(parseFileEvent({ ...refused, id: 'Acme Corp checking' })).toBeNull();
+      expect(parseFileEvent({ ...refused, module: '../x' })).toBeNull();
+      expect(parseFileEvent({ ...refused, record: 'category' })).toBeNull();
       const opened = {
         kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,

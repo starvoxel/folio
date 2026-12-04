@@ -36,6 +36,7 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
 const context = {
   lockedMonths: [],
   accountHasTransactions: (): boolean => false,
+  modulesReferencing: (): string[] => [],
 };
 
 /**
@@ -452,7 +453,7 @@ describe('decodeFolio', () => {
   describe('aMissingPart', () => {
     it('failsWithPartMissingNamingIt', async () => {
       const bytes = await forge(await encodeFolio(household, { digest }), {
-        'accounts.json': null,
+        'shared/accounts.json': null,
       });
       expect(await failureOf(bytes)).toEqual({
         code: DECODE_FAILURE_CODE.partMissing,
@@ -469,7 +470,7 @@ describe('decodeFolio', () => {
         ? [...unzipped.value].map(([name, data]) => ({
             name,
             text:
-              name === 'accounts.json'
+              name === 'shared/accounts.json'
                 ? entryText(data).replace('Everyday', 'Everydax')
                 : entryText(data),
           }))
@@ -485,14 +486,16 @@ describe('decodeFolio', () => {
     it('failsWithSchemaInvalidNamingThePartAndPathButNoValue', async () => {
       const valid = await encodeFolio(household, { digest });
       const bad = JSON.stringify([{ id: 'SecretMerchant', name: 'SecretName', type: 'nope' }]);
-      const failure = await failureOf(await forge(valid, { 'accounts.json': bad }));
+      const failure = await failureOf(await forge(valid, { 'shared/accounts.json': bad }));
       expect(failure).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'accounts' });
       expect(JSON.stringify(failure)).not.toMatch(/Secret/u);
     });
 
     it('failsForJsonThatIsNotJson', async () => {
       const valid = await encodeFolio(household, { digest });
-      expect(await failureOf(await forge(valid, { 'settings.json': '{oops' }))).toMatchObject({
+      expect(
+        await failureOf(await forge(valid, { 'shared/settings.json': '{oops' })),
+      ).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'settings',
       });
@@ -504,11 +507,15 @@ describe('decodeFolio', () => {
       const valid = await encodeFolio(household, { digest });
       const account = household.accounts[0];
       const duplicated = JSON.stringify([account, account]);
-      expect(await failureOf(await forge(valid, { 'accounts.json': duplicated }))).toMatchObject({
+      expect(
+        await failureOf(await forge(valid, { 'shared/accounts.json': duplicated })),
+      ).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'accounts',
       });
-      expect(await failureOf(await forge(valid, { 'categories.json': '[]' }))).toMatchObject({
+      expect(
+        await failureOf(await forge(valid, { 'household/categories.json': '[]' })),
+      ).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'categories',
       });
@@ -530,7 +537,9 @@ describe('decodeFolio', () => {
     it('losesOnlyThatRecordAndReportsItsLine', async () => {
       const valid = await encodeFolio(household, { digest });
       const audit = '{"a":1}\n{"b": broken\n\n{"c":3}\n[1,2]\n';
-      const decoded = await decodeFolio(await forge(valid, { 'audit.jsonl': audit }), { digest });
+      const decoded = await decodeFolio(await forge(valid, { 'shared/audit.jsonl': audit }), {
+        digest,
+      });
       expect(decoded.ok && decoded.value.carried['audit']).toEqual([{ a: 1 }, { c: 3 }]);
       expect(decoded.ok && decoded.value.damagedLines).toEqual([
         { part: 'audit', line: 2 },
@@ -721,7 +730,9 @@ describe('decodeFolio', () => {
         digest,
         carriedModules: decoded.ok ? decoded.value.carriedModules : {},
       });
-      expect(entryBytes(saved, 'categories.json')).toEqual(entryBytes(valid, 'categories.json'));
+      expect(entryBytes(saved, 'household/categories.json')).toEqual(
+        entryBytes(valid, 'household/categories.json'),
+      );
       const again = await decodeFolio(saved, { digest });
       expect(again.ok && again.value.modules).toContainEqual({
         name: 'household',

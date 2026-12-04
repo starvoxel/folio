@@ -219,15 +219,11 @@ function moduleVersions(carriedModules: CarriedModules): Manifest['modules'] {
 /**
  * @param module - A carried module's name.
  * @param file - A file the manifest lists for it.
- * @returns True when the file is in the module's own folder. Until parts move into those folders,
- * a module this app knows may also keep the flat file names of its registered parts.
+ * @returns True when the file is in the module's own folder with a safe name.
  */
 function carriedFileFits(module: string, file: string): boolean {
   const prefix = `${module}/`;
-  if (file.startsWith(prefix)) {
-    return CARRIED_FILE_PATTERN.test(file.slice(prefix.length));
-  }
-  return PART_REGISTRY.some((spec) => spec.module === module && spec.fileName === file);
+  return file.startsWith(prefix) && CARRIED_FILE_PATTERN.test(file.slice(prefix.length));
 }
 
 /**

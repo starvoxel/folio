@@ -46,6 +46,7 @@ const clock = fixedClock(localDate('2026-11-28'));
 const context = {
   lockedMonths: [],
   accountHasTransactions: () => false,
+  modulesReferencing: () => [],
 };
 let root = '';
 let counter = 0;

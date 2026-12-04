@@ -109,8 +109,8 @@ describe('FileSession', () => {
       await first.close();
       const good = await readFile(location.path);
       const damaged = Buffer.from(good);
-      const middle = Math.floor(damaged.length / 2);
-      damaged[middle] = (damaged[middle] ?? 0) ^ 0xff;
+      const inTheManifest = 50;
+      damaged[inTheManifest] = (damaged[inTheManifest] ?? 0) ^ 0xff;
       await writeFile(location.path, damaged);
 
       const app = makeApp('b');

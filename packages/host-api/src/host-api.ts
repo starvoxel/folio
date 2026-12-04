@@ -90,7 +90,11 @@ export const FILE_EVENT_KIND = {
   opened: 'opened',
   openFailed: 'openFailed',
   moduleCarried: 'moduleCarried',
+  referenceRefused: 'referenceRefused',
 } as const;
+
+/** The kinds of record a log line may name when a delete is refused. */
+export const LOGGED_RECORD = { account: 'account' } as const;
 
 /** A module found in a file, as the log may say it: its name and version, nothing else. */
 export interface ModuleLog {
@@ -111,7 +115,14 @@ export type FileEvent =
       readonly modules: readonly ModuleLog[];
     }
   | { readonly kind: typeof FILE_EVENT_KIND.openFailed; readonly reason: OpenFailureReason }
-  | ({ readonly kind: typeof FILE_EVENT_KIND.moduleCarried } & ModuleLog);
+  | ({ readonly kind: typeof FILE_EVENT_KIND.moduleCarried } & ModuleLog)
+  | {
+      /** A delete was refused because a carried module refers to the record. */
+      readonly kind: typeof FILE_EVENT_KIND.referenceRefused;
+      readonly record: (typeof LOGGED_RECORD)[keyof typeof LOGGED_RECORD];
+      readonly id: string;
+      readonly module: string;
+    };
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */
 export type MenuCommand =

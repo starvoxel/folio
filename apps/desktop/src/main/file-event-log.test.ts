@@ -9,7 +9,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { MODULE } from '@folio/core';
-import { FILE_EVENT_KIND, OPEN_FAILURE_REASON, type FileEvent } from '@folio/host-api';
+import {
+  FILE_EVENT_KIND,
+  LOGGED_RECORD,
+  OPEN_FAILURE_REASON,
+  type FileEvent,
+} from '@folio/host-api';
 
 import { FILE_EVENT_LOG, logFileEvent } from './file-event-log.js';
 import type { Logger } from './logger.js';
@@ -73,6 +78,22 @@ describe('logFileEvent', () => {
           reason: OPEN_FAILURE_REASON.checksumMismatch,
         }),
       ).toEqual([`${level} ${message} {"reason":"checksumMismatch"}`]);
+    });
+  });
+
+  describe('aRefusedDelete', () => {
+    it('logsTheRecordKindItsIdAndTheModuleAtInfo', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.referenceRefused];
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.referenceRefused,
+          record: LOGGED_RECORD.account,
+          id: 'aaaaaaaa-0000-4000-8000-000000000001',
+          module: 'garden',
+        }),
+      ).toEqual([
+        `${level} ${message} {"record":"account","id":"aaaaaaaa-0000-4000-8000-000000000001","module":"garden"}`,
+      ]);
     });
   });
 

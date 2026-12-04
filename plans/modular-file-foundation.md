@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestone 1 done; 2 to 7 approved, not started                |
+| Status      | Milestones 1 and 2 done; 3 to 7 approved, not started         |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -62,7 +62,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: a file with a module this app does not know opens, the known modules work, and saving writes the unknown module back byte for byte with a valid checksum; a newer container version still gives `newerFormat`; a module whose version is newer than the app's is carried and reported by name only; a damaged unknown module fails the checksum like any part; no migration of one module runs on another.
 - Verified by: unit tests on generated files and a property test (decode then encode returns the carried parts unchanged).
 
-### 2. Parts grouped by module
+### 2. Parts grouped by module (done)
 
 - Does: a registry per module composed into the one list, the `<module>/<part>` file names, the module on every part, regenerated fixtures and the fixture script, and the rule that deleting an account is refused while any carried module part mentions its id.
 - Acceptance criteria: the same model gives the same bytes on every machine (determinism holds); every part belongs to exactly one module; a fixture opens in an app that has the module and in one that carries it; deleting an account an unknown module refers to is refused with a message naming the module.
