@@ -10,6 +10,7 @@ import type { YearMonth } from '../domain/local-date.js';
 import type { Account } from '../budget/account.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { Category } from '../budget/category.js';
+import type { HouseholdAccount } from '../budget/household-account.js';
 
 /** An entity and its position in its list, so an undo puts it back where it was. */
 export interface Placed<T> {
@@ -26,7 +27,17 @@ export interface EntityChange<T> {
 /** One part of a change set. Accounts and categories are global (AD-5); months arrive later. */
 export type ChangePart =
   | ({ readonly kind: 'account'; readonly scope: 'global' } & EntityChange<Account>)
+  | ({
+      readonly kind: 'householdAccount';
+      readonly scope: 'global';
+    } & EntityChange<HouseholdAccount>)
   | ({ readonly kind: 'category'; readonly scope: 'global' } & EntityChange<Category>);
+
+/** The kinds of part. */
+type PartKind = ChangePart['kind'];
+
+/** One part of a given kind. */
+type PartOf<K extends PartKind> = Extract<ChangePart, { readonly kind: K }>;
 
 /** What one command did: its parts, and the months it touches for the lock guard (AD-4). */
 export interface ChangeSet {
@@ -56,6 +67,23 @@ function replaceIn<T extends { readonly id: string }>(
   ];
 }
 
+/** How each kind of part changes the model: the list it lives in is the only difference. */
+const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) => BudgetModel } = {
+  account: (model, part) => ({ ...model, accounts: replaceIn(model.accounts, part) }),
+  householdAccount: (model, part) => ({
+    ...model,
+    householdAccounts: replaceIn(model.householdAccounts, part),
+  }),
+  category: (model, part) => ({ ...model, categories: replaceIn(model.categories, part) }),
+};
+
+/** How each kind of part is swapped for its inverse. */
+const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
+  account: (part) => ({ ...part, before: part.after, after: part.before }),
+  householdAccount: (part) => ({ ...part, before: part.after, after: part.before }),
+  category: (part) => ({ ...part, before: part.after, after: part.before }),
+};
+
 /**
  * Apply a change set to a model. It does not check anything; `applyCommand` does that first.
  * @param model - The model.
@@ -63,14 +91,16 @@ function replaceIn<T extends { readonly id: string }>(
  * @returns The new model.
  */
 export function applyChangeSet(model: BudgetModel, changeSet: ChangeSet): BudgetModel {
-  let next = model;
-  for (const part of changeSet.parts) {
-    next =
-      part.kind === 'account'
-        ? { ...next, accounts: replaceIn(next.accounts, part) }
-        : { ...next, categories: replaceIn(next.categories, part) };
-  }
-  return next;
+  return changeSet.parts.reduce<BudgetModel>((next, part) => applyPart(next, part), model);
+}
+
+/**
+ * @param model - The model.
+ * @param part - One part.
+ * @returns The model with that part applied.
+ */
+function applyPart<K extends PartKind>(model: BudgetModel, part: PartOf<K>): BudgetModel {
+  return APPLY[part.kind](model, part);
 }
 
 /**
@@ -79,10 +109,14 @@ export function applyChangeSet(model: BudgetModel, changeSet: ChangeSet): Budget
  * @returns Its inverse.
  */
 export function invertChangeSet(changeSet: ChangeSet): ChangeSet {
-  const parts = changeSet.parts.map((part): ChangePart =>
-    part.kind === 'account'
-      ? { ...part, before: part.after, after: part.before }
-      : { ...part, before: part.after, after: part.before },
-  );
+  const parts = changeSet.parts.map((part) => invertPart(part));
   return { touchedMonths: changeSet.touchedMonths, parts: parts.reverse() };
+}
+
+/**
+ * @param part - One part.
+ * @returns The part with its before and after swapped.
+ */
+function invertPart<K extends PartKind>(part: PartOf<K>): PartOf<K> {
+  return INVERT[part.kind](part);
 }

@@ -13,6 +13,7 @@ import { idSchema, localDateSchema, moneySchema } from '../support/schema.js';
 
 const accountId = idSchema<'Account'>();
 const categoryId = idSchema<'Category'>();
+const personId = idSchema<'Person'>();
 
 const archivePeriodSchema = z.object({
   archivedFrom: localDateSchema,
@@ -25,11 +26,19 @@ export const accountsPartSchema = z.array(
     id: accountId,
     name: z.string(),
     type: z.enum(ACCOUNT_TYPES),
+    owners: z.array(personId),
+    archivePeriods: z.array(archivePeriodSchema),
+    startingBalance: z.object({ amount: moneySchema, on: localDateSchema.nullable() }).nullable(),
+  }),
+);
+
+/** The `account-settings` part: what the household module says about accounts, keyed by account id. */
+export const accountSettingsPartSchema = z.array(
+  z.object({
+    id: accountId,
     provider: z.string().nullable(),
     includeInAnalysis: z.boolean(),
     transferTreatment: z.enum(['notApplicable', 'savings', 'spending']),
-    archivePeriods: z.array(archivePeriodSchema),
-    startingBalance: z.object({ amount: moneySchema, on: localDateSchema.nullable() }).nullable(),
   }),
 );
 

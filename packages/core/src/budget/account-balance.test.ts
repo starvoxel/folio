@@ -27,6 +27,7 @@ import {
   type KnownBalance,
   type PostedAmount,
 } from './account-balance.js';
+import type { HouseholdAccount } from './household-account.js';
 import { createBudget, type BudgetModel } from './model.js';
 
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
@@ -34,11 +35,15 @@ const account: Account = {
   id: accountId,
   name: 'Everyday',
   type: 'chequing',
+  owners: [],
+  archivePeriods: [],
+  startingBalance: null,
+};
+const household: HouseholdAccount = {
+  id: accountId,
   provider: 'RBC',
   includeInAnalysis: true,
   transferTreatment: 'notApplicable',
-  archivePeriods: [],
-  startingBalance: null,
 };
 const day = localDate;
 const posted = (date: string, cents: number): PostedAmount => ({
@@ -163,13 +168,12 @@ describe('accountDetail', () => {
     it('showsBalanceCoveredThroughTypeProviderAndAnalysisSetting', () => {
       const detail = accountDetail(
         account,
+        household,
         activity([known('2026-03-10', 100_00, BALANCE_SOURCE.csv)], [posted('2026-03-12', 1_00)]),
       );
       expect(detail).toEqual({
         type: 'chequing',
-        provider: 'RBC',
-        includeInAnalysis: true,
-        transferTreatment: 'notApplicable',
+        household: { provider: 'RBC', includeInAnalysis: true, transferTreatment: 'notApplicable' },
         archived: false,
         balance: {
           kind: BALANCE_KIND.known,
@@ -184,7 +188,7 @@ describe('accountDetail', () => {
 
   describe('anAccountWithNoBalanceKnown', () => {
     it('saysSoSoTheScreenCanOfferToEnterOne', () => {
-      expect(accountDetail(account, activity([], [])).balance).toEqual({
+      expect(accountDetail(account, household, activity([], [])).balance).toEqual({
         kind: BALANCE_KIND.unknown,
       });
     });
@@ -255,7 +259,7 @@ describe('snapshotAccountSettings', () => {
       const edited = run(model, {
         kind: COMMAND_KIND.updateAccount,
         id: accountId,
-        changes: { includeInAnalysis: false, transferTreatment: 'spending' },
+        changes: { household: { includeInAnalysis: false, transferTreatment: 'spending' } },
       });
       expect(frozen).toEqual([
         { id: accountId, includeInAnalysis: true, transferTreatment: 'notApplicable' },

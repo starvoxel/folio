@@ -11,6 +11,7 @@ import type { z } from 'zod';
 import { SHARED_MODULE } from './manifest.js';
 import { MODULE } from './modules.js';
 import {
+  accountSettingsPartSchema,
   accountsPartSchema,
   carriedJsonSchema,
   carriedLineSchema,
@@ -64,8 +65,15 @@ const SHARED_PARTS = registryOf(SHARED_MODULE, [
   { name: 'audit', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
 ]);
 
-/** The household module: categories, transactions and rules. */
+/** The household module: account settings, categories, transactions and rules. */
 const HOUSEHOLD_PARTS = registryOf(MODULE.household, [
+  {
+    name: 'account-settings',
+    kind: 'json',
+    schema: accountSettingsPartSchema,
+    carried: false,
+    empty: [],
+  },
   { name: 'categories', kind: 'json', schema: categoriesPartSchema, carried: false, empty: [] },
   { name: 'transactions', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
   { name: 'rules', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
