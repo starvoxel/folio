@@ -520,7 +520,7 @@ describe('decodeFolio', () => {
         subject: accountId(1),
         date: localDate('2026-03-31'),
         value: money(120_00),
-        source: 'csv',
+        source: 'imported',
         note: 'March statement',
       },
       {

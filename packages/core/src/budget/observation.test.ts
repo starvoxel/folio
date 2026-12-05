@@ -40,9 +40,9 @@ describe('latestAtOrBefore', () => {
   describe('severalDates', () => {
     it('returnsTheLatestOnOrBeforeTheDay', () => {
       const all = [
-        observation(1, '2026-01-31', 100, OBSERVATION_SOURCE.csv),
-        observation(2, '2026-02-28', 200, OBSERVATION_SOURCE.csv),
-        observation(3, '2026-03-31', 300, OBSERVATION_SOURCE.csv),
+        observation(1, '2026-01-31', 100, OBSERVATION_SOURCE.imported),
+        observation(2, '2026-02-28', 200, OBSERVATION_SOURCE.imported),
+        observation(3, '2026-03-31', 300, OBSERVATION_SOURCE.imported),
       ];
       expect(latestAtOrBefore(all, subject, localDate('2026-03-15'))?.value).toBe(200);
       expect(latestAtOrBefore(all, subject, localDate('2026-02-28'))?.value).toBe(200);
@@ -53,12 +53,12 @@ describe('latestAtOrBefore', () => {
   describe('severalSourcesOnOneDate', () => {
     it('prefersThePersonsWordToAFileAndTheLaterAddedAmongEquals', () => {
       const day = '2026-02-28';
-      const csv = observation(1, day, 100, OBSERVATION_SOURCE.csv);
+      const imported = observation(1, day, 100, OBSERVATION_SOURCE.imported);
       const confirmed = observation(2, day, 200, OBSERVATION_SOURCE.confirmed);
       const entered = observation(3, day, 300, OBSERVATION_SOURCE.entered);
       const when = localDate(day);
-      expect(latestAtOrBefore([csv, confirmed], subject, when)?.value).toBe(200);
-      expect(latestAtOrBefore([confirmed, csv], subject, when)?.value).toBe(200);
+      expect(latestAtOrBefore([imported, confirmed], subject, when)?.value).toBe(200);
+      expect(latestAtOrBefore([confirmed, imported], subject, when)?.value).toBe(200);
       expect(latestAtOrBefore([confirmed, entered], subject, when)?.value).toBe(300);
       expect(latestAtOrBefore([entered, confirmed], subject, when)?.value).toBe(200);
     });
@@ -74,7 +74,7 @@ describe('latestAtOrBefore', () => {
           fc.integer({ min: 1, max: 28 }),
           (rows, lookup) => {
             const base = rows.map(([day, cents], n) =>
-              observation(n + 1, `2026-03-${String(day).padStart(2, '0')}`, cents, 'csv'),
+              observation(n + 1, `2026-03-${String(day).padStart(2, '0')}`, cents, 'imported'),
             );
             const when = localDate(`2026-03-${String(lookup).padStart(2, '0')}`);
             const later = observation(99, '2026-04-01', 5, OBSERVATION_SOURCE.confirmed);
@@ -89,7 +89,7 @@ describe('latestAtOrBefore', () => {
 
   describe('anotherSubject', () => {
     it('isNotMixedIn', () => {
-      const all = [observation(1, '2026-01-31', 100, OBSERVATION_SOURCE.csv, other)];
+      const all = [observation(1, '2026-01-31', 100, OBSERVATION_SOURCE.imported, other)];
       expect(latestAtOrBefore(all, subject, localDate('2026-12-31'))).toBeNull();
     });
   });
@@ -98,10 +98,10 @@ describe('latestAtOrBefore', () => {
 describe('observationsFor', () => {
   describe('aSubjectWithSeveralValues', () => {
     it('listsThemEarliestDateFirstAndByWhenAddedOnOneDate', () => {
-      const a = observation(1, '2026-03-31', 3, OBSERVATION_SOURCE.csv);
-      const b = observation(2, '2026-01-31', 1, OBSERVATION_SOURCE.csv);
+      const a = observation(1, '2026-03-31', 3, OBSERVATION_SOURCE.imported);
+      const b = observation(2, '2026-01-31', 1, OBSERVATION_SOURCE.imported);
       const c = observation(3, '2026-03-31', 4, OBSERVATION_SOURCE.confirmed);
-      const x = observation(4, '2026-02-28', 9, OBSERVATION_SOURCE.csv, other);
+      const x = observation(4, '2026-02-28', 9, OBSERVATION_SOURCE.imported, other);
       expect(observationsFor([a, b, x, c], subject)).toEqual([b, a, c]);
     });
   });

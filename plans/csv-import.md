@@ -49,7 +49,7 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 ### 3. The import command, the file records and undo
 
 - Depends on: the [modular file foundation](modular-file-foundation.md) for the module registry and the shared observation record; this plan defines the household `transactions` schema (`household/transactions.jsonl`) and the registry picks it up.
-- Does: the transaction record (AD-6: lines, source fingerprint), a known balance written as an observation with source `csv` (I1.17), the confirm command with its month-tagged parts, the undo inverse, the covered-through calculation and its update on import, the suspicious dismiss and confirmed-fraud commands (I1.22) with their note, and the audit entries.
+- Does: the transaction record (AD-6: lines, source fingerprint), a known balance written as an observation with source `imported` (I1.17), the confirm command with its month-tagged parts, the undo inverse, the covered-through calculation and its update on import, the suspicious dismiss and confirmed-fraud commands (I1.22) with their note, and the audit entries.
 - Acceptance criteria: confirming adds exactly the rows the preview showed; undo removes them all; undo after one of the months closed removes only the open months' rows; confirmed fraud carries a note and is recorded; a file round-trips with its transactions and byte-identical output (setup plan milestone 2).
 - Verified by: unit and property tests (confirm then undo restores the model), and an integration test on a real temporary file.
 
