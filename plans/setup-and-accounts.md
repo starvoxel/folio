@@ -55,7 +55,6 @@ Not present, and needed: any budget entity (account, category, month, settings i
 | Chequing        | included              | not applicable                |
 | Savings         | included              | not applicable                |
 | Credit card     | included              | not applicable                |
-| Mortgage        | excluded              | spending (housing)            |
 | Other or custom | asked at add time     | asked at add time             |
 
 The transfer treatment for included accounts is the business of area T; setup stores the field and offers it only when the account is excluded.
@@ -160,7 +159,7 @@ Answered by Jeremy, 2026-11-22:
 1. Templates: Simple and Detailed household as drafted (Simple: Income with Pay and Other income, Housing, Food with Groceries and Restaurants, Transport, Health, Fun and gifts, Fees & interest with Interest charges and Bank fees, Other; Detailed adds subcategories under each, plus Children and Pets). After picking a template, setup shows a screen where any category can be toggled on or off or edited, since the template is only a starting set. The exact lists are written in the milestone 4 pull request.
 2. Format version 1 is frozen after the core views ship, not at the first household install. Until then fixtures are regenerated, nothing is migrated and no golden file is committed.
 3. Create asks for a save location at once, so the file exists, is locked and backed up before any edit.
-4. The starting balance is entered as an amount only and dated when the first import is confirmed (the day before the earliest row). It can be skipped. Credit card and mortgage balances are labelled "Amount owed", typed positive and stored negative.
+4. The starting balance is entered as an amount only and dated when the first import is confirmed (the day before the earliest row). It can be skipped. Credit card balances are labelled "Amount owed", typed positive and stored negative.
 5. Copy from an existing file copies categories only for now, says rules are not copied yet, and gains rules, including provider rules, in the categorization plan.
 6. Jeremy will supply the six providers' CSV header lines and date and sign conventions with invented rows, for the CSV import plan's fixture folder.
 7. The minimal command and change-set seam lives in `core/src/commands/` and this plan builds it, with only what setup needs (the AD-5 tags, the lock guard, the inverse); undo and audit extend it when planned (Jeremy, 2026-12-02).
@@ -170,7 +169,7 @@ Made while building, for review (milestones 4 and 5):
 
 7. The toggle-and-edit screen for a template is built once, with the setup dialog's review step (milestone 6); milestone 4 delivered its logic.
 8. A balance is true at the end of its date, so only later transactions are added. On one date a confirmed figure beats a file's balance, which beats a starting balance. An undated starting balance counts only while the account has no transactions.
-9. Typing a negative amount for a credit card or mortgage is read as the account being in credit and stored positive.
+9. Typing a negative amount for a credit card is read as the account being in credit and stored positive.
 
 ## Open questions
 
