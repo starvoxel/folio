@@ -36,7 +36,6 @@ const DEFAULTS_BY_TYPE: Readonly<Record<AccountType, AccountDefaults | null>> = 
   chequing: INCLUDED,
   savings: INCLUDED,
   creditCard: INCLUDED,
-  mortgage: { includeInAnalysis: false, transferTreatment: 'spending' },
   other: null,
 };
 
