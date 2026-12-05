@@ -7,7 +7,7 @@
 // ------------------------------
 
 import type { BudgetModel } from '../budget/model.js';
-import type { Observation, ObservationSubject } from '../budget/observation.js';
+import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
 import type { ChangePart, ChangeSet } from './change-set.js';
