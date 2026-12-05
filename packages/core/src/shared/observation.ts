@@ -12,7 +12,7 @@ import type { Money } from '../domain/money.js';
 
 /** Where an observed value came from. */
 export const OBSERVATION_SOURCE = {
-  csv: 'csv',
+  imported: 'imported',
   confirmed: 'confirmed',
   entered: 'entered',
 } as const;
@@ -24,7 +24,7 @@ export type ObservationSource = (typeof OBSERVATION_SOURCE)[keyof typeof OBSERVA
 export type ObservationSubject = Id<'Account'> | Id<'Entry'>;
 
 /**
- * A dated value for a subject (AD-2): the CSV known balance, a confirmed balance and a valuation
+ * A dated value for a subject (AD-2): the known balance of an imported file, a confirmed balance and a valuation
  * the person typed are all this one record, so no module keeps its own list of balances.
  */
 export interface Observation {
@@ -42,7 +42,7 @@ export interface Observation {
  * typed value are both the person's, so they rank alike and the one added later wins.
  */
 const SOURCE_RANK: Readonly<Record<ObservationSource, number>> = {
-  [OBSERVATION_SOURCE.csv]: 1,
+  [OBSERVATION_SOURCE.imported]: 1,
   [OBSERVATION_SOURCE.confirmed]: 2,
   [OBSERVATION_SOURCE.entered]: 2,
 };
