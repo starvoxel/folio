@@ -1,0 +1,99 @@
+// ------------------------------
+// observation-commands.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-02
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import type { BudgetModel } from '../budget/model.js';
+import type { Observation, ObservationSubject } from '../budget/observation.js';
+import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
+import { err, ok, type Result } from '../support/result.js';
+import type { ChangePart, ChangeSet } from './change-set.js';
+import { FAILURE, type Command, type CommandFailure } from './command.js';
+
+type Planned = Result<ChangeSet, CommandFailure>;
+
+/**
+ * Add an observation. Its month is the month of its date, so a locked month refuses it. The subject
+ * is not checked against accounts: it may be an entry another module owns.
+ * @param model - The model.
+ * @param command - The add command.
+ * @returns The plan.
+ */
+export function planAddObservation(
+  model: BudgetModel,
+  command: Extract<Command, { kind: 'addObservation' }>,
+): Planned {
+  if (model.observations.some((observation) => observation.id === command.id)) {
+    return err({ code: FAILURE.duplicateId });
+  }
+  const observation: Observation = {
+    id: command.id,
+    subject: command.subject,
+    date: command.date,
+    value: command.value,
+    source: command.source,
+    ...(command.note === undefined ? {} : { note: command.note }),
+  };
+  return ok({
+    parts: [
+      {
+        kind: 'observation',
+        scope: 'global',
+        before: null,
+        after: { index: model.observations.length, value: observation },
+      },
+    ],
+    touchedMonths: [yearMonthOf(command.date)],
+  });
+}
+
+/**
+ * Remove an observation.
+ * @param model - The model.
+ * @param command - The remove command.
+ * @returns The plan.
+ */
+export function planRemoveObservation(
+  model: BudgetModel,
+  command: Extract<Command, { kind: 'removeObservation' }>,
+): Planned {
+  const index = model.observations.findIndex((observation) => observation.id === command.id);
+  const before = model.observations[index];
+  if (before === undefined) {
+    return err({ code: FAILURE.unknownObservation });
+  }
+  return ok({
+    parts: [
+      { kind: 'observation', scope: 'global', before: { index, value: before }, after: null },
+    ],
+    touchedMonths: [yearMonthOf(before.date)],
+  });
+}
+
+/**
+ * The parts that remove every observation of a subject, for a command that deletes it.
+ * @param model - The model.
+ * @param subject - What is being deleted.
+ * @returns The parts, highest position first, and the months they touch.
+ */
+export function removeObservationsOf(
+  model: BudgetModel,
+  subject: ObservationSubject,
+): { readonly parts: readonly ChangePart[]; readonly months: readonly YearMonth[] } {
+  const found = model.observations
+    .map((value, index) => ({ value, index }))
+    .filter(({ value }) => value.subject === subject)
+    .reverse();
+  return {
+    parts: found.map(({ value, index }) => ({
+      kind: 'observation',
+      scope: 'global',
+      before: { index, value },
+      after: null,
+    })),
+    months: found.map(({ value }) => yearMonthOf(value.date)),
+  };
+}

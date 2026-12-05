@@ -408,6 +408,75 @@ describe('applyCommand', () => {
     });
   });
 
+  describe('addObservation', () => {
+    const observationId = id<'Observation'>('cccccccc-0000-4000-8000-000000000001');
+    const add: Command = {
+      kind: COMMAND_KIND.addObservation,
+      id: observationId,
+      subject: accountId(1),
+      date: localDate('2026-03-31'),
+      value: money(120_00),
+      source: 'imported',
+    };
+
+    it('storesTheValueAndTagsTheMonthOfItsDate', () => {
+      const result = applyCommand(empty, add, noContext);
+      expect(result.ok && result.value.model.observations).toEqual([
+        {
+          id: observationId,
+          subject: accountId(1),
+          date: '2026-03-31',
+          value: 120_00,
+          source: 'imported',
+        },
+      ]);
+      expect(result.ok && result.value.changeSet.touchedMonths).toEqual(['2026-03']);
+    });
+
+    it('isRefusedInALockedMonthAndForARepeatedId', () => {
+      const locked: CommandContext = { ...noContext, lockedMonths: [yearMonth('2026-03')] };
+      expect(refusal(empty, add, locked)).toEqual({
+        code: FAILURE.monthLocked,
+        months: ['2026-03'],
+      });
+      expect(refusal(run(empty, add), add)).toEqual({ code: FAILURE.duplicateId });
+    });
+  });
+
+  describe('removeObservation', () => {
+    const observationId = id<'Observation'>('cccccccc-0000-4000-8000-000000000001');
+    const add: Command = {
+      kind: COMMAND_KIND.addObservation,
+      id: observationId,
+      subject: accountId(1),
+      date: localDate('2026-03-31'),
+      value: money(120_00),
+      source: 'confirmed',
+    };
+
+    it('removesItAndIsRefusedInALockedMonthOrWhenUnknown', () => {
+      const withOne = run(empty, add);
+      const remove: Command = { kind: COMMAND_KIND.removeObservation, id: observationId };
+      expect(run(withOne, remove).observations).toEqual([]);
+      const locked: CommandContext = { ...noContext, lockedMonths: [yearMonth('2026-03')] };
+      expect(refusal(withOne, remove, locked)).toEqual({
+        code: FAILURE.monthLocked,
+        months: ['2026-03'],
+      });
+      expect(refusal(empty, remove)).toEqual({ code: FAILURE.unknownObservation });
+    });
+
+    it('goesWithAnAccountThatIsDeletedAndLocksItsMonths', () => {
+      const withOne = run(withChequing, add);
+      const deleted = run(withOne, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) });
+      expect(deleted.observations).toEqual([]);
+      const locked: CommandContext = { ...noContext, lockedMonths: [yearMonth('2026-03')] };
+      expect(
+        refusal(withOne, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) }, locked),
+      ).toEqual({ code: FAILURE.monthLocked, months: ['2026-03'] });
+    });
+  });
+
   describe('unknownAccount', () => {
     it('isRefusedByEveryAccountCommand', () => {
       const unknown = accountId(9);
@@ -600,6 +669,8 @@ describe('applyCommand', () => {
 });
 
 const accountTypes = fc.constantFrom('chequing', 'savings', 'creditCard');
+const observationId = (n: number): ReturnType<typeof id<'Observation'>> =>
+  id<'Observation'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const ownerPool = [1, 2, 3].map((n) =>
   id<'Person'>(`bbbbbbbb-0000-4000-8000-00000000000${String(n)}`),
 );
@@ -659,6 +730,18 @@ const anyCommand: fc.Arbitrary<Command> = fc.oneof(
   fc.record({
     kind: fc.constant(COMMAND_KIND.deleteAccount),
     id: fc.integer({ min: 1, max: 4 }).map(accountId),
+  }),
+  fc.record({
+    kind: fc.constant(COMMAND_KIND.addObservation),
+    id: fc.integer({ min: 1, max: 4 }).map(observationId),
+    subject: fc.integer({ min: 1, max: 4 }).map(accountId),
+    date: dayOfYear,
+    value: fc.integer({ min: -9_999, max: 9_999 }).map(money),
+    source: fc.constantFrom('imported', 'confirmed', 'entered'),
+  }),
+  fc.record({
+    kind: fc.constant(COMMAND_KIND.removeObservation),
+    id: fc.integer({ min: 1, max: 4 }).map(observationId),
   }),
   fc.record({
     kind: fc.constant(COMMAND_KIND.addCategory),

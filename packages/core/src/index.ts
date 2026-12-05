@@ -87,6 +87,14 @@ export {
   type HouseholdAccount,
   type TransferTreatment,
 } from './budget/household-account.js';
+export {
+  latestAtOrBefore,
+  OBSERVATION_SOURCE,
+  observationsFor,
+  type Observation,
+  type ObservationSource,
+  type ObservationSubject,
+} from './budget/observation.js';
 export { isIncludedInMonth } from './budget/account-rules.js';
 export { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './budget/category.js';
 export {

@@ -28,6 +28,11 @@ import {
   type PlainFailureCode,
 } from './command.js';
 import { checkLocks } from './lock-guard.js';
+import {
+  planAddObservation,
+  planRemoveObservation,
+  removeObservationsOf,
+} from './observation-commands.js';
 
 /** What a successful command gives back: the new model and the change set that made it. */
 export interface CommandOutcome {
@@ -79,6 +84,8 @@ const PLANNERS: { readonly [K in CommandKind]: Planner<K> } = {
   [COMMAND_KIND.archiveAccount]: planArchive,
   [COMMAND_KIND.unarchiveAccount]: planArchive,
   [COMMAND_KIND.deleteAccount]: planDeleteAccount,
+  [COMMAND_KIND.addObservation]: planAddObservation,
+  [COMMAND_KIND.removeObservation]: planRemoveObservation,
   [COMMAND_KIND.addCategory]: planAddCategory,
   [COMMAND_KIND.renameCategory]: planRenameCategory,
   [COMMAND_KIND.removeCategory]: planRemoveCategory,
@@ -364,7 +371,8 @@ function planDeleteAccount(
       after: null,
     });
   }
-  return changeSet(parts);
+  const observations = removeObservationsOf(model, before.id);
+  return changeSet([...parts, ...observations.parts], observations.months);
 }
 
 /**
