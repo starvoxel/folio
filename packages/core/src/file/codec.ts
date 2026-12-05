@@ -24,9 +24,10 @@ import {
   type Manifest,
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
-import { KNOWN_MODULES, type ModuleSupport } from './modules.js';
+import { KNOWN_MODULES, MODULE, type ModuleSupport } from './modules.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
 import {
+  accountSettingsPartSchema,
   accountsPartSchema,
   carriedJsonSchema,
   carriedLineSchema,
@@ -139,6 +140,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
   const content: Record<string, unknown> = {
     settings: model.settings,
     accounts: model.accounts,
+    'account-settings': model.householdAccounts,
     categories: model.categories,
   };
   const entries: ZipEntry[] = [];
@@ -190,14 +192,6 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     { name: MANIFEST_FILE, text: `${stableStringify(manifest, 2)}\n` },
     ...entries,
   ]);
-}
-
-/**
- * @param name - A part's name.
- * @returns The module that owns it.
- */
-function moduleOf(name: string): string {
-  return PART_REGISTRY.find((spec) => spec.name === name)?.module ?? SHARED_MODULE;
 }
 
 /**
@@ -651,8 +645,11 @@ function assemble(
 ): Result<Omit<DecodeOutcome, 'carriedModules' | 'modules'>, DecodeFailure> {
   const settings = validatePart('settings', settingsPartSchema, raw['settings']);
   const accounts = validatePart('accounts', accountsPartSchema, raw['accounts']);
-  const categoriesCarried = carriedNames.has(moduleOf('categories'));
-  const categories = categoriesCarried
+  const householdCarried = carriedNames.has(MODULE.household);
+  const accountSettings = householdCarried
+    ? ok([])
+    : validatePart('account-settings', accountSettingsPartSchema, raw['account-settings']);
+  const categories = householdCarried
     ? ok([])
     : validatePart('categories', categoriesPartSchema, raw['categories']);
   if (!settings.ok) {
@@ -661,15 +658,19 @@ function assemble(
   if (!accounts.ok) {
     return accounts;
   }
+  if (!accountSettings.ok) {
+    return accountSettings;
+  }
   if (!categories.ok) {
     return categories;
   }
   const model: BudgetModel = {
     settings: settings.value,
     accounts: accounts.value,
+    householdAccounts: accountSettings.value,
     categories: categories.value,
   };
-  const broken = [...checkModel(model, { categories: !categoriesCarried }).entries()][0];
+  const broken = [...checkModel(model, { household: !householdCarried }).entries()][0];
   if (broken !== undefined) {
     return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: broken[0], issues: broken[1] });
   }

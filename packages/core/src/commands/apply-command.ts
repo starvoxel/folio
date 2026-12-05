@@ -6,14 +6,12 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { isArchived, storedBalance, type Account, type AccountType } from '../budget/account.js';
 import {
   accountDefaults,
-  isArchived,
-  storedBalance,
-  type Account,
-  type AccountType,
+  type HouseholdAccount,
   type TransferTreatment,
-} from '../budget/account.js';
+} from '../budget/household-account.js';
 import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
 import { categoriesInUse } from '../budget/category-usage.js';
 import type { BudgetModel } from '../budget/model.js';
@@ -144,6 +142,14 @@ function settleTreatment(
 }
 
 /**
+ * @param owners - The owners a command lists.
+ * @returns True when no id is listed twice.
+ */
+function ownersAreDistinct(owners: readonly string[]): boolean {
+  return new Set(owners).size === owners.length;
+}
+
+/**
  * @param model - The model.
  * @param command - The add command.
  * @returns The plan.
@@ -159,27 +165,44 @@ function planAddAccount(
   if (model.accounts.some((account) => account.id === command.id)) {
     return err({ code: FAILURE.duplicateId });
   }
-  const settled = settleTreatment(command.type, command);
-  if (!settled.ok) {
-    return settled;
+  const owners = command.owners ?? [];
+  if (!ownersAreDistinct(owners)) {
+    return err({ code: FAILURE.duplicateOwner });
   }
   const account: Account = {
     id: command.id,
     name,
     type: command.type,
-    provider: command.provider ?? null,
-    ...settled.value,
+    owners,
     archivePeriods: [],
     startingBalance: null,
   };
-  return changeSet([
+  const parts: ChangePart[] = [
     {
       kind: 'account',
       scope: 'global',
       before: null,
       after: { index: model.accounts.length, value: account },
     },
-  ]);
+  ];
+  if (command.household !== null) {
+    const settled = settleTreatment(command.type, command.household ?? {});
+    if (!settled.ok) {
+      return settled;
+    }
+    const settings: HouseholdAccount = {
+      id: command.id,
+      provider: command.household?.provider ?? null,
+      ...settled.value,
+    };
+    parts.push({
+      kind: 'householdAccount',
+      scope: 'global',
+      before: null,
+      after: { index: model.householdAccounts.length, value: settings },
+    });
+  }
+  return changeSet(parts);
 }
 
 /**
@@ -210,28 +233,50 @@ function planUpdateAccount(
   if (type !== before.type && context.accountHasTransactions(before.id)) {
     return err({ code: FAILURE.typeLocked });
   }
-  const settled = settleTreatment(type, {
-    includeInAnalysis: changes.includeInAnalysis ?? before.includeInAnalysis,
-    transferTreatment: changes.transferTreatment ?? before.transferTreatment,
-  });
-  if (!settled.ok) {
-    return settled;
+  const owners = changes.owners ?? before.owners;
+  if (!ownersAreDistinct(owners)) {
+    return err({ code: FAILURE.duplicateOwner });
   }
-  const after: Account = {
-    ...before,
-    name,
-    type,
-    provider: changes.provider === undefined ? before.provider : changes.provider,
-    ...settled.value,
-  };
-  return changeSet([
+  const after: Account = { ...before, name, type, owners };
+  const parts: ChangePart[] = [
     {
       kind: 'account',
       scope: 'global',
       before: { index, value: before },
       after: { index, value: after },
     },
-  ]);
+  ];
+  const settingsIndex = model.householdAccounts.findIndex((settings) => settings.id === before.id);
+  const settingsBefore = model.householdAccounts[settingsIndex];
+  if (settingsBefore === undefined) {
+    return changes.household === undefined
+      ? changeSet(parts)
+      : err({ code: FAILURE.noHouseholdSettings });
+  }
+  const settled = settleTreatment(type, {
+    includeInAnalysis: changes.household?.includeInAnalysis ?? settingsBefore.includeInAnalysis,
+    transferTreatment: changes.household?.transferTreatment ?? settingsBefore.transferTreatment,
+  });
+  if (!settled.ok) {
+    return settled;
+  }
+  parts.push({
+    kind: 'householdAccount',
+    scope: 'global',
+    before: { index: settingsIndex, value: settingsBefore },
+    after: {
+      index: settingsIndex,
+      value: {
+        ...settingsBefore,
+        provider:
+          changes.household?.provider === undefined
+            ? settingsBefore.provider
+            : changes.household.provider,
+        ...settled.value,
+      },
+    },
+  });
+  return changeSet(parts);
 }
 
 /**
@@ -306,9 +351,20 @@ function planDeleteAccount(
   if (modules.length > 0) {
     return err({ code: FAILURE.referencedByModule, modules });
   }
-  return changeSet([
+  const parts: ChangePart[] = [
     { kind: 'account', scope: 'global', before: { index, value: before }, after: null },
-  ]);
+  ];
+  const settingsIndex = model.householdAccounts.findIndex((settings) => settings.id === before.id);
+  const settings = model.householdAccounts[settingsIndex];
+  if (settings !== undefined) {
+    parts.push({
+      kind: 'householdAccount',
+      scope: 'global',
+      before: { index: settingsIndex, value: settings },
+      after: null,
+    });
+  }
+  return changeSet(parts);
 }
 
 /**

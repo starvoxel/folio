@@ -9,7 +9,8 @@
 import type { Id } from '../domain/id.js';
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
-import type { AccountType, TransferTreatment } from '../budget/account.js';
+import type { AccountType } from '../budget/account.js';
+import type { TransferTreatment } from '../budget/household-account.js';
 import type { Category } from '../budget/category.js';
 
 /** The kind of every command. */
@@ -50,15 +51,25 @@ export const FAILURE = {
   noStartingBalance: 'noStartingBalance',
   categoryInUse: 'categoryInUse',
   referencedByModule: 'referencedByModule',
+  noHouseholdSettings: 'noHouseholdSettings',
+  duplicateOwner: 'duplicateOwner',
 } as const;
+
+/** What the household module is told about an account; omitted fields take the type's defaults. */
+export interface HouseholdAccountInput {
+  readonly provider?: string | null;
+  /** Required for `other`, which has no default (S1.4). */
+  readonly includeInAnalysis?: boolean;
+  readonly transferTreatment?: TransferTreatment;
+}
 
 /** The edits to an account that `updateAccount` may make; omitted fields stay as they are. */
 export interface AccountChanges {
   readonly name?: string;
   readonly type?: AccountType;
-  readonly provider?: string | null;
-  readonly includeInAnalysis?: boolean;
-  readonly transferTreatment?: TransferTreatment;
+  readonly owners?: readonly Id<'Person'>[];
+  /** Only for an account that has household settings. */
+  readonly household?: HouseholdAccountInput;
 }
 
 /**
@@ -71,10 +82,10 @@ export type Command =
       readonly id: Id<'Account'>;
       readonly name: string;
       readonly type: AccountType;
-      readonly provider?: string | null;
-      /** Required for `other`, which has no default (S1.4). */
-      readonly includeInAnalysis?: boolean;
-      readonly transferTreatment?: TransferTreatment;
+      /** Empty or omitted means the household; two ids make a joint account. */
+      readonly owners?: readonly Id<'Person'>[];
+      /** Omitted: household settings from the type's defaults. Null: none, for a file without Household. */
+      readonly household?: HouseholdAccountInput | null;
     }
   | {
       readonly kind: typeof COMMAND_KIND.updateAccount;
