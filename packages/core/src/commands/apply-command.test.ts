@@ -418,7 +418,7 @@ describe('applyCommand', () => {
       subject: accountId(1),
       date: localDate('2026-03-31'),
       value: money(120_00),
-      source: 'csv',
+      source: 'imported',
     };
 
     it('storesTheValueAndTagsTheMonthOfItsDate', () => {
@@ -429,7 +429,7 @@ describe('applyCommand', () => {
           subject: accountId(1),
           date: '2026-03-31',
           value: 120_00,
-          source: 'csv',
+          source: 'imported',
         },
       ]);
       expect(result.ok && result.value.changeSet.touchedMonths).toEqual(['2026-03']);
@@ -739,7 +739,7 @@ const anyCommand: fc.Arbitrary<Command> = fc.oneof(
     subject: fc.integer({ min: 1, max: 4 }).map(accountId),
     date: dayOfYear,
     value: fc.integer({ min: -9_999, max: 9_999 }).map(money),
-    source: fc.constantFrom('csv', 'confirmed', 'entered'),
+    source: fc.constantFrom('imported', 'confirmed', 'entered'),
   }),
   fc.record({
     kind: fc.constant(COMMAND_KIND.removeObservation),
