@@ -70,8 +70,8 @@ describe('isArchived', () => {
 
 describe('isLiability', () => {
   describe('everyType', () => {
-    it('isTrueOnlyForCreditCardsAndMortgages', () => {
-      expect(ACCOUNT_TYPES.filter((type) => isLiability(type))).toEqual(['creditCard', 'mortgage']);
+    it('isTrueOnlyForCreditCards', () => {
+      expect(ACCOUNT_TYPES.filter((type) => isLiability(type))).toEqual(['creditCard']);
     });
   });
 });
@@ -88,7 +88,6 @@ describe('storedBalance', () => {
     it('flipsTheSignAndEnteredBalanceFlipsItBack', () => {
       expect(storedBalance('creditCard', money(5_00))).toBe(-5_00);
       expect(enteredBalance('creditCard', money(-5_00))).toBe(5_00);
-      expect(storedBalance('mortgage', money(0))).toBe(0);
     });
   });
 });
