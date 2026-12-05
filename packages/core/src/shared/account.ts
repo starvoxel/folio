@@ -11,10 +11,10 @@ import type { LocalDate } from '../domain/local-date.js';
 import { negateMoney, type Money } from '../domain/money.js';
 
 /**
- * The account types (S1.3). Investments are net worth entries, not accounts, so no type refers to
- * one (plans/modular-file-foundation.md).
+ * The account types (S1.3). Investments, mortgages and other loans are net worth entries, not
+ * accounts, so no type refers to one (plans/modular-file-foundation.md).
  */
-export const ACCOUNT_TYPES = ['chequing', 'savings', 'creditCard', 'mortgage', 'other'] as const;
+export const ACCOUNT_TYPES = ['chequing', 'savings', 'creditCard', 'other'] as const;
 
 /** One of the account types of S1.3. */
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -30,7 +30,7 @@ export interface ArchivePeriod {
  * is confirmed, and is then the day before the earliest imported row.
  */
 export interface StartingBalance {
-  /** Signed: money owed on a credit card or mortgage is negative. */
+  /** Signed: money owed on a credit card is negative. */
   readonly amount: Money;
   readonly on: LocalDate | null;
 }
@@ -57,14 +57,14 @@ export interface Account {
 /**
  * Tell whether an account holds money owed, which is entered as an amount owed (S1.5).
  * @param type - The account type.
- * @returns True for a credit card or a mortgage.
+ * @returns True for a credit card.
  */
 export function isLiability(type: AccountType): boolean {
-  return type === 'creditCard' || type === 'mortgage';
+  return type === 'creditCard';
 }
 
 /**
- * Turn what the person typed into the signed balance that is stored. A credit card or mortgage is
+ * Turn what the person typed into the signed balance that is stored. A credit card is
  * labelled "Amount owed" and typed positive; it is stored negative. Typing a negative amount
  * there means the account is in credit, and is stored positive.
  * @param type - The account type.
@@ -79,7 +79,7 @@ export function storedBalance(type: AccountType, entered: Money): Money {
  * Turn a stored balance back into what the person sees and types.
  * @param type - The account type.
  * @param stored - The signed balance.
- * @returns The amount to show, owed amounts positive for a credit card or mortgage.
+ * @returns The amount to show, owed amounts positive for a credit card.
  */
 export function enteredBalance(type: AccountType, stored: Money): Money {
   return storedBalance(type, stored);
