@@ -79,15 +79,15 @@ describe('applyCommand', () => {
       const model = run(empty, {
         kind: COMMAND_KIND.addAccount,
         id: accountId(1),
-        name: '  Home loan  ',
-        type: 'mortgage',
+        name: '  Visa  ',
+        type: 'creditCard',
         household: { provider: 'RBC' },
       });
       expect(model.accounts).toEqual([
         {
           id: accountId(1),
-          name: 'Home loan',
-          type: 'mortgage',
+          name: 'Visa',
+          type: 'creditCard',
           owners: [],
           archivePeriods: [],
           startingBalance: null,
@@ -97,8 +97,8 @@ describe('applyCommand', () => {
         {
           id: accountId(1),
           provider: 'RBC',
-          includeInAnalysis: false,
-          transferTreatment: 'spending',
+          includeInAnalysis: true,
+          transferTreatment: 'notApplicable',
         },
       ]);
     });
@@ -599,7 +599,7 @@ describe('applyCommand', () => {
   });
 });
 
-const accountTypes = fc.constantFrom('chequing', 'savings', 'creditCard', 'mortgage');
+const accountTypes = fc.constantFrom('chequing', 'savings', 'creditCard');
 const ownerPool = [1, 2, 3].map((n) =>
   id<'Person'>(`bbbbbbbb-0000-4000-8000-00000000000${String(n)}`),
 );
@@ -855,7 +855,7 @@ describe('setStartingBalance', () => {
     });
   });
 
-  describe('aCreditCardOrMortgage', () => {
+  describe('aCreditCard', () => {
     it('storesAnAmountOwedAsNegative', () => {
       const model = run(withVisa, {
         kind: COMMAND_KIND.setStartingBalance,

@@ -358,7 +358,7 @@ describe('decodeFolio', () => {
           kind: fc.constant(COMMAND_KIND.addAccount),
           id: fc.integer({ min: 1, max: 5 }).map(accountId),
           name: names,
-          type: fc.constantFrom('chequing', 'creditCard', 'savings', 'mortgage'),
+          type: fc.constantFrom('chequing', 'creditCard', 'savings'),
         }),
         fc.record({
           kind: fc.constant(COMMAND_KIND.archiveAccount),
