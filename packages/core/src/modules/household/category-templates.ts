@@ -6,8 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
-import { newId, type IdSource } from '../domain/id.js';
+import { INCOME_CATEGORY_ID, type Category } from './category.js';
+import { newId, type IdSource } from '../../domain/id.js';
 
 /** The two starter sets (S1.6). */
 export const TEMPLATE_IDS = ['simple', 'detailed'] as const;

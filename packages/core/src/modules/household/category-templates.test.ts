@@ -6,15 +6,16 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
 import { describe, expect, it } from 'vitest';
 
-import { INCOME_CATEGORY_ID } from '../budget/category.js';
-import { createBudget } from '../budget/model.js';
-import { applyCommand } from '../commands/apply-command.js';
-import { COMMAND_KIND } from '../commands/command.js';
-import { fixedClock } from '../domain/clock.js';
-import { localDate } from '../domain/local-date.js';
-import { checkModel } from '../file/model-checks.js';
+import { INCOME_CATEGORY_ID } from './category.js';
+import { createBudget } from '../../budget/model.js';
+import { applyCommand } from '../../commands/apply-command.js';
+import { COMMAND_KIND } from '../../commands/command.js';
+import { fixedClock } from '../../domain/clock.js';
+import { localDate } from '../../domain/local-date.js';
+import { checkModel } from '../../file/model-checks.js';
 import { CATEGORY_TEMPLATES, instantiateTemplate, TEMPLATE_IDS } from './category-templates.js';
 
 /**
@@ -91,7 +92,12 @@ describe('applyTemplate', () => {
         const result = applyCommand(
           empty,
           { kind: COMMAND_KIND.applyTemplate, categories },
-          { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
+          {
+            lockedMonths: [],
+            accountHasTransactions: () => false,
+            modulesReferencing: () => [],
+            registry: SHIPPED_REGISTRY,
+          },
         );
         expect(result.ok && result.value.model.categories).toEqual(categories);
       }

@@ -6,8 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { Id } from '../domain/id.js';
-import { id } from '../domain/id.js';
+import type { Id } from '../../domain/id.js';
+import { id } from '../../domain/id.js';
 
 /** The id of the Income category, the same in every file so code and templates can name it. */
 export const INCOME_CATEGORY_ID: Id<'Category'> = id('00000000-0000-4000-8000-000000000001');

@@ -19,6 +19,7 @@ import {
   localDate,
   type BudgetModel,
   type Result,
+  SHIPPED_REGISTRY,
 } from '@folio/core';
 import {
   createHostFileStore,
@@ -77,7 +78,12 @@ function withAccount(model: BudgetModel): BudgetModel {
       name: 'Everyday',
       type: 'chequing',
     },
-    { lockedMonths: [], accountHasTransactions: () => false, modulesReferencing: () => [] },
+    {
+      lockedMonths: [],
+      accountHasTransactions: () => false,
+      modulesReferencing: () => [],
+      registry: SHIPPED_REGISTRY,
+    },
   );
   if (!result.ok) {
     throw new Error('Refused');

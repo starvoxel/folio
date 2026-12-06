@@ -128,6 +128,25 @@ describe('packageImports', () => {
     });
   });
 
+  describe('sharedCoreImportingAModule', () => {
+    it('failsTheArchitectureCheck', async () => {
+      expect(await fixtureViolations()).toContain(
+        'shared-core-imports-no-module: packages/core/src/shared/imports-module.ts',
+      );
+    });
+  });
+
+  describe('moduleImportingAnotherModulesInternals', () => {
+    it('failsTheArchitectureCheckExceptForItsOwnOrPublishedFiles', async () => {
+      const violations = (await fixtureViolations()).filter((violation) =>
+        violation.startsWith('module-imports-only'),
+      );
+      expect(violations).toEqual([
+        'module-imports-only-published-files-of-others: packages/core/src/modules/alpha/imports-internals.ts',
+      ]);
+    });
+  });
+
   describe('rendererImportingNodeOrElectron', () => {
     it('failsTheArchitectureCheck', async () => {
       const violations = await fixtureViolations();

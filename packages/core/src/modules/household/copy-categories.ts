@@ -6,12 +6,12 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
-import { newId, type IdSource } from '../domain/id.js';
-import { decodeFolio } from '../file/codec.js';
-import type { Digest } from '../file/digest.js';
-import type { DecodeFailure } from '../file/failures.js';
-import { err, ok, type Result } from '../support/result.js';
+import { INCOME_CATEGORY_ID, type Category } from './category.js';
+import { newId, type IdSource } from '../../domain/id.js';
+import { decodeFolio } from '../../file/codec.js';
+import type { Digest } from '../../file/digest.js';
+import type { DecodeFailure } from '../../file/failures.js';
+import { err, ok, type Result } from '../../support/result.js';
 
 /**
  * Whether Copy from an existing file also copies rules. Not yet: rules have no schema until the
