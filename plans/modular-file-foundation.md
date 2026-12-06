@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestones 1 to 6 done; 7 approved, not started               |
+| Status      | Done (milestones 1 to 7)                                      |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -92,7 +92,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: every acceptance criterion of setup milestones 3 to 5 still passes, unchanged in meaning; a file created, saved and reopened keeps its modules, owners and carried parts byte for byte; an account with transactions cannot be deleted, only archived; the existing end-to-end open and save scenarios pass.
 - Verified by: the existing unit, integration and end-to-end suites, rewritten over the new shapes and not weakened.
 
-### 7. Records and documents
+### 7. Records and documents (done)
 
 - Does: AD-2 (including the catalogue of shared kinds), AD-3, AD-4, AD-11 and AD-14 amended, the arc42 `key_files`, the PRD's Product structure section, and the setup, month-end, net worth and app shell plans updated to the shapes above.
 - Acceptance criteria: all checks and test kinds pass; `aif index architecture --check` is valid.
@@ -129,9 +129,10 @@ Made while building, for review:
 
 10. The starting balance stays on the shared account in milestone 3 (Design 5 lists only `id`, `name`, `type`, `owners` and `archivePeriods`): it describes the account, not a module, and observations only arrive in milestone 4. Household settings are absent for an account in a file without Household, so `snapshotAccountSettings` leaves that account out and a month-close consumer must read absence as no household treatment.
 11. Observations are a shared, non-carried JSONL part, so one damaged line loses only that line. The subject is not validated: account and entry ids look alike at runtime and entries belong to another module. Deleting an account removes its observations. An observation may carry any past date (an old statement); one dated in a closed month is refused like any change to it, so the month is reopened first. The file source is `imported`, not `csv`, so other import kinds need no new source.
-12. Refusing to remove an observation that a carried module cites (AD-2) is deferred to milestone 5, which extends the carried-reference scan (`CommandContext.modulesReferencing`) to observation ids; nothing in this build writes observations outside tests.
+12. Refusing to remove an observation that another module's record cites (AD-2) is not built. Milestone 5 did not extend the reference rule to observation ids: only accounts are referenceable (`REFERENCEABLE_KIND`), and nothing but tests writes observations. It lands with the first module that cites an observation, which adds `observation` to that list and a check in `removeObservation` and the account-delete cascade.
 13. `account-balance.ts` and `observation.ts` each rank sources and break ties differently (first listed wins there, later added here). When the balance moves onto observations, keep one table and one tie rule and say so, so no old result silently reverses.
 14. A module's data a build has no typed field for lives in `BudgetModel.moduleParts`, keyed by part name, so a registered module needs no change to the model; shipped modules keep typed fields. A module is written when it is enabled or any of its parts differs from empty, so disabling never loses data and a file never lists an unused module. `createBudget` enables both shipped modules by default; the new-file choice arrives in setup milestone 6.
 15. Household's own references (transactions to accounts) are not declared yet: its transactions part is still carried, and `accountHasTransactions` plus the carried scan cover it. A part of a registered module that is also carried by this build is the one case where its content cannot be scanned for ids.
 16. Enabling a module that this build registers but the file carries (a newer version) changes the settings, but the file keeps the carried bytes, so nothing durable changes until the app can read that version.
 17. The rework of setup milestones 3 to 5 happened as each earlier milestone changed a shape (session, templates, copy, accounts and the balance rule moved with them), so milestone 6 adds the check that was missing: an integration test saves a file with a joint account and a module this build does not know back byte for byte. The new-file choice of modules stays with setup milestone 6.
+18. The record amendments (AD-2 with the catalogue, AD-3, AD-4, AD-11) and the Product structure section were written when the plan was approved; milestone 7 checked them against what was built and corrected the one difference (observation removal is not yet refused), added the AD-14 module rules, and confirmed the dependent plans name the shapes.

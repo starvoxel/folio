@@ -17,6 +17,8 @@ key_files:
   - packages/core/src/modules/household/account-balance.ts
   - packages/core/src/modules/household/household-account.ts
   - packages/core/src/modules/household/enable-household.ts
+  - packages/core/src/shared/account.ts
+  - packages/core/src/modules/household/category.ts
   - packages/core/src/shared/observation.ts
   - packages/core/src/commands/observation-commands.ts
   - packages/core/src/commands/module-commands.ts
