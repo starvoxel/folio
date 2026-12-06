@@ -9,11 +9,16 @@
 import { z } from 'zod';
 
 import { ACCOUNT_TYPES } from '../budget/account.js';
+import { OBSERVATION_SOURCE, type ObservationSource } from '../budget/observation.js';
 import { idSchema, localDateSchema, moneySchema } from '../support/schema.js';
 
 const accountId = idSchema<'Account'>();
 const categoryId = idSchema<'Category'>();
 const personId = idSchema<'Person'>();
+const observationSources = Object.values(OBSERVATION_SOURCE) as [
+  ObservationSource,
+  ...ObservationSource[],
+];
 
 const archivePeriodSchema = z.object({
   archivedFrom: localDateSchema,
@@ -31,6 +36,16 @@ export const accountsPartSchema = z.array(
     startingBalance: z.object({ amount: moneySchema, on: localDateSchema.nullable() }).nullable(),
   }),
 );
+
+/** One line of the `observations` part (AD-2). */
+export const observationLineSchema = z.object({
+  id: idSchema<'Observation'>(),
+  subject: accountId.or(idSchema<'Entry'>()),
+  date: localDateSchema,
+  value: moneySchema,
+  source: z.enum(observationSources),
+  note: z.string().optional(),
+});
 
 /** The `account-settings` part: what the household module says about accounts, keyed by account id. */
 export const accountSettingsPartSchema = z.array(

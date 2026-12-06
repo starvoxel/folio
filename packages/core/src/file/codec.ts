@@ -32,6 +32,7 @@ import {
   carriedJsonSchema,
   carriedLineSchema,
   categoriesPartSchema,
+  observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
 import { PART_REGISTRY, type PartKind, type PartSpec } from './parts.js';
@@ -141,6 +142,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     settings: model.settings,
     accounts: model.accounts,
     'account-settings': model.householdAccounts,
+    observations: model.observations,
     categories: model.categories,
   };
   const entries: ZipEntry[] = [];
@@ -634,6 +636,33 @@ function validatePart<S extends z.ZodType>(
 }
 
 /**
+ * Keep the lines of a JSONL part that parse and fit the schema; each other line is dropped and
+ * recorded, so one damaged record loses only itself (AD-2).
+ * @param part - The part's name.
+ * @param schema - The schema of one line.
+ * @param value - The part as read: its numbered lines.
+ * @param damaged - Where the numbers of dropped lines are recorded.
+ * @returns The valid records, in file order.
+ */
+function keepValidLines<S extends z.ZodType>(
+  part: string,
+  schema: S,
+  value: unknown,
+  damaged: DamagedLine[],
+): z.output<S>[] {
+  const kept: z.output<S>[] = [];
+  for (const line of isLines(value) ? value : []) {
+    const checked = line.readable ? parseWithSchema(schema, line.value) : null;
+    if (checked?.ok === true) {
+      kept.push(checked.value);
+    } else {
+      damaged.push({ part, line: line.line });
+    }
+  }
+  return kept;
+}
+
+/**
  * Validate the parts and build the model.
  * @param raw - The parts at the current version.
  * @param carriedNames - The modules this app does not read; their parts are left empty.
@@ -664,8 +693,16 @@ function assemble(
   if (!categories.ok) {
     return categories;
   }
+  const carried: Record<string, readonly unknown[]> = {};
+  const damagedLines: DamagedLine[] = [];
   const model: BudgetModel = {
     settings: settings.value,
+    observations: keepValidLines(
+      'observations',
+      observationLineSchema,
+      raw['observations'],
+      damagedLines,
+    ),
     accounts: accounts.value,
     householdAccounts: accountSettings.value,
     categories: categories.value,
@@ -674,8 +711,6 @@ function assemble(
   if (broken !== undefined) {
     return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: broken[0], issues: broken[1] });
   }
-  const carried: Record<string, readonly unknown[]> = {};
-  const damagedLines: DamagedLine[] = [];
   for (const spec of PART_REGISTRY.filter(
     (part) => part.carried && !carriedNames.has(part.module),
   )) {
@@ -688,16 +723,7 @@ function assemble(
       carried[spec.name] = list.value;
       continue;
     }
-    const kept: unknown[] = [];
-    for (const line of isLines(value) ? value : []) {
-      const checked = line.readable ? parseWithSchema(carriedLineSchema, line.value) : null;
-      if (checked?.ok === true) {
-        kept.push(checked.value);
-      } else {
-        damagedLines.push({ part: spec.name, line: line.line });
-      }
-    }
-    carried[spec.name] = kept;
+    carried[spec.name] = keepValidLines(spec.name, carriedLineSchema, value, damagedLines);
   }
   return ok({ model, carried, damagedLines });
 }

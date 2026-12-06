@@ -174,6 +174,7 @@ function emptyOf(): BudgetModel {
     settings: { name: 'x', createdOn: localDate('2026-11-28'), setup: { completedSteps: [] } },
     accounts: [],
     householdAccounts: [],
+    observations: [],
     categories: [],
   };
 }

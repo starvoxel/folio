@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestones 1 to 3 done; 4 to 7 approved, not started          |
+| Status      | Milestones 1 to 4 done; 5 to 7 approved, not started          |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -43,7 +43,7 @@ Checked on 2026-11-29 for milestones 1 and 2, and extended on 2026-12-02 after s
 3. _Parts are grouped by module._ Zip entries become `shared/accounts.json`, `household/transactions.jsonl`, and so on, and every registry entry names its module. One registry per module is composed into the list that encode, decode, the manifest and the fixtures walk, so a new module is one registry and nothing else.
 4. _An unknown module is carried, not refused._ `newerFormat` stays for the container itself (the zip layout and manifest shape). A module this app does not know, or knows only in an older version, is validated as generic JSON within the existing size limits, kept unread, checksummed and written back as it was, and its pages and close items do not appear. An app that cannot read a module never changes it. Migrations are one chain per module, so one module's change never touches another's.
 5. _Accounts are shared; household settings hang off them._ The shared account is `id`, `name`, `type`, `owners` and `archivePeriods`. `provider`, `includeInAnalysis` and `transferTreatment` move to a household part keyed by account id, so an account exists with no household module. `owners` is a list of `Id<'Person'>`: empty means the household, two ids make a joint account. No people record exists yet; adding one later is an additive part, and the migration gives each id already in use a placeholder name.
-6. _One shared observation record._ A dated value for a subject (an account or a net worth entry): an `id`, `subject`, `date`, `value` as `Money`, `source` (`csv`, `confirmed` or `entered`) and an optional note. It is one JSONL part. The CSV known balance (I1.17), a net worth valuation and, later, an investment's market value are all observations, so no module invents its own balance list. Nothing writes observations in this plan except tests.
+6. _One shared observation record._ A dated value for a subject (an account or a net worth entry): an `id`, `subject`, `date`, `value` as `Money`, `source` (`imported`, `confirmed` or `entered`) and an optional note. It is one JSONL part. The CSV known balance (I1.17), a net worth valuation and, later, an investment's market value are all observations, so no module invents its own balance list. Nothing writes observations in this plan except tests.
 7. _Modules talk through published interfaces._ A module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings per period; later, contributions by account and year). A consumer declares which interfaces it uses as optional and falls back to manual entry when the module is off. Nothing imports another module's other files, and an architecture check fails it. This is AD-3's rule for areas, applied to modules.
 8. _One close for every enabled module._ A month has one state (open, closed, needing re-confirmation) in the shared calendar, with its history and note. Closing asks each enabled module through a `CloseParticipant` (the checklist items it adds, and `freeze(month)`) and each module stores its own frozen figures in its own part, keyed by month. The lock guard refuses a change to any module's data in a closed month. Reopen is one guarded action. With only net worth on, close confirms balances and nothing else.
 9. _Switching a module on or off is a command._ Switching on creates empty parts if absent and adds its close items to open months only. Switching off hides its pages and close items and keeps its data; closed months keep what they were frozen with.
@@ -74,7 +74,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: an account exists and archives with no household settings; a joint account lists two owners; an owner id that no record explains is accepted and kept; every existing account test still passes against the split, unchanged in meaning, except the tests of the removed investment types, which are deleted with them and not weakened; no account type or default refers to an investment; household-only fields cannot be set from the shared core.
 - Verified by: unit tests and the command-then-inverse property test from setup milestone 1.
 
-### 4. Observations
+### 4. Observations (done)
 
 - Does: the observation record, its JSONL part and schema in the shared core, queries (latest at or before a date for a subject, all for a subject), and a command to add and remove one with month tags and inverses.
 - Acceptance criteria: the latest-at-or-before query returns the right value across sources; a later observation does not change an earlier lookup; a locked-month stub refuses a change; a damaged line loses only that line (AD-2).
@@ -128,3 +128,6 @@ Answered by Jeremy, 2026-11-29:
 Made while building, for review:
 
 10. The starting balance stays on the shared account in milestone 3 (Design 5 lists only `id`, `name`, `type`, `owners` and `archivePeriods`): it describes the account, not a module, and observations only arrive in milestone 4. Household settings are absent for an account in a file without Household, so `snapshotAccountSettings` leaves that account out and a month-close consumer must read absence as no household treatment.
+11. Observations are a shared, non-carried JSONL part, so one damaged line loses only that line. The subject is not validated: account and entry ids look alike at runtime and entries belong to another module. Deleting an account removes its observations. An observation may carry any past date (an old statement); one dated in a closed month is refused like any change to it, so the month is reopened first. The file source is `imported`, not `csv`, so other import kinds need no new source.
+12. Refusing to remove an observation that a carried module cites (AD-2) is deferred to milestone 5, which extends the carried-reference scan (`CommandContext.modulesReferencing`) to observation ids; nothing in this build writes observations outside tests.
+13. `account-balance.ts` and `observation.ts` each rank sources and break ties differently (first listed wins there, later added here). When the balance moves onto observations, keep one table and one tie rule and say so, so no old result silently reverses.

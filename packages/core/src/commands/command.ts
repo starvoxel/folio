@@ -12,6 +12,7 @@ import type { Money } from '../domain/money.js';
 import type { AccountType } from '../budget/account.js';
 import type { TransferTreatment } from '../budget/household-account.js';
 import type { Category } from '../budget/category.js';
+import type { ObservationSource, ObservationSubject } from '../budget/observation.js';
 
 /** The kind of every command. */
 export const COMMAND_KIND = {
@@ -26,6 +27,8 @@ export const COMMAND_KIND = {
   setStartingBalance: 'setStartingBalance',
   dateStartingBalance: 'dateStartingBalance',
   applyTemplate: 'applyTemplate',
+  addObservation: 'addObservation',
+  removeObservation: 'removeObservation',
 } as const;
 
 /** One of the command kinds. */
@@ -52,6 +55,7 @@ export const FAILURE = {
   categoryInUse: 'categoryInUse',
   referencedByModule: 'referencedByModule',
   noHouseholdSettings: 'noHouseholdSettings',
+  unknownObservation: 'unknownObservation',
   duplicateOwner: 'duplicateOwner',
 } as const;
 
@@ -77,6 +81,16 @@ export interface AccountChanges {
  * same command on the same model always gives the same result.
  */
 export type Command =
+  | {
+      readonly kind: typeof COMMAND_KIND.addObservation;
+      readonly id: Id<'Observation'>;
+      readonly subject: ObservationSubject;
+      readonly date: LocalDate;
+      readonly value: Money;
+      readonly source: ObservationSource;
+      readonly note?: string;
+    }
+  | { readonly kind: typeof COMMAND_KIND.removeObservation; readonly id: Id<'Observation'> }
   | {
       readonly kind: typeof COMMAND_KIND.addAccount;
       readonly id: Id<'Account'>;

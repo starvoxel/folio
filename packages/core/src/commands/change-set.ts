@@ -11,6 +11,7 @@ import type { Account } from '../budget/account.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { Category } from '../budget/category.js';
 import type { HouseholdAccount } from '../budget/household-account.js';
+import type { Observation } from '../budget/observation.js';
 
 /** An entity and its position in its list, so an undo puts it back where it was. */
 export interface Placed<T> {
@@ -31,6 +32,7 @@ export type ChangePart =
       readonly kind: 'householdAccount';
       readonly scope: 'global';
     } & EntityChange<HouseholdAccount>)
+  | ({ readonly kind: 'observation'; readonly scope: 'global' } & EntityChange<Observation>)
   | ({ readonly kind: 'category'; readonly scope: 'global' } & EntityChange<Category>);
 
 /** The kinds of part. */
@@ -74,6 +76,10 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
     ...model,
     householdAccounts: replaceIn(model.householdAccounts, part),
   }),
+  observation: (model, part) => ({
+    ...model,
+    observations: replaceIn(model.observations, part),
+  }),
   category: (model, part) => ({ ...model, categories: replaceIn(model.categories, part) }),
 };
 
@@ -81,6 +87,7 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
 const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
   account: (part) => ({ ...part, before: part.after, after: part.before }),
   householdAccount: (part) => ({ ...part, before: part.after, after: part.before }),
+  observation: (part) => ({ ...part, before: part.after, after: part.before }),
   category: (part) => ({ ...part, before: part.after, after: part.before }),
 };
 

@@ -15,6 +15,7 @@ import {
   accountsPartSchema,
   carriedJsonSchema,
   carriedLineSchema,
+  observationLineSchema,
   categoriesPartSchema,
   settingsPartSchema,
 } from './part-schemas.js';
@@ -57,10 +58,17 @@ function registryOf(module: string, declarations: readonly PartDeclaration[]): r
   }));
 }
 
-/** The always-on core: the file's settings, accounts, the calendar of months and the audit log. */
+/** The always-on core: the file's settings, accounts, observations, the months and the audit log. */
 const SHARED_PARTS = registryOf(SHARED_MODULE, [
   { name: 'settings', kind: 'json', schema: settingsPartSchema, carried: false, empty: {} },
   { name: 'accounts', kind: 'json', schema: accountsPartSchema, carried: false, empty: [] },
+  {
+    name: 'observations',
+    kind: 'jsonl',
+    schema: observationLineSchema,
+    carried: false,
+    empty: [],
+  },
   { name: 'months', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
   { name: 'audit', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
 ]);
