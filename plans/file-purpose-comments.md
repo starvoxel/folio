@@ -1,14 +1,14 @@
 # Plan: File purpose comments
 
-| Field       | Value              |
-| ----------- | ------------------ |
-| Status      | Approved           |
-| Approved by | Jeremy, 2026-12-13 |
-| Created     | 2026-12-13         |
+| Field       | Value      |
+| ----------- | ---------- |
+| Status      | Draft      |
+| Approved by | Pending    |
+| Created     | 2026-12-13 |
 
 ## Goal
 
-Every non-test source file says what it is for, right under the file header block. Today the header holds only name, author, date and copyright, and 86 of 158 non-test source files have no purpose comment. A lint rule keeps it that way.
+Every non-test source file says what it is for, right under the file header block. Today the header holds only name, author, date and copyright, and 151 of 158 non-test source files have no purpose comment. A purpose comment is a `/** */` block directly under the header and followed by a blank line; a block attached to the first declaration documents that declaration and does not count. A lint rule keeps it that way.
 
 ## Scope
 
@@ -19,7 +19,7 @@ Every non-test source file says what it is for, right under the file header bloc
 
 - `project-standards.md` wins over the general standards, so the requirement goes in its "Comments" section as Folio's approved deviation from `javascript_base`.
 - The comment says what the file holds and, where not obvious, why it is separate. It follows `concise-comments` and `unslop` and is 1 to 3 lines, tighter than the general 4-line JSDoc limit. Files that already have a leading `/** */` block of that length are left alone; longer ones are shortened.
-- The rule lives in `tools/eslint/folio-plugin.js` beside `file-header` and is enabled for non-test source files only. It reports a file whose first non-header statement is not preceded by a `/** */` block, and one whose block runs past 3 description lines. It has no autofix, since the text needs judgement.
+- The rule lives in `tools/eslint/folio-plugin.js` beside `file-header` and is enabled for non-test source files only. It reports a file with no detached `/** */` block directly under the header, and one whose block runs past 3 description lines. It has no autofix, since the text needs judgement.
 - Architecture: the plugin is described in [02_constraints.md](../knowledge/architecture/02_constraints.md); update it if it names the rules.
 
 ## Milestones
@@ -28,19 +28,19 @@ One pull request each, stacked in order, per the working agreement in `project-s
 
 ### 1. Core and host API
 
-- Does: purpose comments for the files missing one in `packages/core` and `packages/host-api` (28 files).
+- Does: purpose comments for the files missing one in `packages/core` (48) and `packages/host-api` (4).
 - Acceptance criteria: each file opens with an accurate purpose of 1 to 3 lines; no code changes.
 - Verified by: `npm run check`; diff shows only comment additions; reviewer reads each comment against its file.
 
 ### 2. Renderer
 
-- Does: the same for `packages/renderer` (35 files).
+- Does: the same for `packages/renderer` (44 files).
 - Acceptance criteria: as milestone 1.
 - Verified by: as milestone 1.
 
 ### 3. Desktop app, tools and root configs
 
-- Does: the same for `apps/desktop` (21), `tools/privacy-capture` (1) and `eslint.config.js` (1).
+- Does: the same for `apps/desktop` (45), `tools/privacy-capture` (6) and the root configs `eslint.config.js`, `vitest.config.ts` and the two `playwright` configs (4).
 - Acceptance criteria: as milestone 1. Together with 1 and 2, no non-test source file lacks a purpose comment.
 - Verified by: as milestone 1.
 
