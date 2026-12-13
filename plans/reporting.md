@@ -12,7 +12,7 @@ A household sees each month broken down, compared with last month and with its r
 
 ## Scope
 
-- In: the pure reporting model over classified months; chart models and the four chart types of [AD-13](../knowledge/architecture/09_04_ui_and_structure.md#ad-13-charts-are-echarts-behind-chart-models) with their table equivalents; the Overview totals cards; the Reporting page (month breakdown, Money in vs out, Category over months, Month vs average); drill-down into the Transactions page.
+- In: the pure reporting model over classified months; chart models and the four chart types of [AD-13](../knowledge/architecture/09_08_ui_and_structure.md#ad-13-charts-are-echarts-behind-chart-models) with their table equivalents; the Overview totals cards; the Reporting page (month breakdown, Money in vs out, Category over months, Month vs average); drill-down into the Transactions page.
 - Out: the Transactions page itself, its filters and detail panel (the [categorization plan](categorization.md), milestone 4); the Overview status, checklist, notes and history (the [month-end plan](month-end-review-and-locking.md), milestone 6); budget targets (version 2); printable summary and CSV export (Later); net worth charts (N).
 
 ## Approach

@@ -8,7 +8,7 @@
 
 ## Goal
 
-A household reviews a month's exceptions, writes a note, closes the month, and from then on its totals never change unless the month is deliberately reopened. This is area M of the [product requirements](../knowledge/product/month-end-review-close.md) and the primary success measure of the product. It turns on the lock guard of [AD-4](../knowledge/architecture/09_01_domain_model.md#ad-4-every-change-is-a-command-checked-by-one-lock-guard) for the first time and freezes results through [AD-3](../knowledge/architecture/09_01_domain_model.md#ad-3-one-classification-entry-point-frozen-at-close).
+A household reviews a month's exceptions, writes a note, closes the month, and from then on its totals never change unless the month is deliberately reopened. This is area M of the [product requirements](../knowledge/product/month-end-review-close.md) and the primary success measure of the product. It turns on the lock guard of [AD-4](../knowledge/architecture/09_02_commands_and_undo.md#ad-4-every-change-is-a-command-checked-by-one-lock-guard) for the first time and freezes results through [AD-3](../knowledge/architecture/09_01_core_model_and_rules.md#ad-3-one-classification-entry-point-frozen-at-close).
 
 ## Scope
 
