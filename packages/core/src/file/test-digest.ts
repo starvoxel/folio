@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The digest tests pass in, using the same `crypto.subtle` call the host makes. */
+/** The digest tests pass in: the same `crypto.subtle` SHA-256 as the renderer's `web-digest`. */
 
 import type { Digest } from './digest.js';
 

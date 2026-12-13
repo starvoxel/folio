@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Finds the categories something refers to, so a template cannot replace them (S1.6). */
+/** The set of categories in use, empty until transactions, rules and months exist (S1.6). */
 
 import type { Id } from '../../domain/id.js';
 import type { BudgetModel } from '../../budget/model.js';
