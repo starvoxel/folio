@@ -10,6 +10,8 @@ import type { ChangePart } from '../commands/change-set.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { YearMonth } from '../domain/local-date.js';
 import { enableHousehold } from '../modules/household/enable-household.js';
+import { HOUSEHOLD_DECLARATIONS } from '../modules/household/parts.js';
+import { NETWORTH_DECLARATIONS } from '../modules/networth/parts.js';
 import type {
   CloseItem,
   CloseParticipant,
@@ -20,14 +22,7 @@ import type {
 import { MAX_MODULES, MODULE_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
 import type { ModuleSupport } from './modules.js';
 import { MODULE } from './modules.js';
-import {
-  HOUSEHOLD_DECLARATIONS,
-  NETWORTH_DECLARATIONS,
-  registryOf,
-  SHARED_PARTS,
-  type PartDeclaration,
-  type PartSpec,
-} from './parts.js';
+import { registryOf, SHARED_PARTS, type PartDeclaration, type PartSpec } from './parts.js';
 import type { MigrationStep } from './migrations.js';
 
 /** What one module says about itself; a new module is one of these and nothing else (AD-2). */
@@ -47,8 +42,6 @@ export interface ModuleDefinition {
 /** The modules a build registers, composed. */
 export interface ModuleRegistry {
   readonly definitions: readonly ModuleDefinition[];
-  /** The shared parts, then each module's, in the order they are written. */
-  readonly parts: readonly PartSpec[];
   /** What the codec needs of each module. */
   readonly support: Readonly<Record<string, ModuleSupport>>;
 }
@@ -85,11 +78,21 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
   }
   return {
     definitions,
-    parts: [...SHARED_PARTS, ...definitions.flatMap((d) => registryOf(d.name, d.parts))],
     support: Object.fromEntries(
       definitions.map((d) => [d.name, { version: d.version, migrations: d.migrations }]),
     ),
   };
+}
+
+/**
+ * @param registry - The registered modules.
+ * @returns The shared parts, then each module's, in the order they are written.
+ */
+export function partsOf(registry: ModuleRegistry): readonly PartSpec[] {
+  return [
+    ...SHARED_PARTS,
+    ...registry.definitions.flatMap((definition) => registryOf(definition.name, definition.parts)),
+  ];
 }
 
 /** The modules this app ships. */
@@ -112,6 +115,12 @@ export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
     published: [],
   },
 ]);
+
+/**
+ * The only list of parts (AD-2): the shipped modules' parts in one list, which tests and the fixtures
+ * walk, so a part, a module, or a real schema for a carried part lands in that module's own folder.
+ */
+export const PART_REGISTRY: readonly PartSpec[] = partsOf(SHIPPED_REGISTRY);
 
 /**
  * @param registry - The registered modules.

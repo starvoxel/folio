@@ -3,16 +3,24 @@ name: Dependabot auto-merge
 # Enables auto-merge on the Dependabot "patches" group (npm and GitHub Actions). The named groups (electron, react, fluent, vite and the rest),
 # the security groups, minors and majors stay manual. The PR still has to pass the required checks in branch protection
 # before GitHub merges it (needs "Allow auto-merge" enabled in repository settings).
-on: pull_request_target
+#
+# Uses `pull_request`, not `pull_request_target`: GitHub's default policy refuses `pull_request_target` on
+# public repositories (the run ends in startup_failure). Dependabot-triggered `pull_request` runs still get the
+# write permissions requested on the job. Nothing here checks out or runs code from the PR.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0

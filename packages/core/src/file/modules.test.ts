@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FORMAT_VERSION, MODULE_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
 import { KNOWN_MODULES, MODULE } from './modules.js';
-import { PART_REGISTRY } from './parts.js';
+import { PART_REGISTRY } from './module-registry.js';
 
 describe('KNOWN_MODULES', () => {
   describe('everyModuleTheRegistryUses', () => {

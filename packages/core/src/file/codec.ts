@@ -25,17 +25,19 @@ import {
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
 import { MODULE, type ModuleSupport } from './modules.js';
-import { SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
+import { partsOf, SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
 import {
-  accountSettingsPartSchema,
   accountsPartSchema,
   carriedJsonSchema,
   carriedLineSchema,
-  categoriesPartSchema,
   observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
+import {
+  accountSettingsPartSchema,
+  categoriesPartSchema,
+} from '../modules/household/part-schemas.js';
 import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';
@@ -175,7 +177,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     `${stableStringify(summaryOf(model), 2)}\n`,
   );
   const present = presentModules(registry, model, content, options, carriedModules);
-  for (const spec of registry.parts.filter((part) => present.has(part.module))) {
+  for (const spec of partsOf(registry).filter((part) => present.has(part.module))) {
     const value = (spec.carried ? options.carried?.[spec.name] : content[spec.name]) ?? spec.empty;
     if (spec.carried && !isValidCarried(spec, value)) {
       throw new RangeError(`Carried part ${spec.name} does not fit its schema`);
@@ -229,7 +231,7 @@ function presentModules(
     }
     if (
       model.settings.enabledModules.includes(definition.name) ||
-      registry.parts.some((spec) => spec.module === definition.name && holds(spec))
+      partsOf(registry).some((spec) => spec.module === definition.name && holds(spec))
     ) {
       present.add(definition.name);
     }
@@ -303,7 +305,7 @@ function savedModuleCount(
 function isReservedName(registry: ModuleRegistry, module: string, name: string): boolean {
   return (
     name === SUMMARY_PART ||
-    registry.parts.some((spec) => spec.name === name && spec.module !== module)
+    partsOf(registry).some((spec) => spec.name === name && spec.module !== module)
   );
 }
 
@@ -431,7 +433,7 @@ async function readParts(
   const texts = new Map<string, string>();
   const wanted = [
     { name: SUMMARY_PART, module: SHARED_MODULE, fileName: SUMMARY_FILE },
-    ...registry.parts.filter((spec) => isRead(spec, manifest, carried)),
+    ...partsOf(registry).filter((spec) => isRead(spec, manifest, carried)),
   ];
   for (const spec of wanted) {
     const listed = manifest.parts.find((part) => part.name === spec.name);
@@ -621,7 +623,7 @@ function readRawParts(
   registry: ModuleRegistry,
 ): Result<Record<string, unknown>, DecodeFailure> {
   const raw: Record<string, unknown> = {};
-  for (const spec of registry.parts.filter((part) => texts.has(part.name))) {
+  for (const spec of partsOf(registry).filter((part) => texts.has(part.name))) {
     const text = texts.get(spec.name) ?? '';
     if (spec.kind === 'jsonl') {
       raw[spec.name] = readLines(text);
@@ -652,7 +654,7 @@ function migrateByModule(
   registry: ModuleRegistry,
 ): Result<Record<string, unknown>, DecodeFailure> {
   const migrated: Record<string, unknown> = {};
-  for (const module of new Set(registry.parts.map((spec) => spec.module))) {
+  for (const module of new Set(partsOf(registry).map((spec) => spec.module))) {
     const own =
       module !== SHARED_MODULE && Object.hasOwn(registry.support, module)
         ? registry.support[module]
@@ -671,7 +673,7 @@ function migrateByModule(
     if (plan === undefined) {
       continue;
     }
-    const names = registry.parts
+    const names = partsOf(registry)
       .filter((spec) => spec.module === module && Object.hasOwn(raw, spec.name))
       .map((spec) => spec.name);
     const result = runMigrations(
@@ -838,7 +840,7 @@ function assemble(
     categories: categories.value,
     moduleParts,
   };
-  for (const spec of registry.parts.filter(
+  for (const spec of partsOf(registry).filter(
     (part) => Object.hasOwn(raw, part.name) && !TYPED_PARTS.has(part.name),
   )) {
     const value = raw[spec.name];
