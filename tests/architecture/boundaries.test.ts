@@ -227,4 +227,42 @@ describe('packageImports', () => {
       );
     });
   });
+
+  describe('hostApiImportingUiNodeOrApps', () => {
+    it('failsTheArchitectureCheck', async () => {
+      const violations = await fixtureViolations();
+      expect(violations).toContain(
+        'host-api-imports-no-ui-or-apps: packages/host-api/src/imports-react.ts',
+      );
+      expect(violations).toContain(
+        'host-api-imports-nothing-from-node: packages/host-api/src/imports-node.ts',
+      );
+    });
+  });
+
+  describe('unitTestImportingDesktopCode', () => {
+    it('failsTheArchitectureCheck', async () => {
+      expect(await fixtureViolations()).toContain(
+        'unit-tests-import-no-host-adapters: packages/core/src/imports-desktop-in-unit.test.ts',
+      );
+    });
+  });
+
+  describe('circularAndUnresolvableImports', () => {
+    it('failTheArchitectureCheck', async () => {
+      const violations = await fixtureViolations();
+      expect(violations).toContain('no-circular: packages/core/src/circular/first.ts');
+      expect(violations).toContain('not-to-unresolvable: packages/core/src/imports-missing.ts');
+    });
+  });
+
+  describe('everyRule', () => {
+    it('isBrokenByAtLeastOneFixture', async () => {
+      const broken = new Set((await violationsIn([fixtures])).map((violation) => violation.rule));
+      const unproven = (config.forbidden ?? [])
+        .map((rule) => rule.name ?? 'unnamed')
+        .filter((name) => !broken.has(name));
+      expect(unproven).toEqual([]);
+    });
+  });
 });

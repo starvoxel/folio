@@ -14,7 +14,6 @@ import { MAX_MODULES, MODULE_NAME_PATTERN } from './manifest.js';
 import { idSchema, localDateSchema, moneySchema } from '../support/schema.js';
 
 const accountId = idSchema<'Account'>();
-const categoryId = idSchema<'Category'>();
 const personId = idSchema<'Person'>();
 const observationSources = Object.values(OBSERVATION_SOURCE) as [
   ObservationSource,
@@ -47,21 +46,6 @@ export const observationLineSchema = z.object({
   source: z.enum(observationSources),
   note: z.string().optional(),
 });
-
-/** The `account-settings` part: what the household module says about accounts, keyed by account id. */
-export const accountSettingsPartSchema = z.array(
-  z.object({
-    id: accountId,
-    provider: z.string().nullable(),
-    includeInAnalysis: z.boolean(),
-    transferTreatment: z.enum(['notApplicable', 'savings', 'spending']),
-  }),
-);
-
-/** The `categories` part: a flat list, each with its parent or null. */
-export const categoriesPartSchema = z.array(
-  z.object({ id: categoryId, name: z.string(), parentId: categoryId.nullable() }),
-);
 
 /** The `settings` part: household settings and where setup stands. */
 export const settingsPartSchema = z.object({

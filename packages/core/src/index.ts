@@ -155,6 +155,7 @@ export {
   createModuleRegistry,
   definitionOf,
   modulesReferencing,
+  PART_REGISTRY,
   publishedFunction,
   SHIPPED_REGISTRY,
   type ModuleDefinition,
@@ -168,7 +169,7 @@ export {
   type ReferenceableKind,
   type ReferenceDeclaration,
 } from './shared/module-contract.js';
-export { PART_REGISTRY, type PartKind, type PartSpec } from './file/parts.js';
+export { type PartKind, type PartSpec } from './file/parts.js';
 export {
   BALANCE_KIND,
   BALANCE_SOURCE,

@@ -24,7 +24,7 @@ import { createModuleRegistry, SHIPPED_REGISTRY, type ModuleRegistry } from './m
 import type { ModuleSupport } from './modules.js';
 import { MAX_MODULES } from './manifest.js';
 import type { MigrationStep } from './migrations.js';
-import { PART_REGISTRY } from './parts.js';
+import { PART_REGISTRY } from './module-registry.js';
 import { testDigest } from './test-digest.js';
 import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
 import type { DecodeFailure } from './failures.js';
