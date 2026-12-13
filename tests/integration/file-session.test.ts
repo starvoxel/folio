@@ -12,7 +12,23 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { fixedClock, localDate, MODULE, type BudgetModel } from '@folio/core';
+import {
+  applyCommand,
+  COMMAND_KIND,
+  createBudget,
+  encodeFolio,
+  fixedClock,
+  id,
+  localDate,
+  MODULE,
+  SHIPPED_REGISTRY,
+  type BudgetModel,
+} from '@folio/core';
+import {
+  FIXTURE_MODULE,
+  FIXTURE_PART,
+  FIXTURE_REGISTRY,
+} from '../../packages/core/src/file/fixture-module.js';
 import type { FileRef, FileStore } from '@folio/host-api';
 import { webDigest } from '../../packages/renderer/src/session/web-digest.js';
 import {
@@ -99,6 +115,94 @@ describe('FileSession', () => {
       const opened = await reader.open(location);
       expect(opened.ok && opened.value.model.accounts).toEqual([]);
       expect(opened.ok && opened.value.model.settings.createdOn.slice(0, 7)).toBe('2026-11');
+    });
+  });
+
+  describe('aFileWithOwnersAndAModuleThisBuildDoesNotKnow', () => {
+    it('savesBackByteForByte', async () => {
+      const account = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+      const added = applyCommand(
+        createBudget('Household 2027', fixedClock(localDate('2026-11-28'))),
+        {
+          kind: COMMAND_KIND.addAccount,
+          id: account,
+          name: 'Joint',
+          type: 'chequing',
+          owners: [
+            id<'Person'>('bbbbbbbb-0000-4000-8000-000000000001'),
+            id<'Person'>('bbbbbbbb-0000-4000-8000-000000000002'),
+          ],
+        },
+        {
+          lockedMonths: [],
+          accountHasTransactions: () => false,
+          modulesReferencing: () => [],
+          registry: SHIPPED_REGISTRY,
+        },
+      );
+      if (!added.ok) {
+        throw new Error('Could not add the account');
+      }
+      const model: BudgetModel = {
+        ...added.value.model,
+        settings: {
+          ...added.value.model.settings,
+          enabledModules: [...added.value.model.settings.enabledModules, FIXTURE_MODULE.name],
+        },
+        moduleParts: { [FIXTURE_PART]: [{ plot: 'north', account }] },
+      };
+      const written = await encodeFolio(model, {
+        digest: webDigest,
+        appVersion: '0.0.0-test',
+        registry: FIXTURE_REGISTRY,
+      });
+      await writeFile(location.path, written);
+
+      const app = makeApp('a');
+      const opened = await app.open(location);
+      expect(opened.ok && opened.value.model.accounts[0]?.owners).toHaveLength(2);
+      if (!opened.ok) {
+        return;
+      }
+      expect((await app.save(opened.value.model)).ok).toBe(true);
+      await app.close();
+      expect(new Uint8Array(await readFile(location.path))).toEqual(written);
+    });
+  });
+
+  describe('aCreatedFileWithAJointAccount', () => {
+    it('reopensWithTheSameModelAfterSave', async () => {
+      const app = makeApp('a');
+      const created = await app.create('Household 2027');
+      if (!created.ok) {
+        throw new Error('Could not create');
+      }
+      const added = applyCommand(
+        created.value.model,
+        {
+          kind: COMMAND_KIND.addAccount,
+          id: id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
+          name: 'Joint',
+          type: 'chequing',
+          owners: [
+            id<'Person'>('bbbbbbbb-0000-4000-8000-000000000001'),
+            id<'Person'>('bbbbbbbb-0000-4000-8000-000000000002'),
+          ],
+        },
+        {
+          lockedMonths: [],
+          accountHasTransactions: () => false,
+          modulesReferencing: () => [],
+          registry: SHIPPED_REGISTRY,
+        },
+      );
+      if (!added.ok) {
+        throw new Error('Could not add the account');
+      }
+      expect((await app.save(added.value.model)).ok).toBe(true);
+      await app.close();
+      const reopened = await makeApp('b').open(location);
+      expect(reopened.ok && reopened.value.model).toEqual(added.value.model);
     });
   });
 
