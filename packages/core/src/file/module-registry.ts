@@ -42,8 +42,6 @@ export interface ModuleDefinition {
 /** The modules a build registers, composed. */
 export interface ModuleRegistry {
   readonly definitions: readonly ModuleDefinition[];
-  /** The shared parts, then each module's, in the order they are written. */
-  readonly parts: readonly PartSpec[];
   /** What the codec needs of each module. */
   readonly support: Readonly<Record<string, ModuleSupport>>;
 }
@@ -80,11 +78,21 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
   }
   return {
     definitions,
-    parts: [...SHARED_PARTS, ...definitions.flatMap((d) => registryOf(d.name, d.parts))],
     support: Object.fromEntries(
       definitions.map((d) => [d.name, { version: d.version, migrations: d.migrations }]),
     ),
   };
+}
+
+/**
+ * @param registry - The registered modules.
+ * @returns The shared parts, then each module's, in the order they are written.
+ */
+export function partsOf(registry: ModuleRegistry): readonly PartSpec[] {
+  return [
+    ...SHARED_PARTS,
+    ...registry.definitions.flatMap((definition) => registryOf(definition.name, definition.parts)),
+  ];
 }
 
 /** The modules this app ships. */
@@ -112,7 +120,7 @@ export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
  * The only list of parts (AD-2): the shipped modules' parts in one list, which tests and the fixtures
  * walk, so a part, a module, or a real schema for a carried part lands in that module's own folder.
  */
-export const PART_REGISTRY: readonly PartSpec[] = SHIPPED_REGISTRY.parts;
+export const PART_REGISTRY: readonly PartSpec[] = partsOf(SHIPPED_REGISTRY);
 
 /**
  * @param registry - The registered modules.

@@ -7,7 +7,7 @@
 // ------------------------------
 
 import type { BudgetModel } from '../budget/model.js';
-import { definitionOf } from '../file/module-registry.js';
+import { definitionOf, partsOf } from '../file/module-registry.js';
 import { TYPED_PARTS } from '../file/parts.js';
 import { err, ok, type Result } from '../support/result.js';
 import type { ChangePart, ChangeSet } from './change-set.js';
@@ -35,7 +35,7 @@ export function planEnableModule(
   if (model.settings.enabledModules.includes(command.module)) {
     return err({ code: FAILURE.alreadyEnabled });
   }
-  const empties: ChangePart[] = context.registry.parts
+  const empties: ChangePart[] = partsOf(context.registry)
     .filter(
       (spec) =>
         spec.module === command.module &&
