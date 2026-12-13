@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Applies a command to the budget model: validates it, plans the change set, checks locked months
+ * and returns the new model with the change set that made it (AD-4).
+ */
+
 import { isArchived, storedBalance, type Account, type AccountType } from '../shared/account.js';
 import {
   accountDefaults,

@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** JSON with sorted keys, so the same data always writes the same text and saves diff cleanly. */
+
 /**
  * Re-make a value with every object's keys in sorted order, so the same data always writes the
  * same text.

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Settings that belong to this computer, not the budget file (such as the theme), with their
+ * defaults and a tolerant reader.
+ */
+
 import { z } from 'zod';
 
 import { parseWithSchema } from '../support/schema.js';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The reasons a file can fail to open, and the shape of a damaged line, so the app can tell the
+ * person what went wrong.
+ */
+
 import type { ValidationIssue } from '../support/schema.js';
 
 /** Why a file could not be opened. */

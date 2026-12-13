@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Validation schemas for the shared parts of a file: accounts, observations and settings. */
+
 import { z } from 'zod';
 
 import { ACCOUNT_TYPES } from '../shared/account.js';

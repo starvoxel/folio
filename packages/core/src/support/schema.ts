@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Shared validation schemas and the one function that parses untrusted data against a schema,
+ * returning a result.
+ */
+
 import { z } from 'zod';
 
 import { type Id, parseId } from '../domain/id.js';

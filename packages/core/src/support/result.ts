@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The `Result` type for expected failures, with helpers to build and map it, so they are values and
+ * not exceptions.
+ */
+
 /** A successful outcome carrying a value. */
 export interface Ok<T> {
   readonly ok: true;

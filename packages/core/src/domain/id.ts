@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Typed UUID ids (AD-7): parsing and creation, with the id source injected so tests are repeatable. */
+
 import type { Brand } from '../support/brand.js';
 import { err, ok, type ParseFailure, type Result } from '../support/result.js';
 

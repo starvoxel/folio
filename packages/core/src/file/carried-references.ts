@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Finds the carried modules that mention an id, so deleting a record this app owns cannot orphan
+ * data it cannot read.
+ */
+
 import type { CarriedModules } from './codec.js';
 import { entryText } from './zip-bytes.js';
 

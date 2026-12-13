@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The public entry point of `core`: everything other packages may import from it. */
+
 export { FolioError, type FolioErrorOptions } from './support/folio-error.js';
 export { type Brand } from './support/brand.js';
 export {

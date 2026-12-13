@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Checks a decoded model for what a schema cannot: unique ids, valid parents and the Income
+ * category.
+ */
+
 import type { BudgetModel } from '../budget/model.js';
 import { INCOME_CATEGORY_ID } from '../modules/household/category.js';
 import type { ValidationIssue } from '../support/schema.js';

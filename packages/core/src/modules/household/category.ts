@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The category record and the fixed Income category that code and templates share. */
+
 import type { Id } from '../../domain/id.js';
 import { id } from '../../domain/id.js';
 

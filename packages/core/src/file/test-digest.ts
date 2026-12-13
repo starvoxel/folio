@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The digest tests pass in, using the same `crypto.subtle` call the host makes. */
+
 import type { Digest } from './digest.js';
 
 // `core` has no DOM or Node typings, so the one global the host also uses is declared here.
