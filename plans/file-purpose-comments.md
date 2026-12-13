@@ -18,8 +18,8 @@ Every non-test source file says what it is for, right under the file header bloc
 ## Approach
 
 - `project-standards.md` wins over the general standards, so the requirement goes in its "Comments" section as Folio's approved deviation from `javascript_base`.
-- The comment says what the file holds and, where not obvious, why it is separate. It follows `concise-comments` and `unslop` and the existing limit of 4 description lines (`folio/max-comment-lines`). Files that already have a leading `/** */` block are left alone.
-- The rule lives in `tools/eslint/folio-plugin.js` beside `file-header` and is enabled for non-test source files only. It reports a file whose first non-header statement is not preceded by a `/** */` block. It has no autofix, since the text needs judgement.
+- The comment says what the file holds and, where not obvious, why it is separate. It follows `concise-comments` and `unslop` and is 1 to 3 lines, tighter than the general 4-line JSDoc limit. Files that already have a leading `/** */` block of that length are left alone; longer ones are shortened.
+- The rule lives in `tools/eslint/folio-plugin.js` beside `file-header` and is enabled for non-test source files only. It reports a file whose first non-header statement is not preceded by a `/** */` block, and one whose block runs past 3 description lines. It has no autofix, since the text needs judgement.
 - Architecture: the plugin is described in [02_constraints.md](../knowledge/architecture/02_constraints.md); update it if it names the rules.
 
 ## Milestones
@@ -29,7 +29,7 @@ One pull request each, stacked in order, per the working agreement in `project-s
 ### 1. Core and host API
 
 - Does: purpose comments for the files missing one in `packages/core` and `packages/host-api` (28 files).
-- Acceptance criteria: each file opens with an accurate one-to-four line purpose; no code changes.
+- Acceptance criteria: each file opens with an accurate purpose of 1 to 3 lines; no code changes.
 - Verified by: `npm run check`; diff shows only comment additions; reviewer reads each comment against its file.
 
 ### 2. Renderer
@@ -47,7 +47,7 @@ One pull request each, stacked in order, per the working agreement in `project-s
 ### 4. Lint rule and standard
 
 - Does: add `folio/file-purpose` with unit tests, enable it as an error, and add the requirement to `project-standards.md` "Comments".
-- Acceptance criteria: `npm run check` passes on the whole repo; the rule flags a file with a header but no purpose comment, accepts one with it, and ignores test and `.d.ts` files; the standard names the rule.
+- Acceptance criteria: `npm run check` passes on the whole repo; the rule flags a file with a header but no purpose comment, accepts one of 1 to 3 lines, flags one of 4 or more, and ignores test and `.d.ts` files; the standard names the rule.
 - Verified by: unit tests for the rule beside the existing `folio-plugin` tests; `npm run check`; `aif validate` not needed (no AI components change).
 
 ## Requirements
