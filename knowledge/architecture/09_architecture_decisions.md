@@ -6,7 +6,7 @@ tags: [decisions, adr]
 key_files: []
 ---
 
-> The architecture decisions agreed with Jeremy on 2026-11-05 and revised on 2026-11-12 for the Electron stack, each with its reason and what it costs. Numbering is stable; a superseded decision is marked, not deleted.
+> The architecture decisions agreed with Jeremy, each with its reason and what it costs. Numbering is stable and never reused. Each section states how things are now; earlier wording is in git history.
 
 | ID                                                                                                     | Decision                                                      | Status                              |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------- |

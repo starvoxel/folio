@@ -48,4 +48,4 @@ _Decision._
 
 The online-lookup opt-in lives in the file because it decides whether household data leaves the computer.
 
-_Amended 2026-11-29: modules._ The file also records which modules are switched on, in the shared settings; each module's household-level settings (the row above is the household module's) live in its own part. Machine settings stay per person on the machine and are not per module, except where a module adds one.
+_Modules._ The file also records which modules are switched on, in the shared settings; each module's household-level settings (the row above is the household module's) live in its own part. Machine settings stay per person on the machine and are not per module, except where a module adds one.

@@ -76,6 +76,6 @@ _Decision._ A single classifier returns each line's treatment: `Income`, `Spendi
 
 Closing a month stores every line's treatment plus the month's totals and net-worth values. Locked months are reported from stored data; open months are classified live.
 
-_Amended 2026-11-29: modules._ The classifier is the household module's. Between modules the same rule holds one level up: a module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings by period), and another module uses them only as optional dependencies, falling back to manual entry when the module is off. No module imports another's other files; an architecture check enforces it (AD-14).
+_Modules._ The classifier is the household module's. Between modules the same rule holds one level up: a module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings by period), and another module uses them only as optional dependencies, falling back to manual entry when the module is off. No module imports another's other files; an architecture check enforces it (AD-14).
 
 _Consequences._ Every view agrees, because every view gets its numbers from the one classifier. Locked months are protected even against fixes to the classifier in later app versions, because their stored results no longer depend on code. Changing account flags or merging categories after a close needs no special handling. Every money feature touches the classifier. If its order grows past a handful of steps, revisit how it scales.
