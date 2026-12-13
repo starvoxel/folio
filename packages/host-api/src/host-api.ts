@@ -7,6 +7,11 @@
 // ------------------------------
 
 /**
+ * The interface between the app and its host: dialogs, files, locks, backups, settings, menu
+ * commands and file drops. The desktop and the mock each implement it.
+ */
+
+/**
  * A file the host knows about. `path` is meaningful only to the host that made it: a file-system
  * path on the desktop, a handle name in a browser. Callers pass it back and never parse it.
  */
