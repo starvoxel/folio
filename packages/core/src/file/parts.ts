@@ -9,14 +9,11 @@
 import type { z } from 'zod';
 
 import { SHARED_MODULE } from './manifest.js';
-import { MODULE } from './modules.js';
 import {
-  accountSettingsPartSchema,
   accountsPartSchema,
   carriedJsonSchema,
   carriedLineSchema,
   observationLineSchema,
-  categoriesPartSchema,
   settingsPartSchema,
 } from './part-schemas.js';
 
@@ -84,33 +81,3 @@ export const SHARED_PARTS = registryOf(SHARED_MODULE, [
   { name: 'months', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
   { name: 'audit', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
 ]);
-
-/** The household module: account settings, categories, transactions and rules. */
-export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
-  {
-    name: 'account-settings',
-    kind: 'json',
-    schema: accountSettingsPartSchema,
-    carried: false,
-    empty: [],
-  },
-  { name: 'categories', kind: 'json', schema: categoriesPartSchema, carried: false, empty: [] },
-  { name: 'transactions', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
-  { name: 'rules', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
-];
-
-/** The net worth module. */
-export const NETWORTH_DECLARATIONS: readonly PartDeclaration[] = [
-  { name: 'networth', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
-];
-
-/**
- * The only list of parts (AD-2): each module's registry in one list, which encode, decode, the
- * manifest and the fixtures walk, so a later plan adds a part, a module, or gives a carried part a
- * real schema in one place.
- */
-export const PART_REGISTRY: readonly PartSpec[] = [
-  ...SHARED_PARTS,
-  ...registryOf(MODULE.household, HOUSEHOLD_DECLARATIONS),
-  ...registryOf(MODULE.networth, NETWORTH_DECLARATIONS),
-];

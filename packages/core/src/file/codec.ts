@@ -28,14 +28,16 @@ import { MODULE, type ModuleSupport } from './modules.js';
 import { SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
 import {
-  accountSettingsPartSchema,
   accountsPartSchema,
   carriedJsonSchema,
   carriedLineSchema,
-  categoriesPartSchema,
   observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
+import {
+  accountSettingsPartSchema,
+  categoriesPartSchema,
+} from '../modules/household/part-schemas.js';
 import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';

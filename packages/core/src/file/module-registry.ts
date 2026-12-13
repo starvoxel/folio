@@ -10,6 +10,8 @@ import type { ChangePart } from '../commands/change-set.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { YearMonth } from '../domain/local-date.js';
 import { enableHousehold } from '../modules/household/enable-household.js';
+import { HOUSEHOLD_DECLARATIONS } from '../modules/household/parts.js';
+import { NETWORTH_DECLARATIONS } from '../modules/networth/parts.js';
 import type {
   CloseItem,
   CloseParticipant,
@@ -20,14 +22,7 @@ import type {
 import { MAX_MODULES, MODULE_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
 import type { ModuleSupport } from './modules.js';
 import { MODULE } from './modules.js';
-import {
-  HOUSEHOLD_DECLARATIONS,
-  NETWORTH_DECLARATIONS,
-  registryOf,
-  SHARED_PARTS,
-  type PartDeclaration,
-  type PartSpec,
-} from './parts.js';
+import { registryOf, SHARED_PARTS, type PartDeclaration, type PartSpec } from './parts.js';
 import type { MigrationStep } from './migrations.js';
 
 /** What one module says about itself; a new module is one of these and nothing else (AD-2). */
@@ -112,6 +107,12 @@ export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
     published: [],
   },
 ]);
+
+/**
+ * The only list of parts (AD-2): the shipped modules' parts in one list, which tests and the fixtures
+ * walk, so a part, a module, or a real schema for a carried part lands in that module's own folder.
+ */
+export const PART_REGISTRY: readonly PartSpec[] = SHIPPED_REGISTRY.parts;
 
 /**
  * @param registry - The registered modules.
