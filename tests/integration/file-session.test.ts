@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { fixedClock, localDate, type BudgetModel } from '@folio/core';
+import { fixedClock, localDate, MODULE, type BudgetModel } from '@folio/core';
 import type { FileRef, FileStore } from '@folio/host-api';
 import { webDigest } from '../../packages/renderer/src/session/web-digest.js';
 import {
@@ -171,10 +171,16 @@ describe('FileSession', () => {
  */
 function emptyOf(): BudgetModel {
   return {
-    settings: { name: 'x', createdOn: localDate('2026-11-28'), setup: { completedSteps: [] } },
+    settings: {
+      name: 'x',
+      createdOn: localDate('2026-11-28'),
+      setup: { completedSteps: [] },
+      enabledModules: [MODULE.household, MODULE.networth],
+    },
     accounts: [],
     householdAccounts: [],
     observations: [],
     categories: [],
+    moduleParts: {},
   };
 }

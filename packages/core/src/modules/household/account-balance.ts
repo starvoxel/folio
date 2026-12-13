@@ -6,11 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { LocalDate } from '../domain/local-date.js';
-import { addMoney, sumMoney, type Money } from '../domain/money.js';
-import { isArchived, type Account, type AccountType } from './account.js';
+import type { LocalDate } from '../../domain/local-date.js';
+import { addMoney, sumMoney, type Money } from '../../domain/money.js';
+import { isArchived, type Account, type AccountType } from '../../shared/account.js';
 import type { HouseholdAccount } from './household-account.js';
-import type { BudgetModel } from './model.js';
+import type { BudgetModel } from '../../budget/model.js';
 
 /** Where a known balance came from. */
 export const BALANCE_SOURCE = {

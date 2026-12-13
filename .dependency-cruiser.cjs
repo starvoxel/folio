@@ -21,6 +21,10 @@ const SCREENS = '(^|/)packages/renderer/src/screens/';
 const LAYOUT = '(^|/)packages/renderer/src/layout/';
 // The React glue that reads the layout: the one hook that measures the width and shares it.
 const LAYOUT_CONTEXT = '(^|/)packages/renderer/src/app/layout-context';
+const SHARED = '(^|/)packages/core/src/shared/';
+const MODULES = '(^|/)packages/core/src/modules/';
+// A module's one published file, the only part of it another module may import (AD-3).
+const PUBLISHED = '(^|/)packages/core/src/modules/[^/]+/published\\.ts$';
 const UNIT_TESTS = '(^|/)(packages|apps|tools)/[^/]+/src/.*\\.test\\.tsx?$';
 
 // Test files and the tests/ tree, except the architecture fixtures, which pose as production code.
@@ -48,6 +52,24 @@ module.exports = {
       severity: 'error',
       from: { path: CORE },
       to: { path: [REACT, ELECTRON, FLUENT, HOST_API, RENDERER, DESKTOP] },
+    },
+    {
+      name: 'shared-core-imports-no-module',
+      comment: 'AD-2: the shared core never imports a module, so it cannot come to depend on one.',
+      severity: 'error',
+      from: { path: SHARED },
+      to: { path: MODULES },
+    },
+    {
+      name: 'module-imports-only-published-files-of-others',
+      comment:
+        'AD-3: a module reads another only through its published file, so its internals can change freely.',
+      severity: 'error',
+      from: { path: '(^|/)packages/core/src/modules/([^/]+)/' },
+      to: {
+        path: MODULES,
+        pathNot: ['(^|/)packages/core/src/modules/$2/', PUBLISHED],
+      },
     },
     {
       name: 'host-api-imports-no-ui-or-apps',

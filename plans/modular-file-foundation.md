@@ -2,7 +2,7 @@
 
 | Field       | Value                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Status      | Milestones 1 to 4 done; 5 to 7 approved, not started          |
+| Status      | Milestones 1 to 5 done; 6 and 7 approved, not started         |
 | Approved by | Jeremy, 2026-12-02, scope extended and re-approved 2026-12-02 |
 | Created     | 2026-11-29                                                    |
 
@@ -80,7 +80,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 - Acceptance criteria: the latest-at-or-before query returns the right value across sources; a later observation does not change an earlier lookup; a locked-month stub refuses a change; a damaged line loses only that line (AD-2).
 - Verified by: unit tests and a round trip through the codec.
 
-### 5. The module registry, enable and disable, and the layout
+### 5. The module registry, enable and disable, and the layout (done)
 
 - Does: the module registry in `core`, `enabledModules` in the shared settings with its commands, the `CloseParticipant` and published-interface types, the declared references of design 12, the regrouped folders, the dependency rules, and a test-only fixture module (not shipped) that extends accounts, references them, writes observations, takes part in close and is carried by a build that does not register it.
 - Acceptance criteria: the fixture module works with no change to the shared core or to either shipped module; deleting a shared record any module references is refused; a file with only net worth enabled has no household part and opens; enabling a module creates its empty parts; disabling keeps its data and a later enable restores it; the dependency rules fail a deliberate cross-module import and a shared-core import of a module (checked by a test that adds one).
@@ -131,3 +131,6 @@ Made while building, for review:
 11. Observations are a shared, non-carried JSONL part, so one damaged line loses only that line. The subject is not validated: account and entry ids look alike at runtime and entries belong to another module. Deleting an account removes its observations. An observation may carry any past date (an old statement); one dated in a closed month is refused like any change to it, so the month is reopened first. The file source is `imported`, not `csv`, so other import kinds need no new source.
 12. Refusing to remove an observation that a carried module cites (AD-2) is deferred to milestone 5, which extends the carried-reference scan (`CommandContext.modulesReferencing`) to observation ids; nothing in this build writes observations outside tests.
 13. `account-balance.ts` and `observation.ts` each rank sources and break ties differently (first listed wins there, later added here). When the balance moves onto observations, keep one table and one tie rule and say so, so no old result silently reverses.
+14. A module's data a build has no typed field for lives in `BudgetModel.moduleParts`, keyed by part name, so a registered module needs no change to the model; shipped modules keep typed fields. A module is written when it is enabled or any of its parts differs from empty, so disabling never loses data and a file never lists an unused module. `createBudget` enables both shipped modules by default; the new-file choice arrives in milestone 6 of this plan.
+15. Household's own references (transactions to accounts) are not declared yet: its transactions part is still carried, and `accountHasTransactions` plus the carried scan cover it. A part of a registered module that is also carried by this build is the one case where its content cannot be scanned for ids.
+16. Enabling a module that this build registers but the file carries (a newer version) changes the settings, but the file keeps the carried bytes, so nothing durable changes until the app can read that version.

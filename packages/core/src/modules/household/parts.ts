@@ -1,0 +1,25 @@
+// ------------------------------
+// parts.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-13
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import { carriedJsonSchema, carriedLineSchema } from '../../file/part-schemas.js';
+import type { PartDeclaration } from '../../file/parts.js';
+import { accountSettingsPartSchema, categoriesPartSchema } from './part-schemas.js';
+
+/** The household module: account settings, categories, transactions and rules. */
+export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
+  {
+    name: 'account-settings',
+    kind: 'json',
+    schema: accountSettingsPartSchema,
+    carried: false,
+    empty: [],
+  },
+  { name: 'categories', kind: 'json', schema: categoriesPartSchema, carried: false, empty: [] },
+  { name: 'transactions', kind: 'jsonl', schema: carriedLineSchema, carried: true, empty: [] },
+  { name: 'rules', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
+];

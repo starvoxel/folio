@@ -6,8 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { Id } from '../domain/id.js';
-import type { BudgetModel } from './model.js';
+import type { Id } from '../../domain/id.js';
+import type { BudgetModel } from '../../budget/model.js';
 
 /**
  * Find the categories that something refers to, so a template cannot replace them (S1.6). Nothing

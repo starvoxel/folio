@@ -7,7 +7,7 @@
 // ------------------------------
 
 import type { BudgetModel } from '../budget/model.js';
-import { INCOME_CATEGORY_ID } from '../budget/category.js';
+import { INCOME_CATEGORY_ID } from '../modules/household/category.js';
 import type { ValidationIssue } from '../support/schema.js';
 
 /**

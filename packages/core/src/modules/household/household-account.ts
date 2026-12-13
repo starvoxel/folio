@@ -6,8 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { Id } from '../domain/id.js';
-import type { AccountType } from './account.js';
+import type { Id } from '../../domain/id.js';
+import type { AccountType } from '../../shared/account.js';
 
 /** How money moved into an account counts. Included accounts have no treatment (area T). */
 export type TransferTreatment = 'notApplicable' | 'savings' | 'spending';

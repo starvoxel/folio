@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ACCOUNT_TYPES } from './account.js';
+import { ACCOUNT_TYPES } from '../../shared/account.js';
 import { accountDefaults } from './household-account.js';
 
 describe('accountDefaults', () => {

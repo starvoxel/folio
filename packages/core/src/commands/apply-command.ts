@@ -6,15 +6,17 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { isArchived, storedBalance, type Account, type AccountType } from '../budget/account.js';
+import { isArchived, storedBalance, type Account, type AccountType } from '../shared/account.js';
 import {
   accountDefaults,
   type HouseholdAccount,
   type TransferTreatment,
-} from '../budget/household-account.js';
-import { INCOME_CATEGORY_ID, type Category } from '../budget/category.js';
-import { categoriesInUse } from '../budget/category-usage.js';
+} from '../modules/household/household-account.js';
+import { INCOME_CATEGORY_ID, type Category } from '../modules/household/category.js';
+import { categoriesInUse } from '../modules/household/category-usage.js';
 import type { BudgetModel } from '../budget/model.js';
+import { modulesReferencing } from '../file/module-registry.js';
+import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
 import { applyChangeSet, type ChangePart, type ChangeSet } from './change-set.js';
@@ -28,6 +30,7 @@ import {
   type PlainFailureCode,
 } from './command.js';
 import { checkLocks } from './lock-guard.js';
+import { planDisableModule, planEnableModule } from './module-commands.js';
 import {
   planAddObservation,
   planRemoveObservation,
@@ -92,6 +95,8 @@ const PLANNERS: { readonly [K in CommandKind]: Planner<K> } = {
   [COMMAND_KIND.setStartingBalance]: planSetStartingBalance,
   [COMMAND_KIND.dateStartingBalance]: planDateStartingBalance,
   [COMMAND_KIND.applyTemplate]: planApplyTemplate,
+  [COMMAND_KIND.enableModule]: planEnableModule,
+  [COMMAND_KIND.disableModule]: planDisableModule,
 };
 
 /**
@@ -354,7 +359,17 @@ function planDeleteAccount(
   if (context.accountHasTransactions(before.id)) {
     return err({ code: FAILURE.hasTransactions });
   }
-  const modules = context.modulesReferencing(before.id);
+  const modules = [
+    ...new Set([
+      ...context.modulesReferencing(before.id),
+      ...modulesReferencing(
+        context.registry,
+        model.moduleParts,
+        REFERENCEABLE_KIND.account,
+        before.id,
+      ),
+    ]),
+  ].sort();
   if (modules.length > 0) {
     return err({ code: FAILURE.referencedByModule, modules });
   }
