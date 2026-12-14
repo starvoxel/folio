@@ -1,7 +1,7 @@
 ---
 section: '09.10'
 title: 'Privacy and renderer hardening'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, privacy, electron]
 key_files:
   - apps/desktop/src/main/hardening.ts
