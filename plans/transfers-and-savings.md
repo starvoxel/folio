@@ -8,7 +8,7 @@
 
 ## Goal
 
-Money moving between the household's own accounts is never counted as spending, and money going to savings is shown apart from spending. This is area T of the [product requirements](../knowledge/product/month-end-review-transfers.md) and it builds the classifier of [AD-3](../knowledge/architecture/09_01_domain_model.md#ad-3-one-classification-entry-point-frozen-at-close), the one place every view gets its totals from.
+Money moving between the household's own accounts is never counted as spending, and money going to savings is shown apart from spending. This is area T of the [product requirements](../knowledge/product/month-end-review-transfers.md) and it builds the classifier of [AD-3](../knowledge/architecture/09_01_core_model_and_rules.md#ad-3-one-classification-entry-point-frozen-at-close), the one place every view gets its totals from.
 
 ## Scope
 

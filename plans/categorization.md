@@ -8,7 +8,7 @@
 
 ## Goal
 
-Every imported transaction arrives with a category where a rule knows it, and every manual fix can become a rule, so manual work shrinks month over month. This is area C of the [product requirements](../knowledge/product/month-end-review-categorization.md): the rules engine of [AD-9](../knowledge/architecture/09_01_domain_model.md#ad-9-rules-run-in-a-computed-order), category management, splits, notes, the uncategorized list, the Transactions page and the Rules & categories page.
+Every imported transaction arrives with a category where a rule knows it, and every manual fix can become a rule, so manual work shrinks month over month. This is area C of the [product requirements](../knowledge/product/month-end-review-categorization.md): the rules engine of [AD-9](../knowledge/architecture/09_01_core_model_and_rules.md#ad-9-rules-run-in-a-computed-order), category management, splits, notes, the uncategorized list, the Transactions page and the Rules & categories page.
 
 ## Scope
 

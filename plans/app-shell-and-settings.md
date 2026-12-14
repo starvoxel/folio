@@ -63,7 +63,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 
 ### 6. Records and documents
 
-- Does: AD-5, AD-11 (the new machine settings), AD-12 (backup policy) and AD-19 (save encoding in a worker, and the line in `09_02_file_and_host.md` saying the core runs on the main thread) updated as built, AD-8 and `02_constraints.md` where they say an import saves immediately, the design notes, the PRD assumptions closed where decided, arc42 `key_files`, the README and the one-page household instructions where they list settings.
+- Does: AD-5, AD-11 (the new machine settings), AD-12 (backup policy) and AD-19 (save encoding in a worker, and the line in `09_07_host_interface.md` saying the core runs on the main thread) updated as built, AD-8 and `02_constraints.md` where they say an import saves immediately, the design notes, the PRD assumptions closed where decided, arc42 `key_files`, the README and the one-page household instructions where they list settings.
 - Acceptance criteria: all checks and test kinds pass.
 - Verified by: CI.
 
