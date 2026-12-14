@@ -4,7 +4,6 @@ title: 'Architecture Constraints'
 lifecycle: draft
 tags: [constraints, stack, standards]
 key_files:
-  - package.json
   - .npmrc
   - tsconfig.base.json
   - eslint.config.js

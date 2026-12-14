@@ -1,39 +1,33 @@
 ---
 section: '02.01'
-title: 'Pinned stack'
+title: 'Stack'
 lifecycle: draft
 tags: [constraints, stack]
 key_files:
-  - package.json
   - .node-version
-  - apps/desktop/package.json
-  - packages/renderer/package.json
-  - packages/core/package.json
 ---
 
-> The exact versions the app and its tooling are pinned to, and the stack choices not yet installed.
+> What each direct dependency is for, and the stack choices not yet installed.
 
-Versions are exact and live in the `package.json` files and the lockfile ([app-scaffold.md](../../plans/app-scaffold.md)). Dependabot moves them ([02_02_repository_automation.md](02_02_repository_automation.md)).
+Exact versions live in the `package.json` files and the lockfile, never here, and Dependabot moves them ([02_02_repository_automation.md](02_02_repository_automation.md)). This section names what each direct dependency is for. Add a row when a package of a new kind arrives; a version bump needs no edit.
 
 ## Installed
 
-| Package                      | Version | Used for                                     |
-| ---------------------------- | ------- | -------------------------------------------- |
-| Electron                     | 45.6.1  | The desktop shell and its Chromium           |
-| TypeScript                   | 6.0.3   | Strict, in every package                     |
-| Vite                         | 8.4.1   | Building the renderer                        |
-| React                        | 19.3.1  | The renderer                                 |
-| `@fluentui/react-components` | 9.75.2  | The design system (AD-15)                    |
-| `@fluentui/react-icons`      | 2.0.347 | Icons                                        |
-| zod                          | 4.6.7   | Validating untrusted input at the boundaries |
-| fflate                       | 0.8.3   | Zip reading and writing for the budget file  |
-| ws                           | 8.23.0  | Bridging the debugging pipe to Playwright    |
-| Vitest                       | 5.1.2   | Unit, integration and architecture tests     |
-| Playwright                   | 1.65.1  | End-to-end tests and the privacy capture     |
-| fast-check                   | 4.10.2  | Property tests                               |
-| dependency-cruiser           | 18.8.0  | The package boundary rules (AD-14)           |
-| `@electron/fuses`            | 2.1.3   | Release-build fuses (AD-18)                  |
-| `@electron/packager`         | 20.3.0  | Packaging (AD-20)                            |
+| Package                                               | Used for                                           |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| Electron                                              | The desktop shell and its Chromium, pinned exactly |
+| TypeScript                                            | Strict, in every package                           |
+| Vite                                                  | Building the renderer                              |
+| React                                                 | The renderer                                       |
+| `@fluentui/react-components`, `@fluentui/react-icons` | The design system and icons (AD-15)                |
+| zod                                                   | Validating untrusted input at the boundaries       |
+| fflate                                                | Zip reading and writing for the budget file        |
+| ws                                                    | Bridging the debugging pipe to Playwright          |
+| Vitest                                                | Unit, integration and architecture tests           |
+| Playwright                                            | End-to-end tests and the privacy capture           |
+| fast-check                                            | Property tests                                     |
+| dependency-cruiser                                    | The package boundary rules (AD-14)                 |
+| `@electron/fuses`, `@electron/packager`               | Release-build fuses (AD-18) and packaging (AD-20)  |
 
 ## Chosen, not installed
 
