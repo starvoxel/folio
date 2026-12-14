@@ -19,7 +19,7 @@ key_files:
 
 ## AD-19. The platform is one interface: HostApi and FileStore
 
-_Context._ The renderer and the core must not depend on Electron, so a read-only web build, a mobile wrapper, a mock for tests and a server-backed store can all slot in.
+_Context._ The renderer and the core must not depend on Electron, so the host can change without touching them. A dependency rule enforces it: only `apps/desktop` imports Electron, and the renderer reaches the host through one global, `window.folioHost`, which a mock `HostApi` already stands in for in tests. Replacing the shell means writing another `HostApi` (file work, locks, backups, menus, file drops, logging, hardening, serving the page with its content-security nonce, the automation hook and packaging) and rebuilding the end-to-end and privacy-capture harnesses; the renderer and the core need no code change. A read-only web build and a server-backed store would be further implementations of the same interface.
 
 _Decision._ The renderer reaches the operating system only through a `HostApi` defined in the `host-api` package: open and save dialogs, reading and writing file bytes, an atomic save, lock acquire and release with stale-lock detection, backups and the newest backup of a file, app-data settings, a closed list of file events for the log, native menu events, file-drop events, reveal in folder and quit. Electron implements it with a preload bridge and main-process handlers; the renderer sees only that interface. Budget storage sits behind a narrower `FileStore` (open, save, lock, back up, newest backup) so the data source can change without touching the screens.
 
