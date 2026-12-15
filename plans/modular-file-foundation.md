@@ -64,9 +64,9 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 
 ### 2. Parts grouped by module (done)
 
-- Does: a registry per module composed into the one list, the `<module>/<part>` file names, the module on every part, regenerated fixtures and the fixture script, and the rule that deleting an account is refused while any carried module part mentions its id.
-- Acceptance criteria: the same model gives the same bytes on every machine (determinism holds); every part belongs to exactly one module; a fixture opens in an app that has the module and in one that carries it; deleting an account an unknown module refers to is refused with a message naming the module.
-- Verified by: unit tests and the byte-for-byte fixture comparison.
+- Does: a registry per module composed into the one list, the `<module>/<part>` file names, the module on every part, and the rule that deleting an account is refused while any carried module part mentions its id.
+- Acceptance criteria: the same model gives the same bytes on every machine (determinism holds); every part belongs to exactly one module; a file with a module opens in an app that has it and in one that carries it; deleting an account an unknown module refers to is refused with a message naming the module.
+- Verified by: unit tests, and byte-for-byte round-trip checks on files the tests generate. The fixture script is built by setup and accounts milestone 6.
 
 ### 3. The account split and owners (done)
 
@@ -107,7 +107,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done;
 
 ## Risks
 
-- This reopens built, tested code. Mitigation: the account tests are kept and rewritten, not weakened; the format is a draft, so fixtures are regenerated and no household file needs a migration.
+- This reopens built, tested code. Mitigation: the account tests are kept and rewritten, not weakened; the format is a draft, so no household file needs a migration.
 - An older app that carries a module cannot see references into its data, so it could delete a record another module needs. Mitigation: the account-delete rule above; archive stays always allowed, and other deletions are refused while a carried part mentions the id.
 - Interfaces between modules can grow into hidden coupling. Mitigation: one published file per module and an architecture check, so a new dependency shows up as a diff in that file.
 

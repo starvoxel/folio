@@ -3,7 +3,11 @@ section: '03'
 title: 'Context and Scope'
 lifecycle: draft
 tags: [context]
-key_files: []
+key_files:
+  - apps/desktop/src/main/hardening.ts
+  - apps/desktop/src/main/csp.ts
+  - apps/desktop/src/main/lock-file.ts
+  - .github/workflows/privacy-capture.yml
 ---
 
 > What the app talks to: the people using it, the files it reads and writes, and test tooling. Nothing else in v1.
@@ -41,7 +45,7 @@ key_files: []
 ## Technical context
 
 - The app opens no network listener and has no automation port. Test tooling attaches through Chromium's debugging pipe, which only the process that launched the app holds (AD-16).
-- The app makes no outbound network calls in normal operation. The renderer's content security policy forbids them, a deny-all request filter backs that up, and a CI capture checks the built app (AD-18).
+- The app makes no outbound network calls in normal operation. The renderer's content security policy forbids them, a deny-all request filter backs that up, and a CI capture checks the built app whenever a change could alter its network behaviour (AD-18).
 - Chromium itself performs a reachability check (a UDP `connect()` to a public DNS address) before resolving any host name. It sends no packet, cannot be switched off, and appears in captures as a known notice (AD-18).
 - A sidecar `.lock` file next to the budget file warns when another computer has it open (AD-12).
 - A web build, when it comes, reads a `.folio` file the user picks in the browser and parses it locally, with no upload (AD-19).

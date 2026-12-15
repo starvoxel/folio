@@ -1,0 +1,38 @@
+---
+section: '02.02'
+title: 'Repository automation'
+lifecycle: draft
+tags: [constraints, ci, dependencies]
+key_files:
+  - .npmrc
+  - .github/workflows/ci.yml
+  - .github/dependabot.yml
+  - .github/workflows/dependabot-automerge.yml
+  - .github/workflows/aif-cleanup.yml
+  - scripts/install-node.sh
+  - scripts/check-install-policy.mjs
+---
+
+> How the repository keeps its install chain safe, its dependencies current and its branches tidy.
+
+## Install hardening
+
+`.npmrc` blocks dependency install scripts unless `allowScripts` in the root `package.json` lists them, refuses releases younger than seven days (`min-release-age`) and rejects unknown keys. CI installs from the lockfile with `npm ci`, verifies registry signatures with `npm audit signatures`, and runs `npm run check:install-policy` (`scripts/check-install-policy.mjs`), which fails unless npm refuses a probe dependency that has an install script. No stable Node bundles npm 12 yet, so CI and `scripts/install-node.sh` install it explicitly.
+
+`scripts/install-node.sh` installs the pinned Node release for cloud sessions and verifies its checksum. It takes the newest release of the LTS line without the seven-day wait, because Node ships security fixes as point releases.
+
+## Branches age out
+
+Cloud sessions cannot delete remote branches, so [aif-cleanup.yml](../../.github/workflows/aif-cleanup.yml) sorts them on a schedule into Active, Stale and Archive. Its header comment and ai-foundation's `cleanup-branches` action own the rules, schedule and manual-dispatch options. Folio tunes it with repository Actions variables, which need no code change:
+
+| Variable                        | Folio value | Effect                                                                                              |
+| ------------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| `CLEANUP_KEEP_EMPTY_BRANCHES`   | `false`     | An empty branch ages out whatever its name; the default keeps one unless it is an AI or test branch |
+| `CLEANUP_PROTECTED_BRANCHES`    | `docs`      | Kept for ever, with the default branch                                                              |
+| every other `CLEANUP_*` setting | unset       | The ai-foundation default                                                                           |
+
+## Dependency updates and security
+
+Dependabot version updates run weekly for npm and GitHub Actions, with a seven-day cooldown that matches `min-release-age`; ai-foundation's own action skips the cooldown. Packages that depend on each other's exact version ranges are grouped so they move in one pull request. An architecture test (`tests/architecture/dependabot-groups.test.ts`) fails when two such packages land in different groups. TypeScript is held back, together with its linter, until the linter supports the next release. Only the `patches` groups are auto-merged, after the required checks pass; `zod`, which validates untrusted input, and every other group are reviewed by a person.
+
+Dependabot security updates are on. They bump to the minimum patched version and ignore the cooldown, so a fix is not held back a week. Electron security updates arrive in their own pull request. Advisories exist only for Electron's own issues: Chromium point releases carry no advisory, so they reach the project through the normal weekly Electron update. An urgent Electron or Chromium fix that cannot wait for the cooldown is installed by hand with `npm install --min-release-age=0 electron@<exact version>`, which leaves `.npmrc` untouched, and the reason goes in the commit message. A locked version younger than seven days still installs with `npm ci`; only a fresh resolve is refused.
