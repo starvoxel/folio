@@ -73,3 +73,15 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 ## Workflow
 
 - The human's working agreement: one pull request per plan milestone, stacked on the one it depends on, and the independent review runs before the pull request is opened.
+- Pull request titles for plan work are `[<code>-M<n>] <imperative summary>`, for example `[S-M6] Build the fixture script and setup dialog`, so a milestone is easy to find and sort. Work with no plan milestone has no prefix. The codes, also shown in [PLANS.md](PLANS.md):
+
+  | Code | Plan                    | Code | Plan                   |
+  | ---- | ----------------------- | ---- | ---------------------- |
+  | E    | Electron foundations    | M    | Month-end review       |
+  | R    | UI regression suite     | A    | Reporting              |
+  | F    | Modular file foundation | H    | App shell and settings |
+  | S    | Setup and accounts      | N    | Net worth              |
+  | I    | CSV import              | L    | Diagnostic logging     |
+  | C    | Categorization          | T    | Transfers and savings  |
+
+  A new plan takes the next free letter and records it in PLANS.md.
