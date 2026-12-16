@@ -54,7 +54,7 @@ Checked on 2026-11-29 for milestones 1 and 2, and extended on 2026-12-02 after s
 
 ## Milestones
 
-Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done; reopened here). Setup milestone 6 and later wait for this plan, because the new-file flow and the Accounts page are written against the account model and registry changed here. The pure milestones here need no host.
+Depends on: [setup and accounts](setup-and-accounts.md) milestones 1 to 5 (done; reopened here). Setup milestone 6 and later were written against this plan (now done), because the new-file flow and the Accounts page are written against the account model and registry changed here. The pure milestones here need no host.
 
 ### 1. Module manifest and the carry rule (done)
 
