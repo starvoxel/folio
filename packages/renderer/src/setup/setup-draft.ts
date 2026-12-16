@@ -358,7 +358,7 @@ export function addDraftCategory(
     return err(CATEGORY_INPUT_FAILURE.nameEmpty);
   }
   const parent = draft.categories.find((category) => category.id === parentId);
-  if (parentId !== null && (parent === undefined || parent.parentId !== null)) {
+  if (parentId !== null && parent?.parentId !== null) {
     return err(CATEGORY_INPUT_FAILURE.unknownParent);
   }
   const added: DraftCategory = {
