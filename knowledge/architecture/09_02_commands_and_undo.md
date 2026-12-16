@@ -1,7 +1,7 @@
 ---
 section: '09.02'
 title: 'Commands and undo'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, domain, commands]
 key_files:
   - packages/core/src/commands/apply-command.ts

@@ -1,7 +1,7 @@
 ---
 section: '09.08'
 title: 'Package layout, UI and layouts'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, ui, layout]
 key_files:
   - .dependency-cruiser.cjs
