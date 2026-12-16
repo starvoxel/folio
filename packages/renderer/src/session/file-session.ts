@@ -134,7 +134,10 @@ export interface FileSession {
   /** The file that is open now, or null. */
   readonly current: FileRef | null;
   /** Ask where to save, then write a new empty budget there, locked and backed up. */
-  create(name: string): Promise<Result<OpenedFile, CreateFailure>>;
+  create(
+    name: string,
+    enabledModules?: readonly string[],
+  ): Promise<Result<OpenedFile, CreateFailure>>;
   /** Lock, read, check and open a file; the old file is let go only when the new one opened. */
   open(file: FileRef, options?: OpenOptions): Promise<Result<OpenedFile, OpenFailure>>;
   /** Open the backup of a damaged file, so that saving replaces the damaged one (H1.11). */
@@ -298,7 +301,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       return open?.file ?? null;
     },
 
-    create: async (name) => {
+    create: async (name, enabledModules) => {
       const location = await deps.chooseSaveLocation(suggestedFileName(name));
       if (location === null) {
         return err({ kind: CREATE_FAILURE_KIND.cancelled });
@@ -317,7 +320,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
       const previous = open;
       try {
-        const model = createBudget(name, deps.clock);
+        const model = createBudget(name, deps.clock, enabledModules);
         const bytes = await encodeFolio(model, { digest, appVersion: deps.appVersion });
         const saved = await store.save(location, bytes, null);
         if (saved.kind !== 'saved') {

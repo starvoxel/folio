@@ -1,0 +1,348 @@
+// ------------------------------
+// setup-draft.test.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-16
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import {
+  applyCommand,
+  createBudget,
+  fixedClock,
+  INCOME_CATEGORY_ID,
+  localDate,
+  MODULE,
+  SHIPPED_REGISTRY,
+  type BudgetModel,
+  type CommandContext,
+  type IdSource,
+} from '@folio/core';
+import { describe, expect, it } from 'vitest';
+
+import {
+  ACCOUNT_INPUT_FAILURE,
+  CATEGORY_INPUT_FAILURE,
+  SETUP_STEP_ID,
+  addDraftAccount,
+  addDraftCategory,
+  canGoNext,
+  chooseTemplate,
+  draftToCommands,
+  finishCurrent,
+  goBack,
+  goNext,
+  initialDraft,
+  removeDraftAccount,
+  removeDraftCategory,
+  renameDraftCategory,
+  setCategoryEnabled,
+  setModule,
+  setName,
+  stepsOf,
+  type AccountInput,
+  type SetupDraft,
+} from './setup-draft.js';
+
+const clock = fixedClock(localDate('2026-11-27'));
+const context: CommandContext = {
+  lockedMonths: [],
+  accountHasTransactions: () => false,
+  modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
+};
+
+/**
+ * @param seed - One hexadecimal digit.
+ * @returns A source of distinct ids.
+ */
+function idsFrom(seed: string): IdSource {
+  let next = 0;
+  return () => {
+    next += 1;
+    return `${seed.repeat(8)}-0000-4000-8000-${String(next).padStart(12, '0')}`;
+  };
+}
+
+const CHEQUING: AccountInput = {
+  name: 'Everyday',
+  type: 'chequing',
+  provider: 'RBC',
+  balanceText: '1250.50',
+  includeInAnalysis: null,
+};
+
+/**
+ * @param draft - A draft.
+ * @returns The model its commands make from a new budget.
+ */
+function build(draft: SetupDraft): BudgetModel {
+  let model = createBudget(draft.name, clock, draft.modules);
+  for (const command of draftToCommands(draft)) {
+    const outcome = applyCommand(model, command, context);
+    if (!outcome.ok) {
+      throw new Error(`Refused: ${command.kind} ${outcome.error.code}`);
+    }
+    model = outcome.value.model;
+  }
+  return model;
+}
+
+/**
+ * @param draft - A draft.
+ * @param input - The account.
+ * @returns The draft with the account added.
+ */
+function withAccount(draft: SetupDraft, input: AccountInput = CHEQUING): SetupDraft {
+  const result = addDraftAccount(draft, input, idsFrom('a'));
+  if (!result.ok) {
+    throw new Error('The account was refused');
+  }
+  return result.value;
+}
+
+describe('initialDraft', () => {
+  describe('defaultState', () => {
+    it('namesTheBudgetForNextYear', () => {
+      expect(initialDraft(clock).name).toBe('Household 2027');
+    });
+
+    it('startsOnTheFirstScreenWithBothModulesOn', () => {
+      const draft = initialDraft(clock);
+      expect([draft.step, draft.modules]).toEqual([
+        SETUP_STEP_ID.basics,
+        [MODULE.household, MODULE.networth],
+      ]);
+    });
+  });
+});
+
+describe('stepsOf', () => {
+  describe('householdOn', () => {
+    it('listsFourScreens', () => {
+      expect(stepsOf(initialDraft(clock))).toHaveLength(4);
+    });
+  });
+
+  describe('householdOff', () => {
+    it('leavesOutTheCategoriesScreen', () => {
+      const draft = setModule(initialDraft(clock), MODULE.household, false);
+      expect(stepsOf(draft)).not.toContain(SETUP_STEP_ID.categories);
+    });
+  });
+});
+
+describe('goNext', () => {
+  describe('aBlankName', () => {
+    it('staysOnTheFirstScreen', () => {
+      const draft = setName(initialDraft(clock), '  ');
+      expect([canGoNext(draft), goNext(draft)]).toEqual([false, draft]);
+    });
+  });
+
+  describe('aNamedBudget', () => {
+    it('movesOnAndRemembersTheScreenWasFinished', () => {
+      const next = goNext(initialDraft(clock));
+      expect([next.step, next.finished]).toEqual([SETUP_STEP_ID.accounts, [SETUP_STEP_ID.basics]]);
+    });
+  });
+
+  describe('theLastScreen', () => {
+    it('changesNothing', () => {
+      const last = { ...initialDraft(clock), step: SETUP_STEP_ID.import };
+      expect(goNext(last)).toBe(last);
+    });
+  });
+});
+
+describe('goBack', () => {
+  describe('theSecondScreen', () => {
+    it('returnsToTheFirstAndKeepsWhatWasEntered', () => {
+      const draft = withAccount(goNext(initialDraft(clock)));
+      expect(goBack(draft).accounts).toHaveLength(1);
+    });
+  });
+
+  describe('theFirstScreen', () => {
+    it('changesNothing', () => {
+      const draft = initialDraft(clock);
+      expect(goBack(draft)).toBe(draft);
+    });
+  });
+});
+
+describe('addDraftAccount', () => {
+  describe('aValidAccount', () => {
+    it('addsItWithTheBalanceInCents', () => {
+      const [account] = withAccount(initialDraft(clock)).accounts;
+      expect(account?.startingBalance).toBe(125_050);
+    });
+  });
+
+  describe('aBlankBalance', () => {
+    it('leavesTheBalanceEmpty', () => {
+      const [account] = withAccount(initialDraft(clock), {
+        ...CHEQUING,
+        balanceText: ' ',
+      }).accounts;
+      expect(account?.startingBalance).toBeNull();
+    });
+  });
+
+  describe('aBlankName', () => {
+    it('isRefused', () => {
+      const result = addDraftAccount(initialDraft(clock), { ...CHEQUING, name: '' }, idsFrom('a'));
+      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.nameEmpty);
+    });
+  });
+
+  describe('aBalanceThatIsNotANumber', () => {
+    it('isRefused', () => {
+      const result = addDraftAccount(
+        initialDraft(clock),
+        { ...CHEQUING, balanceText: 'twelve' },
+        idsFrom('a'),
+      );
+      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.balanceInvalid);
+    });
+  });
+
+  describe('anOtherAccountWithNoChoice', () => {
+    it('isRefused', () => {
+      const result = addDraftAccount(
+        initialDraft(clock),
+        { ...CHEQUING, type: 'other' },
+        idsFrom('a'),
+      );
+      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.choiceRequired);
+    });
+  });
+});
+
+describe('removeDraftAccount', () => {
+  describe('anAccountInTheList', () => {
+    it('takesItOut', () => {
+      const draft = withAccount(initialDraft(clock));
+      const [account] = draft.accounts;
+      expect(account && removeDraftAccount(draft, account.id).accounts).toEqual([]);
+    });
+  });
+});
+
+describe('category review', () => {
+  const start = chooseTemplate(initialDraft(clock), 'detailed', idsFrom('c'));
+  const main = start.categories.find(
+    (category) => category.parentId === null && category.id !== INCOME_CATEGORY_ID,
+  );
+  const child = start.categories.find((category) => category.parentId === main?.id);
+
+  describe('chooseTemplate', () => {
+    it('switchesEveryCategoryOn', () => {
+      expect(start.categories.filter((category) => !category.enabled)).toEqual([]);
+    });
+  });
+
+  describe('setCategoryEnabled', () => {
+    it('switchesOffAMainCategoryAndItsSubcategories', () => {
+      const off = main ? setCategoryEnabled(start, main.id, false) : start;
+      const flagged = off.categories
+        .filter((category) => !category.enabled)
+        .map((category) => category.id);
+      expect(flagged).toContain(child?.id);
+    });
+
+    it('keepsIncomeOn', () => {
+      expect(setCategoryEnabled(start, INCOME_CATEGORY_ID, false)).toBe(start);
+    });
+  });
+
+  describe('renameDraftCategory', () => {
+    it('changesTheName', () => {
+      const renamed = main ? renameDraftCategory(start, main.id, ' Home ') : start;
+      expect(renamed.categories.find((category) => category.id === main?.id)?.name).toBe('Home');
+    });
+
+    it('ignoresABlankName', () => {
+      expect(main ? renameDraftCategory(start, main.id, ' ') : start).toBe(start);
+    });
+  });
+
+  describe('addDraftCategory', () => {
+    it('addsAMainCategory', () => {
+      const result = addDraftCategory(start, 'Pets', null, idsFrom('d'));
+      expect(result.ok && result.value.categories).toHaveLength(start.categories.length + 1);
+    });
+
+    it('refusesABlankName', () => {
+      const result = addDraftCategory(start, ' ', null, idsFrom('d'));
+      expect(!result.ok && result.error).toBe(CATEGORY_INPUT_FAILURE.nameEmpty);
+    });
+
+    it('refusesAParentThatIsASubcategory', () => {
+      const result = addDraftCategory(start, 'Deeper', child?.id ?? null, idsFrom('d'));
+      expect(!result.ok && result.error).toBe(CATEGORY_INPUT_FAILURE.unknownParent);
+    });
+  });
+
+  describe('removeDraftCategory', () => {
+    it('removesAMainCategoryWithItsSubcategories', () => {
+      const removed = main ? removeDraftCategory(start, main.id) : start;
+      expect(removed.categories.map((category) => category.id)).not.toContain(child?.id);
+    });
+
+    it('keepsIncome', () => {
+      expect(removeDraftCategory(start, INCOME_CATEGORY_ID)).toBe(start);
+    });
+  });
+});
+
+describe('draftToCommands', () => {
+  describe('aFinishedSetup', () => {
+    it('makesAModelWithTheAccountsCategoriesAndRecordedSteps', () => {
+      const draft = finishCurrent(
+        goNext(
+          goNext(chooseTemplate(withAccount(goNext(initialDraft(clock))), 'simple', idsFrom('c'))),
+        ),
+      );
+      const model = build(draft);
+      expect([
+        model.accounts.map((account) => account.name),
+        model.categories.length > 1,
+        model.settings.setup.completedSteps,
+      ]).toEqual([['Everyday'], true, ['accounts', 'categories', 'import']]);
+    });
+  });
+
+  describe('closedOnTheFirstScreen', () => {
+    it('recordsNoStepAndLeavesOnlyIncome', () => {
+      const model = build(initialDraft(clock));
+      expect([model.settings.setup.completedSteps, model.categories.map((c) => c.id)]).toEqual([
+        [],
+        [INCOME_CATEGORY_ID],
+      ]);
+    });
+  });
+
+  describe('onlyNetWorthOn', () => {
+    it('makesAFileWithNoHouseholdSettingsOrCategories', () => {
+      const draft = withAccount(setModule(initialDraft(clock), MODULE.household, false));
+      const model = build(draft);
+      expect([model.householdAccounts, model.categories, model.settings.enabledModules]).toEqual([
+        [],
+        [],
+        [MODULE.networth],
+      ]);
+    });
+  });
+
+  describe('aCategoryScreenWithEverythingSwitchedOff', () => {
+    it('stillKeepsIncome', () => {
+      const draft = chooseTemplate(initialDraft(clock), 'simple', idsFrom('c'));
+      const allOff = draft.categories.reduce(
+        (current, category) => setCategoryEnabled(current, category.id, false),
+        draft,
+      );
+      expect(build(allOff).categories.map((category) => category.id)).toContain(INCOME_CATEGORY_ID);
+    });
+  });
+});
