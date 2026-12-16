@@ -36,7 +36,7 @@ updates:
           - 'electron'
           - '@electron/*'
       # typescript-eslint declares the TypeScript range it supports (<6.1.0 today), so the two
-      # always move together. See the TypeScript note in 02_constraints.md.
+      # always move together. See the TypeScript note in 02_02_repository_automation.md.
       typescript-toolchain:
         patterns:
           - 'typescript'
