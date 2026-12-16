@@ -18,6 +18,7 @@ import {
   type CommandContext,
   type IdSource,
 } from '@folio/core';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -207,6 +208,14 @@ describe('addDraftAccount', () => {
     });
   });
 
+  describe('anOtherAccountWithNoChoiceAndHouseholdOff', () => {
+    it('isAccepted', () => {
+      const draft = setModule(initialDraft(clock), MODULE.household, false);
+      const result = addDraftAccount(draft, { ...CHEQUING, type: 'other' }, idsFrom('a'));
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('anOtherAccountWithNoChoice', () => {
     it('isRefused', () => {
       const result = addDraftAccount(
@@ -229,7 +238,7 @@ describe('removeDraftAccount', () => {
   });
 });
 
-describe('category review', () => {
+describe('categoryReview', () => {
   const start = chooseTemplate(initialDraft(clock), 'detailed', idsFrom('c'));
   const main = start.categories.find(
     (category) => category.parentId === null && category.id !== INCOME_CATEGORY_ID,
@@ -253,6 +262,41 @@ describe('category review', () => {
 
     it('keepsIncomeOn', () => {
       expect(setCategoryEnabled(start, INCOME_CATEGORY_ID, false)).toBe(start);
+    });
+  });
+
+  describe('setCategoryEnabledOnASubcategory', () => {
+    it('switchesItsMainCategoryOnToo', () => {
+      const off = main ? setCategoryEnabled(start, main.id, false) : start;
+      const on = child ? setCategoryEnabled(off, child.id, true) : off;
+      expect(on.categories.find((category) => category.id === main?.id)?.enabled).toBe(true);
+    });
+
+    it('leavesTheOtherSubcategoriesOff', () => {
+      const off = main ? setCategoryEnabled(start, main.id, false) : start;
+      const on = child ? setCategoryEnabled(off, child.id, true) : off;
+      const siblings = on.categories.filter(
+        (category) => category.parentId === main?.id && category.id !== child?.id,
+      );
+      expect(siblings.filter((category) => category.enabled)).toEqual([]);
+    });
+  });
+
+  describe('anySequenceOfSwitches', () => {
+    it('givesCommandsTheModelAccepts', () => {
+      const ids = start.categories.map((category) => category.id);
+      fc.assert(
+        fc.property(
+          fc.array(fc.tuple(fc.constantFrom(...ids), fc.boolean()), { maxLength: 20 }),
+          (switches) => {
+            const draft = switches.reduce(
+              (current, [id, enabled]) => setCategoryEnabled(current, id, enabled),
+              start,
+            );
+            expect(() => build(draft)).not.toThrow();
+          },
+        ),
+      );
     });
   });
 
@@ -310,6 +354,16 @@ describe('draftToCommands', () => {
         model.categories.length > 1,
         model.settings.setup.completedSteps,
       ]).toEqual([['Everyday'], true, ['accounts', 'categories', 'import']]);
+    });
+  });
+
+  describe('householdSwitchedOffAfterTheCategoriesScreen', () => {
+    it('doesNotRecordTheCategoriesStep', () => {
+      const finished = finishCurrent(
+        goNext(chooseTemplate(goNext(initialDraft(clock)), 'simple', idsFrom('c'))),
+      );
+      const model = build(setModule(finished, MODULE.household, false));
+      expect(model.settings.setup.completedSteps).not.toContain('categories');
     });
   });
 

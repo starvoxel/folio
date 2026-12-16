@@ -244,7 +244,11 @@ export function addDraftAccount(
   if (input.name.trim() === '') {
     return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
   }
-  if (input.type === 'other' && input.includeInAnalysis === null) {
+  if (
+    input.type === 'other' &&
+    input.includeInAnalysis === null &&
+    draft.modules.includes(MODULE.household)
+  ) {
     return err(ACCOUNT_INPUT_FAILURE.choiceRequired);
   }
   const balance = input.balanceText.trim();
@@ -292,8 +296,8 @@ export function chooseTemplate(draft: SetupDraft, template: TemplateId, ids: IdS
 }
 
 /**
- * Switch a category on or off. Income cannot be switched off, and a subcategory follows its
- * main category.
+ * Switch a category on or off. Income cannot be switched off, a subcategory follows its main
+ * category, and switching a subcategory on switches its main category on.
  * @param draft - The draft.
  * @param categoryId - The category.
  * @param enabled - Whether it is wanted.
@@ -307,12 +311,16 @@ export function setCategoryEnabled(
   if (categoryId === INCOME_CATEGORY_ID) {
     return draft;
   }
+  const parentId = draft.categories.find((category) => category.id === categoryId)?.parentId;
+  const changes = (category: DraftCategory): boolean =>
+    category.id === categoryId ||
+    category.parentId === categoryId ||
+    // A subcategory needs its main category, so switching one on brings its main category with it.
+    (enabled && category.id === parentId);
   return {
     ...draft,
     categories: draft.categories.map((category) =>
-      category.id === categoryId || category.parentId === categoryId
-        ? { ...category, enabled }
-        : category,
+      changes(category) ? { ...category, enabled } : category,
     ),
   };
 }
@@ -426,12 +434,15 @@ export function draftToCommands(draft: SetupDraft): readonly Command[] {
     { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
   ]);
   const categories = chosenCategories(draft);
-  const recorded = draft.finished.flatMap((step) => {
-    const recordedStep = RECORDED_STEP[step];
-    return recordedStep === null
-      ? []
-      : [{ kind: COMMAND_KIND.completeSetupStep, step: recordedStep } as const];
-  });
+  const shown = stepsOf(draft);
+  const recorded = draft.finished
+    .filter((step) => shown.includes(step))
+    .flatMap((step) => {
+      const recordedStep = RECORDED_STEP[step];
+      return recordedStep === null
+        ? []
+        : [{ kind: COMMAND_KIND.completeSetupStep, step: recordedStep } as const];
+    });
   return [
     ...accountCommands,
     ...(household && categories.length > 0
