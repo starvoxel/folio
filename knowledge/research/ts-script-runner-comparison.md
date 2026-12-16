@@ -43,3 +43,6 @@ How should `npm run fixtures` execute a TS script that imports `@folio/core` (ex
 
 ## Recommendation (my opinion)
 Spike option 1 first: it adds nothing to the supply chain and the repo already runs everything else through Vite. Accept that `runnerImport` is experimental and wrap it in one small file so a swap is cheap. If the spike shows resolution gaps, or the experimental status is unacceptable, take tsx as the fallback, and treat the esbuild `allowScripts` question as the thing to test first. The user's stated lean ("if tsx is the norm, for a reason") is reasonable on convention, but the evidence I could read does not establish that tsx works on Node 26 here, so either choice needs the same local spike.
+
+## Outcome
+Jeremy chose `tsx` because `runnerImport` is experimental. It runs `@folio/core` with `esbuild`'s install script denied in `allowScripts`, checked in the fixtures PR.
