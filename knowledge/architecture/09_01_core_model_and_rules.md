@@ -1,7 +1,7 @@
 ---
 section: '09.01'
 title: 'Core model and rules'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, domain]
 key_files:
   - packages/core/src/domain/money.ts

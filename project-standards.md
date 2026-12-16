@@ -2,7 +2,7 @@
 
 Folio's implementation conventions. ai-foundation loads this file after the general standards it resolves from `.aiconfig.json`, and where they disagree this file wins. It holds only what is specific to Folio. Language and stack conventions (TypeScript, React, Electron and their tooling) belong in ai-foundation and are not repeated or overridden here.
 
-Rules that have another owner are not repeated here: the stack and pinned versions (`package.json` and the lockfile, [02_constraints.md](knowledge/architecture/02_constraints.md)), architecture decisions such as package boundaries and design-system isolation (each enforced by its own architecture check, [09_architecture_decisions.md](knowledge/architecture/09_architecture_decisions.md)), product requirements such as menus (`knowledge/product/`), and generic language rules (the ai-foundation standards).
+Rules that have another owner are not repeated here: the stack and pinned versions (`package.json` and the lockfile, [02_01_stack.md](knowledge/architecture/02_01_stack.md)), architecture decisions such as package boundaries and design-system isolation (each enforced by its own architecture check, [09_architecture_decisions.md](knowledge/architecture/09_architecture_decisions.md)), product requirements such as menus (`knowledge/product/`), and generic language rules (the ai-foundation standards).
 
 ---
 

@@ -1,7 +1,7 @@
 ---
 section: '09.03'
 title: 'Shared records and the household module'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, domain, accounts, household]
 key_files:
   - packages/core/src/shared/account.ts

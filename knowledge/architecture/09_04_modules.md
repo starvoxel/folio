@@ -1,7 +1,7 @@
 ---
 section: '09.04'
 title: 'Modules and the registry'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, file, modules]
 key_files:
   - packages/core/src/file/modules.ts

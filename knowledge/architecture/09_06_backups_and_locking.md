@@ -1,7 +1,7 @@
 ---
 section: '09.06'
 title: 'Saving, locks and backups'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, file, host]
 key_files:
   - apps/desktop/src/main/atomic-write.ts

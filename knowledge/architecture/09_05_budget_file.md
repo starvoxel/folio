@@ -1,7 +1,7 @@
 ---
 section: '09.05'
 title: 'The budget file'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, file]
 key_files:
   - packages/core/src/file/codec.ts
