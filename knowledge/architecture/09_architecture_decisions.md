@@ -1,7 +1,7 @@
 ---
 section: '09'
 title: 'Architecture Decisions'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, adr]
 key_files: []
 ---
