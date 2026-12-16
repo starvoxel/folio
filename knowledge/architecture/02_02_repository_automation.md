@@ -17,7 +17,7 @@ key_files:
 
 ## Install hardening
 
-`.npmrc` blocks dependency install scripts unless `allowScripts` in the root `package.json` lists them, refuses releases younger than seven days (`min-release-age`) and rejects unknown keys. CI installs from the lockfile with `npm ci`, verifies registry signatures with `npm audit signatures`, and runs `npm run check:install-policy` (`scripts/check-install-policy.mjs`), which fails unless npm refuses a probe dependency that has an install script. No stable Node bundles npm 12 yet, so CI and `scripts/install-node.sh` install it explicitly.
+`.npmrc` blocks dependency install scripts unless `allowScripts` in the root `package.json` lists them (`esbuild`, which `tsx` uses, is denied: `tsx` runs without its script), refuses releases younger than seven days (`min-release-age`) and rejects unknown keys. CI installs from the lockfile with `npm ci`, verifies registry signatures with `npm audit signatures`, and runs `npm run check:install-policy` (`scripts/check-install-policy.mjs`), which fails unless npm refuses a probe dependency that has an install script. No stable Node bundles npm 12 yet, so CI and `scripts/install-node.sh` install it explicitly.
 
 `scripts/install-node.sh` installs the pinned Node release for cloud sessions and verifies its checksum. It takes the newest release of the LTS line without the seven-day wait, because Node ships security fixes as point releases.
 
