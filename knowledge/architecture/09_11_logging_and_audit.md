@@ -1,7 +1,7 @@
 ---
 section: '09.11'
 title: 'The audit log and diagnostic logging'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, logging]
 key_files:
   - apps/desktop/src/main/logger.ts

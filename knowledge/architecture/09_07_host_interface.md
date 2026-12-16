@@ -1,7 +1,7 @@
 ---
 section: '09.07'
 title: 'The host interface and the file session'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, host, file]
 key_files:
   - packages/host-api/src/host-api.ts

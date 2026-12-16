@@ -1,7 +1,7 @@
 ---
 section: '09.09'
 title: 'Stack, testing and packaging'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, electron, testing]
 key_files:
   - packages/renderer/src/app/automation.ts
