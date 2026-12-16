@@ -13,7 +13,7 @@
 
 import type { YearMonth } from '../domain/local-date.js';
 import type { Account } from '../shared/account.js';
-import type { BudgetModel } from '../budget/model.js';
+import type { BudgetModel, SetupStep } from '../budget/model.js';
 import type { Category } from '../modules/household/category.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
 import type { Observation } from '../shared/observation.js';
@@ -43,6 +43,12 @@ export type ChangePart =
       readonly scope: 'global';
       readonly before: readonly string[];
       readonly after: readonly string[];
+    }
+  | {
+      readonly kind: 'setupProgress';
+      readonly scope: 'global';
+      readonly before: readonly SetupStep[];
+      readonly after: readonly SetupStep[];
     }
   | {
       readonly kind: 'modulePart';
@@ -104,6 +110,10 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
     ...model,
     settings: { ...model.settings, enabledModules: part.after },
   }),
+  setupProgress: (model, part) => ({
+    ...model,
+    settings: { ...model.settings, setup: { completedSteps: part.after } },
+  }),
   modulePart: (model, part) => {
     const rest = Object.fromEntries(
       Object.entries(model.moduleParts).filter(([name]) => name !== part.name),
@@ -122,6 +132,7 @@ const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
   observation: (part) => ({ ...part, before: part.after, after: part.before }),
   category: (part) => ({ ...part, before: part.after, after: part.before }),
   enabledModules: (part) => ({ ...part, before: part.after, after: part.before }),
+  setupProgress: (part) => ({ ...part, before: part.after, after: part.before }),
   modulePart: (part) => ({ ...part, before: part.after, after: part.before }),
 };
 
