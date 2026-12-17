@@ -25,11 +25,11 @@ bundles:
       - path: .claude/standards/typescript_testing.md
         hash: sha256:d054c56fb674bfb939032f57b823021cce53f367cdee764bb5f9fa60e39cdd2d
       - path: .claude/agents/engineer.md
-        hash: sha256:58d6a216b3ccb0ffca7e89ac50a14d802a83c7ccdda8ae6130c71242ebd25b7e
+        hash: sha256:d4a2b5415a6cf0282c63927c369550a8e10cb7c9c0da161ca9535224c6df25c0
       - path: .claude/agents/engineering-researcher.md
         hash: sha256:80efe747b283df62ea7a5f60ddd440b040f7517ff1b49855421f29b47f5a9d49
       - path: .claude/agents/reviewer.md
-        hash: sha256:3bc0a0e491d91d33bb9a3fb5aa1925c09c729a54b76c610c48656da629c24b67
+        hash: sha256:3ffc4aec95fc87b5dde8d5bb22b478fdb9723cd43a835fb6f68dbcc097acc5d6
       - path: .claude/rules/global-concision.md
         hash: sha256:b0bea042f15b3806e7bb101809ec18fe01340c09f78beb0dff8e4d3bcef812db
       - path: .claude/rules/global-core.md
@@ -51,7 +51,7 @@ bundles:
       - path: .claude/rules/engineering-document-types.md
         hash: sha256:baa7b77c12787592e975d446cbd2a0e4e4c8269f65222e0a85c2ce1e2d9daa18
       - path: .claude/rules/engineering-git-workflow.md
-        hash: sha256:f33669759b4674ed101455767444eaf1debba3c6f146a86bcb42d09a098efe06
+        hash: sha256:691b4adb553b60fd377b1e8d1468e6e679b65fad319943a0a97d888e1deb80af
       - path: .claude/skills/oversight/SKILL.md
         hash: sha256:f00c66fc150b81d7be35ad0d9a1aad2af3b9a59a3a3bac08887184441fd122af
       - path: .claude/skills/oversight/scripts/resolve.js
@@ -65,27 +65,27 @@ bundles:
       - path: .claude/skills/standards/SKILL.md
         hash: sha256:a8e6fb4d3a6c42f2fe9e4b83b47e3fab0d77ae0c53821ceebeea7950de5f7901
       - path: .claude/skills/standards/scripts/resolve.js
-        hash: sha256:fa077b474fdcddf49ac685528aedc7f0c8c81bf14f142798ea924939d811639a
+        hash: sha256:fbaa46765552be8c9a2f6e59aa23650f3964f1fddd0b948e4897ed2ffe7af713
       - path: .claude/skills/feature-planning/SKILL.md
-        hash: sha256:0f82e8cfd26124f06a33bc3e18f9672b66844cc1f3b97c7e25e08881c2fb9bfa
+        hash: sha256:3ba31822d49b28c34c1c1434907cf3568c46bc31e583dee652e9e8495f918551
       - path: .claude/skills/feature-planning/reference/template.md
         hash: sha256:d91c475b8a2ac745ddc4da27d3fd1d451320204667758fc539afd538688d012d
       - path: .claude/skills/pr-authoring/SKILL.md
-        hash: sha256:a22b70aee9ffbe68ce556ced343077650c3ece9bae8ad84c1e43a2683b7a3e2b
+        hash: sha256:dc5e898ad4cd5e2986a6b4b5cc29b309de5a55071941fc1d9ad80954feaf88e5
       - path: .claude/skills/subagent-prompting/SKILL.md
         hash: sha256:9020e2cd4e33e4200d940c5d1da3b6932717a54afe3a01de8af697b3d5c0fde8
       - path: .claude/skills/subagent-prompting/reference/briefs.md
         hash: sha256:38c9dea5aba8c65b0b8df4cd6459cb1c0a007df6ee2df6ec52f1d4290cfc6a4f
       - path: .claude/skills/pr-stewardship/SKILL.md
-        hash: sha256:0d7d426c6959892fe3d872efcd2d98f2b6da48d79828c189ae432cd37080f61e
+        hash: sha256:d4672ac53f11572873dbe10793478a87625f7eb226c460cd6d5744e452db06e2
       - path: .claude/skills/review-severity/SKILL.md
-        hash: sha256:c161f349247beca19689b10bb93689fcddd06433faf52ef238484ba6f45ac5de
+        hash: sha256:fd2ff5cb5e8cd950fe228038dd32ce82bd2c88f9dd1e885b790a2ca43d701b55
       - path: .claude/skills/review-severity/reference/template.md
         hash: sha256:b6cb1e9955531159c56ca1cb036ddc34987d38721668f4a8ebdde5620b62b1e5
       - path: .claude/skills/findings/SKILL.md
         hash: sha256:a38028803600674fa23da196c6ead139c91350ee72b738c0a34bebc5f062460c
       - path: .claude/skills/findings/scripts/findings.js
-        hash: sha256:566fa222b28390da8df62d362a89b3440e267c46325c2b2b3edcde7d5614e9e0
+        hash: sha256:438de965b288e159a3743487ed7ab2c0463c8d5d29e631d0835a9527061ddeb3
       - path: .claude/skills/code-review/SKILL.md
         hash: sha256:95c98530ed5e5e7984f0a3bfd334e73bbd9e7423a27f48649d1da074e95d67c5
       - path: .claude/skills/ai-component-review/SKILL.md
@@ -94,9 +94,9 @@ bundles:
     hooks:
       - block-command
     sourceHashes:
-      agents/engineer.yaml: sha256:749faa85a2d8f56b01b88130d3304c8c5f30c9e77e25c51ef16e6a78d955430a
+      agents/engineer.yaml: sha256:d71d060ec1a9d209da6821c2924616ecd339ed91ef953111e9dcc14232915682
       agents/engineering-researcher.yaml: sha256:256ad5d9a42b829e06a5ea69c29d1cf1b866675962a44eebdf31dba753e69509
-      agents/reviewer.yaml: sha256:370951eb673bdb23cc69428f3326cf5f8a4f7e65019e19f4653fbfb969a870d6
+      agents/reviewer.yaml: sha256:dcddc8a4b96da4ce253ca6e733772477fa77d89be7d02c2d698d440e9d9f39c7
       steering/global/concision.md: sha256:413f531a1d1f60ec5ac4ffee419297a675b1af4704df864fdbd43b67377f135a
       steering/global/core.md: sha256:ff2c3dbd4a04e1a0db68b3785bccd404e8c377e3e932014117fe6b93d5f80302
       steering/global/knowledge-consumption.md: sha256:21509323004190ff3d69b2d3f5e69466c33ccb330ec1177c2f51f00b6a48736e
@@ -107,24 +107,24 @@ bundles:
       steering/engineering/core.md: sha256:495a1a12248a8436be9638556c2a76fa00294d049260c3ab98bb26593365791f
       steering/engineering/cross-platform.md: sha256:a6926903e434b7512608db7177e6333cdce7b6cb4e6e64317d507620d09bf9cd
       steering/engineering/document-types.md: sha256:ae7b8438cd36163f3e36b5dc7b043cdb746eab6534d496be8b5686dbb630f01e
-      steering/engineering/git-workflow.md: sha256:8458a583cd7c09f4afebb6cd0d7dba28dd6b23e368538f130b0c56b4f8d03f4b
+      steering/engineering/git-workflow.md: sha256:35109b7f374faedf3a1577bea3c1c5ab476575db029fe094dd181cce5a95d16f
       skills/oversight/SKILL.md: sha256:f00c66fc150b81d7be35ad0d9a1aad2af3b9a59a3a3bac08887184441fd122af
       skills/oversight/scripts/resolve.js: sha256:8d7cdc8fb52032ae51e662202a9e3dd036851d2cc9ad23395c745016cfff4169
       skills/test-execution/SKILL.md: sha256:aa43c0d6df7752b9bbbd327c97d4de766f22dc565461ffdae29fd769e90e2a21
       skills/prd/SKILL.md: sha256:9a61f7326a93c9e5e6dad1c4d7af80036f0e75975b05b9983f2a45d574fdcff1
       skills/prd/reference/template.md: sha256:a667a61672248db86829c63d358265b77977508c6a3d52ddd6d1086a37658afe
       skills/standards/SKILL.md: sha256:a8e6fb4d3a6c42f2fe9e4b83b47e3fab0d77ae0c53821ceebeea7950de5f7901
-      skills/standards/scripts/resolve.js: sha256:fa077b474fdcddf49ac685528aedc7f0c8c81bf14f142798ea924939d811639a
-      skills/feature-planning/SKILL.md: sha256:0f82e8cfd26124f06a33bc3e18f9672b66844cc1f3b97c7e25e08881c2fb9bfa
+      skills/standards/scripts/resolve.js: sha256:fbaa46765552be8c9a2f6e59aa23650f3964f1fddd0b948e4897ed2ffe7af713
+      skills/feature-planning/SKILL.md: sha256:3ba31822d49b28c34c1c1434907cf3568c46bc31e583dee652e9e8495f918551
       skills/feature-planning/reference/template.md: sha256:d91c475b8a2ac745ddc4da27d3fd1d451320204667758fc539afd538688d012d
-      skills/pr-authoring/SKILL.md: sha256:a22b70aee9ffbe68ce556ced343077650c3ece9bae8ad84c1e43a2683b7a3e2b
+      skills/pr-authoring/SKILL.md: sha256:dc5e898ad4cd5e2986a6b4b5cc29b309de5a55071941fc1d9ad80954feaf88e5
       skills/subagent-prompting/SKILL.md: sha256:9020e2cd4e33e4200d940c5d1da3b6932717a54afe3a01de8af697b3d5c0fde8
       skills/subagent-prompting/reference/briefs.md: sha256:38c9dea5aba8c65b0b8df4cd6459cb1c0a007df6ee2df6ec52f1d4290cfc6a4f
-      skills/pr-stewardship/SKILL.md: sha256:0d7d426c6959892fe3d872efcd2d98f2b6da48d79828c189ae432cd37080f61e
-      skills/review-severity/SKILL.md: sha256:c161f349247beca19689b10bb93689fcddd06433faf52ef238484ba6f45ac5de
+      skills/pr-stewardship/SKILL.md: sha256:d4672ac53f11572873dbe10793478a87625f7eb226c460cd6d5744e452db06e2
+      skills/review-severity/SKILL.md: sha256:fd2ff5cb5e8cd950fe228038dd32ce82bd2c88f9dd1e885b790a2ca43d701b55
       skills/review-severity/reference/template.md: sha256:b6cb1e9955531159c56ca1cb036ddc34987d38721668f4a8ebdde5620b62b1e5
       skills/findings/SKILL.md: sha256:a38028803600674fa23da196c6ead139c91350ee72b738c0a34bebc5f062460c
-      skills/findings/scripts/findings.js: sha256:566fa222b28390da8df62d362a89b3440e267c46325c2b2b3edcde7d5614e9e0
+      skills/findings/scripts/findings.js: sha256:438de965b288e159a3743487ed7ab2c0463c8d5d29e631d0835a9527061ddeb3
       skills/code-review/SKILL.md: sha256:95c98530ed5e5e7984f0a3bfd334e73bbd9e7423a27f48649d1da074e95d67c5
       skills/ai-component-review/SKILL.md: sha256:66c5f91534f16572bd5c493c988d4a4eb0c777c764ee5bf01e72762b91ef5963
 servers: {}

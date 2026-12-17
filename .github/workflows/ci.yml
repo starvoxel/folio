@@ -137,7 +137,7 @@ jobs:
       # needs the full history and Node, which the steps above set up.
       - name: AIF checks
         if: ${{ !cancelled() }}
-        uses: starvoxel/ai-foundation/.github/actions/checks@5450d27173bba8ceb6a0cd148f59ddd24278c330 # v0.10.0
+        uses: starvoxel/ai-foundation/.github/actions/checks@a514a9f5d0a622e77b9ca35aa73ce2acb62d80df # v0.10.1
 
   unit-tests:
     name: Unit tests

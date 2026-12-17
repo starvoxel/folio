@@ -1,6 +1,6 @@
 ---
 name: 'feature-planning'
-version: '1.0.1'
+version: '1.0.3'
 description: 'Plans a large feature as a single reviewable document with milestones and acceptance criteria, then commits it as Draft and Approved so the human can sign off before implementation.'
 ---
 
@@ -17,7 +17,7 @@ Turns a request or PRD for large work into one plan the human can review in a si
 
 ### Step 1 — Draft the plan
 
-Write `{paths.plans}/{short-name}.md` from `reference/template.md` with `Status: Draft`. Keep it as short as the work allows: one plan, no task database. The milestones are the checkpoints `skill/oversight`<!-- skill-ref: ignore --> stops at, so size each to be reviewable on its own and give each its own acceptance criteria and how it will be verified. State security and logging requirements, and list open questions rather than guessing.
+Write `{paths.plans}/{short-name}.md` from `reference/template.md` with `Status: Draft`. Keep it as short as the work allows: one plan, no task database. The milestones are the checkpoints `skill/oversight`<!-- skill-ref: ignore --> stops at, so size each to be reviewable on its own and give each its own acceptance criteria and how it will be verified. PR shape per `steering/engineering/git-workflow.md`: "One Stacked PR per Plan Milestone, Reviewed Before It Opens". State security and logging requirements, and list open questions rather than guessing.
 
 ### Step 2 — Commit and present
 
@@ -38,7 +38,7 @@ A verbal "go ahead" in chat does not count until the Approved commit exists. To 
 
 ### Step 5 — Close out
 
-When the described work is merged, set `Status: Done` and commit. This is informational and gates nothing.
+When all of the described work has merged, open a PR that sets `Status: Done` and adds a short outcome note: what shipped, in which releases, and anything that changed from the plan. A plan is not finished until that PR is open. It gates nothing.
 
 ## Outputs
 
