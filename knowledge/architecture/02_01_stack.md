@@ -26,6 +26,7 @@ Exact versions live in the `package.json` files and the lockfile, never here, an
 | Vitest                                                | Unit, integration and architecture tests           |
 | Playwright                                            | End-to-end tests and the privacy capture           |
 | fast-check                                            | Property tests                                     |
+| tsx                                                   | Running TypeScript scripts (`npm run fixtures`)    |
 | dependency-cruiser                                    | The package boundary rules (AD-14)                 |
 | `@electron/fuses`, `@electron/packager`               | Release-build fuses (AD-18) and packaging (AD-20)  |
 

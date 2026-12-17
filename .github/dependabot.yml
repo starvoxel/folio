@@ -63,11 +63,13 @@ updates:
         patterns:
           - '@fluentui/*'
       # plugin-react peers on exactly one Vite major; Vitest and jsdom share the same runner, and
-      # Vite has an optional peer on yaml (^2.4.2), which the architecture tests read directly.
+      # Vite has optional peers on yaml (^2.4.2) and tsx (^4.8.1), which the architecture tests read
+      # directly.
       vite:
         patterns:
           - 'vite'
           - 'yaml'
+          - 'tsx'
           - '@vitejs/*'
           - 'vitest'
           - '@vitest/*'
