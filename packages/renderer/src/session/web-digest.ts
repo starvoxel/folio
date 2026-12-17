@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The SHA-256 the format code uses, through the page's own `crypto.subtle`, so `core` needs no hash
- * of its own.
+ * Supplies `core` with its hash, since `core` has no crypto of its own. It lives in the renderer,
+ * where the page's own `crypto.subtle` is available.
  */
 
 import type { Digest } from '@folio/core';

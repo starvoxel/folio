@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Looks up the layout for a profile and width class, falling back to the nearest narrower class and
- * then the desktop profile.
+ * Picks the layout for a profile and width class: the class, the nearest narrower class, the
+ * profile's default, then the same for desktop.
  */
 
 import type { FormFactor } from '@folio/host-api';

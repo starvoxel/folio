@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The open budget as screens see it: the model in a store, changed only through commands (AD-1,
- * AD-4).
+ * Holds the open budget between open and save. Every edit passes through `applyCommand`, so locked
+ * months and undo stay in one place (AD-1, AD-4).
  */
 
 import {

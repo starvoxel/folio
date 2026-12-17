@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The hook components use to read the app state and re-render when it changes (AD-14). */
+/**
+ * The single bridge from the core store to React, so components never touch `useSyncExternalStore`
+ * themselves (AD-14).
+ */
 
 import { useSyncExternalStore } from 'react';
 

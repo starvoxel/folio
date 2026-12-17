@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * How controls behave for the way the user points, such as target size, independent of width
- * (AD-21).
+ * Maps the host's pointer type (fine or coarse) to control sizing and hover rules. It is kept apart
+ * from width, so a large touchscreen still gets large targets (AD-21).
  */
 
 import type { InputStyle } from '@folio/host-api';

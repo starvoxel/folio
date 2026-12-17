@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The production build of the renderer. The desktop app serves `dist/` over its own protocol
- * (AD-18), so assets use relative paths and nothing loads from the network.
+ * Build settings for the renderer bundle. Paths are relative because the desktop app serves it over
+ * its own protocol, not a web server (AD-18).
  */
 
 import react from '@vitejs/plugin-react';

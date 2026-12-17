@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The React context that gives components the host, the app state, the CSP nonce and the layout, so
- * none of them import those directly.
+ * The React context for what every component may reach: the host, the store, the CSP nonce, and the
+ * form factor and input style the host reported. Components read it through a hook, never by import.
  */
 
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';

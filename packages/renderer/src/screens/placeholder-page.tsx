@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** A stand-in for a page whose feature is not built; each real page replaces it when its plan lands. */
+/**
+ * Fills a page slot that has no screen yet, showing its title, so navigation works before the
+ * features exist.
+ */
 
 import type { ReactElement } from 'react';
 

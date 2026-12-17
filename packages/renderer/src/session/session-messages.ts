@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * What to tell the person when a file cannot be opened, created or saved, and what to do next. No
- * message repeats anything from the file.
+ * The wording for every failure to open, create or save a file, with the next step. Kept apart from
+ * the logic so it can be translated, and it quotes nothing from the file.
  */
 
 import { DECODE_FAILURE_CODE } from '@folio/core';

@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Starts the shipped renderer: takes the host bridge from the preload script and mounts the app, or
- * says it cannot run without one.
+ * The page's entry point: starts the app with the host bridge the preload script exposes, and
+ * refuses to start without it.
  */
 
 import { mountApp } from './app/mount-app.js';

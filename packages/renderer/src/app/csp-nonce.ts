@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Reads the content security policy nonce the desktop protocol handler puts in the page (AD-18). */
+/**
+ * The one place that decides whether the page has a real nonce, so no other code compares against
+ * the build's placeholder (AD-18).
+ */
 
 const PLACEHOLDER = '__CSP_NONCE__';
 

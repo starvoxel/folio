@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The UI state of the app shell (page, month, theme choice and file status) and the store and
- * functions that change it. It holds no financial data.
+ * Where the shell's UI state lives and changes: current page, month, theme choice and file status.
+ * Financial data stays in the budget document.
  */
 
 import {
