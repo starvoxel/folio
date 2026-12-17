@@ -1,0 +1,5 @@
+# Paths CodeQL does not scan: design assets, reference knowledge and plans are not source.
+paths-ignore:
+  - design
+  - knowledge
+  - plans
