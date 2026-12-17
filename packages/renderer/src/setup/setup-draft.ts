@@ -44,21 +44,46 @@ export const SETUP_STEP_ID = {
 /** One screen of the setup dialog. */
 export type SetupStepId = (typeof SETUP_STEP_ID)[keyof typeof SETUP_STEP_ID];
 
-/** Every screen, in the order they are shown when all the modules are on. */
-const ALL_STEPS: readonly SetupStepId[] = [
-  SETUP_STEP_ID.basics,
-  SETUP_STEP_ID.accounts,
-  SETUP_STEP_ID.categories,
-  SETUP_STEP_ID.import,
-];
+/** What one screen of the dialog is, so a new screen or module is one more entry in the list. */
+interface SetupStepDefinition {
+  readonly id: SetupStepId;
+  /** The module this screen belongs to: it is shown only while that module is on. Null: always. */
+  readonly module: string | null;
+  /** The step the model records when the screen is finished; null records nothing. */
+  readonly recordedStep: SetupStep | null;
+  /** Whether the person may leave the screen with Next. */
+  readonly areRequirementsMet: (draft: SetupDraft) => boolean;
+}
 
-/** The step the model records when a screen is finished; the first screen records nothing. */
-const RECORDED_STEP: Readonly<Record<SetupStepId, SetupStep | null>> = {
-  basics: null,
-  accounts: 'accounts',
-  categories: 'categories',
-  import: 'import',
-};
+const NOTHING_REQUIRED = (): boolean => true;
+
+/** Every screen, in the order they are shown when all the modules are on. */
+const SETUP_STEPS: readonly SetupStepDefinition[] = [
+  {
+    id: SETUP_STEP_ID.basics,
+    module: null,
+    recordedStep: null,
+    areRequirementsMet: (draft) => draft.name.trim() !== '',
+  },
+  {
+    id: SETUP_STEP_ID.accounts,
+    module: null,
+    recordedStep: 'accounts',
+    areRequirementsMet: NOTHING_REQUIRED,
+  },
+  {
+    id: SETUP_STEP_ID.categories,
+    module: MODULE.household,
+    recordedStep: 'categories',
+    areRequirementsMet: NOTHING_REQUIRED,
+  },
+  {
+    id: SETUP_STEP_ID.import,
+    module: null,
+    recordedStep: 'import',
+    areRequirementsMet: NOTHING_REQUIRED,
+  },
+];
 
 /** Why an account could not be added to the draft. */
 export const ACCOUNT_INPUT_FAILURE = {
@@ -142,27 +167,28 @@ export function initialDraft(clock: Clock): SetupDraft {
 }
 
 /**
- * The screens the dialog shows: the categories screen belongs to Household, so it is skipped
- * when that module is off.
+ * The screens the dialog shows: those that belong to no module and those whose module is on.
  * @param draft - The draft.
  * @returns The screens in order.
  */
 export function stepsOf(draft: SetupDraft): readonly SetupStepId[] {
-  return draft.modules.includes(MODULE.household)
-    ? ALL_STEPS
-    : ALL_STEPS.filter((step) => step !== SETUP_STEP_ID.categories);
+  return SETUP_STEPS.filter(
+    (step) => step.module === null || draft.modules.includes(step.module),
+  ).map((step) => step.id);
 }
 
 /**
- * Whether the person may leave the current screen with Next.
+ * Whether the person may leave the current screen with Next: its own requirements are met and
+ * another screen follows.
  * @param draft - The draft.
- * @returns False on the first screen while the name is blank.
+ * @returns False on the last screen, and while the current screen's requirements are not met.
  */
 export function canGoNext(draft: SetupDraft): boolean {
-  if (draft.step === SETUP_STEP_ID.basics) {
-    return draft.name.trim() !== '';
-  }
-  return stepsOf(draft).indexOf(draft.step) < stepsOf(draft).length - 1;
+  const current = SETUP_STEPS.find((step) => step.id === draft.step);
+  const steps = stepsOf(draft);
+  return (
+    current?.areRequirementsMet(draft) === true && steps.indexOf(draft.step) < steps.length - 1
+  );
 }
 
 /**
@@ -443,7 +469,8 @@ export function draftToCommands(draft: SetupDraft): readonly Command[] {
   const recorded = draft.finished
     .filter((step) => shown.includes(step))
     .flatMap((step) => {
-      const recordedStep = RECORDED_STEP[step];
+      const recordedStep =
+        SETUP_STEPS.find((definition) => definition.id === step)?.recordedStep ?? null;
       return recordedStep === null
         ? []
         : [{ kind: COMMAND_KIND.completeSetupStep, step: recordedStep } as const];
