@@ -31,12 +31,17 @@ const PUBLISHED = '(^|/)packages/core/src/modules/[^/]+/published\\.ts$';
 const UNIT_TEST_FILES = '\\.test\\.tsx?$';
 // The architecture fixtures pose as production code, so they are not one of the other kinds.
 const OTHER_KINDS = '(^|/)tests/(architecture/(?!fixtures/)|integration/|e2e/)';
+// Build output and dependencies are not source.
+const NOT_SOURCE = '(^|/)(node_modules|dist|out|release|coverage|test-results|playwright-report)/';
 /** @param {string[]} [alsoNot] - More paths that are not wanted. @returns {object} A `from` clause. */
-const unitTests = (alsoNot = []) => ({ path: UNIT_TEST_FILES, pathNot: [OTHER_KINDS, ...alsoNot] });
+const unitTests = (alsoNot = []) => ({
+  path: UNIT_TEST_FILES,
+  pathNot: [OTHER_KINDS, NOT_SOURCE, ...alsoNot],
+});
 // Node modules that reach the real file system, the network or other processes; a unit test that
 // needs one is an integration test.
 const REAL_IO =
-  '^(node:)?(fs|fs/promises|child_process|net|tls|dgram|dns|http|https|http2|worker_threads|cluster)$';
+  '^(node:)?(fs|fs/promises|child_process|net|tls|dgram|dns|dns/promises|http|https|http2|worker_threads|cluster|sqlite|inspector|inspector/promises)$';
 
 // Test files and the tests/ tree, except the architecture fixtures, which pose as production code.
 const TEST_FILES = ['\\.test\\.tsx?$', '\\.e2e\\.ts$', '(^|/)tests/(?!architecture/fixtures/)'];

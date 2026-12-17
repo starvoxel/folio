@@ -136,7 +136,7 @@ describe('isUnitTest', () => {
         'packages/core/src/a.ts',
         'tests/e2e/a.e2e.ts',
         'apps/desktop/dist/a.test.ts',
-        'tests/fixtures/a.test.ts',
+        'packages/core/coverage/a.test.ts',
       ]) {
         expect(isUnitTest(file)).toBe(false);
       }

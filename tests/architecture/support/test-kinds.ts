@@ -25,7 +25,6 @@ export const NOT_TESTED_DIRECTORIES = [
   'coverage',
   'test-results',
   'playwright-report',
-  'fixtures',
 ] as const;
 
 /**

@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -17,6 +18,18 @@ import { repositoryRoot } from './support/repository.js';
 const require = createRequire(import.meta.url);
 const config = require('../../.dependency-cruiser.cjs') as IConfiguration;
 const fixtures = 'tests/architecture/fixtures';
+
+/**
+ * Every folder under tests/ except the architecture tests, so a new folder of helpers is checked
+ * without anyone adding it to a list. The architecture folder holds the sample trees the rules are
+ * proved on, which break the rules on purpose.
+ * @returns The repository-relative folders.
+ */
+function testDirectories(): string[] {
+  return readdirSync(join(repositoryRoot, 'tests'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'architecture')
+    .map((entry) => `tests/${entry.name}`);
+}
 
 /** One broken rule: which rule, in which file, and on which import when it is an import. */
 interface Violation {
@@ -90,13 +103,7 @@ async function fixtureViolations(): Promise<string[]> {
 describe('packageImports', () => {
   describe('theRealWorkspace', () => {
     it('hasNoBoundaryViolations', async () => {
-      const violations = await violationsIn([
-        'packages',
-        'apps',
-        'tools',
-        'tests/integration',
-        'tests/e2e',
-      ]);
+      const violations = await violationsIn(['packages', 'apps', 'tools', ...testDirectories()]);
       expect(violations.map(describeViolation)).toEqual([]);
     });
   });
