@@ -13,7 +13,7 @@ A household reviews a month's exceptions, writes a note, closes the month, and f
 ## Scope
 
 - In: the shared calendar's `months` part (state, note, history) and the household closed-months part, with the household `CloseParticipant` of the [modular file foundation](modular-file-foundation.md); the close checklist (pure); close, reopen and re-confirmation commands; month history; the household frozen results and totals; the review queue and full pass; the month note; the Overview page's status, checklist, notes and history cards; the Close page; the thresholds in the file.
-- Out: totals, charts and the spending lists on Overview (A); net worth balances and entries (N; they are the net worth module's own close items, present only when that module is on, as M1.5 allows); undo and its history handling (H, which consumes the month tags); backup rotation (H).
+- Out: totals, charts and the spending lists on Overview (A); net worth balances and entries (N; they are the net worth module's own close items, present only when that module is on, as M1.5 allows); undo and its history handling (H, which consumes the month tags; this plan only tests the month-removal rule on change-set objects, see milestone 3); backup rotation (H).
 
 ## Approach
 
