@@ -1,0 +1,35 @@
+// ------------------------------
+// header-matching.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-17
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+/** How a profile's column names are matched with a file's header cells. */
+
+/**
+ * Fold a header name for matching: trimmed, lower case, inner whitespace collapsed to one space.
+ * @param name - A header cell or a profile's column name.
+ * @returns The folded name.
+ */
+export function foldHeader(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .split(/\s+/u)
+    .filter((part) => part !== '')
+    .join(' ');
+}
+
+/**
+ * Find a column in a header row.
+ * @param header - The file's header cells.
+ * @param name - The column name, matched after folding both.
+ * @returns The first matching column's index, or undefined when there is none.
+ */
+export function findColumn(header: readonly string[], name: string): number | undefined {
+  const wanted = foldHeader(name);
+  const index = header.findIndex((cell) => foldHeader(cell) === wanted);
+  return index === -1 ? undefined : index;
+}
