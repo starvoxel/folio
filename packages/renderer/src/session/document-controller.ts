@@ -1,0 +1,92 @@
+// ------------------------------
+// document-controller.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-16
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import {
+  err,
+  ok,
+  SHIPPED_REGISTRY,
+  type Command,
+  type CommandContext,
+  type Result,
+} from '@folio/core';
+
+import { createBudgetDocument, type BudgetDocument } from './budget-document.js';
+import type { CreateFailure, FileSession, SaveFailure } from './file-session.js';
+
+/** Why a budget could not be made from the setup dialog. */
+export const SETUP_FAILURE_KIND = {
+  create: 'create',
+  save: 'save',
+} as const;
+
+/** The reason a budget was not made. */
+export type SetupFailure =
+  | { readonly kind: typeof SETUP_FAILURE_KIND.create; readonly failure: CreateFailure }
+  | { readonly kind: typeof SETUP_FAILURE_KIND.save; readonly failure: SaveFailure };
+
+/** A budget file that was made and is now open. */
+export interface CreatedBudget {
+  readonly fileName: string;
+}
+
+/** What the app does to the file that is open. */
+export interface DocumentController {
+  /** The open budget, or null while none is open. */
+  readonly current: BudgetDocument | null;
+  /**
+   * Make a new budget file, apply the commands the setup dialog produced and save it. The file
+   * stays open when the save fails, so the person can try again.
+   */
+  createBudget(
+    name: string,
+    modules: readonly string[],
+    commands: readonly Command[],
+  ): Promise<Result<CreatedBudget, SetupFailure>>;
+}
+
+const context: CommandContext = {
+  lockedMonths: [],
+  accountHasTransactions: () => false,
+  modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
+};
+
+/**
+ * Make the controller of the open budget.
+ * @param session - The file session that holds the file; a promise because it asks the host.
+ * @returns A controller with no budget open.
+ */
+export function createDocumentController(session: Promise<FileSession>): DocumentController {
+  let current: BudgetDocument | null = null;
+  return {
+    get current() {
+      return current;
+    },
+    createBudget: async (name, modules, commands) => {
+      const files = await session;
+      const created = await files.create(name, modules);
+      if (!created.ok) {
+        return err({ kind: SETUP_FAILURE_KIND.create, failure: created.error });
+      }
+      const document = createBudgetDocument(files, created.value, () => context);
+      for (const command of commands) {
+        const applied = document.dispatch(command);
+        if (!applied.ok) {
+          // The dialog only produces commands the model accepts, so a refusal is a bug, not input.
+          throw new Error(`The setup commands were refused: ${applied.error.code}`);
+        }
+      }
+      current = document;
+      const saved = await document.save();
+      if (!saved.ok) {
+        return err({ kind: SETUP_FAILURE_KIND.save, failure: saved.error });
+      }
+      return ok({ fileName: created.value.file.name });
+    },
+  };
+}

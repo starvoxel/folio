@@ -16,6 +16,8 @@ import {
   createAppStore,
   initialAppState,
   navigateTo,
+  showOpenFile,
+  showSetup,
 } from './app-state.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
@@ -30,6 +32,7 @@ describe('initialAppState', () => {
         hasUnsavedChanges: false,
         month: '2026-11',
         ready: false,
+        setupOpen: false,
       });
     });
   });
@@ -93,6 +96,35 @@ describe('createAppStore', () => {
   describe('defaultState', () => {
     it('holdsTheInitialState', () => {
       expect(createAppStore(clock).getState()).toEqual(initialAppState(clock));
+    });
+  });
+});
+
+describe('showSetup', () => {
+  describe('aChange', () => {
+    it('opensAndClosesTheDialog', () => {
+      const opened = showSetup(initialAppState(clock), true);
+      expect(opened.setupOpen).toBe(true);
+      expect(showSetup(opened, false).setupOpen).toBe(false);
+    });
+  });
+  describe('noChange', () => {
+    it('returnsTheSameState', () => {
+      const state = initialAppState(clock);
+      expect(showSetup(state, false)).toBe(state);
+    });
+  });
+});
+
+describe('showOpenFile', () => {
+  describe('anyFile', () => {
+    it('showsItsNameWithNothingUnsaved', () => {
+      const state = showOpenFile(
+        { ...initialAppState(clock), hasUnsavedChanges: true },
+        'Plan.folio',
+      );
+      expect(state.fileName).toBe('Plan.folio');
+      expect(state.hasUnsavedChanges).toBe(false);
     });
   });
 });

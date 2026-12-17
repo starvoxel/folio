@@ -34,6 +34,8 @@ export interface AppState {
   readonly month: YearMonth;
   /** False until the machine settings have been read. */
   readonly ready: boolean;
+  /** Whether the dialog that sets up a new budget is open. */
+  readonly setupOpen: boolean;
 }
 
 /** The store that holds `AppState`. */
@@ -52,6 +54,7 @@ export function initialAppState(clock: Clock): AppState {
     hasUnsavedChanges: false,
     month: currentMonth(clock),
     ready: false,
+    setupOpen: false,
   };
 }
 
@@ -102,4 +105,24 @@ export function chooseMonth(state: AppState, month: YearMonth): AppState {
  */
 export function applySettings(state: AppState, settings: MachineSettings): AppState {
   return { ...state, themePreference: settings.theme, ready: true };
+}
+
+/**
+ * Open or close the dialog that sets up a new budget.
+ * @param state - The current state.
+ * @param setupOpen - Whether the dialog should show.
+ * @returns The new state; the same object when nothing changes.
+ */
+export function showSetup(state: AppState, setupOpen: boolean): AppState {
+  return state.setupOpen === setupOpen ? state : { ...state, setupOpen };
+}
+
+/**
+ * Show a budget file as the open one: its name in the top bar, with nothing unsaved.
+ * @param state - The current state.
+ * @param fileName - The file's name.
+ * @returns The new state.
+ */
+export function showOpenFile(state: AppState, fileName: string): AppState {
+  return { ...state, fileName, hasUnsavedChanges: false };
 }

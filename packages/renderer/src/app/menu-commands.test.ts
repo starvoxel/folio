@@ -23,6 +23,14 @@ describe('handleMenuCommand', () => {
     });
   });
 
+  describe('new', () => {
+    it('opensTheSetupDialog', () => {
+      const store = createAppStore(clock);
+      handleMenuCommand(store, 'new');
+      expect(store.getState().setupOpen).toBe(true);
+    });
+  });
+
   describe('aCommandWithoutAFeatureYet', () => {
     it('leavesTheStateAlone', () => {
       const store = createAppStore(clock);

@@ -7,7 +7,7 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { fixedClock, localDate } from '@folio/core';
+import { fixedClock, localDate, type IdSource } from '@folio/core';
 import { createMockHost, type MockHost } from '@folio/host-api';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app.js';
 import { AppServicesProvider } from './app-services.js';
 import { createAppStore, type AppStore } from './app-state.js';
+import { createDocumentController } from '../session/document-controller.js';
+import { createHostSession } from '../session/host-session.js';
+
+/**
+ * @returns A source of distinct ids.
+ */
+function sequentialIds(): IdSource {
+  let next = 0;
+  return () => {
+    next += 1;
+    return `aaaaaaaa-0000-4000-8000-${String(next).padStart(12, '0')}`;
+  };
+}
 
 interface Rendered {
   readonly host: MockHost;
@@ -58,6 +71,9 @@ async function renderApp(settings: unknown = null, width = 1440): Promise<Render
         cspNonce: undefined,
         formFactor: 'desktop',
         input: { pointer: 'fine', hover: true },
+        clock: fixedClock(localDate('2026-11-13')),
+        ids: sequentialIds(),
+        documents: createDocumentController(createHostSession(host)),
       }}
     >
       <App />
@@ -133,6 +149,34 @@ describe('App', () => {
       await waitFor(() => {
         expect(store.getState().page).toBe('settings');
       });
+    });
+  });
+});
+
+describe('App', () => {
+  describe('theNewCommand', () => {
+    it('makesTheFileFromTheDialogAndShowsItsName', async () => {
+      const { host, store } = await renderApp();
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      expect(await screen.findByTestId('dialog-setup')).toBeDefined();
+      fireEvent.click(screen.getByTestId('dialog-setup-close'));
+      await waitFor(() => {
+        expect(store.getState().fileName).toBe('Fresh.folio');
+      });
+      expect(store.getState().setupOpen).toBe(false);
+      expect(host.controls.fileBytes('/data/Fresh.folio')).toBeDefined();
+    });
+
+    it('keepsTheDialogOpenWhenTheSaveLocationIsCancelled', async () => {
+      const { host, store } = await renderApp();
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('dialog-setup-close'));
+      await waitFor(() => {
+        expect(host.controls.fileBytes('/data/Fresh.folio')).toBeUndefined();
+      });
+      expect(store.getState().setupOpen).toBe(true);
+      expect(screen.getByTestId('dialog-setup')).toBeDefined();
     });
   });
 });

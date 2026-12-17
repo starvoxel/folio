@@ -13,7 +13,7 @@
 
 import type { MenuCommand } from '@folio/host-api';
 
-import { navigateTo, type AppStore } from './app-state.js';
+import { navigateTo, showSetup, type AppStore } from './app-state.js';
 
 /** The entries of the hamburger menu, in order (H1.14). */
 export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly label: string }[] = [
@@ -29,13 +29,15 @@ export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly la
 ];
 
 /**
- * Carry out a menu command, from the hamburger menu or the host's native menu. Only Settings does
- * anything yet; the rest arrive with their features and are ignored until then.
+ * Carry out a menu command, from the hamburger menu or the host's native menu. Settings and New do
+ * something so far; the rest arrive with their features and are ignored until then.
  * @param store - The app state.
  * @param command - The command to carry out.
  */
 export function handleMenuCommand(store: AppStore, command: MenuCommand): void {
   if (command === 'settings') {
     store.setState((state) => navigateTo(state, 'settings'));
+  } else if (command === 'new') {
+    store.setState((state) => showSetup(state, true));
   }
 }
