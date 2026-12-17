@@ -49,7 +49,10 @@ export function parseAmountCell(text: string): Result<Money | null, AmountCellFa
   }
   rest = stripPrefix(rest, '$');
   if (rest.startsWith('-') || rest.startsWith('+')) {
-    isNegative = isNegative !== rest.startsWith('-');
+    if (isNegative) {
+      return err(IMPORT_FAILURE_CODE.badAmount);
+    }
+    isNegative = rest.startsWith('-');
     rest = stripPrefix(rest.slice(1), '$');
   }
   const digits = removeThousands(rest);
@@ -59,7 +62,7 @@ export function parseAmountCell(text: string): Result<Money | null, AmountCellFa
   const parsed = parseMoney(digits);
   if (!parsed.ok) {
     return err(
-      parsed.error.code === 'tooManyDecimals'
+      parsed.error.code === IMPORT_FAILURE_CODE.tooManyDecimals
         ? IMPORT_FAILURE_CODE.tooManyDecimals
         : IMPORT_FAILURE_CODE.badAmount,
     );

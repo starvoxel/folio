@@ -75,6 +75,15 @@ describe('parseAmountCell', () => {
     });
   });
 
+  describe('signInsideBrackets', () => {
+    it('returnsBadAmount', () => {
+      expect(parseAmountCell('(-5.00)')).toEqual({
+        ok: false,
+        error: IMPORT_FAILURE_CODE.badAmount,
+      });
+    });
+  });
+
   describe('doubleSign', () => {
     it('returnsBadAmount', () => {
       expect(parseAmountCell('--5')).toEqual({ ok: false, error: IMPORT_FAILURE_CODE.badAmount });
