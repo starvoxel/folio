@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Refuses the command-line switches that would hand the app to another process, unless automation
- * was asked for (AD-16).
+ * Holds the list of switches that open the app to a debugger and decides whether automation allows
+ * them (AD-16).
  */
 
 /** The switches that hand full control of the app to another process (AD-16). */

@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Wires the file host to the real file system, clock and process check, with backups in the app's
- * folder (AD-12).
+ * Joins the file host to the real disk, clock and process check, with backups under the app-data
+ * folder, never beside the budget file (AD-12).
  */
 
 import { createHash, randomUUID } from 'node:crypto';

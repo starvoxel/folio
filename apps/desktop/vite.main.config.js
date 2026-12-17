@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The bundle of the Electron main process: one CommonJS file with its dependencies inlined. */
+/** Bundles the main process to `main.cjs`, keeping `electron` external. */
 
 import { defineConfig } from 'vite';
 

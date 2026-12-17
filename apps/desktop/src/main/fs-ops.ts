@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The narrow set of file-system calls the host needs, so the logic around them can be tested without
- * a disk.
+ * The seam between the host's logic and the disk: `node-fs-ops.ts` implements it and `memory-fs.ts`
+ * fakes it for tests.
  */
 
 /** What the file system reports about a file. */

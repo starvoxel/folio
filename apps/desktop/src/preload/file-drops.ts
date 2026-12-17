@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Reports files dropped on the window with their real paths, which the sandboxed page cannot read,
- * only for a drop the person made.
+ * Where the preload turns a drop the person made into real file paths, which the sandboxed page
+ * cannot read itself.
  */
 
 /** The part of a drag event the preload reads; the preload has no DOM types of its own. */

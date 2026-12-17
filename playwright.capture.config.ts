@@ -6,10 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/**
- * Playwright setup for the privacy capture (AD-18): one scenario that runs the packaged app while
- * its network use is watched.
- */
+/** Runs only the privacy capture scenario from `tests/e2e` against the packaged app (AD-18). */
 
 import { defineConfig } from '@playwright/test';
 

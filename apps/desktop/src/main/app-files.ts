@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Maps a request path under the app origin to a file inside the built renderer, refusing anything
- * that escapes the directory.
+ * Keeps the path check for served files in one function, so directory-escape cases are tested
+ * without a server.
  */
 
 import { resolve, sep } from 'node:path';

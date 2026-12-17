@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Builds the macOS menu bar (H1.16), kept to the minimum for now. Folio commands go to the page. */
+/**
+ * The macOS menu as plain data, apart from Electron's `Menu`, so a test can read it (H1.16). Windows
+ * and Linux use the in-page menu.
+ */
 
 import type { MenuItemConstructorOptions } from 'electron';
 

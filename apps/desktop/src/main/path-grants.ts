@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The files the person has chosen this session. The page may name a file only if it was granted
- * here.
+ * Remembers the files the person chose, so the page can name only those. Paths compare without case
+ * on Windows and macOS.
  */
 
 import { isAbsolute, resolve } from 'node:path';

@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Opens the app window with the renderer locked down: context isolation on, Node off, sandbox on
- * (AD-18).
+ * Creates the one app window with the web preferences that keep the page away from Node and the
+ * operating system (AD-18).
  */
 
 import { join } from 'node:path';

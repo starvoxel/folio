@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Playwright setup for the end-to-end tests (AD-14, AD-16), which drive the packaged app. */
+/**
+ * Runs the end-to-end tests in `tests/e2e` against the packaged app, one at a time and without
+ * retries (AD-14, AD-16).
+ */
 
 import { defineConfig } from '@playwright/test';
 

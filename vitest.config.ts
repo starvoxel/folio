@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** One Vitest project per kind of test (AD-14), each runnable on its own. */
+/**
+ * Defines the architecture, unit and integration test projects (AD-14), so each kind runs alone with
+ * `--project`.
+ */
 
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';

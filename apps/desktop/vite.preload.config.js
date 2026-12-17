@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The bundle of the preload script: one CommonJS file, since a sandboxed preload can require only
- * `electron`.
+ * Bundles the preload to `preload.cjs`. Everything but `electron` is inlined because a sandboxed
+ * preload can require nothing else.
  */
 
 import { defineConfig } from 'vite';

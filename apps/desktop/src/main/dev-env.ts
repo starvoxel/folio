@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Applies the few settings a `.env` file may supply, only in an unpackaged run. Anything else in it
- * is ignored.
+ * Lets a developer set a few variables in a `.env` file without letting it reach the ones the
+ * hardening depends on (AD-16).
  */
 
 import { parseEnv } from 'node:util';

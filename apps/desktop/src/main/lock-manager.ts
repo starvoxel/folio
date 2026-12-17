@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Takes and releases the sidecar locks of budget files, creating the lock file only if none exists
- * (AD-12).
+ * The lock and release flow over `FsOps`. What a lock file says and when it counts as stale live in
+ * `lock-file.ts` (AD-12).
  */
 
 import type { LockOptions, LockResult } from '@folio/host-api';
