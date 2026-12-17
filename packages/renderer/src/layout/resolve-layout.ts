@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Picks the layout for a profile and width class: the class, the nearest narrower class, the
- * profile's default, then the same for desktop.
+ * The layout lookup and its fallback rules. It takes the registry as an argument, so a test can use
+ * a small one, and `layoutFor` binds the app's own (AD-21).
  */
 
 import type { FormFactor } from '@folio/host-api';
