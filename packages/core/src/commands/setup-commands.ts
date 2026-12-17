@@ -13,8 +13,8 @@
 
 import type { BudgetModel } from '../budget/model.js';
 import { err, ok, type Result } from '../support/result.js';
-import type { ChangeSet } from './change-set.js';
-import { FAILURE, type Command, type CommandFailure } from './command.js';
+import { PART_KIND, type ChangeSet } from './change-set.js';
+import { FAILURE, type COMMAND_KIND, type Command, type CommandFailure } from './command.js';
 
 /**
  * Record that a setup step is done, so the screens that finish an unfinished step can tell (S1.11).
@@ -24,7 +24,7 @@ import { FAILURE, type Command, type CommandFailure } from './command.js';
  */
 export function planCompleteSetupStep(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'completeSetupStep' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.completeSetupStep }>,
 ): Result<ChangeSet, CommandFailure> {
   const done = model.settings.setup.completedSteps;
   if (done.includes(command.step)) {
@@ -32,7 +32,12 @@ export function planCompleteSetupStep(
   }
   return ok({
     parts: [
-      { kind: 'setupProgress', scope: 'global', before: done, after: [...done, command.step] },
+      {
+        kind: PART_KIND.setupProgress,
+        scope: 'global',
+        before: done,
+        after: [...done, command.step],
+      },
     ],
     touchedMonths: [],
   });

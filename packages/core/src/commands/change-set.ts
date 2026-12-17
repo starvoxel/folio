@@ -30,35 +30,52 @@ export interface EntityChange<T> {
   readonly after: Placed<T> | null;
 }
 
+/** The kind of every part of a change set. */
+export const PART_KIND = {
+  account: 'account',
+  householdAccount: 'householdAccount',
+  observation: 'observation',
+  enabledModules: 'enabledModules',
+  setupProgress: 'setupProgress',
+  modulePart: 'modulePart',
+  category: 'category',
+} as const;
+
 /** One part of a change set. Accounts and categories are global (AD-5); months arrive later. */
 export type ChangePart =
-  | ({ readonly kind: 'account'; readonly scope: 'global' } & EntityChange<Account>)
+  | ({ readonly kind: typeof PART_KIND.account; readonly scope: 'global' } & EntityChange<Account>)
   | ({
-      readonly kind: 'householdAccount';
+      readonly kind: typeof PART_KIND.householdAccount;
       readonly scope: 'global';
     } & EntityChange<HouseholdAccount>)
-  | ({ readonly kind: 'observation'; readonly scope: 'global' } & EntityChange<Observation>)
+  | ({
+      readonly kind: typeof PART_KIND.observation;
+      readonly scope: 'global';
+    } & EntityChange<Observation>)
   | {
-      readonly kind: 'enabledModules';
+      readonly kind: typeof PART_KIND.enabledModules;
       readonly scope: 'global';
       readonly before: readonly string[];
       readonly after: readonly string[];
     }
   | {
-      readonly kind: 'setupProgress';
+      readonly kind: typeof PART_KIND.setupProgress;
       readonly scope: 'global';
       readonly before: readonly SetupStep[];
       readonly after: readonly SetupStep[];
     }
   | {
-      readonly kind: 'modulePart';
+      readonly kind: typeof PART_KIND.modulePart;
       readonly scope: 'global';
       /** The part's name. */
       readonly name: string;
       readonly before: { readonly value: unknown } | null;
       readonly after: { readonly value: unknown } | null;
     }
-  | ({ readonly kind: 'category'; readonly scope: 'global' } & EntityChange<Category>);
+  | ({
+      readonly kind: typeof PART_KIND.category;
+      readonly scope: 'global';
+    } & EntityChange<Category>);
 
 /** The kinds of part. */
 type PartKind = ChangePart['kind'];
@@ -96,25 +113,28 @@ function replaceIn<T extends { readonly id: string }>(
 
 /** How each kind of part changes the model: the list it lives in is the only difference. */
 const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) => BudgetModel } = {
-  account: (model, part) => ({ ...model, accounts: replaceIn(model.accounts, part) }),
-  householdAccount: (model, part) => ({
+  [PART_KIND.account]: (model, part) => ({ ...model, accounts: replaceIn(model.accounts, part) }),
+  [PART_KIND.householdAccount]: (model, part) => ({
     ...model,
     householdAccounts: replaceIn(model.householdAccounts, part),
   }),
-  observation: (model, part) => ({
+  [PART_KIND.observation]: (model, part) => ({
     ...model,
     observations: replaceIn(model.observations, part),
   }),
-  category: (model, part) => ({ ...model, categories: replaceIn(model.categories, part) }),
-  enabledModules: (model, part) => ({
+  [PART_KIND.category]: (model, part) => ({
+    ...model,
+    categories: replaceIn(model.categories, part),
+  }),
+  [PART_KIND.enabledModules]: (model, part) => ({
     ...model,
     settings: { ...model.settings, enabledModules: part.after },
   }),
-  setupProgress: (model, part) => ({
+  [PART_KIND.setupProgress]: (model, part) => ({
     ...model,
     settings: { ...model.settings, setup: { completedSteps: part.after } },
   }),
-  modulePart: (model, part) => {
+  [PART_KIND.modulePart]: (model, part) => {
     const rest = Object.fromEntries(
       Object.entries(model.moduleParts).filter(([name]) => name !== part.name),
     );
@@ -127,13 +147,13 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
 
 /** How each kind of part is swapped for its inverse. */
 const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
-  account: (part) => ({ ...part, before: part.after, after: part.before }),
-  householdAccount: (part) => ({ ...part, before: part.after, after: part.before }),
-  observation: (part) => ({ ...part, before: part.after, after: part.before }),
-  category: (part) => ({ ...part, before: part.after, after: part.before }),
-  enabledModules: (part) => ({ ...part, before: part.after, after: part.before }),
-  setupProgress: (part) => ({ ...part, before: part.after, after: part.before }),
-  modulePart: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.account]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.householdAccount]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.observation]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.category]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.enabledModules]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.setupProgress]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.modulePart]: (part) => ({ ...part, before: part.after, after: part.before }),
 };
 
 /**
