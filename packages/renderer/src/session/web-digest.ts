@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The SHA-256 the format code uses, through the page's own `crypto.subtle`, so `core` needs no hash
+ * of its own.
+ */
+
 import type { Digest } from '@folio/core';
 
 /**

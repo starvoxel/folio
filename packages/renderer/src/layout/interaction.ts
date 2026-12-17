@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * How controls behave for the way the user points, such as target size, independent of width
+ * (AD-21).
+ */
+
 import type { InputStyle } from '@folio/host-api';
 
 /** How controls behave for the way the user points, independent of the width class (AD-21). */

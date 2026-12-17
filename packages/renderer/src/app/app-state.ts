@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The UI state of the app shell (page, month, theme choice and file status) and the store and
+ * functions that change it. It holds no financial data.
+ */
+
 import {
   createStore,
   currentMonth,

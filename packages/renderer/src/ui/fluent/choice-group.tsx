@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** A labelled group of mutually exclusive choices, such as light, dark or system. */
+
 import type { ReactElement } from 'react';
 
 import { Field, Radio, RadioGroup } from '@fluentui/react-components';

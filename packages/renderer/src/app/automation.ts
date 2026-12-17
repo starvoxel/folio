@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The `window.__folio` hook that tests and agents read the page state through (AD-16). It exists
+ * only when the app starts with FOLIO_AUTOMATION=1.
+ */
+
 import type { ThemePreference } from '@folio/core';
 
 import { navigateTo, type AppState, type AppStore } from './app-state.js';

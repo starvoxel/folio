@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** A stand-in for a page whose feature is not built; each real page replaces it when its plan lands. */
+
 import type { ReactElement } from 'react';
 
 import { testIds } from '../app/test-ids.js';

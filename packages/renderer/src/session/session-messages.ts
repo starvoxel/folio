@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * What to tell the person when a file cannot be opened, created or saved, and what to do next. No
+ * message repeats anything from the file.
+ */
+
 import { DECODE_FAILURE_CODE } from '@folio/core';
 
 import {

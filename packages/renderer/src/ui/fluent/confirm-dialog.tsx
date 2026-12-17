@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** A modal confirmation with a title, a message and confirm and cancel buttons. */
+
 import type { ReactElement } from 'react';
 
 import {

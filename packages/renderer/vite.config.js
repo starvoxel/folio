@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The production build of the renderer. The desktop app serves `dist/` over its own protocol
+ * (AD-18), so assets use relative paths and nothing loads from the network.
+ */
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 

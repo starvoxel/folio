@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The width classes, the pixel threshold where each starts, and the function that classifies a width
+ * (AD-21).
+ */
+
 /** The size steps of the area the app has, from narrowest to widest. */
 export const WIDTH_CLASSES = ['compact', 'medium', 'regular', 'wide', 'ultrawide'] as const;
 

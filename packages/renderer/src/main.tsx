@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Starts the shipped renderer: takes the host bridge from the preload script and mounts the app, or
+ * says it cannot run without one.
+ */
+
 import { mountApp } from './app/mount-app.js';
 
 /**

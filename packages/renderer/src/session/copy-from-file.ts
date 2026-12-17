@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Reads another budget file for its categories, without locking or changing it (S1.6), and reports
+ * why it could not.
+ */
+
 import {
   categoriesFromFile,
   DECODE_FAILURE_CODE,

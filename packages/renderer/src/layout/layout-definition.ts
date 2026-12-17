@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The shape of a layout: how pages are reached, what the top bar shows and the content's padding
+ * (AD-21).
+ */
+
 /** How the user reaches the pages. A form exists here only once a shell renders it (AD-21). */
 export type NavigationForm = 'leftPane' | 'drawer';
 

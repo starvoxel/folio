@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The hamburger menu entries and the handler that carries out a menu command from either the in-page
+ * or the native menu.
+ */
+
 import type { MenuCommand } from '@folio/host-api';
 
 import { navigateTo, type AppStore } from './app-state.js';

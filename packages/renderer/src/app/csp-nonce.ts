@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Reads the content security policy nonce the desktop protocol handler puts in the page (AD-18). */
+
 const PLACEHOLDER = '__CSP_NONCE__';
 
 /**

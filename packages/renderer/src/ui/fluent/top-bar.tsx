@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The top bar: navigation toggle, month picker, command buttons and the hamburger menu, with what
+ * moves to the overflow menu set by the layout (AD-21).
+ */
+
 import type { ReactElement } from 'react';
 
 import {

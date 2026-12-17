@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The hook components use to read the app state and re-render when it changes (AD-14). */
+
 import { useSyncExternalStore } from 'react';
 
 import type { AppState, AppStore } from './app-state.js';

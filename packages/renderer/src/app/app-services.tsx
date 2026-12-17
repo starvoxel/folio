@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The React context that gives components the host, the app state, the CSP nonce and the layout, so
+ * none of them import those directly.
+ */
+
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
 
 import type { FormFactor, HostApi, InputStyle } from '@folio/host-api';

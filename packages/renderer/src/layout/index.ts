@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The public entry point of the layout code: width classes, layout definitions, the registry and
+ * interaction rules.
+ */
+
 export { interactionFor, TARGET_SIZE_PX, type Interaction } from './interaction.js';
 export type {
   ContentRules,

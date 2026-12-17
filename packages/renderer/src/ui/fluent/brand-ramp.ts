@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The brand colour ramp around the accent #0078D4 that both themes are built from (AD-15). */
+
 import type { BrandVariants } from '@fluentui/react-components';
 
 /**

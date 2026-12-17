@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The region a page is drawn in, arranged by the layout's content rules. */
+
 import type { ReactElement, ReactNode } from 'react';
 
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';

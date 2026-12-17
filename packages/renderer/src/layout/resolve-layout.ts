@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Looks up the layout for a profile and width class, falling back to the nearest narrower class and
+ * then the desktop profile.
+ */
+
 import type { FormFactor } from '@folio/host-api';
 
 import type { LayoutDefinition } from './layout-definition.js';
