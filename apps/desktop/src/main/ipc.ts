@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Registers the IPC handlers behind the bridge. It refuses any message not from the app page and
+ * wraps failures as results.
+ */
+
 import { app, ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
 
 import type { FileContents, FileRef, HostInfo, LockResult, WriteResult } from '@folio/host-api';

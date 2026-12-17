@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Checks the paths the preload read from a file drop: absolute paths of CSV files only, up to a
+ * fixed count.
+ */
+
 import { basename, extname, isAbsolute } from 'node:path';
 
 import type { FileRef } from '@folio/host-api';

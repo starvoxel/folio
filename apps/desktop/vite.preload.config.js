@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Bundles the preload to `preload.cjs`. Everything but `electron` is inlined because a sandboxed
+ * preload can require nothing else.
+ */
+
 import { defineConfig } from 'vite';
 
 /**

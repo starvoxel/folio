@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Where the preload turns a drop the person made into real file paths, which the sandboxed page
+ * cannot read itself.
+ */
+
 /** The part of a drag event the preload reads; the preload has no DOM types of its own. */
 export interface DropEventLike {
   /** False for an event a script made up. */

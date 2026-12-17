@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Runs the end-to-end tests in `tests/e2e` against the packaged app, one at a time and without
+ * retries (AD-14, AD-16).
+ */
+
 import { defineConfig } from '@playwright/test';
 
 /**

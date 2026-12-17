@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Holds the list of switches that open the app to a debugger and decides whether automation allows
+ * them (AD-16).
+ */
+
 /** The switches that hand full control of the app to another process (AD-16). */
 const REFUSED_SWITCH = /^--(remote-debugging-[a-z-]+|remote-allow-origins|inspect[a-z-]*)(=|$)/u;
 

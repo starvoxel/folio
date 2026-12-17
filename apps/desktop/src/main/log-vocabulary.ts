@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The words a masked log message may keep, so a message stays readable without leaking values. */
+
 // Words `maskMessage` keeps from third-party errors; this list is all they can reveal, so review
 // each addition. Add only plain error words, never names (will, may, key), brands (apple, shell)
 // or finance terms (account, amount, bank). One lower-case string per group, readable as a sentence.

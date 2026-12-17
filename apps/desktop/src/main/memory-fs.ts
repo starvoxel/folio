@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The test double for `FsOps`: times come from a counter so runs repeat, and any call can be made to
+ * fail.
+ */
+
 import { dirname } from 'node:path';
 
 import type { FsOps } from './fs-ops.js';

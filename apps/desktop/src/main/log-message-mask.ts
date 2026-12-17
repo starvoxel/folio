@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Hides the words, numbers and quoted text in a third-party error message so it can be logged
+ * without personal data.
+ */
+
 import { LOG_VOCABULARY, POSITION_WORDS } from './log-vocabulary.js';
 
 /** What replaces a hidden word, number or quoted text. */

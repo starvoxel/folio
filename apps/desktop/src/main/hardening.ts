@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The process and session hardening done before the app is ready: refuse every request but the app's
+ * own, and every permission (AD-18).
+ */
+
 import { app, session, type Session, type WebContents } from 'electron';
 
 import { isAllowedRequest, isAppUrl, describeUrlForLog } from './app-origin.js';

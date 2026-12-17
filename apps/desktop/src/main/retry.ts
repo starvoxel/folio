@@ -7,6 +7,11 @@
 // ------------------------------
 
 /**
+ * Repeats a file operation after a short wait when it fails with a transient error code, such as an
+ * antivirus scan holding the file.
+ */
+
+/**
  * The error codes that mean "something else briefly has the file", which Windows reports when
  * antivirus or a sync client holds a file while it is replaced.
  */

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Names backups, finds the ones made for a file and decides which to prune, with no file-system
+ * access.
+ */
+
 import { extname } from 'node:path';
 
 /** How many backups of one file are kept. Backup frequency and retention settings come later (H). */

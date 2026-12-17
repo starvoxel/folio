@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Keeps error text off the IPC boundary: the page gets a code and fixed text, so a message that
+ * could quote data never reaches it.
+ */
+
 import { HostError, type HostErrorCode } from '@folio/host-api';
 
 /** What a failed handler tells the page: a code and fixed text, never the error's own message. */

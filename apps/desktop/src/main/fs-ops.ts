@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The seam between the host's logic and the disk: `node-fs-ops.ts` implements it and `memory-fs.ts`
+ * fakes it for tests.
+ */
+
 /** What the file system reports about a file. */
 export interface FsStat {
   readonly mtimeMs: number;
