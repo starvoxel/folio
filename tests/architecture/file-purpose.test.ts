@@ -16,6 +16,18 @@ const config = [
   { plugins: { folio }, rules: { 'folio/file-purpose': ['error', { max: 3 }] } },
 ] as unknown as Linter.Config[];
 
+/**
+ * Build a linter config for the rule with the given options.
+ * @param options - The rule options, or none for the defaults.
+ * @returns The config.
+ */
+function configWith(options?: { max: number }): Linter.Config[] {
+  const setting = options === undefined ? 'error' : ['error', options];
+  return [
+    { plugins: { folio }, rules: { 'folio/file-purpose': setting } },
+  ] as unknown as Linter.Config[];
+}
+
 const header = [
   '// ------------------------------',
   '// sample.js',
@@ -98,6 +110,44 @@ describe('filePurpose', () => {
     it('flagsACommentThatStartsLater', () => {
       expect(lint('\n/** What this file holds. */\n\nconst a = 1;')).toEqual([
         expect.stringContaining('no purpose comment'),
+      ]);
+    });
+  });
+
+  describe('purposeAtTheEndOfTheFile', () => {
+    it('allowsABlockWithNoCodeAfterIt', () => {
+      expect(lint('/** What this file holds. */')).toEqual([]);
+    });
+  });
+
+  describe('purposeWithoutABlankLineBefore', () => {
+    it('flagsCodeOnTheLineAboveTheBlock', () => {
+      const code = `${header}const a = 1;\n/** What this holds. */\n\nconst b = 2;`;
+      expect(linter.verify(code, config, 'sample.js').map((m) => m.message)).toEqual([
+        expect.stringContaining('blank line'),
+      ]);
+    });
+  });
+
+  describe('maxOption', () => {
+    const body = (count: number): string => `${block(count)}\n\nconst a = 1;`;
+    const messagesFor = (count: number, options?: { max: number }): string[] =>
+      linter
+        .verify(`${header}\n${body(count)}`, configWith(options), 'sample.js')
+        .map((m) => m.message);
+
+    it('defaultsToThreeLines', () => {
+      expect(messagesFor(3)).toEqual([]);
+      expect(messagesFor(4)).toHaveLength(1);
+    });
+
+    it('allowsMoreLinesWhenRaised', () => {
+      expect(messagesFor(5, { max: 5 })).toEqual([]);
+    });
+
+    it('flagsFewerLinesWhenLowered', () => {
+      expect(messagesFor(2, { max: 1 })).toEqual([
+        expect.stringContaining('2 lines; it must be 1 to 1'),
       ]);
     });
   });
