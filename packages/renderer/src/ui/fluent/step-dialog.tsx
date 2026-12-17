@@ -1,0 +1,104 @@
+// ------------------------------
+// step-dialog.tsx
+//
+// Author: Starvoxel AI Agent - 2026-12-16
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import type { ReactElement, ReactNode } from 'react';
+
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components';
+
+import { ActionButton } from './action-button.js';
+
+const useStyles = makeStyles({
+  content: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalM,
+  },
+  progress: {
+    color: tokens.colorNeutralForeground2,
+  },
+});
+
+/** Properties of `StepDialog`. */
+export interface StepDialogProps {
+  readonly title: string;
+  /** Where the person is, such as "Step 2 of 4". */
+  readonly progress: string;
+  readonly children: ReactNode;
+  readonly backLabel: string;
+  readonly nextLabel: string;
+  readonly closeLabel: string;
+  /** Null on the first step, which has nothing to go back to. */
+  readonly onBack: (() => void) | null;
+  readonly nextDisabled: boolean;
+  readonly onNext: () => void;
+  /** Called by the close button and by Escape. */
+  readonly onClose: () => void;
+  /** The `data-testid` of the dialog; its buttons add `-back`, `-next` and `-close`. */
+  readonly testId: string;
+}
+
+/**
+ * A modal dialog for one step of several, with Back, Next and Close. Focus moves into the dialog
+ * while it is open, Escape closes it, and everything is reachable from the keyboard.
+ * @param props - The texts, the step's content and the handlers.
+ * @returns The dialog element.
+ */
+export function StepDialog(props: StepDialogProps): ReactElement {
+  const styles = useStyles();
+  return (
+    <Dialog
+      open
+      modalType="modal"
+      onOpenChange={(_event, data) => {
+        if (!data.open) {
+          props.onClose();
+        }
+      }}
+    >
+      <DialogSurface data-testid={props.testId}>
+        <DialogBody>
+          <DialogTitle>{props.title}</DialogTitle>
+          <DialogContent className={styles.content}>
+            <span className={styles.progress}>{props.progress}</span>
+            {props.children}
+          </DialogContent>
+          <DialogActions>
+            <ActionButton
+              label={props.closeLabel}
+              testId={`${props.testId}-close`}
+              onClick={props.onClose}
+            />
+            {props.onBack !== null && (
+              <ActionButton
+                label={props.backLabel}
+                testId={`${props.testId}-back`}
+                onClick={props.onBack}
+              />
+            )}
+            <ActionButton
+              label={props.nextLabel}
+              testId={`${props.testId}-next`}
+              onClick={props.onNext}
+              emphasis="primary"
+              disabled={props.nextDisabled}
+            />
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  );
+}
