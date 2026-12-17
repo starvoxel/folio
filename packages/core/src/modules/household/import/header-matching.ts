@@ -14,12 +14,19 @@
  * @returns The folded name.
  */
 export function foldHeader(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .split(/\s+/u)
-    .filter((part) => part !== '')
-    .join(' ');
+  const words: string[] = [];
+  let word = '';
+  // A character loop, not a regular expression: header cells are untrusted file text.
+  for (const char of name.toLowerCase()) {
+    if (char.trim() === '') {
+      words.push(word);
+      word = '';
+    } else {
+      word += char;
+    }
+  }
+  words.push(word);
+  return words.filter((part) => part !== '').join(' ');
 }
 
 /**
