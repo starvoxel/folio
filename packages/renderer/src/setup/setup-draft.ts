@@ -69,7 +69,8 @@ const SETUP_STEPS: readonly SetupStepDefinition[] = [
     id: SETUP_STEP_ID.accounts,
     module: null,
     recordedStep: 'accounts',
-    areRequirementsMet: NOTHING_REQUIRED,
+    // A budget with no account has nothing to import into or close.
+    areRequirementsMet: (draft) => draft.accounts.length > 0,
   },
   {
     id: SETUP_STEP_ID.categories,
