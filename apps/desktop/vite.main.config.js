@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The bundle of the Electron main process: one CommonJS file with its dependencies inlined. */
+
 import { defineConfig } from 'vite';
 
 /**

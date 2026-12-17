@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Reads `tcpdump` text and reports every DNS name the app looked up. */
+
 import { isLoopbackAddress } from './addresses.js';
 import type { Finding } from './findings.js';
 

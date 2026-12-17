@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Turns a handler failure into a code and fixed text for the page, never the error's own message. */
+
 import { HostError, type HostErrorCode } from '@folio/host-api';
 
 /** What a failed handler tells the page: a code and fixed text, never the error's own message. */

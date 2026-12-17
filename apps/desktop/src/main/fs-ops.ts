@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The narrow set of file-system calls the host needs, so the logic around them can be tested without
+ * a disk.
+ */
+
 /** What the file system reports about a file. */
 export interface FsStat {
   readonly mtimeMs: number;

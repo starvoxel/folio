@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * What the privacy capture reports: each outbound attempt seen, and whether any of them fails the
+ * run.
+ */
+
 /** Which observation produced a finding. */
 export type FindingSource = 'strace' | 'dns' | 'socket-sample';
 

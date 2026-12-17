@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Applies the few settings a `.env` file may supply, only in an unpackaged run. Anything else in it
+ * is ignored.
+ */
+
 import { parseEnv } from 'node:util';
 
 /**

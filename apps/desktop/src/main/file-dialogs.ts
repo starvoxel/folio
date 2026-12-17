@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The native open and save dialogs. Each path they return is granted to the page, the only way it
+ * gets one.
+ */
+
 import { basename } from 'node:path';
 
 import { BrowserWindow, dialog, type WebContents } from 'electron';

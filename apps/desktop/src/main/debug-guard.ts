@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Refuses the command-line switches that would hand the app to another process, unless automation
+ * was asked for (AD-16).
+ */
+
 /** The switches that hand full control of the app to another process (AD-16). */
 const REFUSED_SWITCH = /^--(remote-debugging-[a-z-]+|remote-allow-origins|inspect[a-z-]*)(=|$)/u;
 

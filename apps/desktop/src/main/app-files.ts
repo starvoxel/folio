@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Maps a request path under the app origin to a file inside the built renderer, refusing anything
+ * that escapes the directory.
+ */
+
 import { resolve, sep } from 'node:path';
 
 /**

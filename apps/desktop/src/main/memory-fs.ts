@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** An in-memory file system for unit tests, with a way to fail a chosen call. */
+
 import { dirname } from 'node:path';
 
 import type { FsOps } from './fs-ops.js';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Opens the app window with the renderer locked down: context isolation on, Node off, sandbox on
+ * (AD-18).
+ */
+
 import { join } from 'node:path';
 
 import { app, BrowserWindow, screen } from 'electron';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Runs jobs for the same key one after another and for different keys side by side, so two saves of
+ * one file never overlap.
+ */
+
 /** Runs jobs that share a key one after another, and jobs with different keys side by side. */
 export interface SerialQueue {
   /**

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Logs uncaught exceptions and unhandled rejections and tells the person once, instead of the app
+ * dying silently.
+ */
+
 import type { Logger } from './logger.js';
 
 /** The part of `process` that `installErrorHandlers` uses, so a test can pass a fake. */

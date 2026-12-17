@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** How each file event the page reports is logged: its level, fixed text and a closed set of fields. */
+
 import { FILE_EVENT_KIND, type FileEvent } from '@folio/host-api';
 
 import type { LogFields, Logger } from './logger.js';

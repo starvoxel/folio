@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The files the person has chosen this session. The page may name a file only if it was granted
+ * here.
+ */
+
 import { isAbsolute, resolve } from 'node:path';
 
 /**

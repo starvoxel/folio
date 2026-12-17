@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** One Vitest project per kind of test (AD-14), each runnable on its own. */
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 

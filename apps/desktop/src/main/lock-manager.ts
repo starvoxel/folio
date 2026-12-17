@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Takes and releases the sidecar locks of budget files, creating the lock file only if none exists
+ * (AD-12).
+ */
+
 import type { LockOptions, LockResult } from '@folio/host-api';
 
 import type { FsOps } from './fs-ops.js';

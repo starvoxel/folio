@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Playwright setup for the end-to-end tests (AD-14, AD-16), which drive the packaged app. */
+
 import { defineConfig } from '@playwright/test';
 
 /**

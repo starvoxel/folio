@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The lint rules for the whole repository: strict typed TypeScript, the JSDoc and style rules from
+ * the standards, and Folio's own `folio` rules for file headers and comment length.
+ */
+
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import jsdoc from 'eslint-plugin-jsdoc';

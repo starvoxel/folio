@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The IPC channel names between the preload bridge and the main process, and the shape of a
+ * handler's answer.
+ */
+
 import type { HostErrorCode } from '@folio/host-api';
 
 /** The IPC channels between the preload bridge and the main process. Nothing else is handled. */

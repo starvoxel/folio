@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Builds the content security policy of the app page (AD-18): nothing loads from outside the app. */
+
 /**
  * Build the content security policy of the app page (AD-18). Nothing loads from outside the app's
  * own origin, scripts only from files, no network connections, no frames, no plug-ins. Style

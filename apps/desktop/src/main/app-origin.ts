@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The app's custom protocol and page address, and the test for whether a URL belongs to the app page
+ * (AD-18).
+ */
+
 /** The custom protocol the UI is served from, instead of file:// (AD-18). */
 export const APP_SCHEME = 'folio';
 

@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Builds the macOS menu bar (H1.16), kept to the minimum for now. Folio commands go to the page. */
+
 import type { MenuItemConstructorOptions } from 'electron';
 
 import type { MenuCommand } from '@folio/host-api';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Saves a file by writing a temporary file beside it and replacing the original, and reads the stamp
+ * the on-disk change check compares (AD-12).
+ */
+
 import { basename, dirname, join } from 'node:path';
 
 import {

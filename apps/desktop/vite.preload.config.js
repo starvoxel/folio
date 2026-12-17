@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The bundle of the preload script: one CommonJS file, since a sandboxed preload can require only
+ * `electron`.
+ */
+
 import { defineConfig } from 'vite';
 
 /**

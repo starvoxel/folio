@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Chooses the first-open window size from the screen: the design size where it fits, else a share of
+ * the usable area.
+ */
+
 /** A width and a height in device-independent pixels. */
 export interface Size {
   readonly width: number;

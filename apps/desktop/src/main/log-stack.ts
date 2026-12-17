@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Makes a stack trace safe to log: capped frames and paths cut to what carries no personal data. */
+
 /** The most frames one stack may log. V8 keeps ten by default, so this is a ceiling, not a target. */
 export const MAX_STACK_FRAMES = 20;
 // A frame longer than this is cut. The numbers here are judgement, not measured: a bundled frame

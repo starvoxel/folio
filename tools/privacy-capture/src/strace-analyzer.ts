@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Reads `strace` network output and reports every destination that is not on this machine. */
+
 import { KNOWN_NOTICE, isLoopbackAddress } from './addresses.js';
 import type { Finding } from './findings.js';
 
