@@ -13,7 +13,7 @@
 
 import { err, ok, type Result } from '../../../support/result.js';
 import { IMPORT_FAILURE_CODE, importFailure, type ImportFailure } from './import-failures.js';
-import { MAX_CSV_RECORDS } from './import-limits.js';
+import { MAX_CSV_ROWS, MAX_LEADING_RECORDS } from './import-limits.js';
 
 /** The delimiters a CSV may use, in the order a tie is settled. */
 export const CSV_DELIMITERS = [',', ';', '\t'] as const;
@@ -49,7 +49,7 @@ const DELIMITER_SAMPLE_RECORDS = 100;
  */
 export function readCsv(text: string): Result<CsvTable, ImportFailure> {
   const delimiter = detectDelimiter(text);
-  const split = splitRecords(text, delimiter, MAX_CSV_RECORDS);
+  const split = splitRecords(text, delimiter, MAX_CSV_ROWS + MAX_LEADING_RECORDS);
   if (!split.ok) {
     return split;
   }
@@ -61,6 +61,9 @@ export function readCsv(text: string): Result<CsvTable, ImportFailure> {
     return err(importFailure(IMPORT_FAILURE_CODE.noHeader));
   }
   const rows = records.slice(headerIndex + 1);
+  if (rows.length > MAX_CSV_ROWS) {
+    return tooManyRecords();
+  }
   const misfit = rows.find((record) => record.fields.length !== width);
   if (misfit !== undefined) {
     return err(importFailure(IMPORT_FAILURE_CODE.wrongColumnCount, misfit.line));

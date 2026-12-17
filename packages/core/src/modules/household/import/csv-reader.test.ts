@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readCsv, detectDelimiter } from './csv-reader.js';
 import { IMPORT_FAILURE_CODE } from './import-failures.js';
-import { MAX_CSV_RECORDS } from './import-limits.js';
+import { MAX_CSV_ROWS, MAX_LEADING_RECORDS } from './import-limits.js';
 
 const SIMPLE = 'Date,Description,Amount\n2026-01-02,Coffee,-4.50\n2026-01-03,Pay,100.00\n';
 
@@ -123,7 +123,17 @@ describe('readCsv', () => {
 
   describe('tooManyRecords', () => {
     it('returnsTooManyRows', () => {
-      const text = `A,B\n${'1,2\n'.repeat(MAX_CSV_RECORDS)}`;
+      const text = `A,B\n${'1,2\n'.repeat(MAX_CSV_ROWS + 1)}`;
+      expect(readCsv(text)).toEqual({
+        ok: false,
+        error: { code: IMPORT_FAILURE_CODE.tooManyRows },
+      });
+    });
+  });
+
+  describe('longPreambleAndFullRows', () => {
+    it('returnsTooManyRows', () => {
+      const text = `${'x\n'.repeat(MAX_LEADING_RECORDS)}A,B\n${'1,2\n'.repeat(MAX_CSV_ROWS)}`;
       expect(readCsv(text)).toEqual({
         ok: false,
         error: { code: IMPORT_FAILURE_CODE.tooManyRows },
@@ -133,7 +143,7 @@ describe('readCsv', () => {
 
   describe('recordsAtTheLimit', () => {
     it('readsTheFile', () => {
-      const text = `A,B\n${'1,2\n'.repeat(MAX_CSV_RECORDS - 1)}`;
+      const text = `A,B\n${'1,2\n'.repeat(MAX_CSV_ROWS)}`;
       expect(readCsv(text).ok).toBe(true);
     });
   });

@@ -11,5 +11,8 @@
 /** The largest CSV accepted, in bytes: 20 MB. */
 export const MAX_CSV_BYTES = 20 * 1024 * 1024;
 
-/** The most records a CSV may hold, header and preamble included. */
-export const MAX_CSV_RECORDS = 50_000;
+/** The most data rows a CSV may hold, not counting the header and preamble. */
+export const MAX_CSV_ROWS = 50_000;
+
+/** The most records allowed before the first data row: the preamble plus the header. */
+export const MAX_LEADING_RECORDS = 100;
