@@ -8,7 +8,7 @@
 
 /**
  * Chooses where the window first opens: 80% of the usable area, at least the design size, capped at
- * the screen. Where the screen is under the layout's minimum, the minimum wins so the layout fits.
+ * the screen, and never below the layout's minimum.
  */
 
 /** A width and a height in device-independent pixels. */

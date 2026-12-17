@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The layout lookup, apart from the registry so the rules stay pure. It takes the registry as an
- * argument, so a test can use a small one, and `layoutFor` binds the app's own (AD-21).
+ * The layout lookup and its fallback rules. It takes the registry as an argument, so a test can use
+ * a small one, and `layoutFor` binds the app's own (AD-21).
  */
 
 import type { FormFactor } from '@folio/host-api';
