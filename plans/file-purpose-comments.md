@@ -5,6 +5,7 @@
 | Status      | Approved           |
 | Approved by | Jeremy, 2026-12-13 |
 | Created     | 2026-12-13         |
+| PR code     | B                  |
 
 ## Goal
 
