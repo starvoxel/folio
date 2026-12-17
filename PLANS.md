@@ -4,7 +4,6 @@ The high-level list of what is planned or under way. One line each; the detail l
 
 ## In progress
 
-- File purpose comments (B): milestones 1 to 4 built (`core` and `host-api`, renderer, desktop app and tools, the `folio/file-purpose` lint rule and standard); in review as stacked pull requests, to be marked done once they merge. [plans/file-purpose-comments.md](plans/file-purpose-comments.md)
 - Electron foundations (E): milestones 1 to 3 done (privacy capture, save, lock and backups, menus and file drops); 4 to 6 not started. [plans/electron-foundations.md](plans/electron-foundations.md)
 - Setup and accounts: milestones 1 to 5 done (budget model and commands, the `.folio` container, create, open and save, category templates and copying, account data and the open budget); 6 to 8 not started. [plans/setup-and-accounts.md](plans/setup-and-accounts.md)
 
@@ -31,6 +30,7 @@ Not blocking, pick up any time: diagnostic logging milestone 7, save diagnostic 
 
 ## Done
 
+- File purpose comments (B): a purpose comment under the header of every non-test source file, enforced by the `folio/file-purpose` lint rule. [plans/file-purpose-comments.md](plans/file-purpose-comments.md)
 - Modular file foundation (F): module manifest and the carry rule, parts grouped by module, the account split and owners, observations, the module registry and layout, the setup rework, records and docs. [plans/modular-file-foundation.md](plans/modular-file-foundation.md)
 - Diagnostic logging (L), milestones 1 to 6: safe stack traces, a log file, uncaught errors, `FolioError` and private fields, masked third-party messages, line ids and the developer-only unredacted switch, plus `npm run dev` and a `.env` file. [plans/logging.md](plans/logging.md)
 - App scaffold: workspace, `core`, `host-api` with a mock, renderer shell, hardened Electron app, four kinds of test, and CI. [plans/app-scaffold.md](plans/app-scaffold.md)
