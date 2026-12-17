@@ -19,7 +19,6 @@ import {
 
 /** Every text the setup dialog shows, in one place. */
 export const SETUP_TEXT = {
-  title: 'Set up your budget',
   stepOf: (position: number, total: number): string =>
     `Step ${String(position)} of ${String(total)}`,
   back: 'Back',
@@ -37,12 +36,21 @@ export const SETUP_TEXT = {
   accountBalanceHint: 'What the account held when you start. Leave empty if you do not know.',
   accountAnalysis: 'Include this account in spending analysis',
   accountsEmpty: 'No accounts yet. You can add them later.',
-  accountsAdded: 'Accounts added',
   templateLabel: 'Start from',
   noTemplate: 'Choose a set of categories to start from.',
   categoryName: 'Category name',
   categoryParent: 'Inside',
   noParent: 'A main category',
+  accountsList: 'Accounts added',
+  categoriesList: 'Categories',
+  analysisNotChosen: 'Not chosen',
+  analysisYes: 'Yes',
+  analysisNo: 'No',
+  removeNamed: (name: string): string => `Remove ${name}`,
+  useCategory: (name: string): string => `Use ${name}`,
+  categoryNameOf: (name: string): string => `Name of ${name}`,
+  creating: 'Making your budget file…',
+  failed: 'Your budget file could not be made. Nothing was changed. Try again.',
   importTitle: 'Import transactions',
   importDisabled:
     'Importing a CSV file is not available yet. When it is, you can do it from the menu. Choose Finish to open your budget.',

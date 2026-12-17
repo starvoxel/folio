@@ -29,6 +29,8 @@ export {
   type TopBarProps,
 } from './top-bar.js';
 export {
+  FieldGroup,
+  type FieldGroupProps,
   SelectField,
   SwitchField,
   TextField,

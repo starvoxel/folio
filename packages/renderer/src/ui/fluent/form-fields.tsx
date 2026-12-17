@@ -6,9 +6,34 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import { Dropdown, Field, Input, Option, Switch } from '@fluentui/react-components';
+import {
+  Dropdown,
+  Field,
+  Input,
+  Option,
+  Switch,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components';
+
+const useStyles = makeStyles({
+  group: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalS,
+    margin: 0,
+    padding: 0,
+    border: 'none',
+  },
+  legend: {
+    padding: 0,
+    marginBottom: tokens.spacingVerticalS,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+  },
+});
 
 /** Properties of `TextField`. */
 export interface TextFieldProps {
@@ -127,5 +152,27 @@ export function SelectField<Value extends string>(props: SelectFieldProps<Value>
         ))}
       </Dropdown>
     </Field>
+  );
+}
+
+/** Properties of `FieldGroup`. */
+export interface FieldGroupProps {
+  /** Names the group for screen readers and shows above it. */
+  readonly label: string;
+  readonly children: ReactNode;
+}
+
+/**
+ * A set of related controls under one name.
+ * @param props - The label and the controls.
+ * @returns The group element.
+ */
+export function FieldGroup(props: FieldGroupProps): ReactElement {
+  const styles = useStyles();
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>{props.label}</legend>
+      {props.children}
+    </fieldset>
   );
 }

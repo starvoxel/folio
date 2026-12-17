@@ -7,8 +7,8 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { fixedClock, localDate, type IdSource } from '@folio/core';
-import { createMockHost, type MockHost } from '@folio/host-api';
+import { decodeFolio, fixedClock, localDate, type IdSource } from '@folio/core';
+import { createMockHost, type HostApi, type MockHost } from '@folio/host-api';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +17,7 @@ import { AppServicesProvider } from './app-services.js';
 import { createAppStore, type AppStore } from './app-state.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
+import { webDigest } from '../session/web-digest.js';
 
 /**
  * @returns A source of distinct ids.
@@ -57,23 +58,31 @@ function setAreaWidth(width: number): void {
  * Render the whole app against a mock host and wait until the settings have been read.
  * @param settings - The machine settings the mock host starts with.
  * @param width - The width of the area the app has; a regular desktop window when omitted.
+ * @param failWrites - Whether every file write is refused, as a full disk would.
  * @returns The host and the store, for assertions.
  */
-async function renderApp(settings: unknown = null, width = 1440): Promise<Rendered> {
+async function renderApp(
+  settings: unknown = null,
+  width = 1440,
+  failWrites = false,
+): Promise<Rendered> {
   setAreaWidth(width);
   const host = createMockHost({ settings });
+  const services: HostApi = failWrites
+    ? { ...host, writeFileAtomic: () => Promise.reject(new Error('disk full')) }
+    : host;
   const store = createAppStore(fixedClock(localDate('2026-11-13')));
   render(
     <AppServicesProvider
       services={{
-        host,
+        host: services,
         store,
         cspNonce: undefined,
         formFactor: 'desktop',
         input: { pointer: 'fine', hover: true },
         clock: fixedClock(localDate('2026-11-13')),
         ids: sequentialIds(),
-        documents: createDocumentController(createHostSession(host)),
+        documents: createDocumentController(createHostSession(services)),
       }}
     >
       <App />
@@ -168,15 +177,79 @@ describe('App', () => {
       expect(host.controls.fileBytes('/data/Fresh.folio')).toBeDefined();
     });
 
-    it('keepsTheDialogOpenWhenTheSaveLocationIsCancelled', async () => {
+    it('closesTheDialogWithoutAFileWhenTheLocationIsCancelledAfterClose', async () => {
       const { host, store } = await renderApp();
       host.controls.emitMenuCommand('new');
       fireEvent.click(await screen.findByTestId('dialog-setup-close'));
       await waitFor(() => {
-        expect(host.controls.fileBytes('/data/Fresh.folio')).toBeUndefined();
+        expect(store.getState().setupOpen).toBe(false);
+      });
+      expect(host.controls.fileBytes('/data/Fresh.folio')).toBeUndefined();
+      expect(store.getState().fileName).toBe('Household 2026.folio');
+    });
+
+    it('keepsTheDialogOpenWhenTheLocationIsCancelledAfterFinish', async () => {
+      const { host, store } = await renderApp();
+      host.controls.emitMenuCommand('new');
+      for (let step = 0; step < 3; step += 1) {
+        fireEvent.click(await screen.findByTestId('dialog-setup-next'));
+      }
+      fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+      await waitFor(() => {
+        expect(screen.getByTestId<HTMLButtonElement>('dialog-setup-next').disabled).toBe(false);
       });
       expect(store.getState().setupOpen).toBe(true);
-      expect(screen.getByTestId('dialog-setup')).toBeDefined();
+    });
+
+    it('keepsTheAccountsEnteredBeforeTheDialogWasClosedAfterStepTwo', async () => {
+      const { host, store } = await renderApp();
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('dialog-setup-next'));
+      fireEvent.change(screen.getByTestId('setup-account-name'), { target: { value: 'Everyday' } });
+      fireEvent.click(screen.getByTestId('setup-account-add'));
+      fireEvent.click(screen.getByTestId('dialog-setup-next'));
+      fireEvent.click(screen.getByTestId('dialog-setup-close'));
+      await waitFor(() => {
+        expect(store.getState().fileName).toBe('Fresh.folio');
+      });
+      const decoded = await decodeFolio(
+        host.controls.fileBytes('/data/Fresh.folio') ?? new Uint8Array(),
+        {
+          digest: webDigest,
+        },
+      );
+      expect(decoded.ok && decoded.value.model.accounts.map((account) => account.name)).toEqual([
+        'Everyday',
+      ]);
+      expect(decoded.ok && decoded.value.model.settings.setup.completedSteps).toEqual(['accounts']);
+    });
+
+    it('makesAFileWithoutHouseholdWhenOnlyNetWorthIsOn', async () => {
+      const { host, store } = await renderApp();
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('setup-module-household'));
+      fireEvent.click(screen.getByTestId('dialog-setup-close'));
+      await waitFor(() => {
+        expect(store.getState().fileName).toBe('Fresh.folio');
+      });
+      const decoded = await decodeFolio(
+        host.controls.fileBytes('/data/Fresh.folio') ?? new Uint8Array(),
+        {
+          digest: webDigest,
+        },
+      );
+      expect(decoded.ok && decoded.value.model.settings.enabledModules).toEqual(['networth']);
+    });
+
+    it('tellsThePersonWhenTheFileCannotBeWrittenAndStaysOpen', async () => {
+      const { host, store } = await renderApp(null, 1440, true);
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('dialog-setup-close'));
+      expect((await screen.findByRole('alert')).textContent).toContain('could not be created');
+      expect(store.getState().setupOpen).toBe(true);
     });
   });
 });

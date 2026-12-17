@@ -11,7 +11,7 @@ import { fixedClock, localDate, MODULE, type IdSource } from '@folio/core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SetupDialog } from './setup-dialog.js';
+import { SETUP_EXIT, SetupDialog, type SetupExit } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 
 /**
@@ -27,17 +27,20 @@ function sequentialIds(): IdSource {
 
 /**
  * @param error - The error to show, if any.
+ * @param busy - Whether the file is being made.
  * @returns The handler that receives the draft.
  */
 function renderDialog(
   error: string | null = null,
-): ReturnType<typeof vi.fn<(draft: SetupDraft) => void>> {
-  const onDone = vi.fn<(draft: SetupDraft) => void>();
+  busy = false,
+): ReturnType<typeof vi.fn<(draft: SetupDraft, exit: SetupExit) => void>> {
+  const onDone = vi.fn<(draft: SetupDraft, exit: SetupExit) => void>();
   render(
     <SetupDialog
       clock={fixedClock(localDate('2026-12-16'))}
       ids={sequentialIds()}
       onDone={onDone}
+      busy={busy}
       error={error}
     />,
   );
@@ -60,6 +63,15 @@ function press(testId: string): void {
 }
 
 afterEach(cleanup);
+
+/**
+ * Go to the categories screen and choose the simple template.
+ */
+function openCategories(): void {
+  press('dialog-setup-next');
+  press('dialog-setup-next');
+  press('setup-template-simple');
+}
 
 describe('SetupDialog', () => {
   describe('opening', () => {
@@ -94,6 +106,7 @@ describe('SetupDialog', () => {
       expect(screen.getByRole('button', { name: 'Finish' })).toBeDefined();
       expect(screen.getByText(/not available yet/u)).toBeDefined();
       press('dialog-setup-next');
+      expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.finish);
       const draft = onDone.mock.calls[0]?.[0];
       expect(draft?.accounts.map((account) => account.name)).toEqual(['Everyday']);
       expect(draft?.finished).toEqual([
@@ -150,6 +163,7 @@ describe('SetupDialog', () => {
       type('setup-name', 'Mine');
       press('dialog-setup-close');
       expect(onDone.mock.calls[0]?.[0].name).toBe('Mine');
+      expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.close);
     });
 
     it('handsOverTheDraftWhenEscapeIsPressed', () => {
@@ -163,6 +177,108 @@ describe('SetupDialog', () => {
     it('isAnnouncedInTheDialog', () => {
       renderDialog('The file could not be created.');
       expect(screen.getByRole('alert').textContent).toBe('The file could not be created.');
+    });
+  });
+
+  describe('whileTheFileIsBeingMade', () => {
+    it('switchesEveryButtonOffAndIgnoresEscape', () => {
+      const onDone = renderDialog(null, true);
+      for (const id of ['dialog-setup-close', 'dialog-setup-next']) {
+        expect(screen.getByTestId<HTMLButtonElement>(id).disabled).toBe(true);
+      }
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      expect(onDone).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('theOtherAccountType', () => {
+    it('refusesTheAccountUntilUseInAnalysisIsChosen', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      fireEvent.click(screen.getByTestId('setup-account-type'));
+      fireEvent.click(screen.getByRole('option', { name: 'Other' }));
+      type('setup-account-name', 'Cash');
+      press('setup-account-add');
+      expect(
+        screen.getByText('Say whether this account counts in spending analysis.'),
+      ).toBeDefined();
+      press('setup-account-analysis-yes');
+      press('setup-account-add');
+      expect(screen.getByTestId('setup-accounts').textContent).toContain('Cash');
+    });
+  });
+
+  describe('pressingEnterInAnAccountField', () => {
+    it('addsTheAccount', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      fireEvent.keyDown(screen.getByTestId('setup-account-name'), { key: 'Enter' });
+      expect(screen.getByTestId('setup-accounts').textContent).toContain('Everyday');
+    });
+  });
+
+  describe('aRowOfTheAccountList', () => {
+    it('hasARemoveButtonNamedAfterTheAccount', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      press('setup-account-add');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Everyday' }));
+      expect(screen.queryByTestId('setup-accounts')).toBeNull();
+    });
+  });
+
+  describe('theCategoriesReview', () => {
+    it('keepsIncomeOnAndLetsOtherCategoriesBeSwitchedOffRenamedAndRemoved', () => {
+      renderDialog();
+      openCategories();
+      const income = screen.getByRole('switch', { name: 'Use Income' });
+      expect(income.hasAttribute('disabled')).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Remove Income' })).toBeNull();
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Use Housing' }));
+      expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Use Housing' }).checked).toBe(
+        false,
+      );
+
+      const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of Housing' });
+      fireEvent.change(name, { target: { value: '  Home  ' } });
+      fireEvent.blur(name);
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of Home' }).value).toBe(
+        'Home',
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Home' }));
+      expect(screen.queryByRole('textbox', { name: 'Name of Home' })).toBeNull();
+    });
+
+    it('putsTheOldNameBackWhenTheBoxIsLeftBlank', () => {
+      renderDialog();
+      openCategories();
+      const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of Housing' });
+      fireEvent.change(name, { target: { value: '   ' } });
+      fireEvent.blur(name);
+      expect(name.value).toBe('Housing');
+    });
+
+    it('commitsARenameWhenEnterIsPressed', () => {
+      renderDialog();
+      openCategories();
+      const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of Housing' });
+      fireEvent.change(name, { target: { value: 'Home' } });
+      fireEvent.keyDown(name, { key: 'Enter' });
+      expect(screen.getByRole('textbox', { name: 'Name of Home' })).toBeDefined();
+    });
+
+    it('addsACategoryWithEnterAndRefusesABlankOne', () => {
+      renderDialog();
+      openCategories();
+      fireEvent.keyDown(screen.getByTestId('setup-new-category-name'), { key: 'Enter' });
+      expect(screen.getByText('Give the category a name.')).toBeDefined();
+      type('setup-new-category-name', 'Pets');
+      fireEvent.keyDown(screen.getByTestId('setup-new-category-name'), { key: 'Enter' });
+      expect(screen.getByRole('textbox', { name: 'Name of Pets' })).toBeDefined();
     });
   });
 });

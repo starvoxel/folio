@@ -44,6 +44,8 @@ export interface StepDialogProps {
   /** Null on the first step, which has nothing to go back to. */
   readonly onBack: (() => void) | null;
   readonly nextDisabled: boolean;
+  /** True while the work the dialog started is running; every button is off and Escape does nothing. */
+  readonly busy: boolean;
   readonly onNext: () => void;
   /** Called by the close button and by Escape. */
   readonly onClose: () => void;
@@ -64,7 +66,7 @@ export function StepDialog(props: StepDialogProps): ReactElement {
       open
       modalType="modal"
       onOpenChange={(_event, data) => {
-        if (!data.open) {
+        if (!data.open && !props.busy) {
           props.onClose();
         }
       }}
@@ -72,7 +74,7 @@ export function StepDialog(props: StepDialogProps): ReactElement {
       <DialogSurface data-testid={props.testId}>
         <DialogBody>
           <DialogTitle>{props.title}</DialogTitle>
-          <DialogContent className={styles.content}>
+          <DialogContent className={styles.content} aria-busy={props.busy}>
             <span className={styles.progress}>{props.progress}</span>
             {props.children}
           </DialogContent>
@@ -81,12 +83,14 @@ export function StepDialog(props: StepDialogProps): ReactElement {
               label={props.closeLabel}
               testId={`${props.testId}-close`}
               onClick={props.onClose}
+              disabled={props.busy}
             />
             {props.onBack !== null && (
               <ActionButton
                 label={props.backLabel}
                 testId={`${props.testId}-back`}
                 onClick={props.onBack}
+                disabled={props.busy}
               />
             )}
             <ActionButton
@@ -94,7 +98,7 @@ export function StepDialog(props: StepDialogProps): ReactElement {
               testId={`${props.testId}-next`}
               onClick={props.onNext}
               emphasis="primary"
-              disabled={props.nextDisabled}
+              disabled={props.nextDisabled || props.busy}
             />
           </DialogActions>
         </DialogBody>

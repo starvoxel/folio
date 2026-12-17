@@ -90,6 +90,22 @@ export interface EditableToggleItem {
   readonly onRemove: () => void;
 }
 
+/**
+ * Commit the name typed into a box: trimmed, or the old name when it is blank. Names are committed
+ * on leaving the box or pressing Enter, so a box can be cleared while typing.
+ * @param typed - What the box holds.
+ * @param item - The line it belongs to.
+ * @returns The text the box should show.
+ */
+function committedName(typed: string, item: EditableToggleItem): string {
+  const name = typed.trim();
+  if (name === '') {
+    return item.name;
+  }
+  item.onRename(name);
+  return name;
+}
+
 /** Properties of `EditableToggleList`. */
 export interface EditableToggleListProps {
   readonly label: string;
@@ -123,12 +139,14 @@ export function EditableToggleList(props: EditableToggleListProps): ReactElement
             key={item.name}
             defaultValue={item.name}
             onBlur={(event) => {
-              // The name is committed when the person leaves the box, so it can be cleared while typing.
               const box = event.currentTarget;
-              if (box.value.trim() === '') {
-                box.value = item.name;
-              } else {
-                item.onRename(box.value);
+              box.value = committedName(box.value, item);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                const box = event.currentTarget;
+                box.value = committedName(box.value, item);
               }
             }}
             data-testid={item.nameTestId}

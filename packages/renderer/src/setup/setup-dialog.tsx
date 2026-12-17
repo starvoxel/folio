@@ -22,6 +22,7 @@ import { testIds } from '../app/test-ids.js';
 import {
   ChoiceGroup,
   EditableToggleList,
+  FieldGroup,
   RemovableList,
   SecondaryText,
   SelectField,
@@ -62,6 +63,15 @@ import {
 /** The modules the dialog offers, in order. */
 const OFFERED_MODULES: readonly string[] = [MODULE.household, MODULE.networth];
 
+/** How the person left the dialog: with Finish on the last screen, or by closing it earlier. */
+export const SETUP_EXIT = {
+  finish: 'finish',
+  close: 'close',
+} as const;
+
+/** One way of leaving the dialog. */
+export type SetupExit = (typeof SETUP_EXIT)[keyof typeof SETUP_EXIT];
+
 /** Properties of `SetupDialog`. */
 export interface SetupDialogProps {
   /** Tells the year, for the default name. */
@@ -69,7 +79,9 @@ export interface SetupDialogProps {
   /** Supplies the ids of the accounts and categories entered. */
   readonly ids: IdSource;
   /** Called with everything entered when the person finishes or closes the dialog (S1.11). */
-  readonly onDone: (draft: SetupDraft) => void;
+  readonly onDone: (draft: SetupDraft, exit: SetupExit) => void;
+  /** True while the file is being made; the dialog's buttons are off. */
+  readonly busy: boolean;
   /** Why the last attempt to make the file failed, shown in the dialog; null when it did not. */
   readonly error: string | null;
 }
@@ -104,14 +116,15 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
       nextDisabled={!canGoNext(draft) && !last}
       onNext={() => {
         if (last) {
-          props.onDone(finishCurrent(draft));
+          props.onDone(finishCurrent(draft), SETUP_EXIT.finish);
         } else {
           setDraft(goNext);
         }
       }}
       onClose={() => {
-        props.onDone(draft);
+        props.onDone(draft, SETUP_EXIT.close);
       }}
+      busy={props.busy}
       testId={testIds.setup.dialog}
     >
       {draft.step === SETUP_STEP_ID.basics && <BasicsStep draft={draft} onChange={setDraft} />}
@@ -154,8 +167,7 @@ function BasicsStep(props: StepProps): ReactElement {
         }}
         testId={testIds.setup.name}
       />
-      <fieldset>
-        <legend>{SETUP_TEXT.modules}</legend>
+      <FieldGroup label={SETUP_TEXT.modules}>
         {OFFERED_MODULES.map((module) => (
           <SwitchField
             key={module}
@@ -167,7 +179,7 @@ function BasicsStep(props: StepProps): ReactElement {
             testId={testIds.setup.module(module)}
           />
         ))}
-      </fieldset>
+      </FieldGroup>
     </>
   );
 }
@@ -180,9 +192,9 @@ const ANALYSIS_VALUE: Readonly<Record<AnalysisChoice, boolean | null>> = {
   no: false,
 };
 const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
-  unset: 'Not chosen',
-  yes: 'Yes',
-  no: 'No',
+  unset: SETUP_TEXT.analysisNotChosen,
+  yes: SETUP_TEXT.analysisYes,
+  no: SETUP_TEXT.analysisNo,
 };
 
 /**
@@ -228,12 +240,12 @@ function AccountsStep(props: StepProps & { readonly ids: IdSource }): ReactEleme
         <SecondaryText>{SETUP_TEXT.accountsEmpty}</SecondaryText>
       ) : (
         <RemovableList
-          label={SETUP_TEXT.accountsAdded}
+          label={SETUP_TEXT.accountsList}
           testId={testIds.setup.accounts}
           items={draft.accounts.map((account) => ({
             id: account.id,
             text: `${account.name} (${ACCOUNT_TYPE_LABEL[account.type]})`,
-            removeLabel: SETUP_TEXT.remove,
+            removeLabel: SETUP_TEXT.removeNamed(account.name),
             removeTestId: testIds.setup.accountRemove(account.id),
             onRemove: () => {
               onChange(removeDraftAccount(draft, account.id));
@@ -335,7 +347,7 @@ function CategoriesStep(props: StepProps & { readonly ids: IdSource }): ReactEle
       ) : (
         <>
           <EditableToggleList
-            label="Categories"
+            label={SETUP_TEXT.categoriesList}
             testId={testIds.setup.categories}
             items={draft.categories.map((category) => ({
               id: category.id,
@@ -343,9 +355,9 @@ function CategoriesStep(props: StepProps & { readonly ids: IdSource }): ReactEle
               on: category.enabled,
               locked: category.id === INCOME_CATEGORY_ID,
               indented: category.parentId !== null,
-              toggleLabel: `Use ${category.name}`,
-              nameLabel: `Name of ${category.name}`,
-              removeLabel: SETUP_TEXT.remove,
+              toggleLabel: SETUP_TEXT.useCategory(category.name),
+              nameLabel: SETUP_TEXT.categoryNameOf(category.name),
+              removeLabel: SETUP_TEXT.removeNamed(category.name),
               toggleTestId: testIds.setup.categoryToggle(category.id),
               nameTestId: testIds.setup.categoryName(category.id),
               removeTestId: testIds.setup.categoryRemove(category.id),

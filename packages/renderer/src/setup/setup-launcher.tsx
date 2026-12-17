@@ -6,15 +6,23 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
+
+import type { Result } from '@folio/core';
 
 import { useAppServices } from '../app/app-services.js';
 import { showOpenFile, showSetup } from '../app/app-state.js';
 import { useAppState } from '../app/use-app-state.js';
-import { SETUP_FAILURE_KIND, type SetupFailure } from '../session/document-controller.js';
+import {
+  SETUP_FAILURE_KIND,
+  type CreatedBudget,
+  type SetupFailure,
+} from '../session/document-controller.js';
+import { CREATE_FAILURE_KIND } from '../session/file-session.js';
 import { describeCreateFailure, describeSaveFailure } from '../session/session-messages.js';
-import { SetupDialog } from './setup-dialog.js';
+import { SETUP_EXIT, SetupDialog, type SetupExit } from './setup-dialog.js';
 import { draftToCommands, type SetupDraft } from './setup-draft.js';
+import { SETUP_TEXT } from './setup-messages.js';
 
 /**
  * @param failure - Why the budget was not made.
@@ -29,9 +37,21 @@ function failureText(failure: SetupFailure): string | null {
 }
 
 /**
- * Shows the setup dialog while the app state says it is open. Finishing or closing it asks where to
- * save, makes the file from what was entered and opens it; when that fails the dialog stays open
- * with the reason, and when the person cancels the save location it stays open without one.
+ * @param failure - Why the budget was not made.
+ * @returns True when the person cancelled the save location.
+ */
+function wasCancelled(failure: SetupFailure): boolean {
+  return (
+    failure.kind === SETUP_FAILURE_KIND.create &&
+    failure.failure.kind === CREATE_FAILURE_KIND.cancelled
+  );
+}
+
+/**
+ * Shows the setup dialog while the app state says it is open, and makes the file when it is
+ * finished or closed. A failure keeps it open with the reason; a failed save is retried without
+ * asking for a location again. A cancelled location keeps it open after Finish and closes it,
+ * with no file, after a close: with nowhere to keep what was entered, the person is leaving.
  * @returns The dialog while open, nothing otherwise.
  */
 export function SetupLauncher(): ReactElement | null {
@@ -39,35 +59,47 @@ export function SetupLauncher(): ReactElement | null {
   const { setupOpen } = useAppState(store);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const working = useRef(false);
+  const unsaved = useRef(false);
 
   if (!setupOpen) {
     return null;
   }
 
-  const finish = (draft: SetupDraft): void => {
-    if (busy) {
-      return;
-    }
+  const run = async (draft: SetupDraft, exit: SetupExit): Promise<void> => {
+    working.current = true;
     setBusy(true);
-    const run = async (): Promise<void> => {
-      try {
-        const made = await documents.createBudget(
-          draft.name.trim(),
-          draft.modules,
-          draftToCommands(draft),
-        );
-        if (made.ok) {
-          setError(null);
-          store.setState((state) => showSetup(showOpenFile(state, made.value.fileName), false));
-        } else {
-          setError(failureText(made.error));
-        }
-      } finally {
-        setBusy(false);
+    try {
+      const made = await attempt(draft);
+      if (made.ok) {
+        unsaved.current = false;
+        setError(null);
+        store.setState((state) => showSetup(showOpenFile(state, made.value.fileName), false));
+      } else if (wasCancelled(made.error) && exit === SETUP_EXIT.close) {
+        setError(null);
+        store.setState((state) => showSetup(state, false));
+      } else {
+        unsaved.current = made.error.kind === SETUP_FAILURE_KIND.save;
+        setError(failureText(made.error));
       }
-    };
-    void run();
+    } catch {
+      setError(SETUP_TEXT.failed);
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
   };
 
-  return <SetupDialog clock={clock} ids={ids} onDone={finish} error={error} />;
+  const attempt = (draft: SetupDraft): Promise<Result<CreatedBudget, SetupFailure>> =>
+    unsaved.current
+      ? documents.retrySave()
+      : documents.createBudget(draft.name.trim(), draft.modules, draftToCommands(draft));
+
+  const finish = (draft: SetupDraft, exit: SetupExit): void => {
+    if (!working.current) {
+      void run(draft, exit);
+    }
+  };
+
+  return <SetupDialog clock={clock} ids={ids} onDone={finish} busy={busy} error={error} />;
 }
