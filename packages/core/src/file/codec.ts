@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Encodes the budget to the `.folio` container and decodes it back, keeping modules this app cannot
+ * read byte for byte (AD-2).
+ */
+
 import { z } from 'zod';
 
 import type { BudgetModel } from '../budget/model.js';

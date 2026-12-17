@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Lets a developer set a few variables in a `.env` file without letting it reach the ones the
+ * hardening depends on (AD-16).
+ */
+
 import { parseEnv } from 'node:util';
 
 /**

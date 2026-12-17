@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The main-process logger: levels, private fields, errors with safe stacks and the lines it writes,
+ * with no financial data (AD-10).
+ */
+
 import { FolioError } from '@folio/core';
 
 import { maskMessageWithReport } from './log-message-mask.js';

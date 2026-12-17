@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The root component: measures the area the app has to choose a layout (AD-21), loads machine
+ * settings, handles menu commands and draws the shell and the current page.
+ */
+
 import { useEffect, type ReactElement } from 'react';
 
 import { applySettings, chooseMonth, navigateTo } from './app-state.js';

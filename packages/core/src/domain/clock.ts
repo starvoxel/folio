@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The `Clock` interface, the domain's only source of time (AD-7), with a fixed clock for tests and
+ * the current-month helper.
+ */
+
 import { yearMonthOf, type LocalDate, type YearMonth } from './local-date.js';
 
 /** The only source of time in the domain (AD-7), injected so "today" is testable. */

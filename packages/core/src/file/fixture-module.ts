@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * A module that exists only for tests: it ties records to accounts and adds a close item, to
+ * exercise the module contract.
+ */
+
 import { z } from 'zod';
 
 import {

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Measures the app's own element and provides the resolved layout and interaction rules to the
+ * shell, the one place that reads a width.
+ */
+
 import {
   createContext,
   useContext,

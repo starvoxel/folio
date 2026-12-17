@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Money as whole cents (AD-7): range checks, parsing and arithmetic that never silently loses
+ * precision.
+ */
+
 import type { Brand } from '../support/brand.js';
 import { err, ok, type ParseFailure, type Result } from '../support/result.js';
 

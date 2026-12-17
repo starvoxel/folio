@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The wording for every failure to open, create or save a file, with the next step. Kept apart from
+ * the logic so it can be translated, and it quotes nothing from the file.
+ */
+
 import { DECODE_FAILURE_CODE } from '@folio/core';
 
 import {

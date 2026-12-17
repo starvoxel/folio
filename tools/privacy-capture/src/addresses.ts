@@ -7,6 +7,11 @@
 // ------------------------------
 
 /**
+ * Tells which network addresses stay on this machine, so the capture ignores loopback and
+ * unconnected sockets.
+ */
+
+/**
  * Chromium's IPv6 reachability check: a UDP `connect()` to a public Google DNS address that sends
  * no packet. It is the only allowed notice (AD-18); a feature that makes requests adds to this.
  */

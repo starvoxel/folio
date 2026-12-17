@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Formats a month for people and lists a run of recent months for the month picker. */
+
 import { addMonths, type YearMonth } from '@folio/core';
 
 const MONTH_NAMES = [

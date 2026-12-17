@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The Linux capture's connection check: turns `strace` output into a finding for each destination
+ * off this machine (AD-18).
+ */
+
 import { KNOWN_NOTICE, isLoopbackAddress } from './addresses.js';
 import type { Finding } from './findings.js';
 

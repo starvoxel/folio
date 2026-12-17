@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Dated values observed about a subject, such as a balance, and the queries for the latest one at a
+ * date.
+ */
+
 import type { Id } from '../domain/id.js';
 import type { LocalDate } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';

@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The navigation pane, inline beside the page or as a drawer, built on Fluent's NavDrawer (AD-15). */
+
 import type { ReactElement } from 'react';
 
 import {

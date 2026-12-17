@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The light and dark themes: Fluent's own with the Folio brand ramp. */
+
 import { createDarkTheme, createLightTheme, type Theme } from '@fluentui/react-components';
 
 import { brandRamp } from './brand-ramp.js';

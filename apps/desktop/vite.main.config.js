@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Bundles the main process to `main.cjs`, keeping `electron` external. */
+
 import { defineConfig } from 'vite';
 
 /**

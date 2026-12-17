@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Supplies `core` with its hash, since `core` has no crypto of its own. It lives in the renderer,
+ * where the page's own `crypto.subtle` is available.
+ */
+
 import type { Digest } from '@folio/core';
 
 /**

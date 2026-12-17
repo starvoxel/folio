@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The narrow interface for where budget files live (AD-19), and an adapter that builds it from the
+ * host.
+ */
+
 import type {
   FileContents,
   FileRef,

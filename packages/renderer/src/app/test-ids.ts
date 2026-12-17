@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The `data-testid` values the UI exposes to tests, defined once so a label change never breaks a
+ * test (AD-15).
+ */
+
 import type { ThemePreference } from '@folio/core';
 
 import type { PageId } from './pages.js';

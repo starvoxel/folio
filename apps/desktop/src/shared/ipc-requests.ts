@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Checks the shape of every request the page sends to the main process, so a malformed one is
+ * refused before a handler runs.
+ */
+
 import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,

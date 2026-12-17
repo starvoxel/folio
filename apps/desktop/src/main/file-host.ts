@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The main-process side of the file operations of `HostApi` (AD-12, AD-19). Each operation first
+ * checks the path was granted.
+ */
+
 import { basename, join } from 'node:path';
 
 import {

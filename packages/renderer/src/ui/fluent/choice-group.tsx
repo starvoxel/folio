@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Radio-style choice control for settings such as the theme. It takes plain choices so callers need
+ * no Fluent types.
+ */
+
 import type { ReactElement } from 'react';
 
 import { Field, Radio, RadioGroup } from '@fluentui/react-components';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Creates the one app window with the web preferences that keep the page away from Node and the
+ * operating system (AD-18).
+ */
+
 import { join } from 'node:path';
 
 import { app, BrowserWindow, screen } from 'electron';

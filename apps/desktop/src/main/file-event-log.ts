@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The table of every file event kind and its log line, so a new kind or field cannot be logged
+ * without an entry here.
+ */
+
 import { FILE_EVENT_KIND, type FileEvent } from '@folio/host-api';
 
 import type { LogFields, Logger } from './logger.js';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Writes a backup of a file into its own folder under the backup root and prunes the oldest beyond
+ * the keep count.
+ */
+
 import { basename, join } from 'node:path';
 
 import type { FileRef } from '@folio/host-api';

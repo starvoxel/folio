@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Lets automation find and run menu items by their labels, for tests that cannot click a native
+ * menu.
+ */
+
 /** The part of an Electron menu item that the automation commands read. */
 export interface MenuItemLike {
   readonly label: string;

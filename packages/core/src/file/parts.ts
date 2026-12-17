@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The part registry: each part's kind, owner and file name, and which parts the model has typed
+ * fields for.
+ */
+
 import type { z } from 'zod';
 
 import { SHARED_MODULE } from './manifest.js';

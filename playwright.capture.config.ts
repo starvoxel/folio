@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Runs only the privacy capture scenario from `tests/e2e` against the packaged app (AD-18). */
+
 import { defineConfig } from '@playwright/test';
 
 /**

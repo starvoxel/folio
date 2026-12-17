@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The change set a command produces, as before and after states per entity, with apply and invert so
+ * undo and redo need no per-command code.
+ */
+
 import type { YearMonth } from '../domain/local-date.js';
 import type { Account } from '../shared/account.js';
 import type { BudgetModel } from '../budget/model.js';

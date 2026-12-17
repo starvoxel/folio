@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** A per-key job queue, so work that contends for one resource, such as a folder, never overlaps. */
+
 /** Runs jobs that share a key one after another, and jobs with different keys side by side. */
 export interface SerialQueue {
   /**

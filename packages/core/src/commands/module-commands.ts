@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Plans for the commands that switch a module on or off, which move its parts in and out of the
+ * model.
+ */
+
 import type { BudgetModel } from '../budget/model.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
 import { TYPED_PARTS } from '../file/parts.js';

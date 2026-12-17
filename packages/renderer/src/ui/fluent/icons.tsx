@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The icons the shell uses, by what they mean. They are decorative; the control around one carries
+ * the name.
+ */
+
 import type { ReactElement } from 'react';
 
 import {

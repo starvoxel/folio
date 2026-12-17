@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The pages of the app, their order and which appear in the navigation or its footer. */
+
 import type { AppIconName } from '../ui/fluent/index.js';
 
 /** Every page of the app, in navigation order with Settings last. */

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The Linux capture's DNS check: turns `tcpdump` output into a finding for each name the app looked
+ * up (AD-18).
+ */
+
 import { isLoopbackAddress } from './addresses.js';
 import type { Finding } from './findings.js';
 

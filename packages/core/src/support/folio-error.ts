@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The error the app throws: a message of ids and positions only, never raw data, plus an optional cause. */
+
 /** What a `FolioError` can carry besides its message. */
 export interface FolioErrorOptions {
   /** The error that caused this one, kept as the original; its message is not logged. */

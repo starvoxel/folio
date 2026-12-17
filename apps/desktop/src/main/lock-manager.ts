@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The lock and release flow over `FsOps`. What a lock file says and when it counts as stale live in
+ * `lock-file.ts` (AD-12).
+ */
+
 import type { LockOptions, LockResult } from '@folio/host-api';
 
 import type { FsOps } from './fs-ops.js';

@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The digest tests pass in: the same `crypto.subtle` SHA-256 as the renderer's `web-digest`. */
+
 import type { Digest } from './digest.js';
 
 // `core` has no DOM or Node typings, so the one global the host also uses is declared here.
