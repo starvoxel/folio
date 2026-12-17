@@ -193,6 +193,12 @@ describe('App', () => {
       host.controls.emitMenuCommand('new');
       for (let step = 0; step < 3; step += 1) {
         fireEvent.click(await screen.findByTestId('dialog-setup-next'));
+        if (step === 0) {
+          fireEvent.change(screen.getByTestId('setup-account-name'), {
+            target: { value: 'Everyday' },
+          });
+          fireEvent.click(screen.getByTestId('setup-account-add'));
+        }
       }
       fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
       await waitFor(() => {

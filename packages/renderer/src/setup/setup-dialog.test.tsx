@@ -65,10 +65,19 @@ function press(testId: string): void {
 afterEach(cleanup);
 
 /**
+ * Add one account on the accounts screen, which Next requires.
+ */
+function addAccount(): void {
+  type('setup-account-name', 'Everyday');
+  press('setup-account-add');
+}
+
+/**
  * Go to the categories screen and choose the simple template.
  */
 function openCategories(): void {
   press('dialog-setup-next');
+  addAccount();
   press('dialog-setup-next');
   press('setup-template-simple');
 }
@@ -118,11 +127,20 @@ describe('SetupDialog', () => {
     });
   });
 
+  describe('theAccountsScreenWithNoAccount', () => {
+    it('disablesNext', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      expect(screen.getByTestId<HTMLButtonElement>('dialog-setup-next').disabled).toBe(true);
+    });
+  });
+
   describe('householdSwitchedOff', () => {
     it('skipsTheCategoriesScreen', () => {
       renderDialog();
       fireEvent.click(screen.getByTestId(`setup-module-${MODULE.household}`));
       press('dialog-setup-next');
+      addAccount();
       press('dialog-setup-next');
       expect(screen.getByText(/Step 3 of 3/u)).toBeDefined();
       expect(screen.queryByTestId('setup-template')).toBeNull();
