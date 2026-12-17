@@ -42,7 +42,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Merge bot
-        uses: starvoxel/ai-foundation/.github/actions/merge@58e936d3199782aa08b6fa3759be42cb1ccd7241 # v0.10.2
+        uses: starvoxel/ai-foundation/.github/actions/merge@a514a9f5d0a622e77b9ca35aa73ce2acb62d80df # v0.10.1
         with:
           live: ${{ vars.MERGE_BOT_LIVE }}
           app-client-id: ${{ vars.MERGE_APP_CLIENT_ID }}
