@@ -6,6 +6,10 @@ tags: [decisions, domain]
 key_files:
   - packages/core/src/domain/money.ts
   - packages/core/src/domain/clock.ts
+  - packages/core/src/modules/household/import/csv-reader.ts
+  - packages/core/src/modules/household/import/provider-profile.ts
+  - packages/core/src/modules/household/import/detect-provider.ts
+  - packages/core/src/modules/household/import/read-statement.ts
 ---
 
 > Decisions AD-1, AD-7, AD-6, AD-8, AD-9, AD-3. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -50,6 +54,8 @@ _Decision._ Import runs these stages in order:
 7. Produce an `ImportDraft`.
 
 The preview shows the draft; confirming applies it as one command and saves under the minimum-gap rule (H1.6.4). Provider profiles are data, and the built-in ones ship as bundled data files. Each imported row keeps a source fingerprint (file hash, row number, raw text) for duplicate detection and auditing.
+
+Stages 1 to 3 live in `packages/core/src/modules/household/import/`: `readCsv` (encoding, delimiter, quoting, preamble, the 20 MB and 50,000-row limits), the `providerProfileSchema`, `detectProvider` (scored, with a margin), and `readStatement`, which keeps each row's line and raw text and marks pending rows. Any unreadable row fails the whole file with an `ImportFailure` naming the row and column, never the cell.
 
 _Consequences._ The preview is the real import run as a dry run, so they cannot disagree. Each stage is testable with CSV fixtures.
 
