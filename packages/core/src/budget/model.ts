@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The in-memory budget (AD-1): household settings, setup progress, accounts, categories and
+ * observations, plus the function that creates an empty one.
+ */
+
 import type { Clock } from '../domain/clock.js';
 import type { LocalDate } from '../domain/local-date.js';
 import { MODULE } from '../file/modules.js';

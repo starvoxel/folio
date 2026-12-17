@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The registry of modules this app knows and the parts, references and close items each one declares
+ * (AD-2).
+ */
+
 import type { ChangePart } from '../commands/change-set.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { YearMonth } from '../domain/local-date.js';

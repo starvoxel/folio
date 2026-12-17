@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The single check that refuses any change set touching a locked month (AD-4). */
+
 import { err, ok, type Result } from '../support/result.js';
 import type { YearMonth } from '../domain/local-date.js';
 import type { ChangeSet } from './change-set.js';

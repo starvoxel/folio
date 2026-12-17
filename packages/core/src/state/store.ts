@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * A small observable store of immutable state, shaped for React's `useSyncExternalStore` so `core`
+ * needs no React.
+ */
+
 /** A small observable holder of immutable state, shaped for React's `useSyncExternalStore`. */
 export interface Store<State> {
   /** The current state. The same object is returned until the state changes. */

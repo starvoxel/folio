@@ -4,6 +4,7 @@ The high-level list of what is planned or under way. One line each; the detail l
 
 ## In progress
 
+- File purpose comments (B): milestone 1 done (`core` and `host-api`); 2 to 4 not started (renderer, desktop app and tools, the `folio/file-purpose` lint rule and standard). [plans/file-purpose-comments.md](plans/file-purpose-comments.md)
 - Electron foundations (E): milestones 1 to 3 done (privacy capture, save, lock and backups, menus and file drops); 4 to 6 not started. [plans/electron-foundations.md](plans/electron-foundations.md)
 - Setup and accounts: milestones 1 to 5 done (budget model and commands, the `.folio` container, create, open and save, category templates and copying, account data and the open budget); 6 to 8 not started. [plans/setup-and-accounts.md](plans/setup-and-accounts.md)
 

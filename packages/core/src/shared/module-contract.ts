@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * What a module may declare to the shared core: references to shared records, close items and
+ * published functions (AD-2).
+ */
+
 import type { YearMonth } from '../domain/local-date.js';
 import type { BudgetModel } from '../budget/model.js';
 

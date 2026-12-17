@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The set of categories in use, empty until transactions, rules and months exist (S1.6). */
+
 import type { Id } from '../../domain/id.js';
 import type { BudgetModel } from '../../budget/model.js';
 

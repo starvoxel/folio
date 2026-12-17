@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The optional modules this app knows by name and what support it has for each (AD-2). */
+
 import type { MigrationStep } from './migrations.js';
 
 /** The optional modules this app knows (AD-2); the shared core is `SHARED_MODULE`. */

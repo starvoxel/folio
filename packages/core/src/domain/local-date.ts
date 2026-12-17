@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Calendar dates and year-months with no time zone (AD-7): parsing, validation and arithmetic. */
+
 import type { Brand } from '../support/brand.js';
 import { err, ok, type ParseFailure, type Result } from '../support/result.js';
 

@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The parts the net worth module writes into a file, declared for the part registry. */
+
 import { carriedJsonSchema } from '../../file/part-schemas.js';
 import type { PartDeclaration } from '../../file/parts.js';
 

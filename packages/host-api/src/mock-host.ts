@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** An in-memory `HostApi` for tests, with controls to steer and inspect it. */
+
 import {
   HOST_ERROR_CODE,
   HostError,

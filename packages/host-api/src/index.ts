@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The public entry point of `host-api`: the host interface, file store and mock. */
+
 export {
   FORM_FACTORS,
   HostError,

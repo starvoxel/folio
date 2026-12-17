@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Plans for adding and removing observations, and the helper that removes those belonging to a
+ * deleted subject.
+ */
+
 import type { BudgetModel } from '../budget/model.js';
 import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
