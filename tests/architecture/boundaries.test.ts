@@ -220,6 +220,14 @@ describe('packageImports', () => {
     });
   });
 
+  describe('unitTestImportingTheRealFileSystem', () => {
+    it('failsTheArchitectureCheck', async () => {
+      expect(await fixtureViolations()).toContain(
+        'unit-tests-import-no-real-io: packages/core/src/imports-fs-in-unit.test.ts',
+      );
+    });
+  });
+
   describe('productionCodeImportingATestFile', () => {
     it('failsTheArchitectureCheck', async () => {
       expect(await fixtureViolations()).toContain(
