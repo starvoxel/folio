@@ -7,10 +7,8 @@
 // ------------------------------
 
 /**
- * Builds the app and starts it unpackaged (`npm run dev`) with the repository root as working
- * folder, so its `.env` is read (see `.env.example`). Arguments after `--` go to Electron, for
- * example `--no-sandbox` in a Linux container that runs as root. An unpackaged run has no fuses and
- * logs to `logs-dev`.
+ * Builds the app and starts it unpackaged (`npm run dev`) from the repository root, so its `.env` is
+ * read (see `.env.example`). Arguments after `--` go to Electron.
  */
 
 import { spawn, spawnSync } from 'node:child_process';
