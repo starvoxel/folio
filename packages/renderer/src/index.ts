@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The public entry point of the renderer package: mounting the app and the names tests and the
+ * desktop app use.
+ */
+
 export { mountApp, type MountedApp, type MountOptions } from './app/mount-app.js';
 export type { AutomationApi, PageSnapshot } from './app/automation.js';
 export { PAGE_IDS, PAGES, type PageDefinition, type PageId } from './app/pages.js';

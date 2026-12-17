@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The real file system behind `FsOps`, retrying the transient errors Windows reports when another
+ * program holds a file.
+ */
+
 import { mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 
 import type { FsOps } from './fs-ops.js';

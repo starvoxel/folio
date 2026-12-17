@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The Settings page: the theme choice (H1.9) and a reset that asks for confirmation first. */
+
 import { useState, type ReactElement } from 'react';
 
 import { THEME_PREFERENCES, type ThemePreference } from '@folio/core';

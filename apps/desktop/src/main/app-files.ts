@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Keeps the path check for served files in one function, so directory-escape cases are tested
+ * without a server.
+ */
+
 import { resolve, sep } from 'node:path';
 
 /**

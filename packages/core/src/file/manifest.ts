@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The manifest at the root of a `.folio` file: format version, module list and the name patterns and
+ * limits it must meet.
+ */
+
 import { z } from 'zod';
 
 /** The format version this code writes and reads without a migration. */

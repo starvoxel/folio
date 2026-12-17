@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Decides which log lines go to the log file, standard error or both. */
+
 import { combineWriters } from './logger.js';
 
 /** What `createLogDestinations` needs. */

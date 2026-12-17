@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The real clock, the one place in the domain allowed to read the machine's time (AD-7). */
+
 import type { Clock } from './clock.js';
 import { localDate } from './local-date.js';
 

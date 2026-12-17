@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Holds the open budget between open and save. Every edit passes through `applyCommand`, so locked
+ * months and undo stay in one place (AD-1, AD-4).
+ */
+
 import {
   applyCommand,
   COMMAND_KIND,

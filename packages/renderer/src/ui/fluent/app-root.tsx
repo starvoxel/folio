@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The root of the UI: applies the theme and gives Fluent's style engine the CSP nonce (AD-15). */
+
 import { type ReactElement, type ReactNode, useEffect, useMemo } from 'react';
 
 import {

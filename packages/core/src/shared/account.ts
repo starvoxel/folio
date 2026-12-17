@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The shared account record: its types, archive periods and starting balance, available to every
+ * module.
+ */
+
 import type { Id } from '../domain/id.js';
 import type { LocalDate } from '../domain/local-date.js';
 import { negateMoney, type Money } from '../domain/money.js';

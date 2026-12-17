@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The macOS menu as plain data, apart from Electron's `Menu`, so a test can read it (H1.16). Windows
+ * and Linux use the in-page menu.
+ */
+
 import type { MenuItemConstructorOptions } from 'electron';
 
 import type { MenuCommand } from '@folio/host-api';

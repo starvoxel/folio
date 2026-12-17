@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The layouts the app has, by profile and width class. A new form factor is a new entry here
+ * (AD-21).
+ */
+
 import type { FormFactor } from '@folio/host-api';
 
 import type { LayoutDefinition } from './layout-definition.js';

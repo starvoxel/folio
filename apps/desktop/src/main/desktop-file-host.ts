@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Joins the file host to the real disk, clock and process check, with backups under the app-data
+ * folder, never beside the budget file (AD-12).
+ */
+
 import { createHash, randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { join } from 'node:path';

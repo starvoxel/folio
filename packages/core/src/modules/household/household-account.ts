@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The household module's view of an account, such as transfer treatment, and the defaults for a new
+ * one.
+ */
+
 import type { Id } from '../../domain/id.js';
 import type { AccountType } from '../../shared/account.js';
 

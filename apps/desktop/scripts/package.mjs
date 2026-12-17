@@ -7,11 +7,9 @@
 // ------------------------------
 
 /**
- * Packages the built app for the current platform (AD-20, unsigned) and flips the Electron fuses
- * (AD-18). The result is the one binary the end-to-end tests drive: there is no separate test
- * build. Run `npm run build` first; `npm run package` does both.
- *
- * Output: apps/desktop/release/<platform>-<arch>/, and the line `APP_PATH=<path>`.
+ * Packages the built app for this platform (AD-20, unsigned) and flips the Electron fuses (AD-18):
+ * the one binary the end-to-end tests drive. Output: apps/desktop/release/<platform>-<arch>/ and the
+ * line `APP_PATH=<path>`.
  */
 
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';

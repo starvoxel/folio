@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Defines the architecture, unit and integration test projects (AD-14), so each kind runs alone with
+ * `--project`.
+ */
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 

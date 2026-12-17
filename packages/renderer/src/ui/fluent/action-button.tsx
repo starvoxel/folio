@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** A text button built on Fluent. Fluent components live only under `ui/fluent` (AD-15). */
+
 import type { ReactElement } from 'react';
 
 import { Button } from '@fluentui/react-components';

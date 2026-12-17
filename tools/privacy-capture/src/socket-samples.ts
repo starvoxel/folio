@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Turns the macOS `lsof` and `ps` output and the Windows sampler's JSON into samples of the
+ * machine's processes and sockets.
+ */
+
 import { isLoopbackAddress, isWildcardAddress } from './addresses.js';
 import type { Finding } from './findings.js';
 

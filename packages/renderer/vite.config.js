@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Build settings for the renderer bundle. Paths are relative because the desktop app serves it over
+ * its own protocol, not a web server (AD-18).
+ */
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 

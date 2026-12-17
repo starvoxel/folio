@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Rules about which accounts count in a month, given when each was archived (S1.14). */
+
 import { firstDayOf, lastDayOf, type YearMonth } from '../domain/local-date.js';
 import type { Account } from './account.js';
 

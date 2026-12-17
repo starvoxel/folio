@@ -7,6 +7,11 @@
 // ------------------------------
 
 /**
+ * Kept apart from the window code so each allowance in the content security policy can be unit
+ * tested and reviewed in one place (AD-18).
+ */
+
+/**
  * Build the content security policy of the app page (AD-18). Nothing loads from outside the app's
  * own origin, scripts only from files, no network connections, no frames, no plug-ins. Style
  * elements need the per-load nonce because the UI library inserts them at run time.

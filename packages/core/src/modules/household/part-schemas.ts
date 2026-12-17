@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Validation schemas for the household module's parts: account settings and categories. */
+
 import { z } from 'zod';
 
 import { idSchema } from '../../support/schema.js';

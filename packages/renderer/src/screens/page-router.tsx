@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Picks the screen for the current page. */
+
 import type { ReactElement } from 'react';
 
 import type { PageId } from '../app/pages.js';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Fills a page slot that has no screen yet, showing its title, so navigation works before the
+ * features exist.
+ */
+
 import type { ReactElement } from 'react';
 
 import { testIds } from '../app/test-ids.js';

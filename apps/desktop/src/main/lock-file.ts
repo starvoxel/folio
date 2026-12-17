@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The sidecar lock file beside a budget file: its name, contents and when another computer's lock
+ * counts as stale (AD-12).
+ */
+
 /** The suffix of the sidecar lock beside a budget file (AD-12). */
 export const LOCK_SUFFIX = '.lock';
 

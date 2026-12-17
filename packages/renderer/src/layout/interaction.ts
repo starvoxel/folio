@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Maps the host's pointer type (fine or coarse) to control sizing and hover rules. It is kept apart
+ * from width, so a large touchscreen still gets large targets (AD-21).
+ */
+
 import type { InputStyle } from '@folio/host-api';
 
 /** How controls behave for the way the user points, independent of the width class (AD-21). */

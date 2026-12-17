@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The one place that opens, creates and saves budget files: wraps the file store, codec and lock so
+ * screens never see bytes or stamps.
+ */
+
 import {
   createBudget,
   DECODE_FAILURE_CODE,

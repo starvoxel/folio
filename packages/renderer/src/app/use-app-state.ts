@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The single bridge from the core store to React, so components never touch `useSyncExternalStore`
+ * themselves (AD-14).
+ */
+
 import { useSyncExternalStore } from 'react';
 
 import type { AppState, AppStore } from './app-state.js';

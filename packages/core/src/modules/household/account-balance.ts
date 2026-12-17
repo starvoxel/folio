@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Works out an account's current balance from a known balance and the activity after it. */
+
 import type { LocalDate } from '../../domain/local-date.js';
 import { addMoney, sumMoney, type Money } from '../../domain/money.js';
 import { isArchived, type Account, type AccountType } from '../../shared/account.js';

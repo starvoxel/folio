@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The starter category sets and the function that turns one into categories with fresh ids (S1.6). */
+
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
 import { newId, type IdSource } from '../../domain/id.js';
 

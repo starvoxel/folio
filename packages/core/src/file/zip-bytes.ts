@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Reads and writes the zip container in memory, with limits on entry count and size so a hostile
+ * file cannot exhaust memory.
+ */
+
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 
 import { err, ok, type Result } from '../support/result.js';

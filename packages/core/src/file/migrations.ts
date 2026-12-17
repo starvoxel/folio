@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The chain of upgrades from older format versions, run before a file is read as the current one. */
+
 import { err, ok, type Result } from '../support/result.js';
 import { FORMAT_VERSION } from './manifest.js';
 

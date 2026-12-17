@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Builds the file session for a host from its file store, save dialog and log. */
+
 import { systemClock, type Clock } from '@folio/core';
 import { createHostFileStore, type HostApi } from '@folio/host-api';
 

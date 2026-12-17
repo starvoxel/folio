@@ -13,8 +13,8 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@fluentui/react-components": "9.75.2",
-    "@fluentui/react-icons": "2.0.347",
+    "@fluentui/react-components": "9.75.3",
+    "@fluentui/react-icons": "2.0.348",
     "@folio/core": "0.0.0",
     "@folio/host-api": "0.0.0",
     "react": "19.3.1",
@@ -23,7 +23,7 @@
   "devDependencies": {
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "vite": "8.4.2"
   }
 }

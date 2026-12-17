@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** What switching the Household module on adds to a model that lacks it: the Income category. */
+
 import type { ChangePart } from '../../commands/change-set.js';
 import type { BudgetModel } from '../../budget/model.js';
 import { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME } from './category.js';

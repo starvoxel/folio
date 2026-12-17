@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** Reads the categories from another budget file for setup's Copy from an existing file (S1.6). */
+
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
 import { newId, type IdSource } from '../../domain/id.js';
 import { decodeFolio } from '../../file/codec.js';

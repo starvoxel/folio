@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The bridge the page gets as `window.folioHost`: the whole surface it can reach, each call
+ * forwarded to a main-process handler (AD-18).
+ */
+
 // A sandboxed preload may require only `electron`; everything else is bundled in. Keep it small:
 // this file is the whole surface the page can reach (AD-18).
 import { contextBridge, ipcRenderer, webUtils } from 'electron';

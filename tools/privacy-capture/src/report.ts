@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Writes the capture report as Markdown for the job summary, including what each platform's runner
+ * cannot show.
+ */
+
 import { distinctFindings, hasFailures, type Finding } from './findings.js';
 
 /** What a runner cannot show, stated in every Windows and macOS report so green is not over-read. */
