@@ -2,7 +2,7 @@
 
 | Field       | Value              |
 | ----------- | ------------------ |
-| Status      | Approved           |
+| Status      | Done               |
 | Approved by | Jeremy, 2026-12-13 |
 | Created     | 2026-12-13         |
 | PR code     | B                  |
@@ -59,3 +59,7 @@ One pull request each, stacked in order, per the working agreement in `project-s
 ## Open questions
 
 - Should test files be exempt? The plan assumes yes. Tell me if you want them covered, which would add about 95 files.
+
+## Outcome
+
+All four milestones merged (#147, #149, #151, #154). The 151 non-test source files now each open with a 1 to 3 line purpose comment, and `folio/file-purpose` fails the build when one is missing or too long. Reviews returned milestones 1 to 3 once each for comments that were false or repeated their JSDoc, which is why the standard says the comment never repeats the main export's JSDoc. One open finding remains: #153, rare edge cases the rule does not catch.
