@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Shows the setup dialog while the app state says it is open, and makes the file when it is
+ * finished or closed.
+ */
+
 import { useRef, useState, type ReactElement } from 'react';
 
 import type { Result } from '@folio/core';

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The setup dialog: one screen each for the name and modules, accounts, categories and the import
+ * step, editing a draft that the launcher turns into a file.
+ */
+
 import { useState, type ReactElement } from 'react';
 
 import {

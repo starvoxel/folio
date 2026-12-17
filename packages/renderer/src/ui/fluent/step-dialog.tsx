@@ -6,6 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * A modal dialog for one step of several, with Back, Next and Close, over the design system.
+ */
+
 import type { ReactElement, ReactNode } from 'react';
 
 import {

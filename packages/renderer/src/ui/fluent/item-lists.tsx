@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * App-owned lists for the setup dialog: lines with a remove button, and lines that can also be
+ * switched on or off and renamed.
+ */
+
 import type { ReactElement } from 'react';
 
 import { Button, Input, Switch, makeStyles, tokens } from '@fluentui/react-components';

@@ -6,6 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Every text the setup dialog shows, so wording changes in one place.
+ */
+
 import { MODULE, type AccountType, type TemplateId } from '@folio/core';
 
 import {

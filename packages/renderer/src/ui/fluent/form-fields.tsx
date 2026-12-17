@@ -6,6 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * App-owned form controls (text field, switch, select, field group) over the design system.
+ */
+
 import type { ReactElement, ReactNode } from 'react';
 
 import {

@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Holds the open budget document and makes a new budget file from the setup dialog's commands,
+ * retrying a failed save without asking for a location again.
+ */
+
 import {
   err,
   ok,
