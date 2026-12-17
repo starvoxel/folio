@@ -17,7 +17,7 @@ import {
 } from '../../../../../../tests/support/csv-import-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider, scoreProfile } from './detect-provider.js';
-import type { ProviderProfile } from './provider-profile.js';
+import { DATE_FORMAT, type ProviderProfile } from './provider-profile.js';
 
 const PROFILES = [SIGNED_PROFILE, DEBIT_CREDIT_PROFILE];
 const signedTable = unwrapResult(readCsv(SIGNED_CSV));
@@ -71,6 +71,37 @@ describe('detectProvider', () => {
     });
   });
 
+  describe('sameHeadersInAnotherOrder', () => {
+    it('matchesTheProfileWithThatOrder', () => {
+      const reordered: ProviderProfile = {
+        ...SIGNED_PROFILE,
+        id: 'invented-reordered',
+        detect: { headers: ['Amount', 'Posted Date', 'Payee', 'Memo', 'Status'] },
+      };
+      expect(detectProvider(signedTable, [reordered, SIGNED_PROFILE])).toEqual({
+        kind: DETECTION_KIND.matched,
+        profile: SIGNED_PROFILE,
+      });
+    });
+  });
+
+  describe('sameHeadersAnotherDateFormat', () => {
+    it('matchesTheProfileWhoseDatesRead', () => {
+      const dayFirst: ProviderProfile = {
+        ...DEBIT_CREDIT_PROFILE,
+        id: 'invented-day-first',
+        dateFormat: DATE_FORMAT.slashDayFirst,
+      };
+      const table = unwrapResult(
+        readCsv('Date,Transaction,Withdrawals,Deposits,Balance\n01/25/2026,Grocer,1.00,,2.00'),
+      );
+      expect(detectProvider(table, [dayFirst, DEBIT_CREDIT_PROFILE])).toEqual({
+        kind: DETECTION_KIND.matched,
+        profile: DEBIT_CREDIT_PROFILE,
+      });
+    });
+  });
+
   describe('twoProfilesTie', () => {
     it('asksForAMappingWithBoth', () => {
       const twin = { ...SIGNED_PROFILE, id: 'invented-twin' };
@@ -109,7 +140,7 @@ describe('scoreProfile', () => {
         detect: { ...DEBIT_CREDIT_PROFILE.detect, firstLineMarker: 'invented bank' },
       };
       expect(scoreProfile(debitCreditTable, marked)).toBe(
-        DEBIT_CREDIT_PROFILE.detect.headers.length + 1,
+        (scoreProfile(debitCreditTable, DEBIT_CREDIT_PROFILE) ?? 0) + 1,
       );
     });
   });
