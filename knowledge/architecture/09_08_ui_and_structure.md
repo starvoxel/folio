@@ -1,7 +1,7 @@
 ---
-section: '09.04'
+section: '09.08'
 title: 'Package layout, UI and layouts'
-lifecycle: draft
+lifecycle: published
 tags: [decisions, ui, layout]
 key_files:
   - .dependency-cruiser.cjs
@@ -28,7 +28,7 @@ _Alternatives kept in reserve_ (all MIT or ISC): Recharts, visx, Chart.js, Obser
 
 ## AD-14. Package layout, UI state and testing
 
-_Decision._ The repository is a workspace of packages (the scaffold plan names the tooling): `core` (all domain logic, never imports Node, the DOM, React or Electron), `host-api` (the interfaces from AD-19 and a mock), `renderer` (React screens, chart models, app components), and the `desktop` app that holds the Electron main process. A read-only `web` app comes later. Layers inside `core` are folders (`domain`, `commands`, `persistence` and so on), not extra packages. _Amended 2026-11-29:_ the domain model is laid out by module, `core/src/shared/` (always on) and `core/src/modules/<name>/`, with the existing layer folders beside them. dependency-cruiser fails a module that imports another module's internals, and the shared core importing any module.
+_Decision._ The repository is a workspace of packages (the scaffold plan names the tooling): `core` (all domain logic, never imports Node, the DOM, React or Electron), `host-api` (the interfaces from AD-19 and a mock), `renderer` (React screens, chart models, app components), and the `desktop` app that holds the Electron main process. A read-only `web` app comes later. Layers inside `core` are folders (`domain`, `commands`, `persistence` and so on), not extra packages. _Modules._ The domain model is laid out by module, `core/src/shared/` (always on) and `core/src/modules/<name>/`, with the existing layer folders beside them. dependency-cruiser fails a module that imports another module's internals, and the shared core importing any module.
 
 UI state lives in a core store that components read through `useSyncExternalStore`. Components stay thin: when logic needs more than a trivial test, it belongs in `core` or in a small pure module in the renderer, and is unit tested.
 
@@ -44,7 +44,7 @@ Tests come in four kinds, each runnable on its own. The most expensive resource 
 - _Techniques are not kinds._ Property-based tests (fast-check), snapshot tests and committed sample `.folio` files (format-compatibility checks) go in whichever kind their resources put them in, usually unit. Product rules such as "a locked month never changes" are ordinary unit or integration tests.
 - _Why unit tests sit next to the code._ The ai-foundation JavaScript standard colocates tests. A test is easy to find, and moves or is deleted with the module it covers, and imports stay short. The cost is a rule that keeps test files out of builds and packages, and an architecture check that keeps them from importing the wrong things. The other kinds live under `tests/<kind>/` because they span packages or need a real environment. A mirrored `tests/unit/` tree is equally workable: it keeps every kind in one place, at the price of longer paths and two trees that can drift apart.
 - _Enforcement._ dependency-cruiser rules check that `core` imports nothing from Node, the DOM, React or Electron; that the renderer never imports Electron or Node; that the main process never imports React; that Fluent UI is imported only under `renderer/src/ui/fluent/`; and that unit tests import neither Electron nor Playwright. An architecture test checks that each test file sits in the right place and that tests follow the three-level naming shape (`describe` the subject, `describe` the condition, `it` the expected result). The rest of the unit rule (no real file system or network) is a review check. CI runs architecture tests first because they are the cheapest.
-- _Module boundaries (foundation milestone 5)._ Inside `core`, `shared/` never imports `modules/`, and a module under `modules/<name>/` imports another module only through that module's `published.ts`. Fixture trees under `tests/architecture/fixtures` hold a deliberate violation of every rule in `.dependency-cruiser.cjs`, and a test fails when a rule has none, so a new rule cannot ship unproven.
+- _Module boundaries._ Inside `core`, `shared/` never imports `modules/`, and a module under `modules/<name>/` imports another module only through that module's `published.ts`. Fixture trees under `tests/architecture/fixtures` hold a deliberate violation of every rule in `.dependency-cruiser.cjs`, and a test fails when a rule has none, so a new rule cannot ship unproven.
 - _Later options._ Tagging tests within a kind (slow, visual or quarantined) is left open and not set up. Performance and stress testing are a separate initiative; they may use this setup.
 
 _Consequences._ One language across domain, UI, host and tests, which is what lets the same core run in the desktop app, a Node tool and a browser.

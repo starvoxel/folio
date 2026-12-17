@@ -2,7 +2,7 @@
 
 Folio's implementation conventions. ai-foundation loads this file after the general standards it resolves from `.aiconfig.json`, and where they disagree this file wins. It holds only what is specific to Folio. Language and stack conventions (TypeScript, React, Electron and their tooling) belong in ai-foundation and are not repeated or overridden here.
 
-Rules that have another owner are not repeated here: the stack and pinned versions (`package.json` and the lockfile, [02_constraints.md](knowledge/architecture/02_constraints.md)), architecture decisions such as package boundaries and design-system isolation (each enforced by its own architecture check, [09_architecture_decisions.md](knowledge/architecture/09_architecture_decisions.md)), product requirements such as menus (`knowledge/product/`), and generic language rules (the ai-foundation standards).
+Rules that have another owner are not repeated here: the stack and pinned versions (`package.json` and the lockfile, [02_01_stack.md](knowledge/architecture/02_01_stack.md)), architecture decisions such as package boundaries and design-system isolation (each enforced by its own architecture check, [09_architecture_decisions.md](knowledge/architecture/09_architecture_decisions.md)), product requirements such as menus (`knowledge/product/`), and generic language rules (the ai-foundation standards).
 
 ---
 
@@ -73,3 +73,15 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 ## Workflow
 
 - The human's working agreement: one pull request per plan milestone, stacked on the one it depends on, and the independent review runs before the pull request is opened.
+- Pull request titles for plan work are `[<code>-M<n>] <imperative summary>`, for example `[S-M6] Build the fixture script and setup dialog`, so a milestone is easy to find and sort. Work with no plan milestone has no prefix. The codes, also shown in [PLANS.md](PLANS.md):
+
+  | Code | Plan                    | Code | Plan                   |
+  | ---- | ----------------------- | ---- | ---------------------- |
+  | E    | Electron foundations    | M    | Month-end review       |
+  | R    | UI regression suite     | A    | Reporting              |
+  | F    | Modular file foundation | H    | App shell and settings |
+  | S    | Setup and accounts      | N    | Net worth              |
+  | I    | CSV import              | L    | Diagnostic logging     |
+  | C    | Categorization          | T    | Transfers and savings  |
+
+  A new plan takes the next free letter and records it in PLANS.md.

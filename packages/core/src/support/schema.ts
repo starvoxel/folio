@@ -42,19 +42,19 @@ export interface ValidationFailure {
 
 /** A schema for an amount in whole cents. */
 export const moneySchema = z.custom<Money>(isMoney, {
-  message: 'Not a safe integer count of cents',
+  error: 'Not a safe integer count of cents',
 });
 
 /** A schema for a `YYYY-MM-DD` date that exists. */
 export const localDateSchema = z.custom<LocalDate>(
   (value) => typeof value === 'string' && parseLocalDate(value).ok,
-  { message: 'Not a date written YYYY-MM-DD' },
+  { error: 'Not a date written YYYY-MM-DD' },
 );
 
 /** A schema for a `YYYY-MM` month. */
 export const yearMonthSchema = z.custom<YearMonth>(
   (value) => typeof value === 'string' && parseYearMonth(value).ok,
-  { message: 'Not a month written YYYY-MM' },
+  { error: 'Not a month written YYYY-MM' },
 );
 
 /**
@@ -63,7 +63,7 @@ export const yearMonthSchema = z.custom<YearMonth>(
  */
 export function idSchema<Tag extends string>(): z.ZodType<Id<Tag>> {
   return z.custom<Id<Tag>>((value) => typeof value === 'string' && parseId<Tag>(value).ok, {
-    message: 'Not a UUID',
+    error: 'Not a UUID',
   });
 }
 

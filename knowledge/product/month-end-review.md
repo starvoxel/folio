@@ -55,7 +55,7 @@ Folio is a set of modules that share one file. Each module works alone, and the 
 - One close covers every module that is on: closing a month checks and freezes each one's figures, and reopening is one guarded action.
 - An account has an owners list of person ids: empty means the household, and a joint account lists two. v1 has no person records and no per-person views, so the list stays empty; it exists so tax room and retirement can be per person later without changing the file.
 - Ideas that need more than one module, all Later: a TFSA, FHSA and RRSP room calculator; a retirement budget from current household spending; retirement savings goals compared with actual contributions.
-- Architecture: [AD-2](../architecture/09_02_file_and_host.md#ad-2-the-budget-file-is-a-zip-of-json-and-jsonl-parts) and the [modular file foundation plan](../../plans/modular-file-foundation.md).
+- Architecture: [AD-2](../architecture/09_05_budget_file.md#ad-2-the-budget-file-is-a-zip-of-json-and-jsonl-parts) and the [modular file foundation plan](../../plans/modular-file-foundation.md).
 
 ## Feature areas
 
