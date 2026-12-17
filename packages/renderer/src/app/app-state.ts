@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Where the shell's UI state lives and changes: current page, month, theme choice and file status.
+ * Financial data stays in the budget document.
+ */
+
 import {
   createStore,
   currentMonth,

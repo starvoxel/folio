@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The shared modal confirmation: a title, a message, and confirm and cancel buttons. Escape cancels. */
+
 import type { ReactElement } from 'react';
 
 import {

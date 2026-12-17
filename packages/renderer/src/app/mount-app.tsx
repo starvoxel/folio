@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Draws the app into a container for a given host: the entry the desktop app and the test pages
+ * call.
+ */
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 

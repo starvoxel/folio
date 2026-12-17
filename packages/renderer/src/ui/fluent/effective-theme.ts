@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Resolves the theme choice to light or dark, following the system colour scheme when the choice is
+ * system.
+ */
+
 import { useEffect, useSyncExternalStore } from 'react';
 
 import type { ThemePreference } from '@folio/core';

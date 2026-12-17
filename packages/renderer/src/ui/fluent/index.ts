@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The Fluent layer's public surface: the components and themes the renderer uses (AD-15). */
+
 export { ActionButton, type ActionButtonProps } from './action-button.js';
 export { AppIcon, type AppIconName } from './icons.js';
 export {

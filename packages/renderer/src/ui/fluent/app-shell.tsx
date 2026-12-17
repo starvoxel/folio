@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The frame around every screen: top bar, navigation pane or drawer, and the content region, as the
+ * layout directs.
+ */
+
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { makeStyles, mergeClasses } from '@fluentui/react-components';

@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/** The `Page` and `Card` components that give every page its titled region and its sections. */
+
 import type { ReactElement, ReactNode } from 'react';
 
 import { makeStyles, tokens } from '@fluentui/react-components';
