@@ -8,7 +8,8 @@
 
 /**
  * Local ESLint rules no published plugin covers: `file-header` (the javascript_base header block,
- * applied to `.ts` and `.tsx` too) and `max-comment-lines` (project-standards.md, "Comments").
+ * applied to `.ts` and `.tsx` too), `file-purpose` (the purpose comment under it) and
+ * `max-comment-lines` (project-standards.md, "Comments").
  */
 
 const RULE_LINE = '// ------------------------------';
@@ -232,7 +233,82 @@ const maxCommentLines = {
   },
 };
 
+const PURPOSE_START_LINE = 9;
+
+/**
+ * Describe what is wrong with the purpose comment under the file header, or return null when it is
+ * valid: a JSDoc block on line 9, set apart by blank lines, with 1 to `max` description lines.
+ * @param {import('eslint').AST.Token[]} comments - Every comment of the file, in order.
+ * @param {string[]} lines - The lines of the file.
+ * @param {number} max - The most description lines allowed.
+ * @returns {{ id: string, data: object } | null} The message id and its data, or null.
+ */
+function findPurposeProblem(comments, lines, max) {
+  const purpose = comments.find((c) => c.loc.start.line >= PURPOSE_START_LINE);
+  if (
+    purpose === undefined ||
+    purpose.loc.start.line !== PURPOSE_START_LINE ||
+    purpose.type !== 'Block' ||
+    !purpose.value.startsWith('*')
+  ) {
+    return { id: 'missing', data: {} };
+  }
+  if (lines[PURPOSE_START_LINE - 2] !== '' || (lines[purpose.loc.end.line] ?? '') !== '') {
+    return { id: 'detached', data: {} };
+  }
+  const { description } = measureJsdoc(purpose.value);
+  if (description < 1 || description > max) {
+    return { id: 'length', data: { count: description, max } };
+  }
+  return null;
+}
+
+const filePurpose = {
+  meta: {
+    type: 'problem',
+    schema: [
+      {
+        type: 'object',
+        properties: { max: { type: 'integer', minimum: 1 } },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      missing:
+        'File has no purpose comment. Add a /** */ block on line 9, right under the header, saying what the file holds.',
+      detached:
+        "The purpose comment must have a blank line before and after it, so it is not read as the first declaration's doc.",
+      length: 'The purpose comment is {{count}} lines; it must be 1 to {{max}}.',
+    },
+  },
+  create(context) {
+    const max = (context.options[0] ?? {}).max ?? 3;
+    return {
+      Program(node) {
+        const problem = findPurposeProblem(
+          context.sourceCode.getAllComments(),
+          context.sourceCode.lines,
+          max,
+        );
+        if (problem === null) {
+          return;
+        }
+        context.report({
+          node,
+          loc: { line: 1, column: 0 },
+          messageId: problem.id,
+          data: problem.data,
+        });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'eslint-plugin-folio' },
-  rules: { 'file-header': fileHeader, 'max-comment-lines': maxCommentLines },
+  rules: {
+    'file-header': fileHeader,
+    'file-purpose': filePurpose,
+    'max-comment-lines': maxCommentLines,
+  },
 };

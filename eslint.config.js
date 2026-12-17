@@ -53,6 +53,12 @@ export default tseslint.config(
   },
   {
     files: sourceFiles,
+    ignores: [...testFiles, '**/*.d.ts'],
+    plugins: { folio },
+    rules: { 'folio/file-purpose': 'error' },
+  },
+  {
+    files: sourceFiles,
     plugins: { folio },
     rules: {
       'folio/file-header': 'error',
