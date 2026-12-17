@@ -16,7 +16,12 @@ import {
 } from '@folio/core';
 
 import { createBudgetDocument, type BudgetDocument } from './budget-document.js';
-import type { CreateFailure, FileSession, SaveFailure } from './file-session.js';
+import {
+  SAVE_FAILURE_KIND,
+  type CreateFailure,
+  type FileSession,
+  type SaveFailure,
+} from './file-session.js';
 
 /** Why a budget could not be made from the setup dialog. */
 export const SETUP_FAILURE_KIND = {
@@ -47,6 +52,11 @@ export interface DocumentController {
     modules: readonly string[],
     commands: readonly Command[],
   ): Promise<Result<CreatedBudget, SetupFailure>>;
+  /**
+   * Save the budget `createBudget` left unsaved, without asking for a location again. Fails with
+   * a save failure when there is none or the save fails again.
+   */
+  retrySave(): Promise<Result<CreatedBudget, SetupFailure>>;
 }
 
 const context: CommandContext = {
@@ -63,6 +73,19 @@ const context: CommandContext = {
  */
 export function createDocumentController(session: Promise<FileSession>): DocumentController {
   let current: BudgetDocument | null = null;
+  let unsaved: { readonly document: BudgetDocument; readonly fileName: string } | null = null;
+  const saveUnsaved = async (): Promise<Result<CreatedBudget, SetupFailure>> => {
+    if (unsaved === null) {
+      return err({ kind: SETUP_FAILURE_KIND.save, failure: { kind: SAVE_FAILURE_KIND.noFile } });
+    }
+    const { document, fileName } = unsaved;
+    const saved = await document.save();
+    if (!saved.ok) {
+      return err({ kind: SETUP_FAILURE_KIND.save, failure: saved.error });
+    }
+    unsaved = null;
+    return ok({ fileName });
+  };
   return {
     get current() {
       return current;
@@ -82,11 +105,9 @@ export function createDocumentController(session: Promise<FileSession>): Documen
         }
       }
       current = document;
-      const saved = await document.save();
-      if (!saved.ok) {
-        return err({ kind: SETUP_FAILURE_KIND.save, failure: saved.error });
-      }
-      return ok({ fileName: created.value.file.name });
+      unsaved = { document, fileName: created.value.file.name };
+      return saveUnsaved();
     },
+    retrySave: saveUnsaved,
   };
 }

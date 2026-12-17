@@ -7,7 +7,7 @@
 // ------------------------------
 
 import { COMMAND_KIND, decodeFolio, fixedClock, id, localDate, MODULE } from '@folio/core';
-import { createMockHost, type FileRef } from '@folio/host-api';
+import { createMockHost, type FileRef, type HostApi } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -16,7 +16,7 @@ import {
   type DocumentController,
 } from './document-controller.js';
 import { createHostSession } from './host-session.js';
-import { CREATE_FAILURE_KIND } from './file-session.js';
+import { CREATE_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 import { webDigest } from './web-digest.js';
 
 const where: FileRef = { path: '/data/Plan.folio', name: 'Plan.folio' };
@@ -41,6 +41,23 @@ function setup(): {
     createHostSession(host, fixedClock(localDate('2026-12-16'))),
   );
   return { host, controller };
+}
+
+/**
+ * @param host - A mock host.
+ * @returns The host with the save after the first write rejecting once, as a full disk would.
+ */
+function withFailingSave(host: HostApi): HostApi {
+  let writes = 0;
+  return {
+    ...host,
+    writeFileAtomic: (file, bytes, expected) => {
+      writes += 1;
+      return writes === 2
+        ? Promise.reject(new Error('disk full'))
+        : host.writeFileAtomic(file, bytes, expected);
+    },
+  };
 }
 
 describe('createBudget', () => {
@@ -69,6 +86,34 @@ describe('createBudget', () => {
         failure: { kind: CREATE_FAILURE_KIND.cancelled },
       });
       expect(controller.current).toBeNull();
+    });
+  });
+});
+
+describe('retrySave', () => {
+  describe('afterASaveThatFailed', () => {
+    it('savesTheSameFileWithoutAskingForALocationAgain', async () => {
+      const host = createMockHost();
+      const controller = createDocumentController(
+        createHostSession(withFailingSave(host), fixedClock(localDate('2026-12-16'))),
+      );
+      host.controls.queueSaveDialog(where);
+      const first = await controller.createBudget('Plan', [MODULE.household], [addAccount]);
+      expect(!first.ok && first.error.kind).toBe(SETUP_FAILURE_KIND.save);
+      const second = await controller.retrySave();
+      expect(second.ok && second.value.fileName).toBe('Plan.folio');
+      expect(controller.current?.store.getState().dirty).toBe(false);
+    });
+  });
+
+  describe('withNothingUnsaved', () => {
+    it('failsBecauseThereIsNoFile', async () => {
+      const { controller } = setup();
+      const result = await controller.retrySave();
+      expect(!result.ok && result.error).toEqual({
+        kind: SETUP_FAILURE_KIND.save,
+        failure: { kind: SAVE_FAILURE_KIND.noFile },
+      });
     });
   });
 });
