@@ -153,6 +153,19 @@ describe('goNext', () => {
     });
   });
 
+  describe('theAccountsScreenWithNoAccount', () => {
+    it('staysOnTheAccountsScreen', () => {
+      const draft = goNext(initialDraft(clock));
+      expect([canGoNext(draft), goNext(draft)]).toEqual([false, draft]);
+    });
+  });
+
+  describe('theAccountsScreenWithAnAccount', () => {
+    it('movesOnToTheNextScreen', () => {
+      expect(goNext(withAccount(goNext(initialDraft(clock)))).step).toBe(SETUP_STEP_ID.categories);
+    });
+  });
+
   describe('theLastScreen', () => {
     it('changesNothing', () => {
       const last = { ...initialDraft(clock), step: SETUP_STEP_ID.import };
@@ -365,7 +378,7 @@ describe('draftToCommands', () => {
   describe('householdSwitchedOffAfterTheCategoriesScreen', () => {
     it('doesNotRecordTheCategoriesStep', () => {
       const finished = finishCurrent(
-        goNext(chooseTemplate(goNext(initialDraft(clock)), 'simple', idsFrom('c'))),
+        goNext(chooseTemplate(withAccount(goNext(initialDraft(clock))), 'simple', idsFrom('c'))),
       );
       const model = build(setModule(finished, MODULE.household, false));
       expect(model.settings.setup.completedSteps).not.toContain('categories');
