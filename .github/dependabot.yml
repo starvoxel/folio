@@ -106,8 +106,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
     # ai-foundation is ours, so its releases skip the cooldown; its own group is reviewed by a
     # person and never auto-merged. The pattern matches the action by repository, whatever
     # subpath Dependabot reports it under.
