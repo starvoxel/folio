@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * Plans the commands that record how far setup has got, so closing the setup dialog early keeps
+ * the finished steps in the file (S1.11).
+ */
+
 import type { BudgetModel } from '../budget/model.js';
 import { err, ok, type Result } from '../support/result.js';
 import type { ChangeSet } from './change-set.js';

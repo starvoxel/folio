@@ -6,6 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+/**
+ * The setup dialog's draft: what the person has entered so far, as pure functions that edit it
+ * and turn it into the commands that build the file. Nothing here touches the file or the screen.
+ */
+
 import {
   COMMAND_KIND,
   INCOME_CATEGORY_ID,
