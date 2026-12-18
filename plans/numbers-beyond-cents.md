@@ -33,7 +33,7 @@ Give the Investments and Retirement modules (PRD "Later") the numeric types they
 Two tiers, kept apart by type and by import boundary. Affected arc42 sections: 02 (currency constraint), 09_01 (AD-7), 09_08 (module boundaries), 11 (R8).
 
 1. _Ledger tier: exact._ Anything recorded, stored or summed into a locked month. `Money` stays as it is. New branded types beside it in `packages/core/src/domain/`: `Rate`, `Quantity` and `UnitPrice`, each a fixed-scale decimal. Arithmetic runs on `bigint` internally so intermediate products never pass a safe integer, and only the result is checked back into range. Every operation that can produce a fraction of a cent takes a rounding mode argument; there is no default hidden in a helper.
-2. _New types are stored as decimal strings_ (`"0.0450"`, `"12.345678"`), parsed by the same strict grammar as `parseMoney` with a per-type scale. A string is exact, readable in the file, and lets a scale grow later without a migration. `Money` keeps its integer form.
+2. _New types are stored as decimal strings_ (`"0.045"`, `"12.345678"`), parsed by the same strict grammar as `parseMoney` with a per-type scale. A string is exact, readable in the file, and lets a scale grow later without a migration. `Money` keeps its integer form.
 3. _Allocation is a primitive._ `allocateMoney(total, weights)` splits by largest remainder so the parts always sum to the total. Holdings value is each holding's `quantity × price` rounded once, then summed, so a total always equals its displayed rows.
 4. _Projection tier: approximate, on purpose._ Compounding with non-integer exponents is not exact in any decimal representation, and a 40-year monthly projection is an estimate whose error (about 1e-13 relative in a double) is far below a cent. So projections use a branded `Estimate` (a `number` of cents) with plain `**`, `Math.exp` and `Math.log`. `Money` and `Rate` convert into `Estimate` freely; the only way back is `estimateToMoney(value, mode)`. An `Estimate` is never stored: inputs are stored, outputs are recomputed, as transfer suggestions already are.
 5. _Guards._ A type-aware rule in the `folio` lint plugin rejects `+ - * / ** %` on any branded numeric type outside its own helper file. Ledger code may not use `**` or `Math.pow`. A dependency-cruiser rule stops ledger code importing the projection helpers. Each rule gets a fixture violation, per AD-14.
@@ -46,7 +46,7 @@ Depends on nothing outstanding; it must finish before the Investments or Retirem
 ### 1. Exact decimal types
 
 - Does: the internal fixed-point helper; `Rate`, `Quantity`, `UnitPrice` with parse, format and schemas; `multiplyMoney`, `divideMoney`, `allocateMoney`; the rounding modes; AD-7 rewritten for both tiers.
-- Acceptance criteria: no helper goes through a float; parse then format round-trips at every scale; allocation always sums to the total and differs from an exact share by under a cent; overflow throws as `Money` does; a percent typed as `4.5` is stored as `"0.0450"`.
+- Acceptance criteria: no helper goes through a float; parse then format round-trips at every scale; allocation always sums to the total and differs from an exact share by under a cent; overflow throws as `Money` does; a percent typed as `4.5` is stored as the rate `0.045` with no float in between.
 - Verified by: unit tests and fast-check properties.
 
 ### 2. Guards
@@ -70,5 +70,5 @@ Depends on nothing outstanding; it must finish before the Investments or Retirem
 
 1. Projection tier on `number` (recommended: no new dependency, exact enough for an estimate) or a decimal library such as decimal.js everywhere (one arithmetic, but a new dependency, slower, and still approximate for powers). A library choice needs a researcher brief and Jeremy's decision.
 2. Default rounding mode at each boundary: half-even (no drift over many roundings) or half-up (what statements usually show). Jeremy decides; the helpers take it as an argument either way.
-3. Scales for `Quantity` and `UnitPrice`: settle against real statements Jeremy supplies before milestone 1. Six decimals is the working assumption, not a verified figure.
+3. Scales for `Rate`, `Quantity` and `UnitPrice`: settle against real statements Jeremy supplies before milestone 1. Six decimals is the working assumption, not a verified figure (a rate like 4.125% already needs five).
 4. Whether `Estimate` lives in the shared core's `domain/` (Investments estimates too) or in the Retirement module and is promoted later. Recommended: `domain/`, since it means something without any module.
