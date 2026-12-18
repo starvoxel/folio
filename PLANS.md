@@ -54,7 +54,7 @@ Not blocking, pick up any time: diagnostic logging milestone 7, save diagnostic 
 - Logging: boundary wrappers for third-party failures (`JSON.parse`, file reads, zip, schema) and a lint rule for `FolioError`.
 - Localization of the text shown to people (messages already live in one module per area, as fixed sentences with simple parameters); not planned until there is a second language to ship.
 - Logging: an "open logs folder" command and menu entries for "Save diagnostic details…", with the menu plan.
-- Numbers beyond cents: rates, quantities, unit prices and projection math for Investments and Retirement; Draft, must finish before either module's plan starts. [plans/numbers-beyond-cents.md](plans/numbers-beyond-cents.md)
+- Numbers beyond cents: rates, quantities, unit prices and projection math for Investments and Retirement; Approved, must finish before either module's plan starts. [plans/numbers-beyond-cents.md](plans/numbers-beyond-cents.md)
 
 ## Not planned
 
