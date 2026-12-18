@@ -14,7 +14,9 @@ import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider } from './detect-provider.js';
+import { foldHeader } from './header-matching.js';
 import { IMPORT_FAILURE_CODE } from './import-failures.js';
+import { LAYOUT_KIND } from './provider-profile.js';
 import { STATEMENT_ROW_KIND, readStatement } from './read-statement.js';
 
 // One invented fixture per bundled profile, named after the profile's id.
@@ -57,18 +59,28 @@ function readFixture(text: string): ReturnType<typeof readStatement> {
 }
 
 /**
- * Tell whether a fixture's posted rows are exactly its last lines, so no data row was dropped and
- * only the header and any preamble before them were left out.
+ * Tell whether a fixture's posted rows are exactly its lines after the header, or all its lines
+ * for a profile with no header, so no data row was dropped at either end.
  * @param text - The fixture's text.
- * @returns True when the rows read, all posted, cover the end of the file line for line.
+ * @returns True when the rows read, all posted, start right after the header and run to the end.
  */
-function readsEveryLastLine(text: string): boolean {
+function readsEveryDataLine(text: string): boolean {
+  const table = unwrapResult(readCsv(text));
+  const detection = detectProvider(table, BUNDLED_PROFILES);
   const rows = readFixture(text);
   const lines = text.split('\r\n').join('\n').trimEnd().split('\n');
   const raws = rows.ok
     ? rows.value.filter((row) => row.kind === STATEMENT_ROW_KIND.posted).map((row) => row.raw)
     : [];
-  return raws.length > 0 && raws.join('\n') === lines.slice(-raws.length).join('\n');
+  const before = lines[lines.length - raws.length - 1];
+  const { layout } =
+    detection.kind === DETECTION_KIND.matched ? detection.profile : { layout: null };
+  const startsRight =
+    layout?.kind === LAYOUT_KIND.header
+      ? before !== undefined &&
+        layout.headers.every((name) => foldHeader(before).includes(foldHeader(name)))
+      : raws.length === lines.length;
+  return raws.length > 0 && startsRight && raws.join('\n') === lines.slice(-raws.length).join('\n');
 }
 
 /**
@@ -98,7 +110,7 @@ describe('BUNDLED_PROFILES', () => {
     });
 
     it.each(FIXTURES)('readEveryDataRow', (_id, text) => {
-      expect(readsEveryLastLine(text)).toBe(true);
+      expect(readsEveryDataLine(text)).toBe(true);
     });
   });
 
