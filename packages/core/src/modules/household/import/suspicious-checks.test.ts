@@ -15,7 +15,7 @@ import {
   SUSPICIOUS_CODE,
   SUSPICIOUS_MESSAGES,
   flagSuspicious,
-  type CheckedRow,
+  type StagedCheckRow,
 } from './suspicious-checks.js';
 
 /**
@@ -31,8 +31,8 @@ function row(
   description: string,
   cents: number,
   currency: string | null = null,
-): CheckedRow {
-  return { date: localDate(date), description, amount: money(cents), currency };
+): StagedCheckRow {
+  return { date: localDate(date), description, amount: money(cents), currency, isDuplicate: false };
 }
 
 const T = DEFAULT_SUSPICIOUS_THRESHOLDS;
@@ -99,6 +99,17 @@ describe('flagSuspicious', () => {
         [SUSPICIOUS_CODE.repeatedCharges],
         [SUSPICIOUS_CODE.repeatedCharges],
       ]);
+    });
+  });
+
+  describe('stagedDuplicateOfAnEarlierCharge', () => {
+    it('doesNotCountTowardsARun', () => {
+      const earlier = [row('2026-11-28', 'Cafe', -450)];
+      const staged = [
+        { ...row('2026-11-28', 'Cafe', -450), isDuplicate: true },
+        row('2026-11-30', 'Cafe', -450),
+      ];
+      expect(flagSuspicious(staged, earlier, T)).toEqual([[], []]);
     });
   });
 

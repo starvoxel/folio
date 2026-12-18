@@ -138,15 +138,15 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
   const known = new Set(earlier.map(duplicateKey));
   const months = [...new Set(posted.map((row) => yearMonthOf(row.date)))].sort();
   const locked = new Set(lockedAmong(months, lockedMonths));
+  const checked = posted.map((row) => ({ ...row, isDuplicate: known.has(duplicateKey(row)) }));
   const flags = flagSuspicious(
-    posted,
+    checked,
     earlier.map((row) => ({ ...row, currency: null })),
     thresholds,
   );
-  const rows = posted.map((row, index): DraftRow => {
-    const { line, raw, date, description, amount, balance, currency } = row;
+  const rows = checked.map((row, index): DraftRow => {
+    const { line, raw, date, description, amount, balance, currency, isDuplicate } = row;
     const seamRow = { accountId: account.id, date, description, amount };
-    const isDuplicate = known.has(duplicateKey(row));
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     return {
       line,

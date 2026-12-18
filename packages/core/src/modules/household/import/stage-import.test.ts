@@ -72,6 +72,26 @@ function asExisting(
     .map(({ date, amount, description }) => ({ accountId, date, amount, description }));
 }
 
+/**
+ * Build a posted row.
+ * @param date - The date, `YYYY-MM-DD`.
+ * @param description - The merchant.
+ * @param cents - The amount; negative is a charge.
+ * @returns The row.
+ */
+function posted(date: string, description: string, cents: number): PostedRow {
+  return {
+    kind: STATEMENT_ROW_KIND.posted,
+    line: 2,
+    raw: '',
+    date: localDate(date),
+    description,
+    amount: money(cents),
+    balance: null,
+    currency: null,
+  };
+}
+
 describe('stageImport', () => {
   describe('twoMonthFile', () => {
     it('filesEachRowUnderItsOwnMonth', () => {
@@ -122,6 +142,15 @@ describe('stageImport', () => {
       const existing = asExisting(eqRows, OTHER_ACCOUNT_ID);
       const draft = unwrapResult(stageImport(input({ existing })));
       expect(draft.rows.filter((row) => row.isDuplicate)).toEqual([]);
+    });
+  });
+
+  describe('exportOverlappingAnEarlierImport', () => {
+    it('countsTheOverlapOnceForRepeatedCharges', () => {
+      const existing = asExisting([posted('2026-11-28', 'Cafe', -450)]);
+      const rows = [posted('2026-11-28', 'Cafe', -450), posted('2026-11-30', 'Cafe', -450)];
+      const draft = unwrapResult(stageImport(input({ existing, rows })));
+      expect(draft.rows.map((row) => row.suspicious)).toEqual([[], []]);
     });
   });
 

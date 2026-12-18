@@ -69,6 +69,12 @@ export interface CheckedRow {
   readonly currency: string | null;
 }
 
+/** A row being imported, as the checks see it. */
+export interface StagedCheckRow extends CheckedRow {
+  /** Matches an earlier transaction, so it is that charge again and never adds to a run. */
+  readonly isDuplicate: boolean;
+}
+
 /** What every check can read, worked out once per staging. */
 interface CheckContext {
   readonly thresholds: SuspiciousThresholds;
@@ -112,7 +118,7 @@ const CHECKS: Readonly<Record<SuspiciousCode, Check>> = {
  * @returns For each staged row, in order, the codes of the checks it tripped.
  */
 export function flagSuspicious(
-  staged: readonly CheckedRow[],
+  staged: readonly StagedCheckRow[],
   earlier: readonly CheckedRow[],
   thresholds: SuspiciousThresholds,
 ): readonly (readonly SuspiciousCode[])[] {
@@ -185,14 +191,15 @@ function chargesByMerchant(charges: readonly CheckedRow[]): ReadonlyMap<string, 
 
 /**
  * Find staged charges that fall in a run: at least `repeatCount` charges from one merchant, earlier
- * or staged, whose dates span no more than `repeatWindowDays` days.
+ * or staged, whose dates span no more than `repeatWindowDays` days. A staged duplicate is left out,
+ * since its earlier copy already counts.
  * @param staged - The rows being imported.
  * @param charges - The account's earlier charges.
  * @param thresholds - The household's thresholds.
  * @returns The indexes of the staged rows in such a run.
  */
 function repeatedIndexes(
-  staged: readonly CheckedRow[],
+  staged: readonly StagedCheckRow[],
   charges: readonly CheckedRow[],
   thresholds: SuspiciousThresholds,
 ): ReadonlySet<number> {
@@ -207,7 +214,7 @@ function repeatedIndexes(
     add(row, null);
   });
   staged.forEach((row, index) => {
-    if (isCharge(row)) {
+    if (isCharge(row) && !row.isDuplicate) {
       add(row, index);
     }
   });
