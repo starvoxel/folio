@@ -72,7 +72,7 @@ Depends on nothing outstanding; it must finish before the Investments or Retirem
 
 - decimal.js has one maintainer and no release since July 2025. Mitigation: the wrapper is the only importer, so a swap touches one file; its behaviour is pinned by our own tests.
 - decimal.js changes its instance's settings during `ln` and `exp` without restoring them on error (an open upstream issue). Mitigation: the wrapper restores the settings itself, and milestone 3 tests it.
-- It is the largest candidate, which matters for a later web build. Accepted for now; the web check measures it.
+- Size for a later web build: decimal.js is 12.8 KB gzipped against 5.5 KB for decimal.js-light (measured). Accepted: the 7 KB difference is small beside the UI bundle, and light truncates `+ - * /` instead of rounding and has had no release since 2020. If the web size check finds it matters, light is a one-file swap in the wrapper.
 
 ## Decisions
 
@@ -80,7 +80,7 @@ Depends on nothing outstanding; it must finish before the Investments or Retirem
 
 ## Open questions
 
-1. Which library: decimal.js is recommended by the research brief, as the only candidate with non-integer powers, `exp` and `ln`. Adding the dependency needs Jeremy's approval.
+1. Which library: the research brief recommends decimal.js over decimal.js-light (both have non-integer powers, `exp` and `ln`; decimal.js is maintained, rounds every operation and rounds `exp` and `ln` correctly). Adding the dependency needs Jeremy's approval.
 2. Default rounding mode at each boundary: half-even (no drift over many roundings) or half-up (what statements usually show). Jeremy decides; the helpers take it as an argument either way.
 3. Scales for `Rate`, `Quantity` and `UnitPrice`: settle against real statements Jeremy supplies before milestone 1. Six decimals is the working assumption, not a verified figure (a rate like 4.125% already needs five).
 4. Whether `Estimate` lives in the shared core's `domain/` (Investments estimates too) or in the Retirement module and is promoted later. Recommended: `domain/`, since it means something without any module.
