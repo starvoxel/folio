@@ -82,6 +82,8 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 All data is invented; nothing from a household statement enters the repository. The fixtures live in `tests/fixtures/csv/` and are read by the unit, integration and end-to-end kinds, and by the performance initiative's import benchmark ([the research brief](../knowledge/research/performance-and-e2e-testing.md), item 5). The list is the one the [setup and accounts plan](setup-and-accounts.md) and [regression suite](regression-suite.md) milestone 3 depend on: each bundled provider in its real layout with 10 to 20 rows; a two-month file; a file with pending rows; a file with a balance column; a file that starts after an account's covered-through date; an unmatched layout; a malformed file; a file whose rows duplicate another; plus a generated large file (5,000 rows) made by the seeded household generator and not committed.
 
+Milestone 2 needed no new fixture files. The duplicate and covered-through cases reuse the EQ Bank fixture (re-staged against its own rows, and against a covered-through date before its first row), and the pending-row case uses the invented signed profile in `tests/support/csv-import-profiles.ts`, since no bundled provider marks pending rows. The timed staging test builds its 5,000 rows and 30,000 earlier transactions in memory from a seeded generator of its own; the shared household generator is left to the performance initiative.
+
 ## Requirements
 
 - Privacy: files are read locally and never uploaded; no cell content in errors, logs, diagnostics or snapshots outside the invented fixtures; the suspicious checks make no request.
