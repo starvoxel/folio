@@ -26,14 +26,6 @@ export const SUSPICIOUS_CODE = {
 /** One of the values of `SUSPICIOUS_CODE`. */
 export type SuspiciousCode = (typeof SUSPICIOUS_CODE)[keyof typeof SUSPICIOUS_CODE];
 
-/** The sentence shown for each flag. */
-export const SUSPICIOUS_MESSAGES: Readonly<Record<SuspiciousCode, string>> = {
-  newMerchantLarge: 'A large charge from a merchant this account has not paid before.',
-  repeatedCharges: 'Several charges from the same merchant within a few days.',
-  aboveMerchantNorm: 'Far more than this merchant usually charges.',
-  foreignCurrency: 'A charge in a foreign currency.',
-};
-
 /** The settings the checks read (I1.24); the defaults are plan decision 2. */
 export interface SuspiciousThresholds {
   /** The smallest charge a new merchant is flagged for. */

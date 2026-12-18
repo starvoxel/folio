@@ -13,7 +13,6 @@ import { money } from '../../../domain/money.js';
 import {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   SUSPICIOUS_CODE,
-  SUSPICIOUS_MESSAGES,
   flagSuspicious,
   type StagedCheckRow,
 } from './suspicious-checks.js';
@@ -186,14 +185,6 @@ describe('flagSuspicious', () => {
   describe('emptyInput', () => {
     it('returnsNoFlags', () => {
       expect(flagSuspicious([], HISTORY, T)).toEqual([]);
-    });
-  });
-
-  describe('everyCode', () => {
-    it('hasASentence', () => {
-      expect(
-        Object.values(SUSPICIOUS_CODE).filter((code) => SUSPICIOUS_MESSAGES[code].endsWith('.')),
-      ).toEqual(Object.values(SUSPICIOUS_CODE));
     });
   });
 });

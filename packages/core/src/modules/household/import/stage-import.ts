@@ -21,6 +21,7 @@ import {
 import { ZERO_MONEY, addMoney, type Money } from '../../../domain/money.js';
 import { lockedAmong } from '../../../commands/lock-guard.js';
 import { err, ok, type Result } from '../../../support/result.js';
+import { STAGING_FAILURE, type StagingFailure } from './import-failures.js';
 import type { ImportSeams, TransferSuggestion } from './import-seams.js';
 import { merchantKey } from './merchant-key.js';
 import type { ProviderProfile } from './provider-profile.js';
@@ -30,17 +31,6 @@ import {
   type SuspiciousCode,
   type SuspiciousThresholds,
 } from './suspicious-checks.js';
-
-/** Why staging refused a file. Nothing is added either way. */
-export const STAGING_FAILURE = { providerMismatch: 'providerMismatch' } as const;
-
-/** One of the values of `STAGING_FAILURE`. */
-export type StagingFailure = (typeof STAGING_FAILURE)[keyof typeof STAGING_FAILURE];
-
-/** The sentence shown for each staging failure. */
-export const STAGING_FAILURE_MESSAGES: Readonly<Record<StagingFailure, string>> = {
-  providerMismatch: "The file is from a different provider than the account's.",
-};
 
 /** A transaction already in the budget file, as staging needs it. */
 export interface ExistingTransaction {

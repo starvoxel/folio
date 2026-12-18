@@ -16,6 +16,7 @@ import { money } from '../../../domain/money.js';
 import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
+import { STAGING_FAILURE } from './import-failures.js';
 import { NULL_SEAMS, type ImportSeams } from './import-seams.js';
 import {
   STATEMENT_ROW_KIND,
@@ -25,7 +26,6 @@ import {
 } from './read-statement.js';
 import {
   COVERAGE_KIND,
-  STAGING_FAILURE,
   stageImport,
   type ExistingTransaction,
   type StagingInput,
