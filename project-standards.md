@@ -86,3 +86,8 @@ These add a size limit to the ai-foundation rule "explain why, not what".
   | C    | Categorization          | T    | Transfers and savings  |
 
   A new plan takes the next free letter and records it in PLANS.md.
+
+- **Screenshots of UI changes.** A pull request that changes what the user sees (anything rendered from `packages/renderer/`, or a menu, dialog or window from `apps/desktop/src/main/`) fills the template's Screenshots section: one labelled screenshot per state it touches, in light and dark. A refactor with identical output writes "No UI change".
+  - The repository is public: capture only fixture or sample data (`npm run fixtures`, `tests/fixtures/`), never real financial data, and no real file path or user name.
+  - Capture by driving the packaged app with the Playwright end-to-end harness (`tests/e2e/support/launch-app.ts`) and `page.screenshot`, as `tests/e2e/smoke.e2e.ts` does.
+  - Hosting: agents cannot upload images to GitHub, so they push the PNGs to a branch `screenshots/<pr-branch>`, created as an orphan (no shared history) and never merged: branch cleanup keeps an orphan for ever unless its name has a throwaway word such as `test`. The PR body embeds `https://raw.githubusercontent.com/starvoxel/folio/screenshots/<pr-branch>/<file>.png`. People may drag images into the PR instead.
