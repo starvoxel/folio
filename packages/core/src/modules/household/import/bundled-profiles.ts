@@ -7,38 +7,28 @@
 // ------------------------------
 
 /**
- * The provider profiles that ship with Folio (AD-11), as data checked by the same schema as a
- * profile a person makes. Each layout comes from a sample export Jeremy supplied.
+ * The provider profiles that ship with Folio (AD-11): one JSON file each in `profiles/`, checked
+ * by the same schema as a profile a person makes, so adding a provider needs no code.
  */
 
-import {
-  AMOUNT_KIND,
-  DATE_FORMAT,
-  MONEY_OUT_SIGN,
-  providerProfileSchema,
-  type ProviderProfile,
-} from './provider-profile.js';
+import ctfs from './profiles/ctfs.json' with { type: 'json' };
+import eqBank from './profiles/eq-bank.json' with { type: 'json' };
+import rbc from './profiles/rbc.json' with { type: 'json' };
+import td from './profiles/td.json' with { type: 'json' };
+import { providerProfileSchema, type ProviderProfile } from './provider-profile.js';
 
 /** The ids of the bundled profiles, which an account's provider setting names. */
-export const BUNDLED_PROFILE_ID = { eqBank: 'eq-bank' } as const;
+export const BUNDLED_PROFILE_ID = {
+  ctfs: 'ctfs',
+  eqBank: 'eq-bank',
+  rbc: 'rbc',
+  td: 'td',
+} as const;
 
-const BUNDLED_PROFILE_DATA: readonly unknown[] = [
-  {
-    id: BUNDLED_PROFILE_ID.eqBank,
-    name: 'EQ Bank',
-    detect: { headers: ['Transfer date', 'Description', 'Amount', 'Balance'] },
-    columns: {
-      date: 'Transfer date',
-      description: ['Description'],
-      amount: { kind: AMOUNT_KIND.signed, column: 'Amount', moneyOut: MONEY_OUT_SIGN.negative },
-      balance: 'Balance',
-    },
-    dateFormat: DATE_FORMAT.isoDate,
-  },
-];
+const BUNDLED_PROFILE_DATA: readonly unknown[] = [ctfs, eqBank, rbc, td];
 
 /**
- * The bundled profiles, validated when the module loads, so a malformed one fails every test run
+ * The bundled profiles, validated when the module loads, so a malformed file fails every test run
  * rather than an import.
  */
 export const BUNDLED_PROFILES: readonly ProviderProfile[] = BUNDLED_PROFILE_DATA.map((data) =>
