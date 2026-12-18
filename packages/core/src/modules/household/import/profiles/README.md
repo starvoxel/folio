@@ -1,0 +1,79 @@
+# Provider profiles
+
+A provider profile tells Folio how to read one bank's CSV export: how to recognise the file and which column holds what. Each file in this folder is one built-in profile. Adding a provider means adding a JSON file here and listing it in [`bundled-profiles.ts`](../bundled-profiles.ts); no other code changes. A profile made in the app's column mapping has the same fields.
+
+The schema that checks every profile is `providerProfileSchema` in [`provider-profile.ts`](../provider-profile.ts). If this page and the schema disagree, the schema is right.
+
+## Template
+
+Copy this, then change each value. Remove the optional fields you don't need.
+
+```json
+{
+  "version": 1,
+  "id": "my-bank",
+  "name": "My Bank",
+  "layout": {
+    "kind": "header",
+    "headers": ["Date", "Description", "Amount", "Balance", "Status"],
+    "firstLineMarker": "Account activity"
+  },
+  "columns": {
+    "date": { "column": "Date", "format": "YYYY-MM-DD" },
+    "description": ["Description"],
+    "amount": { "kind": "signed", "column": "Amount", "moneyOut": "negative" },
+    "balance": "Balance",
+    "currency": "Currency"
+  },
+  "pending": { "column": "Status", "values": ["Pending"] }
+}
+```
+
+## Fields
+
+| Field     | Required | Meaning                                                                                                                                                 |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` | Yes      | The profile format version. Always `1` for now.                                                                                                         |
+| `id`      | Yes      | A short, unique name, such as `rbc`. An account's provider setting refers to it, so don't change it once accounts use it.                               |
+| `name`    | Yes      | The name shown to people.                                                                                                                               |
+| `layout`  | Yes      | How the file names its columns. See [Layout](#layout).                                                                                                  |
+| `columns` | Yes      | Which column holds what. See [Columns](#columns). Every column named here must be one the layout names.                                                 |
+| `pending` | No       | How to spot a pending row, which is never imported: the `column` to look in and the `values` that mean pending. Matching ignores case and extra spaces. |
+
+### Layout
+
+Column names are matched ignoring case and extra spaces everywhere in a profile.
+
+**`"kind": "header"`**: the file has a header row.
+
+- `headers`: the header names the file must have. Extra columns in the file are fine. A file matches better when they appear in this order.
+- `firstLineMarker` (optional): text that must appear in a line above the header, for exports that start with a title or summary lines.
+
+**`"kind": "noHeader"`**: the file has no header row, so the profile names its columns.
+
+- `columns`: a name for every column, left to right. The file must have exactly this many columns, and its first rows' dates must read, or the profile does not match.
+
+### Columns
+
+| Field         | Required | Meaning                                                                                                                                                                           |
+| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`        | Yes      | Either one column and its format, `{ "column": "Date", "format": "MM/DD/YYYY" }`, or a column each for the parts, `{ "year": "Year", "month": "Month", "day": "Day" }`.           |
+| `description` | Yes      | A list of one or more columns. Their non-empty values are joined with a space.                                                                                                    |
+| `amount`      | Yes      | Either `{ "kind": "signed", "column": "Amount", "moneyOut": "negative" }`, or `{ "kind": "debitCredit", "debit": "Withdrawals", "credit": "Deposits" }`. See [Amounts](#amounts). |
+| `balance`     | No       | The column with the running balance after each row.                                                                                                                               |
+| `currency`    | No       | The column with each row's currency code.                                                                                                                                         |
+
+### Date formats
+
+`YYYY-MM-DD`, `YYYY/MM/DD`, `YYYYMMDD`, `MM/DD/YYYY`, `DD/MM/YYYY`, `MM-DD-YYYY` and `DD-MM-YYYY`. The year must have four digits; the month and day may have one digit or two (`1/5/2026` reads as `MM/DD/YYYY`). Check a date past the 12th of the month to tell month-first from day-first.
+
+### Amounts
+
+An amount cell may have a `$`, thousands commas (`1,234.50`), a leading `-` or `+`, or brackets for a negative (`(12.50)`). More than two decimals rejects the whole file rather than rounding.
+
+- `signed`: one column. `moneyOut` says which sign means money leaving the account: `negative` when a purchase is `-12.50`, `positive` when a purchase is `12.50` (common on credit cards).
+- `debitCredit`: two columns, money out and money in. One is usually empty. The signs written in them are ignored, since the column says the direction.
+
+## How a file is matched
+
+Folio scores every profile against the file. A header profile scores a point for each header, and one more each when they are in order, the first five dates read in its format, and the marker is found. The best score wins only when it beats the next by at least one point. Otherwise the person picks the columns themselves.
