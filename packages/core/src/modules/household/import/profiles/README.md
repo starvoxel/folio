@@ -76,4 +76,4 @@ An amount cell may have a `$`, thousands commas (`1,234.50`), a leading `-` or `
 
 ## How a file is matched
 
-Folio scores every profile against the file. A header profile scores a point for each header, and one more each when they are in order, the first five dates read in its format, and the marker is found. The best score wins only when it beats the next by at least one point. Otherwise the person picks the columns themselves.
+Folio scores every profile against the file. A header profile scores a point for each header, and one more each when they are in order, the first five dates read in its format, and the marker is found. A profile with no header matches only a file with no lines above the data, exactly its column count and readable dates, and scores a point per column plus one. The best score wins only when it beats the next by at least one point. Otherwise the person picks the columns themselves.
