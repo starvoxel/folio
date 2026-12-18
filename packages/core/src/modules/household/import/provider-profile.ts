@@ -112,7 +112,7 @@ export type DateColumns = ProviderProfile['columns']['date'];
  * @param layout - The profile's layout.
  * @returns The names.
  */
-export function layoutColumns(layout: ProviderProfile['layout']): readonly string[] {
+function layoutColumns(layout: ProviderProfile['layout']): readonly string[] {
   return layout.kind === LAYOUT_KIND.header ? layout.headers : layout.columns;
 }
 
@@ -121,7 +121,7 @@ export function layoutColumns(layout: ProviderProfile['layout']): readonly strin
  * @param date - The profile's date columns.
  * @returns One name, or the year, month and day names.
  */
-export function dateColumnNames(date: DateColumns): string[] {
+export function dateColumnNames(date: DateColumns): readonly string[] {
   return 'column' in date ? [date.column] : [date.year, date.month, date.day];
 }
 

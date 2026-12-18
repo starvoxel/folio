@@ -41,4 +41,11 @@ describe('profileTable', () => {
       });
     });
   });
+
+  describe('headerOnlyFile', () => {
+    it('returnsNoRows', () => {
+      const headerOnly = { ...table, rows: [] };
+      expect(profileTable(headerOnly, SIGNED_PROFILE).rows).toEqual([]);
+    });
+  });
 });

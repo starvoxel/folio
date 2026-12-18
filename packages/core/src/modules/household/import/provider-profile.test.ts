@@ -13,7 +13,7 @@ import {
   DEBIT_CREDIT_PROFILE,
   SIGNED_PROFILE,
 } from '../../../../../../tests/support/csv-import-profiles.js';
-import { profileColumns, providerProfileSchema } from './provider-profile.js';
+import { dateColumnNames, profileColumns, providerProfileSchema } from './provider-profile.js';
 
 describe('providerProfileSchema', () => {
   describe('validProfile', () => {
@@ -93,6 +93,20 @@ describe('profileColumns', () => {
         'Deposits',
         'Balance',
       ]);
+    });
+  });
+});
+
+describe('dateColumnNames', () => {
+  describe('singleDate', () => {
+    it('returnsTheColumn', () => {
+      expect(dateColumnNames({ column: 'Date', format: 'YYYY-MM-DD' })).toEqual(['Date']);
+    });
+  });
+
+  describe('splitDate', () => {
+    it('returnsYearMonthAndDay', () => {
+      expect(dateColumnNames({ year: 'Y', month: 'M', day: 'D' })).toEqual(['Y', 'M', 'D']);
     });
   });
 });
