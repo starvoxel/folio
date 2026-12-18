@@ -13,13 +13,17 @@
 
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
 
+import type { Clock, IdSource } from '@folio/core';
 import type { FormFactor, HostApi, InputStyle } from '@folio/host-api';
+
+import type { DocumentController } from '../session/document-controller.js';
 
 import type { AppStore } from './app-state.js';
 
 /**
  * What every component may reach: the host, the state, the page's CSP nonce, and the form-factor
- * profile and input style the host reported at mount (AD-21).
+ * profile and input style the host reported at mount (AD-21), the clock, the id source and the open
+ * budget.
  */
 export interface AppServices {
   readonly host: HostApi;
@@ -27,6 +31,11 @@ export interface AppServices {
   readonly cspNonce: string | undefined;
   readonly formFactor: FormFactor;
   readonly input: InputStyle;
+  readonly clock: Clock;
+  /** Supplies the ids of what the person creates. */
+  readonly ids: IdSource;
+  /** The open budget file. */
+  readonly documents: DocumentController;
 }
 
 const AppServicesContext = createContext<AppServices | null>(null);

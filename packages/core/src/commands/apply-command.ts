@@ -36,6 +36,7 @@ import {
 } from './command.js';
 import { checkLocks } from './lock-guard.js';
 import { planDisableModule, planEnableModule } from './module-commands.js';
+import { planCompleteSetupStep } from './setup-commands.js';
 import {
   planAddObservation,
   planRemoveObservation,
@@ -102,6 +103,7 @@ const PLANNERS: { readonly [K in CommandKind]: Planner<K> } = {
   [COMMAND_KIND.applyTemplate]: planApplyTemplate,
   [COMMAND_KIND.enableModule]: planEnableModule,
   [COMMAND_KIND.disableModule]: planDisableModule,
+  [COMMAND_KIND.completeSetupStep]: planCompleteSetupStep,
 };
 
 /**

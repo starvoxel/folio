@@ -1,0 +1,44 @@
+// ------------------------------
+// setup-commands.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-16
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+/**
+ * Plans the commands that record how far setup has got, so closing the setup dialog early keeps
+ * the finished steps in the file (S1.11).
+ */
+
+import type { BudgetModel } from '../budget/model.js';
+import { err, ok, type Result } from '../support/result.js';
+import { PART_KIND, type ChangeSet } from './change-set.js';
+import { FAILURE, type COMMAND_KIND, type Command, type CommandFailure } from './command.js';
+
+/**
+ * Record that a setup step is done, so the screens that finish an unfinished step can tell (S1.11).
+ * @param model - The model.
+ * @param command - The command.
+ * @returns The plan, or a refusal when the step is already recorded.
+ */
+export function planCompleteSetupStep(
+  model: BudgetModel,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.completeSetupStep }>,
+): Result<ChangeSet, CommandFailure> {
+  const done = model.settings.setup.completedSteps;
+  if (done.includes(command.step)) {
+    return err({ code: FAILURE.setupStepDone });
+  }
+  return ok({
+    parts: [
+      {
+        kind: PART_KIND.setupProgress,
+        scope: 'global',
+        before: done,
+        after: [...done, command.step],
+      },
+    ],
+    touchedMonths: [],
+  });
+}

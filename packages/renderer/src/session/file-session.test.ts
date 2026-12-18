@@ -130,6 +130,14 @@ describe('FileSession.create', () => {
       expect(session.current).toEqual(where);
     });
 
+    it('switchesOnOnlyTheModulesItWasGiven', async () => {
+      const { host, session } = setup();
+      host.controls.queueSaveDialog(where);
+      const created = await session.create('Household 2027', ['networth']);
+      expect(created.ok && created.value.model.settings.enabledModules).toEqual(['networth']);
+      expect(created.ok && created.value.model.categories).toEqual([]);
+    });
+
     it('suggestsAFileNameWithoutCharactersAFileSystemRefuses', async () => {
       const { host, session, suggestions } = setup();
       host.controls.queueSaveDialog(null);

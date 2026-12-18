@@ -22,6 +22,7 @@ import { FOOTER_PAGES, isPageId, NAVIGATION_PAGES, type PageDefinition } from '.
 import { testIds } from './test-ids.js';
 import { useAppState } from './use-app-state.js';
 import { readMachineSettings, parseYearMonth } from '@folio/core';
+import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
 import { AppRoot, AppShell, type AppNavigationItem } from '../ui/fluent/index.js';
 
@@ -147,6 +148,7 @@ function AppView(): ReactElement {
         }}
       >
         <PageRouter page={state.page} />
+        <SetupLauncher />
       </AppShell>
     </AppRoot>
   );
