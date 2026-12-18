@@ -12,6 +12,7 @@
  */
 
 import type { Id } from '../domain/id.js';
+import type { SetupStep } from '../budget/model.js';
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
 import type { AccountType } from '../shared/account.js';
@@ -35,6 +36,7 @@ export const COMMAND_KIND = {
   applyTemplate: 'applyTemplate',
   enableModule: 'enableModule',
   disableModule: 'disableModule',
+  completeSetupStep: 'completeSetupStep',
   addObservation: 'addObservation',
   removeObservation: 'removeObservation',
 } as const;
@@ -68,6 +70,7 @@ export const FAILURE = {
   unknownModule: 'unknownModule',
   alreadyEnabled: 'alreadyEnabled',
   notEnabled: 'notEnabled',
+  setupStepDone: 'setupStepDone',
 } as const;
 
 /** What the household module is told about an account; omitted fields take the type's defaults. */
@@ -104,6 +107,7 @@ export type Command =
   | { readonly kind: typeof COMMAND_KIND.removeObservation; readonly id: Id<'Observation'> }
   | { readonly kind: typeof COMMAND_KIND.enableModule; readonly module: string }
   | { readonly kind: typeof COMMAND_KIND.disableModule; readonly module: string }
+  | { readonly kind: typeof COMMAND_KIND.completeSetupStep; readonly step: SetupStep }
   | {
       readonly kind: typeof COMMAND_KIND.addAccount;
       readonly id: Id<'Account'>;
