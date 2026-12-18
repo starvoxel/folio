@@ -9,7 +9,7 @@
 import { COMMAND_KIND, id, localDate } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildFolioFile, buildModel, sequentialIds } from '../support/build-folio-file.js';
+import { buildFolioFile, buildModel, sequentialIds } from './build-folio-file.js';
 
 describe('sequentialIds', () => {
   describe('defaultState', () => {
