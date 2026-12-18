@@ -5,7 +5,7 @@ The high-level list of what is planned or under way. One line each; the detail l
 ## In progress
 
 - Electron foundations (E): milestones 1 to 3 done (privacy capture, save, lock and backups, menus and file drops); 4 to 6 not started. [plans/electron-foundations.md](plans/electron-foundations.md)
-- Setup and accounts: milestones 1 to 5 done (budget model and commands, the `.folio` container, create, open and save, category templates and copying, account data and the open budget); 6 (setup dialog) built and 7 (Accounts page) partly built: their end-to-end scenarios wait on Electron foundations milestone 4, and 7's transaction filters and Review hook have no owning milestone yet; 8 not started. [plans/setup-and-accounts.md](plans/setup-and-accounts.md)
+- Setup and accounts: milestones 1 to 5 done (budget model and commands, the `.folio` container, create, open and save, category templates and copying, account data and the open budget); 6 (setup dialog) built and 7 (Accounts page) partly built: their end-to-end scenarios wait on Electron foundations milestone 4, and 7's transaction filters and Review hook moved to categorization milestone 4; 8 not started. [plans/setup-and-accounts.md](plans/setup-and-accounts.md)
 
 ## Planned, in build order
 
