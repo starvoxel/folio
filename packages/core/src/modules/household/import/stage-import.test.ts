@@ -17,7 +17,12 @@ import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { NULL_SEAMS, type ImportSeams } from './import-seams.js';
-import { readStatement, type PostedRow, type StatementRow } from './read-statement.js';
+import {
+  STATEMENT_ROW_KIND,
+  readStatement,
+  type PostedRow,
+  type StatementRow,
+} from './read-statement.js';
 import {
   COVERAGE_KIND,
   STAGING_FAILURE,
@@ -63,7 +68,7 @@ function asExisting(
   accountId = ACCOUNT_ID,
 ): readonly ExistingTransaction[] {
   return rows
-    .filter((row): row is PostedRow => row.kind === 'posted')
+    .filter((row): row is PostedRow => row.kind === STATEMENT_ROW_KIND.posted)
     .map(({ date, amount, description }) => ({ accountId, date, amount, description }));
 }
 
