@@ -24,7 +24,7 @@ import { modulesReferencing } from '../file/module-registry.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
-import { applyChangeSet, type ChangePart, type ChangeSet } from './change-set.js';
+import { applyChangeSet, PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
 import {
   COMMAND_KIND,
   FAILURE,
@@ -175,7 +175,7 @@ function ownersAreDistinct(owners: readonly string[]): boolean {
  */
 function planAddAccount(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'addAccount' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.addAccount }>,
 ): Planned {
   const name = command.name.trim();
   if (name === '') {
@@ -198,7 +198,7 @@ function planAddAccount(
   };
   const parts: ChangePart[] = [
     {
-      kind: 'account',
+      kind: PART_KIND.account,
       scope: 'global',
       before: null,
       after: { index: model.accounts.length, value: account },
@@ -215,7 +215,7 @@ function planAddAccount(
       ...settled.value,
     };
     parts.push({
-      kind: 'householdAccount',
+      kind: PART_KIND.householdAccount,
       scope: 'global',
       before: null,
       after: { index: model.householdAccounts.length, value: settings },
@@ -232,7 +232,7 @@ function planAddAccount(
  */
 function planUpdateAccount(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'updateAccount' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.updateAccount }>,
   context: CommandContext,
 ): Planned {
   const index = model.accounts.findIndex((account) => account.id === command.id);
@@ -259,7 +259,7 @@ function planUpdateAccount(
   const after: Account = { ...before, name, type, owners };
   const parts: ChangePart[] = [
     {
-      kind: 'account',
+      kind: PART_KIND.account,
       scope: 'global',
       before: { index, value: before },
       after: { index, value: after },
@@ -280,7 +280,7 @@ function planUpdateAccount(
     return settled;
   }
   parts.push({
-    kind: 'householdAccount',
+    kind: PART_KIND.householdAccount,
     scope: 'global',
     before: { index: settingsIndex, value: settingsBefore },
     after: {
@@ -305,7 +305,10 @@ function planUpdateAccount(
  */
 function planArchive(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'archiveAccount' | 'unarchiveAccount' }>,
+  command: Extract<
+    Command,
+    { kind: typeof COMMAND_KIND.archiveAccount | typeof COMMAND_KIND.unarchiveAccount }
+  >,
 ): Planned {
   const index = model.accounts.findIndex((account) => account.id === command.id);
   const before = model.accounts[index];
@@ -314,7 +317,7 @@ function planArchive(
   }
   const archived = isArchived(before);
   const lastPeriod = before.archivePeriods.at(-1);
-  if (command.kind === 'archiveAccount') {
+  if (command.kind === COMMAND_KIND.archiveAccount) {
     if (archived) {
       return err({ code: FAILURE.alreadyArchived });
     }
@@ -328,7 +331,7 @@ function planArchive(
   }
   const completed = before.archivePeriods.slice(0, archived ? -1 : undefined);
   const archivePeriods =
-    command.kind === 'archiveAccount'
+    command.kind === COMMAND_KIND.archiveAccount
       ? [...before.archivePeriods, { archivedFrom: command.on, unarchivedOn: null }]
       : [
           ...completed,
@@ -337,7 +340,7 @@ function planArchive(
   return changeSet(
     [
       {
-        kind: 'account',
+        kind: PART_KIND.account,
         scope: 'global',
         before: { index, value: before },
         after: { index, value: { ...before, archivePeriods } },
@@ -355,7 +358,7 @@ function planArchive(
  */
 function planDeleteAccount(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'deleteAccount' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.deleteAccount }>,
   context: CommandContext,
 ): Planned {
   const index = model.accounts.findIndex((account) => account.id === command.id);
@@ -381,13 +384,13 @@ function planDeleteAccount(
     return err({ code: FAILURE.referencedByModule, modules });
   }
   const parts: ChangePart[] = [
-    { kind: 'account', scope: 'global', before: { index, value: before }, after: null },
+    { kind: PART_KIND.account, scope: 'global', before: { index, value: before }, after: null },
   ];
   const settingsIndex = model.householdAccounts.findIndex((settings) => settings.id === before.id);
   const settings = model.householdAccounts[settingsIndex];
   if (settings !== undefined) {
     parts.push({
-      kind: 'householdAccount',
+      kind: PART_KIND.householdAccount,
       scope: 'global',
       before: { index: settingsIndex, value: settings },
       after: null,
@@ -404,7 +407,7 @@ function planDeleteAccount(
  */
 function planAddCategory(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'addCategory' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.addCategory }>,
 ): Planned {
   const name = command.name.trim();
   if (name === '') {
@@ -422,7 +425,7 @@ function planAddCategory(
   const category: Category = { id: command.id, name, parentId: command.parentId };
   return changeSet([
     {
-      kind: 'category',
+      kind: PART_KIND.category,
       scope: 'global',
       before: null,
       after: { index: model.categories.length, value: category },
@@ -437,7 +440,7 @@ function planAddCategory(
  */
 function planRenameCategory(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'renameCategory' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.renameCategory }>,
 ): Planned {
   const index = model.categories.findIndex((category) => category.id === command.id);
   const before = model.categories[index];
@@ -450,7 +453,7 @@ function planRenameCategory(
   }
   return changeSet([
     {
-      kind: 'category',
+      kind: PART_KIND.category,
       scope: 'global',
       before: { index, value: before },
       after: { index, value: { ...before, name } },
@@ -466,7 +469,7 @@ function planRenameCategory(
  */
 function planRemoveCategory(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'removeCategory' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.removeCategory }>,
 ): Planned {
   if (command.id === INCOME_CATEGORY_ID) {
     return err({ code: FAILURE.incomeProtected });
@@ -478,7 +481,7 @@ function planRemoveCategory(
   model.categories.forEach((category, index) => {
     if (category.id === command.id || category.parentId === command.id) {
       parts.push({
-        kind: 'category',
+        kind: PART_KIND.category,
         scope: 'global',
         before: { index, value: category },
         after: null,
@@ -575,7 +578,7 @@ function categoryPart(
   afterIndex: number | null,
 ): ChangePart {
   return {
-    kind: 'category',
+    kind: PART_KIND.category,
     scope: 'global',
     before: before === null || beforeIndex === null ? null : { index: beforeIndex, value: before },
     after: after === null || afterIndex === null ? null : { index: afterIndex, value: after },
@@ -625,7 +628,7 @@ function planSetStartingBalance(
       : { amount: storedBalance(account.type, command.entered), on: null };
   return changeSet([
     {
-      kind: 'account',
+      kind: PART_KIND.account,
       scope: 'global',
       before: { index, value: account },
       after: { index, value: { ...account, startingBalance } },
@@ -657,7 +660,7 @@ function planDateStartingBalance(
   return changeSet(
     [
       {
-        kind: 'account',
+        kind: PART_KIND.account,
         scope: 'global',
         before: { index, value: account },
         after: {

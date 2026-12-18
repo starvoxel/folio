@@ -15,8 +15,14 @@ import type { BudgetModel } from '../budget/model.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
 import { TYPED_PARTS } from '../file/parts.js';
 import { err, ok, type Result } from '../support/result.js';
-import type { ChangePart, ChangeSet } from './change-set.js';
-import { FAILURE, type Command, type CommandContext, type CommandFailure } from './command.js';
+import { PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
+import {
+  FAILURE,
+  type COMMAND_KIND,
+  type Command,
+  type CommandContext,
+  type CommandFailure,
+} from './command.js';
 
 type Planned = Result<ChangeSet, CommandFailure>;
 
@@ -30,7 +36,7 @@ type Planned = Result<ChangeSet, CommandFailure>;
  */
 export function planEnableModule(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'enableModule' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.enableModule }>,
   context: CommandContext,
 ): Planned {
   const definition = definitionOf(context.registry, command.module);
@@ -49,7 +55,7 @@ export function planEnableModule(
     )
     .filter((spec) => !TYPED_PARTS.has(spec.name))
     .map((spec) => ({
-      kind: 'modulePart',
+      kind: PART_KIND.modulePart,
       scope: 'global',
       name: spec.name,
       before: null,
@@ -58,7 +64,7 @@ export function planEnableModule(
   return ok({
     parts: [
       {
-        kind: 'enabledModules',
+        kind: PART_KIND.enabledModules,
         scope: 'global',
         before: model.settings.enabledModules,
         after: [...model.settings.enabledModules, command.module],
@@ -79,7 +85,7 @@ export function planEnableModule(
  */
 export function planDisableModule(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'disableModule' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.disableModule }>,
   context: CommandContext,
 ): Planned {
   if (definitionOf(context.registry, command.module) === undefined) {
@@ -91,7 +97,7 @@ export function planDisableModule(
   return ok({
     parts: [
       {
-        kind: 'enabledModules',
+        kind: PART_KIND.enabledModules,
         scope: 'global',
         before: model.settings.enabledModules,
         after: model.settings.enabledModules.filter((name) => name !== command.module),
