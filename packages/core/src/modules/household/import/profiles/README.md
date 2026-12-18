@@ -1,6 +1,6 @@
 # Provider profiles
 
-A provider profile tells Folio how to read one bank's CSV export: how to recognise the file and which column holds what. Each file in this folder is one built-in profile. Adding a provider means adding a JSON file here and listing it in [`bundled-profiles.ts`](../bundled-profiles.ts); no other code changes. A profile made in the app's column mapping has the same fields.
+A provider profile tells Folio how to read one bank's CSV export: how to recognise the file and which column holds what. Each JSON file in this folder is one built-in profile, and Folio picks up every file here when it is built, so adding a provider is adding a file; no code changes. A file that fails validation stops the build's tests with the file name and the fields at fault. Add an invented sample export named `<id>.csv` to [`tests/fixtures/csv/providers/`](../../../../../../../tests/fixtures/csv/providers/) too: the tests check every profile has one and that it is recognised as that provider only. A profile made in the app's column mapping has the same fields.
 
 The schema that checks every profile is `providerProfileSchema` in [`provider-profile.ts`](../provider-profile.ts). If this page and the schema disagree, the schema is right.
 

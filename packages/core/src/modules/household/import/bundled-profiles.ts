@@ -7,30 +7,29 @@
 // ------------------------------
 
 /**
- * The provider profiles that ship with Folio (AD-11): one JSON file each in `profiles/`, checked
- * by the same schema as a profile a person makes, so adding a provider needs no code.
+ * The provider profiles that ship with Folio (AD-11): every JSON file in `profiles/`, found at build
+ * time, so adding a provider is adding a file.
  */
 
-import ctfs from './profiles/ctfs.json' with { type: 'json' };
-import eqBank from './profiles/eq-bank.json' with { type: 'json' };
-import rbc from './profiles/rbc.json' with { type: 'json' };
-import td from './profiles/td.json' with { type: 'json' };
-import { providerProfileSchema, type ProviderProfile } from './provider-profile.js';
+import { loadProfileFiles } from './profile-files.js';
+import type { ProviderProfile } from './provider-profile.js';
 
-/** The ids of the bundled profiles, which an account's provider setting names. */
-export const BUNDLED_PROFILE_ID = {
-  ctfs: 'ctfs',
-  eqBank: 'eq-bank',
-  rbc: 'rbc',
-  td: 'td',
-} as const;
+// Vite gathers the folder when it bundles (and Vitest when it runs), so no list is kept by hand.
+const PROFILE_JSON = import.meta.glob<unknown>('./profiles/*.json', {
+  eager: true,
+  import: 'default',
+});
 
-const BUNDLED_PROFILE_DATA: readonly unknown[] = [ctfs, eqBank, rbc, td];
-
-/**
- * The bundled profiles, validated when the module loads, so a malformed file fails every test run
- * rather than an import.
- */
-export const BUNDLED_PROFILES: readonly ProviderProfile[] = BUNDLED_PROFILE_DATA.map((data) =>
-  providerProfileSchema.parse(data),
+const loaded = loadProfileFiles(
+  Object.entries(PROFILE_JSON).map(([name, data]) => ({ name, data })),
 );
+
+if (loaded.problems.length > 0) {
+  // A broken bundled file is a build mistake, so it fails every test run rather than one import.
+  throw new Error(
+    `Bundled provider profiles failed validation: ${JSON.stringify(loaded.problems)}`,
+  );
+}
+
+/** The bundled profiles, in file-name order. */
+export const BUNDLED_PROFILES: readonly ProviderProfile[] = loaded.profiles;
