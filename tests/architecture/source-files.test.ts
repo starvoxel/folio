@@ -12,10 +12,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { listSourceFiles, repositoryRoot } from './support/repository.js';
+import { isUnitTest, OTHER_KIND_DIRECTORIES, unitTestGlobs } from './support/test-kinds.js';
 import { findShapeProblems } from './support/test-shape.js';
 
 const sourceFiles = listSourceFiles(['packages', 'apps', 'tests', 'tools']);
-const unitTestPattern = /^(packages|apps|tools)\/[^/]+\/src\/.+\.test\.tsx?$/u;
 const kebabFilePattern = /^[a-z0-9]+(-[a-z0-9]+)*(\.(test|e2e|d|config))?\.tsx?$/u;
 
 const goodShape = `
@@ -44,29 +44,28 @@ describe('sourceFiles', () => {
   });
 
   describe('unitTests', () => {
-    const unitTests = sourceFiles.filter((file) => /\.test\.tsx?$/u.test(file));
-
-    it('sitInsideAPackageOrAppSource', () => {
-      const misplaced = unitTests.filter(
-        (file) =>
-          !unitTestPattern.test(file) &&
-          !file.startsWith('tests/integration/') &&
-          !file.startsWith('tests/architecture/'),
-      );
-      expect(misplaced).toEqual([]);
-    });
+    const unitTests = sourceFiles.filter(isUnitTest);
 
     it('sitNextToTheModuleTheyTest', () => {
-      const orphaned = unitTests
-        .filter((file) => unitTestPattern.test(file))
-        .filter((file) => {
-          const module = file.replace(/\.test\.tsx?$/u, '');
-          return !(
-            existsSync(join(repositoryRoot, `${module}.ts`)) ||
-            existsSync(join(repositoryRoot, `${module}.tsx`))
-          );
-        });
+      const orphaned = unitTests.filter((file) => {
+        const module = file.replace(/\.test\.tsx?$/u, '');
+        return !(
+          existsSync(join(repositoryRoot, `${module}.ts`)) ||
+          existsSync(join(repositoryRoot, `${module}.tsx`))
+        );
+      });
       expect(orphaned).toEqual([]);
+    });
+  });
+
+  describe('testsInTheFoldersOfTheOtherKinds', () => {
+    it('useAnExtensionTheirProjectRuns', () => {
+      const unrun = sourceFiles.filter(
+        (file) =>
+          file.endsWith('.test.tsx') &&
+          OTHER_KIND_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`)),
+      );
+      expect(unrun).toEqual([]);
     });
   });
 
@@ -99,6 +98,59 @@ describe('sourceFiles', () => {
         ),
       );
       expect(problems).toEqual([]);
+    });
+  });
+});
+
+describe('isUnitTest', () => {
+  describe('aTestNextToAnyModule', () => {
+    it('isOne', () => {
+      for (const file of [
+        'packages/core/src/a.test.ts',
+        'apps/desktop/src/main/a.test.ts',
+        'tools/privacy-capture/src/a.test.ts',
+        'tests/support/a.test.ts',
+        'scripts/a.test.ts',
+        'packages/renderer/src/setup/a.test.tsx',
+      ]) {
+        expect(isUnitTest(file)).toBe(true);
+      }
+    });
+  });
+
+  describe('aTestInTheFolderOfAnotherKind', () => {
+    it('isNot', () => {
+      for (const file of [
+        'tests/architecture/a.test.ts',
+        'tests/integration/a.test.ts',
+        'tests/e2e/a.test.ts',
+      ]) {
+        expect(isUnitTest(file)).toBe(false);
+      }
+    });
+  });
+
+  describe('aFileThatIsNotATestOrIsInBuildOutput', () => {
+    it('isNot', () => {
+      for (const file of [
+        'packages/core/src/a.ts',
+        'tests/e2e/a.e2e.ts',
+        'apps/desktop/dist/a.test.ts',
+        'packages/core/coverage/a.test.ts',
+      ]) {
+        expect(isUnitTest(file)).toBe(false);
+      }
+    });
+  });
+});
+
+describe('unitTestGlobs', () => {
+  describe('everyFolderOfAnotherKind', () => {
+    it('isExcludedFromTheUnitProject', () => {
+      const { exclude } = unitTestGlobs();
+      for (const directory of OTHER_KIND_DIRECTORIES) {
+        expect(exclude).toContain(`${directory}/**`);
+      }
     });
   });
 });
