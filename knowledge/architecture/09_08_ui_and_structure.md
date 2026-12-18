@@ -6,6 +6,7 @@ tags: [decisions, ui, layout]
 key_files:
   - .dependency-cruiser.cjs
   - packages/renderer/src/ui/fluent/app-root.tsx
+  - packages/renderer/src/ui/fluent/data-table.tsx
   - packages/renderer/src/layout/resolve-layout.ts
   - packages/renderer/src/layout/layout-registry.ts
   - packages/renderer/src/app/layout-context.tsx
@@ -65,21 +66,21 @@ _Decision._ Use `@fluentui/react-components` v9 with its light and dark themes a
 
 _Component mapping._ The prototype's controls map to Fluent UI React v9 components as follows.
 
-| Prototype                                                       | Fluent UI React v9                                                                                   |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| NavigationView                                                  | `NavDrawer` with nav items and a footer item                                                         |
-| Button (standard, accent)                                       | `Button`, `appearance="primary"` for the primary action                                              |
-| ComboBox (month, filters, provider)                             | `Dropdown`, or `Combobox` where typing helps                                                         |
-| TextBox (search, notes, forms)                                  | `Input`, `Textarea`                                                                                  |
-| ToggleSwitch (Full pass, month-end analysis, auto-open)         | `Switch`                                                                                             |
-| ToggleButton (tabs and segment choices)                         | `ToggleButton`, or `TabList` where it is a real tab                                                  |
-| InfoBar (status banners, toasts, warnings)                      | `MessageBar`                                                                                         |
-| Dialogs (new file, import, reopen confirmation)                 | `Dialog`                                                                                             |
-| Cards, tiles                                                    | `Card`, or a container styled with card tokens                                                       |
-| Tables                                                          | Fluent `Table` markup with TanStack Virtual (Transactions, Accounts, close balances, import preview) |
-| Charts (donuts, money in vs out, category bars, net worth bars) | ECharts behind chart models (AD-13)                                                                  |
+| Prototype                                                       | Fluent UI React v9                                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| NavigationView                                                  | `NavDrawer` with nav items and a footer item                                                                                    |
+| Button (standard, accent)                                       | `Button`, `appearance="primary"` for the primary action                                                                         |
+| ComboBox (month, filters, provider)                             | `Dropdown`, or `Combobox` where typing helps                                                                                    |
+| TextBox (search, notes, forms)                                  | `Input`, `Textarea`                                                                                                             |
+| ToggleSwitch (Full pass, month-end analysis, auto-open)         | `Switch`                                                                                                                        |
+| ToggleButton (tabs and segment choices)                         | `ToggleButton`, or `TabList` where it is a real tab                                                                             |
+| InfoBar (status banners, toasts, warnings)                      | `MessageBar`                                                                                                                    |
+| Dialogs (new file, import, reopen confirmation)                 | `Dialog`                                                                                                                        |
+| Cards, tiles                                                    | `Card`, or a container styled with card tokens                                                                                  |
+| Tables                                                          | Fluent `Table` markup with TanStack Virtual (Transactions, close balances, import preview); `DataTable` without it for Accounts |
+| Charts (donuts, money in vs out, category bars, net worth bars) | ECharts behind chart models (AD-13)                                                                                             |
 
-_Tables._ Fluent's `Table` supplies the markup and TanStack Virtual (MIT, founder-led) supplies row virtualization for the 10,000-row grids; sorting, selection and the side details panel are ours. Editing happens in side panels, not in cells. The grid exposes `grid`, `row`, `gridcell` and `columnheader` roles with `aria-rowcount`, `aria-rowindex`, `aria-selected` and `aria-sort`; the focusable element is the scroll container and arrow keys move row selection. That is not a fully compliant ARIA grid. Screen-reader polish is a later initiative, and until then rows have accessible names and every control has a stable `data-testid` for test tooling.
+_Tables._ Fluent's `Table` supplies the markup and TanStack Virtual (MIT, founder-led) supplies row virtualization for the 10,000-row grids; a household has tens of accounts, so the Accounts list is the app's `DataTable` (`ui/fluent/data-table.tsx`) with no virtualization, each row opened by the real button in its first cell (S1.16); sorting, selection and the side details panel are ours. Editing happens in side panels, not in cells. The grid exposes `grid`, `row`, `gridcell` and `columnheader` roles with `aria-rowcount`, `aria-rowindex`, `aria-selected` and `aria-sort`; the focusable element is the scroll container and arrow keys move row selection. That is not a fully compliant ARIA grid. Screen-reader polish is a later initiative, and until then rows have accessible names and every control has a stable `data-testid` for test tooling.
 
 _Revisit when_ a design review prefers another system, or Fluent UI's maintenance changes. The change stays inside `renderer/src/ui/fluent/`.
 

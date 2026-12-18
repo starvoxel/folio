@@ -18,6 +18,15 @@ export {
 export { AppRoot, type AppRootProps } from './app-root.js';
 export { AppShell, type AppShellProps } from './app-shell.js';
 export { ChoiceGroup, type Choice, type ChoiceGroupProps } from './choice-group.js';
+export { DataTable, type DataColumn, type DataRow, type DataTableProps } from './data-table.js';
+export {
+  ButtonRow,
+  CollapsedSection,
+  DetailList,
+  ErrorBanner,
+  type CollapsedSectionProps,
+  type DetailItem,
+} from './details.js';
 export { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog.js';
 export { useEffectiveTheme, type EffectiveTheme } from './effective-theme.js';
 export { Card, Page, SecondaryText, type CardProps, type PageProps } from './page-layout.js';

@@ -1,0 +1,317 @@
+// ------------------------------
+// accounts-content.test.tsx
+//
+// Author: Starvoxel AI Agent - 2026-12-18
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+// @vitest-environment jsdom
+import {
+  applyCommand,
+  COMMAND_KIND,
+  createBudget,
+  fixedClock,
+  id,
+  localDate,
+  MODULE,
+  SHIPPED_REGISTRY,
+  type BudgetModel,
+  type Command,
+  type CommandContext,
+  type CommandFailure,
+} from '@folio/core';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState, type ReactElement } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { ACCOUNT_ACTION } from '../accounts/account-view.js';
+import { testIds } from '../app/test-ids.js';
+import { AccountsContent } from './accounts-content.js';
+
+const today = localDate('2026-12-18');
+const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const card = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
+const ids = testIds.accounts;
+
+/**
+ * @param months - The months a command must not change.
+ * @returns What commands are checked against.
+ */
+function contextWith(months: CommandContext['lockedMonths'] = []): CommandContext {
+  return {
+    lockedMonths: months,
+    accountHasTransactions: () => false,
+    modulesReferencing: () => [],
+    registry: SHIPPED_REGISTRY,
+  };
+}
+
+/**
+ * @param commands - The commands to apply to a new budget.
+ * @param modules - The modules switched on.
+ * @returns The model after them.
+ * @throws When a command is refused, which is a mistake in the test.
+ */
+function modelAfter(
+  commands: readonly Command[],
+  modules: readonly string[] = [MODULE.household, MODULE.networth],
+): BudgetModel {
+  return commands.reduce(
+    (model, command) => {
+      const applied = applyCommand(model, command, contextWith());
+      if (!applied.ok) {
+        throw new Error(`Refused: ${applied.error.code}`);
+      }
+      return applied.value.model;
+    },
+    createBudget('Plan', fixedClock(today), modules),
+  );
+}
+
+const addEveryday: Command = {
+  kind: COMMAND_KIND.addAccount,
+  id: everyday,
+  name: 'Everyday',
+  type: 'chequing',
+  household: { provider: 'Maple Bank' },
+};
+const addCard: Command = {
+  kind: COMMAND_KIND.addAccount,
+  id: card,
+  name: 'Visa',
+  type: 'creditCard',
+};
+const archiveCard: Command = { kind: COMMAND_KIND.archiveAccount, id: card, on: today };
+
+/**
+ * Holds the model as the open budget does, applying each command.
+ * @param props - The starting model and the context commands are checked against.
+ * @param props.initial - The model to start from.
+ * @param props.context - The locked months and checks.
+ * @returns The content with live state.
+ */
+function Harness(props: {
+  readonly initial: BudgetModel;
+  readonly context: CommandContext;
+}): ReactElement {
+  const [model, setModel] = useState(props.initial);
+  const onCommand = (command: Command): CommandFailure | null => {
+    const applied = applyCommand(model, command, props.context);
+    if (!applied.ok) {
+      return applied.error;
+    }
+    setModel(applied.value.model);
+    return null;
+  };
+  return <AccountsContent model={model} today={today} onCommand={onCommand} />;
+}
+
+/**
+ * @param model - The budget to show.
+ * @param context - What commands are checked against.
+ */
+function show(model: BudgetModel, context: CommandContext = contextWith()): void {
+  render(<Harness initial={model} context={context} />);
+}
+
+/**
+ * @param testId - The id of a button.
+ */
+function press(testId: string): void {
+  fireEvent.click(screen.getByTestId(testId));
+}
+
+afterEach(cleanup);
+
+describe('AccountsContent', () => {
+  describe('noAccounts', () => {
+    it('saysThereAreNone', () => {
+      show(modelAfter([]));
+      expect(screen.queryByTestId(ids.list)).toBeNull();
+      expect(screen.getByText('No accounts yet.')).toBeDefined();
+    });
+  });
+
+  describe('activeAccounts', () => {
+    it('showsEachAsARowWhoseButtonIsNamedForIt', () => {
+      show(modelAfter([addEveryday, addCard]));
+      const table = screen.getByRole('table', { name: 'Accounts' });
+      expect(within(table).getByRole('button', { name: 'Open Everyday' })).toBeDefined();
+      expect(within(table).getByRole('button', { name: 'Open Visa' })).toBeDefined();
+    });
+
+    it('showsNoArchivedSection', () => {
+      show(modelAfter([addEveryday]));
+      expect(screen.queryByTestId(ids.archived)).toBeNull();
+    });
+  });
+
+  describe('anArchivedAccount', () => {
+    it('keepsItOutOfTheMainListAndInTheCollapsedArchivedList', () => {
+      show(modelAfter([addEveryday, addCard, archiveCard]));
+      const main = screen.getByTestId(ids.list);
+      expect(within(main).queryByTestId(ids.row(card))).toBeNull();
+      expect(screen.queryByTestId(ids.archivedList)).toBeNull();
+      fireEvent.click(within(screen.getByTestId(`${ids.archived}-toggle`)).getByRole('button'));
+      expect(within(screen.getByTestId(ids.archivedList)).getByTestId(ids.row(card))).toBeDefined();
+    });
+  });
+
+  describe('openingAnAccount', () => {
+    it('showsItsDetailWithFocusOnBack', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      expect(screen.getByRole('heading', { name: 'Everyday' })).toBeDefined();
+      expect(screen.getByTestId(ids.detail.provider).textContent).toBe('Maple Bank');
+      expect(document.activeElement).toBe(screen.getByTestId(ids.detail.back));
+    });
+
+    it('returnsFocusToItsRowOnBack', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.back);
+      expect(document.activeElement).toBe(screen.getByTestId(ids.row(everyday)));
+    });
+
+    it('saysWhyThereAreNoTransactions', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      expect(screen.getByText(/Importing a CSV file is not available yet/u)).toBeDefined();
+    });
+  });
+
+  describe('anArchivedAccountsDetail', () => {
+    it('offersOnlyUnarchive', () => {
+      show(modelAfter([addCard, archiveCard]));
+      fireEvent.click(within(screen.getByTestId(`${ids.archived}-toggle`)).getByRole('button'));
+      press(ids.row(card));
+      const buttons = screen
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('data-testid'));
+      expect(buttons).toContain(ids.detail.action(ACCOUNT_ACTION.unarchive));
+      expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.archive));
+      expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.delete));
+      expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+    });
+  });
+
+  describe('archivingFromTheDetail', () => {
+    it('movesTheAccountToTheArchivedList', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.archive));
+      expect(screen.getByTestId(ids.detail.action(ACCOUNT_ACTION.unarchive))).toBeDefined();
+      press(ids.detail.back);
+      expect(screen.queryByTestId(ids.list)).toBeNull();
+      expect(screen.getByTestId(ids.archived)).toBeDefined();
+    });
+  });
+
+  describe('unarchivingFromTheDetail', () => {
+    it('putsTheAccountBackInTheMainList', () => {
+      show(modelAfter([addCard, archiveCard]));
+      fireEvent.click(within(screen.getByTestId(`${ids.archived}-toggle`)).getByRole('button'));
+      press(ids.row(card));
+      press(ids.detail.action(ACCOUNT_ACTION.unarchive));
+      press(ids.detail.back);
+      expect(within(screen.getByTestId(ids.list)).getByTestId(ids.row(card))).toBeDefined();
+      expect(screen.queryByTestId(ids.archived)).toBeNull();
+    });
+  });
+
+  describe('deletingAfterConfirming', () => {
+    it('removesTheAccountAndReturnsToTheList', () => {
+      show(modelAfter([addEveryday, addCard]));
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.delete));
+      press(`${testIds.dialog.deleteAccount}-confirm`);
+      expect(screen.queryByTestId(ids.row(everyday))).toBeNull();
+      expect(screen.getByTestId(ids.row(card))).toBeDefined();
+    });
+  });
+
+  describe('cancellingADelete', () => {
+    it('keepsTheAccount', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.delete));
+      press(`${testIds.dialog.deleteAccount}-cancel`);
+      expect(screen.getByRole('heading', { name: 'Everyday' })).toBeDefined();
+    });
+  });
+
+  describe('aRefusedCommand', () => {
+    it('showsWhyAndChangesNothing', () => {
+      show(modelAfter([addEveryday]), {
+        ...contextWith(),
+        modulesReferencing: () => [MODULE.networth],
+      });
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.delete));
+      press(`${testIds.dialog.deleteAccount}-confirm`);
+      expect(screen.getByTestId(ids.detail.error).textContent).toMatch(/only be archived/u);
+      expect(screen.getByRole('heading', { name: 'Everyday' })).toBeDefined();
+    });
+  });
+
+  describe('enteringABalanceWhenNoneIsKnown', () => {
+    it('showsTheBalanceAndStopsOffering', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      expect(screen.getByTestId(ids.detail.balance).textContent).toBe('No balance known yet');
+      fireEvent.change(screen.getByTestId(ids.detail.balanceInput), {
+        target: { value: '1250.50' },
+      });
+      press(ids.detail.balanceSave);
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
+      expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+    });
+  });
+
+  describe('aCreditCardBalance', () => {
+    it('isLabelledAmountOwedAndShownPositive', () => {
+      show(modelAfter([addCard]));
+      press(ids.row(card));
+      fireEvent.change(screen.getByTestId(ids.detail.balanceInput), {
+        target: { value: '300' },
+      });
+      press(ids.detail.balanceSave);
+      expect(screen.getByText('Amount owed')).toBeDefined();
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$300\.00/u);
+    });
+  });
+
+  describe('aBalanceThatIsNotANumber', () => {
+    it('saysHowToWriteIt', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      fireEvent.change(screen.getByTestId(ids.detail.balanceInput), {
+        target: { value: 'lots' },
+      });
+      press(ids.detail.balanceSave);
+      expect(screen.getByText('Enter the balance as a number, such as 1250.50.')).toBeDefined();
+    });
+  });
+
+  describe('aBudgetWithoutHousehold', () => {
+    it('showsTheHouseholdColumnsAsNotTracked', () => {
+      show(
+        modelAfter(
+          [
+            {
+              kind: COMMAND_KIND.addAccount,
+              id: everyday,
+              name: 'Everyday',
+              type: 'chequing',
+              household: null,
+            },
+          ],
+          [MODULE.networth],
+        ),
+      );
+      const row = screen.getByTestId(ids.row(everyday)).closest('tr');
+      expect(within(row ?? document.body).getAllByText('Not tracked')).toHaveLength(3);
+    });
+  });
+});

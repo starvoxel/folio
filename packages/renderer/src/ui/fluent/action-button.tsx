@@ -20,6 +20,8 @@ export interface ActionButtonProps {
   /** The primary action of a page or dialog uses `primary`; everything else is `secondary`. */
   readonly emphasis?: 'primary' | 'secondary';
   readonly disabled?: boolean;
+  /** Put focus on the button when it appears, as on a view that replaced the one with focus. */
+  readonly autoFocus?: boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
       appearance={props.emphasis === 'primary' ? 'primary' : 'secondary'}
       onClick={props.onClick}
       disabled={props.disabled ?? false}
+      autoFocus={props.autoFocus ?? false}
       data-testid={props.testId}
     >
       {props.label}
