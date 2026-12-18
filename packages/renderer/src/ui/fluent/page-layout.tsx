@@ -8,7 +8,7 @@
 
 /** The `Page` and `Card` components that give every page its titled region and its sections. */
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 
 import { makeStyles, tokens } from '@fluentui/react-components';
 
@@ -79,6 +79,8 @@ export function Page(props: PageProps): ReactElement {
 export interface CardProps {
   readonly title: string;
   readonly children: ReactNode;
+  /** Lets the caller move focus to the title, as after an action removed the focused control. */
+  readonly headingRef?: Ref<HTMLHeadingElement>;
 }
 
 /**
@@ -90,7 +92,13 @@ export function Card(props: CardProps): ReactElement {
   const styles = useStyles();
   return (
     <section className={styles.card} aria-label={props.title}>
-      <h2 className={styles.cardTitle}>{props.title}</h2>
+      <h2
+        className={styles.cardTitle}
+        ref={props.headingRef}
+        {...(props.headingRef === undefined ? {} : { tabIndex: -1 })}
+      >
+        {props.title}
+      </h2>
       {props.children}
     </section>
   );

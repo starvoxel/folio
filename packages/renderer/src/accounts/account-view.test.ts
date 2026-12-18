@@ -124,6 +124,17 @@ describe('accountView', () => {
     });
   });
 
+  describe('anAccountWithTransactions', () => {
+    it('offersArchiveButNeverDeleteOrBalanceEntry', () => {
+      const view = accountView(modelAfter(addEveryday), everyday, {
+        knownBalances: [],
+        transactions: [{ date: today, amount: money(-500) }],
+      });
+      expect(view?.actions).toEqual([ACCOUNT_ACTION.archive]);
+      expect(view?.canEnterBalance).toBe(false);
+    });
+  });
+
   describe('anArchivedAccount', () => {
     it('offersOnlyUnarchive', () => {
       const view = accountView(modelAfter(addCard, archiveCard), card);

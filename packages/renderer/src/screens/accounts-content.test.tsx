@@ -206,6 +206,21 @@ describe('AccountsContent', () => {
       expect(screen.queryByTestId(ids.list)).toBeNull();
       expect(screen.getByTestId(ids.archived)).toBeDefined();
     });
+
+    it('movesFocusToTheAccountTitle', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.archive));
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
+    });
+
+    it('returnsFocusToItsRowInTheOpenedArchivedListOnBack', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.archive));
+      press(ids.detail.back);
+      expect(document.activeElement).toBe(screen.getByTestId(ids.row(everyday)));
+    });
   });
 
   describe('unarchivingFromTheDetail', () => {
@@ -228,6 +243,14 @@ describe('AccountsContent', () => {
       press(`${testIds.dialog.deleteAccount}-confirm`);
       expect(screen.queryByTestId(ids.row(everyday))).toBeNull();
       expect(screen.getByTestId(ids.row(card))).toBeDefined();
+    });
+
+    it('movesFocusToTheListTitle', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.action(ACCOUNT_ACTION.delete));
+      press(`${testIds.dialog.deleteAccount}-confirm`);
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your accounts' }));
     });
   });
 
@@ -266,6 +289,7 @@ describe('AccountsContent', () => {
       press(ids.detail.balanceSave);
       expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
       expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
     });
   });
 

@@ -1,10 +1,10 @@
 # Plan: Setup and accounts
 
-| Field       | Value                                                                         |
-| ----------- | ----------------------------------------------------------------------------- |
-| Status      | Milestones 1 to 5 done; 6 and 7 built, each with parts waiting; 8 not started |
-| Approved by | Jeremy, re-approved 2026-12-02 after the foundation and investment changes    |
-| Created     | 2026-11-21                                                                    |
+| Field       | Value                                                                      |
+| ----------- | -------------------------------------------------------------------------- |
+| Status      | Milestones 1 to 5 done; 6 built; 7 partly built; 8 not started             |
+| Approved by | Jeremy, re-approved 2026-12-02 after the foundation and investment changes |
+| Created     | 2026-11-21                                                                 |
 
 ## Goal
 
@@ -108,7 +108,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 - Does: the Accounts page with rows that open the detail view (S1.16), the collapsed Archived list (S1.14), the detail view with balance, covered-through, settings and the transaction list filtered by month, category and status (S1.19, over whatever transactions exist), archived accounts read-only except unarchive (S1.22), and the two "should" hooks: Review scoped to an account (S1.20) and Import with the account preselected (S1.21), wired as soon as the screens they open exist.
 - Acceptance criteria: every row is a real link or button with an accessible name; the archived account's detail view offers only Unarchive; the transaction filters combine; a file with no transactions shows an empty state that says why.
 - Verified by: component tests and the end-to-end scenario.
-- Status (2026-12-18): built except what has nothing to run on yet. The transaction list shows its empty state only: there is no transaction model until CSV import milestone 3, so the month, category and status filters (S1.19) are built over it then. The Review and Import hooks (S1.20, S1.21) wait for their screens, and the end-to-end scenario for Electron foundations milestone 4. Entering a balance when none is known sets the starting balance, since an account has no transactions yet.
+- Status (2026-12-18): partly built. Done: the list, the archived list, the detail view and its actions, and the empty transaction list that says why. Not done: the month, category and status filters (S1.19) and the acceptance criterion that they combine, because there is no transaction model until CSV import milestone 3 and no category or status until categorization; no milestone owns them yet. The Review hook (S1.20) also has no owner; the Import hook (S1.21) belongs to CSV import milestone 6. The end-to-end scenario waits for Electron foundations milestone 4. Entering a balance when none is known sets the starting balance, since an account has no transactions yet.
 
 ### 8. Records and documents
 

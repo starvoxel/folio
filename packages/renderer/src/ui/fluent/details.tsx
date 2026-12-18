@@ -101,6 +101,8 @@ export interface CollapsedSectionProps {
   readonly title: string;
   readonly testId: string;
   readonly children: ReactNode;
+  /** Start open, as when coming back to a row inside it. */
+  readonly defaultOpen?: boolean;
 }
 
 /**
@@ -110,7 +112,11 @@ export interface CollapsedSectionProps {
  */
 export function CollapsedSection(props: CollapsedSectionProps): ReactElement {
   return (
-    <Accordion collapsible data-testid={props.testId}>
+    <Accordion
+      collapsible
+      defaultOpenItems={props.defaultOpen === true ? [props.testId] : []}
+      data-testid={props.testId}
+    >
       <AccordionItem value={props.testId}>
         <AccordionHeader as="h2" data-testid={`${props.testId}-toggle`}>
           {props.title}

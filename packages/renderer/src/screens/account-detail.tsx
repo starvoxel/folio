@@ -11,21 +11,10 @@
  * archive, unarchive or delete it, and its transactions.
  */
 
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 
-import {
-  BALANCE_KIND,
-  enteredBalance,
-  isLiability,
-  type Command,
-  type CommandFailure,
-  type CurrentBalance,
-  type AccountType,
-  type LocalDate,
-} from '@folio/core';
+import type { Command, CommandFailure, LocalDate } from '@folio/core';
 
-import { formatMoney } from '../app/money-label.js';
-import { formatDayLabel } from '../app/month-label.js';
 import { testIds } from '../app/test-ids.js';
 import {
   ACCOUNT_ACTION,
@@ -34,14 +23,13 @@ import {
   type AccountAction,
   type AccountView,
 } from '../accounts/account-view.js';
+import { accountTexts } from '../accounts/account-text.js';
 import {
   ACCOUNTS_TEXT,
   ACTION_LABEL,
   BALANCE_FAILURE_TEXT,
   commandFailureText,
-  TREATMENT_LABEL,
 } from '../accounts/accounts-messages.js';
-import { ACCOUNT_TYPE_LABEL } from '../setup/setup-messages.js';
 import {
   ActionButton,
   ButtonRow,
@@ -61,21 +49,8 @@ export interface AccountDetailProps {
   /** Runs a command on the open budget; returns why it was refused, or null. */
   readonly onCommand: (command: Command) => CommandFailure | null;
   readonly onBack: () => void;
-}
-
-/**
- * @param type - The account type.
- * @param balance - Its current balance.
- * @returns The balance as the person reads it: owed amounts positive on a credit card (S1.5).
- */
-function balanceText(type: AccountType, balance: CurrentBalance): string {
-  if (balance.kind === BALANCE_KIND.unknown) {
-    return ACCOUNTS_TEXT.balanceUnknown;
-  }
-  const amount = formatMoney(enteredBalance(type, balance.amount));
-  return balance.asOf === null
-    ? ACCOUNTS_TEXT.balanceStarting(amount)
-    : ACCOUNTS_TEXT.balanceAsOf(amount, formatDayLabel(balance.asOf));
+  /** Called once the account is deleted, so the list can take focus. */
+  readonly onDeleted: () => void;
 }
 
 /**
@@ -83,49 +58,17 @@ function balanceText(type: AccountType, balance: CurrentBalance): string {
  * @returns The labelled values the detail view lists.
  */
 function detailItems(view: AccountView): readonly DetailItem[] {
-  const { account, detail } = view;
+  const texts = accountTexts(view);
   const ids = testIds.accounts.detail;
-  const items: DetailItem[] = [
-    { label: ACCOUNTS_TEXT.columnType, value: ACCOUNT_TYPE_LABEL[account.type], testId: ids.type },
-    {
-      label: isLiability(account.type) ? ACCOUNTS_TEXT.amountOwed : ACCOUNTS_TEXT.balance,
-      value: balanceText(account.type, detail.balance),
-      testId: ids.balance,
-    },
-    {
-      label: ACCOUNTS_TEXT.columnDataThrough,
-      value:
-        detail.coveredThrough === null
-          ? ACCOUNTS_TEXT.noData
-          : formatDayLabel(detail.coveredThrough),
-      testId: ids.dataThrough,
-    },
+  return [
+    { label: ACCOUNTS_TEXT.columnType, value: texts.type, testId: ids.type },
+    { label: texts.balanceLabel, value: texts.balance, testId: ids.balance },
+    { label: ACCOUNTS_TEXT.columnDataThrough, value: texts.dataThrough, testId: ids.dataThrough },
+    { label: ACCOUNTS_TEXT.columnProvider, value: texts.provider, testId: ids.provider },
+    { label: ACCOUNTS_TEXT.columnAnalysis, value: texts.analysis, testId: ids.analysis },
+    { label: ACCOUNTS_TEXT.columnTreatment, value: texts.treatment, testId: ids.treatment },
+    { label: ACCOUNTS_TEXT.status, value: texts.status, testId: ids.status },
   ];
-  if (detail.household !== null) {
-    items.push(
-      {
-        label: ACCOUNTS_TEXT.columnProvider,
-        value: detail.household.provider ?? ACCOUNTS_TEXT.noProvider,
-        testId: ids.provider,
-      },
-      {
-        label: ACCOUNTS_TEXT.columnAnalysis,
-        value: detail.household.includeInAnalysis ? ACCOUNTS_TEXT.included : ACCOUNTS_TEXT.excluded,
-        testId: ids.analysis,
-      },
-      {
-        label: ACCOUNTS_TEXT.columnTreatment,
-        value: TREATMENT_LABEL[detail.household.transferTreatment],
-        testId: ids.treatment,
-      },
-    );
-  }
-  items.push({
-    label: ACCOUNTS_TEXT.status,
-    value: detail.archived ? ACCOUNTS_TEXT.statusArchived : ACCOUNTS_TEXT.statusActive,
-    testId: ids.status,
-  });
-  return items;
 }
 
 /**
@@ -140,10 +83,16 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
   const [balanceError, setBalanceError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
 
+  // A change can remove the focused control (Archive becomes Unarchive, the balance form goes),
+  // so focus moves to the account's title, which stays.
   const run = (command: Command): boolean => {
     const refused = props.onCommand(command);
     setFailure(refused === null ? null : commandFailureText(refused));
+    if (refused === null) {
+      heading.current?.focus();
+    }
     return refused === null;
   };
   const act = (action: AccountAction): void => {
@@ -175,7 +124,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
           autoFocus
         />
       </div>
-      <Card title={view.account.name}>
+      <Card title={view.account.name} headingRef={heading}>
         {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
         <DetailList items={detailItems(view)} />
         {view.canEnterBalance && (
@@ -223,7 +172,9 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
         cancelLabel={ACCOUNTS_TEXT.cancel}
         onConfirm={() => {
           setConfirmingDelete(false);
-          run(actionCommand(ACCOUNT_ACTION.delete, view.account.id, props.today));
+          if (run(actionCommand(ACCOUNT_ACTION.delete, view.account.id, props.today))) {
+            props.onDeleted();
+          }
         }}
         onCancel={() => {
           setConfirmingDelete(false);

@@ -11,15 +11,14 @@
  * list (S1.14, S1.16), or one account's detail view.
  */
 
-import { useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import type { BudgetModel, Command, CommandFailure, Id, LocalDate } from '@folio/core';
 
-import { formatDayLabel } from '../app/month-label.js';
 import { testIds } from '../app/test-ids.js';
 import { accountLists, accountView, type AccountSummary } from '../accounts/account-view.js';
-import { ACCOUNTS_TEXT, TREATMENT_LABEL } from '../accounts/accounts-messages.js';
-import { ACCOUNT_TYPE_LABEL } from '../setup/setup-messages.js';
+import { accountTexts } from '../accounts/account-text.js';
+import { ACCOUNTS_TEXT } from '../accounts/accounts-messages.js';
 import {
   Card,
   CollapsedSection,
@@ -52,24 +51,14 @@ const COLUMNS: readonly DataColumn[] = [
  * @returns The text of each column of its row.
  */
 function cellsOf(summary: AccountSummary): Readonly<Record<string, string>> {
-  const { account, detail } = summary;
-  const household = detail.household;
+  const texts = accountTexts(summary);
   return {
-    name: account.name,
-    type: ACCOUNT_TYPE_LABEL[account.type],
-    dataThrough:
-      detail.coveredThrough === null ? ACCOUNTS_TEXT.noData : formatDayLabel(detail.coveredThrough),
-    ...(household === null
-      ? {
-          provider: ACCOUNTS_TEXT.notTracked,
-          analysis: ACCOUNTS_TEXT.notTracked,
-          treatment: ACCOUNTS_TEXT.notTracked,
-        }
-      : {
-          provider: household.provider ?? ACCOUNTS_TEXT.noProvider,
-          analysis: household.includeInAnalysis ? ACCOUNTS_TEXT.included : ACCOUNTS_TEXT.excluded,
-          treatment: TREATMENT_LABEL[household.transferTreatment],
-        }),
+    name: summary.account.name,
+    type: texts.type,
+    provider: texts.provider,
+    dataThrough: texts.dataThrough,
+    analysis: texts.analysis,
+    treatment: texts.treatment,
   };
 }
 
@@ -82,7 +71,17 @@ function cellsOf(summary: AccountSummary): Readonly<Record<string, string>> {
 export function AccountsContent(props: AccountsContentProps): ReactElement {
   const [openId, setOpenId] = useState<Id<'Account'> | null>(null);
   const [lastOpened, setLastOpened] = useState<Id<'Account'> | null>(null);
+  const [focusList, setFocusList] = useState(false);
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const view = openId === null ? null : accountView(props.model, openId);
+
+  // After a delete the row that opened the account is gone, so the list's title takes focus.
+  useEffect(() => {
+    if (focusList) {
+      listHeading.current?.focus();
+      setFocusList(false);
+    }
+  }, [focusList]);
 
   if (view !== null) {
     return (
@@ -92,6 +91,11 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
         onCommand={props.onCommand}
         onBack={() => {
           setOpenId(null);
+        }}
+        onDeleted={() => {
+          setOpenId(null);
+          setLastOpened(null);
+          setFocusList(true);
         }}
       />
     );
@@ -112,7 +116,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
 
   return (
     <>
-      <Card title={ACCOUNTS_TEXT.listTitle}>
+      <Card title={ACCOUNTS_TEXT.listTitle} headingRef={listHeading}>
         {lists.active.length === 0 ? (
           <SecondaryText>{ACCOUNTS_TEXT.empty}</SecondaryText>
         ) : (
@@ -128,6 +132,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
         <CollapsedSection
           title={ACCOUNTS_TEXT.archivedTitle(lists.archived.length)}
           testId={testIds.accounts.archived}
+          defaultOpen={lists.archived.some((summary) => summary.account.id === lastOpened)}
         >
           <DataTable
             label={ACCOUNTS_TEXT.archivedLabel}

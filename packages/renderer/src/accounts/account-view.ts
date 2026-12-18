@@ -89,11 +89,16 @@ export function activityOf(_model: BudgetModel, _accountId: Id<'Account'>): Acco
 /**
  * @param model - The model.
  * @param account - One of its accounts.
+ * @param activity - The account's activity.
  * @returns The account with what the list and the detail view show about it.
  */
-function summarise(model: BudgetModel, account: Account): AccountSummary {
+function summarise(
+  model: BudgetModel,
+  account: Account,
+  activity: AccountActivity,
+): AccountSummary {
   const household = model.householdAccounts.find((settings) => settings.id === account.id) ?? null;
-  return { account, detail: accountDetail(account, household, activityOf(model, account.id)) };
+  return { account, detail: accountDetail(account, household, activity) };
 }
 
 /**
@@ -102,7 +107,9 @@ function summarise(model: BudgetModel, account: Account): AccountSummary {
  * @returns Both lists.
  */
 export function accountLists(model: BudgetModel): AccountLists {
-  const summaries = model.accounts.map((account) => summarise(model, account));
+  const summaries = model.accounts.map((account) =>
+    summarise(model, account, activityOf(model, account.id)),
+  );
   return {
     active: summaries.filter((summary) => !summary.detail.archived),
     archived: summaries.filter((summary) => summary.detail.archived),
@@ -114,15 +121,20 @@ export function accountLists(model: BudgetModel): AccountLists {
  * Delete (S1.13); an archived one offers only Unarchive (S1.22).
  * @param model - The model.
  * @param accountId - The account.
+ * @param activity - The account's activity; read from the model when omitted.
  * @returns The view, or null when the model has no such account, as after a delete.
  */
-export function accountView(model: BudgetModel, accountId: Id<'Account'>): AccountView | null {
+export function accountView(
+  model: BudgetModel,
+  accountId: Id<'Account'>,
+  activity: AccountActivity = activityOf(model, accountId),
+): AccountView | null {
   const account = model.accounts.find((candidate) => candidate.id === accountId);
   if (account === undefined) {
     return null;
   }
-  const summary = summarise(model, account);
-  const hasTransactions = activityOf(model, accountId).transactions.length > 0;
+  const summary = summarise(model, account, activity);
+  const hasTransactions = activity.transactions.length > 0;
   const actions: readonly AccountAction[] = isArchived(account)
     ? [ACCOUNT_ACTION.unarchive]
     : hasTransactions
