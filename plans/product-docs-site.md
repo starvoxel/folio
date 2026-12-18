@@ -12,7 +12,7 @@ Move product documentation off `main` and publish it as a GitHub Pages site, wit
 
 ## Scope
 
-- In: moving `knowledge/product/` to the orphan `docs` branch; the local rule and config changes that make `docs` the product-doc home; a static site built from `docs` and deployed to Pages; a workflow that captures screenshots of `main` from fixtures and adds them to the site; fixing every link into `knowledge/product/`.
+- In: moving `knowledge/product/` to the orphan `docs` branch (Jeremy chose this over a separate repository or keeping PRDs on `main`, 2026-12-18); the local config and link changes that make `docs` the product-doc home; a static site built from `docs` and deployed to Pages; a preview of the site for each open pull request against `docs`; a workflow that captures screenshots of `main` from fixtures and proposes them as a pull request; fixing every link into `knowledge/product/`.
 - Out: new user-guide content beyond a landing page and one example page (written later, per feature); per-PR review screenshots (PR 183 owns those, and they share the branch); a custom domain; versioned docs per release; work tracking.
 
 ## Approach
@@ -41,17 +41,27 @@ Plans and `skill/prd` read and write PRDs. With them off `main`, an agent checks
 
 A static generator builds `product/` and `guide/` Markdown as-is (the PRDs are plain Markdown tables with relative links, so no rewrite). Recommendation, pending a researcher brief in milestone 2: a Node-based generator (VitePress or Astro Starlight) so the docs use the repo's existing Node toolchain and lockfile policy instead of adding Python. Choosing the library goes to Jeremy (open question 1).
 
-Deployment uses the official Pages actions (`actions/upload-pages-artifact`, `actions/deploy-pages`), pinned by SHA like every other workflow. A workflow on `main` (`.github/workflows/docs-site.yml`) checks out `docs`, builds and deploys on: a push to `docs`, a call from the capture workflow, and manual dispatch. Workflow files must live on the default branch to run on a schedule or dispatch, so the workflow sits on `main` while the content sits on `docs`.
+Pages serves one site per repository, so the built output goes to a generated orphan branch, `gh-pages`, and Pages serves that branch. The live site is its root; each open pull request against `docs` gets a preview under `pr-preview/<number>/`, so a reviewer opens the PR's version of the site from a link the workflow comments on the PR (Jeremy, 2026-12-18). Nobody edits `gh-pages` by hand; it is added to `CLEANUP_PROTECTED_BRANCHES`.
+
+The site workflows live on `docs` under `.github/workflows/`, because `push` and `pull_request` events run the workflow files from the branch the event is on:
+
+| Workflow           | On                                           | Does                                                                                         |
+| ------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `docs-site.yml`    | push to `docs`, manual dispatch              | Builds and replaces the root of `gh-pages`, keeping `pr-preview/`                            |
+| `docs-preview.yml` | pull request against `docs` opened or pushed | Builds with the preview base path, writes `pr-preview/<number>/`, comments the URL on the PR |
+|                    | that pull request closed                     | Removes `pr-preview/<number>/`                                                               |
+
+Previews run only for pull requests from branches in this repository, never from forks, so no outside code runs with write access. Whether an existing action does the preview part (writing and pruning the subfolder and posting the comment) or a short script does, is part of the researcher brief.
 
 ### Screenshots of the merged app
 
 A separate Playwright config, `playwright.docs.config.ts`, runs scenes in `tests/docs-screens/`, reusing the end-to-end harness (`tests/e2e/support/launch-app.ts`) and the packaged app, as the regression suite does. Each scene opens a fixture budget (`npm run fixtures`, `tests/fixtures/`), navigates, waits for `window.__folio.settled()`, and captures the page in light and dark at one fixed window size and scale 1, matching the regression suite's settings ([regression-suite.md](regression-suite.md)). Captures are of the page only, not the OS window frame, so no file path or user name from the title bar appears.
 
-`.github/workflows/docs-screens.yml` runs on Windows (where the end-to-end job already runs), on manual dispatch and on a published release; not on every merge, so the site shows released behaviour and the runner cost stays low. It packages the app, runs the scenes, commits the PNGs to `screenshots/main/` on `docs` as one commit, then calls the site workflow directly, because a push made with `GITHUB_TOKEN` does not start other workflows.
+`.github/workflows/docs-screens.yml` lives on `main`, since it builds the app. It runs on Windows (where the end-to-end job already runs), on manual dispatch and on a published release; not on every merge, so the site shows released behaviour and the runner cost stays low. It packages the app, runs the scenes, commits the PNGs to `screenshots/main/` on a new branch off `docs`, and opens a pull request against `docs`, so the new screenshots are reviewed in that PR's site preview before they go live. It opens the PR with the bot token `aif-open-pr.yml` already uses, because a pull request opened with `GITHUB_TOKEN` does not start the preview workflow.
 
 ### Architecture docs
 
-`02_02_repository_automation.md` gains a section on the docs branch, the two workflows and their `key_files`. `09_09_stack_testing_packaging.md` gains the docs-screens test kind. The `docs` branch layout above is described in 02_02, not copied into the branch README.
+`02_02_repository_automation.md` gains a section on the docs branch, the site, preview and capture workflows, and their `key_files`. `09_09_stack_testing_packaging.md` gains the docs-screens test kind. The `docs` branch layout above is described in 02_02, not copied into the branch README.
 
 ## Milestones
 
@@ -63,19 +73,25 @@ A separate Playwright config, `playwright.docs.config.ts`, runs scenes in `tests
 
 ### 2. Build and deploy the site
 
-- Does: researcher brief on the generator, Jeremy's choice, `site/` on `docs` with a landing page and the PRDs, and `docs-site.yml` on `main`. Turns on Pages with the Actions source (Jeremy, in repository settings).
-- Acceptance criteria: a push to `docs` deploys; the site lists every PRD with working internal links; per-PR screenshot folders are not served; the build fails on a broken internal link.
+- Does: researcher brief on the generator and the preview mechanism, Jeremy's choice, `site/` on `docs` with a landing page and the PRDs, `docs-site.yml`, and the `gh-pages` branch. Jeremy points Pages at `gh-pages` in repository settings.
+- Acceptance criteria: a push to `docs` deploys; the site lists every PRD with working internal links; per-PR review screenshot folders are not served; the build fails on a broken internal link.
 - Verified by: a deploy run and a link-check step in the build.
 
-### 3. Capture screenshots of the merged app
+### 3. Preview each pull request
+
+- Does: `docs-preview.yml`, the PR comment with the preview URL, and cleanup on close.
+- Acceptance criteria: opening a PR against `docs` posts a working preview link within one run; pushing to the PR updates it; closing the PR removes the folder; a push to `docs` leaves open previews in place; a fork PR gets no preview.
+- Verified by: a test PR opened, updated and closed, and a check of `gh-pages` after each step.
+
+### 4. Capture screenshots of the merged app
 
 - Does: `playwright.docs.config.ts`, scenes for every page in `PAGES` with a fixture budget, `docs-screens.yml`, and one guide page that embeds them.
-- Acceptance criteria: a manual run commits light and dark PNGs for each page to `screenshots/main/` and redeploys the site; a second run with no UI change produces a commit only if pixels changed; every image comes from fixture data.
-- Verified by: two workflow runs and a review of the captured images.
+- Acceptance criteria: a manual run opens a PR against `docs` with light and dark PNGs for each page under `screenshots/main/`, and that PR gets a preview; a run with no pixel change opens no PR; every image comes from fixture data.
+- Verified by: two workflow runs and a review of the captured images in the preview.
 
 ## Requirements
 
-- Security: the repository is public, so scenes load fixture data only and never a real `.folio` file; captures exclude the window frame. Workflows take the least permissions they need (`contents: write` only for the capture job's push to `docs`; `pages: write` and `id-token: write` only for deploy), pin every action by SHA, and run only on `main`'s workflow files, never on PR code from forks. The site has no analytics or third-party scripts. `main`'s required checks are unchanged.
+- Security: the repository is public, so scenes load fixture data only and never a real `.folio` file; captures exclude the window frame. Workflows take the least permissions they need (`contents: write` to push `gh-pages` or the capture branch, `pull-requests: write` only to comment or open a PR), pin every action by SHA, and never build or deploy pull requests from forks. Previews are public like the site, so a PR against `docs` must meet the same fixture-only rule before it is opened. The site has no analytics or third-party scripts. `main`'s required checks are unchanged.
 - Logging: the capture workflow logs each scene captured and the commit it made; app logs from the run go to the workflow artifact as in the end-to-end job, not to the site. Build failures name the broken link or file.
 
 ## Open questions
@@ -83,4 +99,5 @@ A separate Playwright config, `playwright.docs.config.ts`, runs scenes in `tests
 1. Generator: VitePress, Astro Starlight or another. Researcher brief in milestone 2; Jeremy decides.
 2. Does `aif config` accept a `paths.product` outside the repository? If not: an ai-foundation change, or a `product/` symlink, or keeping a stub. Checked in milestone 1; Jeremy decides if it fails.
 3. Capture trigger: release and manual only (proposed), or every merge to `main`. Jeremy.
-4. Site visibility: Pages on a public repo is public, which suits product docs but publishes the PRDs' roadmap detail. Jeremy confirms.
+4. Preview mechanism: an existing action or a short script for writing and pruning `pr-preview/<number>/`. Researcher brief in milestone 2; Jeremy decides if it adds a dependency.
+5. Site visibility: Pages on a public repo is public, which suits product docs but publishes the PRDs' roadmap detail. Jeremy confirms.
