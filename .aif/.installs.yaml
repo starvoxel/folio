@@ -3,12 +3,17 @@ servers: {}
 hooks: {}
 integrations:
   merge:
-    version: 0.10.2
+    version: 0.11.0
     files:
       - path: .github/workflows/aif-merge.yml
-        hash: sha256:1ff725edc7a299415d23eff4106a8fb3435050070a6fda087212e00ad2abbbc4
+        hash: sha256:5e72a70cee8070ad9b817333b6c4e2a72cf8201caefa0079931e12e9f205db66
   cleanup:
-    version: 0.10.2
+    version: 0.11.0
     files:
       - path: .github/workflows/aif-cleanup.yml
         hash: sha256:d5becff53b99bc692bac0d9535410e8a49e19d0f5e98e16b5b458f259a525766
+  open-pr:
+    version: 0.11.0
+    files:
+      - path: .github/workflows/aif-open-pr.yml
+        hash: sha256:6d72a422014e47133216af3c05781c5e8529c67b954826d64c3e3c2023ae77d3
