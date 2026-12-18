@@ -15,6 +15,7 @@ key_files:
   - packages/core/src/modules/household/import/amount-parsing.ts
   - packages/core/src/modules/household/import/date-parsing.ts
   - packages/core/src/modules/household/import/header-matching.ts
+  - packages/core/src/modules/household/import/bundled-profiles.ts
 ---
 
 > Decisions AD-1, AD-7, AD-6, AD-8, AD-9, AD-3. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -60,7 +61,7 @@ _Decision._ Import runs these stages in order:
 
 The preview shows the draft; confirming applies it as one command and saves under the minimum-gap rule (H1.6.4). Provider profiles are data, and the built-in ones ship as bundled data files. Each imported row keeps a source fingerprint (file hash, row number, raw text) for duplicate detection and auditing.
 
-Stages 1 to 3 live in `packages/core/src/modules/household/import/`. `decodeCsvBytes` refuses a file over 20 MB and decodes UTF-8 (with or without a byte-order mark), falling back to Windows-1252. `readCsv` splits the text without regular expressions (delimiter, quoting, a preamble before the header, at most 50,000 data rows). `providerProfileSchema` validates bundled and saved profiles alike, and `profileFromMapping` turns a person's column mapping into one (I1.4). `detectProvider` scores each profile on its headers, their order, whether the first dates read in its format and its marker, and picks the best only by a margin. `readStatement` reads dates and amounts with money in positive, refuses an amount with more than two decimals, keeps each row's line and raw text and marks pending rows. Any unreadable row fails the whole file with an `ImportFailure` naming the row and column, never the cell.
+Stages 1 to 3 live in `packages/core/src/modules/household/import/`. `decodeCsvBytes` refuses a file over 20 MB and decodes UTF-8 (with or without a byte-order mark), falling back to Windows-1252. `readCsv` splits the text without regular expressions (delimiter, quoting, a preamble before the header, at most 50,000 data rows). `providerProfileSchema` validates bundled and saved profiles alike (the bundled ones are data in `bundled-profiles.ts`, checked when the module loads), and `profileFromMapping` turns a person's column mapping into one (I1.4). `detectProvider` scores each profile on its headers, their order, whether the first dates read in its format and its marker, and picks the best only by a margin. `readStatement` reads dates and amounts with money in positive, refuses an amount with more than two decimals, keeps each row's line and raw text and marks pending rows. Any unreadable row fails the whole file with an `ImportFailure` naming the row and column, never the cell.
 
 _Consequences._ The preview is the real import run as a dry run, so they cannot disagree. Each stage is testable with CSV fixtures.
 
