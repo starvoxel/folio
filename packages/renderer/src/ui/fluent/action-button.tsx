@@ -19,6 +19,7 @@ export interface ActionButtonProps {
   readonly testId: string;
   /** The primary action of a page or dialog uses `primary`; everything else is `secondary`. */
   readonly emphasis?: 'primary' | 'secondary';
+  readonly disabled?: boolean;
 }
 
 /**
@@ -31,6 +32,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
     <Button
       appearance={props.emphasis === 'primary' ? 'primary' : 'secondary'}
       onClick={props.onClick}
+      disabled={props.disabled ?? false}
       data-testid={props.testId}
     >
       {props.label}

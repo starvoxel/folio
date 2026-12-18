@@ -22,6 +22,8 @@ import { AppServicesProvider } from './app-services.js';
 import { createAppStore } from './app-state.js';
 import { installAutomation } from './automation.js';
 import { readCspNonce } from './csp-nonce.js';
+import { createDocumentController } from '../session/document-controller.js';
+import { createHostSession } from '../session/host-session.js';
 
 /** Options of `mountApp`. */
 export interface MountOptions {
@@ -49,7 +51,8 @@ export async function mountApp(
   options: MountOptions = {},
 ): Promise<MountedApp> {
   const info = await host.getInfo();
-  const store = createAppStore(options.clock ?? systemClock());
+  const clock = options.clock ?? systemClock();
+  const store = createAppStore(clock);
   if (info.automation) {
     installAutomation(window, store);
   }
@@ -63,6 +66,9 @@ export async function mountApp(
           cspNonce: readCspNonce(container.ownerDocument),
           formFactor: info.formFactor,
           input: info.input,
+          clock,
+          ids: () => crypto.randomUUID(),
+          documents: createDocumentController(createHostSession(host, clock)),
         }}
       >
         <App />
