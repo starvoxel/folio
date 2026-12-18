@@ -11,6 +11,8 @@
  * `--project`.
  */
 
+import { fileURLToPath } from 'node:url';
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
@@ -22,6 +24,8 @@ import { unitTestGlobs } from './tests/architecture/support/test-kinds.js';
  */
 export default defineConfig({
   plugins: [react()],
+  // Matches `paths` in tsconfig.base.json, so tests anywhere import shared test files by one name.
+  resolve: { alias: { '#tests': fileURLToPath(new URL('tests', import.meta.url)) } },
   test: {
     projects: [
       {

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "rbc",
+  "name": "RBC Royal Bank",
+  "layout": {
+    "kind": "header",
+    "headers": [
+      "Account Type",
+      "Account Number",
+      "Transaction Date",
+      "Cheque Number",
+      "Description 1",
+      "Description 2",
+      "CAD$",
+      "USD$"
+    ]
+  },
+  "columns": {
+    "date": { "column": "Transaction Date", "format": "MM/DD/YYYY" },
+    "description": ["Description 1", "Description 2"],
+    "amount": { "kind": "signed", "column": "CAD$", "moneyOut": "negative" }
+  }
+}

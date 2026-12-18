@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "ctfs",
+  "name": "Canadian Tire Financial Services",
+  "layout": {
+    "kind": "header",
+    "headers": [
+      "REF",
+      "TRANSACTION DATE",
+      "POSTED DATE",
+      "TYPE",
+      "DESCRIPTION",
+      "Category",
+      "AMOUNT"
+    ],
+    "firstLineMarker": "MY ACCOUNT TRANSACTIONS"
+  },
+  "columns": {
+    "date": { "column": "TRANSACTION DATE", "format": "YYYY-MM-DD" },
+    "description": ["DESCRIPTION"],
+    "amount": { "kind": "signed", "column": "AMOUNT", "moneyOut": "positive" }
+  }
+}
