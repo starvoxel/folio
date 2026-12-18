@@ -57,13 +57,18 @@ function readFixture(text: string): ReturnType<typeof readStatement> {
 }
 
 /**
- * Tell whether every data row of a fixture reads as a posted row.
+ * Tell whether a fixture's posted rows are exactly its last lines, so no data row was dropped and
+ * only the header and any preamble before them were left out.
  * @param text - The fixture's text.
- * @returns True when the file reads and no row is pending.
+ * @returns True when the rows read, all posted, cover the end of the file line for line.
  */
-function readsAllPosted(text: string): boolean {
+function readsEveryLastLine(text: string): boolean {
   const rows = readFixture(text);
-  return rows.ok && rows.value.every((row) => row.kind === STATEMENT_ROW_KIND.posted);
+  const lines = text.split('\r\n').join('\n').trimEnd().split('\n');
+  const raws = rows.ok
+    ? rows.value.filter((row) => row.kind === STATEMENT_ROW_KIND.posted).map((row) => row.raw)
+    : [];
+  return raws.length > 0 && raws.join('\n') === lines.slice(-raws.length).join('\n');
 }
 
 /**
@@ -93,7 +98,7 @@ describe('BUNDLED_PROFILES', () => {
     });
 
     it.each(FIXTURES)('readEveryDataRow', (_id, text) => {
-      expect(readsAllPosted(text)).toBe(true);
+      expect(readsEveryLastLine(text)).toBe(true);
     });
   });
 
