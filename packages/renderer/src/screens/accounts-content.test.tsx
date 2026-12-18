@@ -229,6 +229,7 @@ describe('AccountsContent', () => {
       fireEvent.click(within(screen.getByTestId(`${ids.archived}-toggle`)).getByRole('button'));
       press(ids.row(card));
       press(ids.detail.action(ACCOUNT_ACTION.unarchive));
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Visa' }));
       press(ids.detail.back);
       expect(within(screen.getByTestId(ids.list)).getByTestId(ids.row(card))).toBeDefined();
       expect(screen.queryByTestId(ids.archived)).toBeNull();
