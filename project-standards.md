@@ -84,5 +84,6 @@ These add a size limit to the ai-foundation rule "explain why, not what".
   | S    | Setup and accounts      | N    | Net worth              |
   | I    | CSV import              | L    | Diagnostic logging     |
   | C    | Categorization          | T    | Transfers and savings  |
+  | D    | Product docs site       |      |                        |
 
   A new plan takes the next free letter and records it in PLANS.md.
