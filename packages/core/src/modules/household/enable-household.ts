@@ -8,7 +8,7 @@
 
 /** What switching the Household module on adds to a model that lacks it: the Income category. */
 
-import type { ChangePart } from '../../commands/change-set.js';
+import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
 import type { BudgetModel } from '../../budget/model.js';
 import { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME } from './category.js';
 
@@ -23,7 +23,7 @@ export function enableHousehold(model: BudgetModel): readonly ChangePart[] {
   }
   return [
     {
-      kind: 'category',
+      kind: PART_KIND.category,
       scope: 'global',
       before: null,
       after: {

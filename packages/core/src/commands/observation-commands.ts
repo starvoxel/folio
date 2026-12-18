@@ -15,8 +15,8 @@ import type { BudgetModel } from '../budget/model.js';
 import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
-import type { ChangePart, ChangeSet } from './change-set.js';
-import { FAILURE, type Command, type CommandFailure } from './command.js';
+import { PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
+import { FAILURE, type COMMAND_KIND, type Command, type CommandFailure } from './command.js';
 
 type Planned = Result<ChangeSet, CommandFailure>;
 
@@ -29,7 +29,7 @@ type Planned = Result<ChangeSet, CommandFailure>;
  */
 export function planAddObservation(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'addObservation' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.addObservation }>,
 ): Planned {
   if (model.observations.some((observation) => observation.id === command.id)) {
     return err({ code: FAILURE.duplicateId });
@@ -45,7 +45,7 @@ export function planAddObservation(
   return ok({
     parts: [
       {
-        kind: 'observation',
+        kind: PART_KIND.observation,
         scope: 'global',
         before: null,
         after: { index: model.observations.length, value: observation },
@@ -63,7 +63,7 @@ export function planAddObservation(
  */
 export function planRemoveObservation(
   model: BudgetModel,
-  command: Extract<Command, { kind: 'removeObservation' }>,
+  command: Extract<Command, { kind: typeof COMMAND_KIND.removeObservation }>,
 ): Planned {
   const index = model.observations.findIndex((observation) => observation.id === command.id);
   const before = model.observations[index];
@@ -72,7 +72,12 @@ export function planRemoveObservation(
   }
   return ok({
     parts: [
-      { kind: 'observation', scope: 'global', before: { index, value: before }, after: null },
+      {
+        kind: PART_KIND.observation,
+        scope: 'global',
+        before: { index, value: before },
+        after: null,
+      },
     ],
     touchedMonths: [yearMonthOf(before.date)],
   });
@@ -94,7 +99,7 @@ export function removeObservationsOf(
     .reverse();
   return {
     parts: found.map(({ value, index }) => ({
-      kind: 'observation',
+      kind: PART_KIND.observation,
       scope: 'global',
       before: { index, value },
       after: null,
