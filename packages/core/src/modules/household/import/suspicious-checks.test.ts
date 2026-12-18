@@ -127,6 +127,36 @@ describe('flagSuspicious', () => {
     });
   });
 
+  describe('fractionalNormMultiple', () => {
+    it('flagsOnlyChargesAboveIt', () => {
+      const thresholds = { ...T, normMultiple: 2.5 };
+      const staged = [row('2026-02-10', 'Grocer', -5_000), row('2026-02-20', 'Grocer', -5_001)];
+      expect(flagSuspicious(staged, HISTORY, thresholds)).toEqual([
+        [],
+        [SUSPICIOUS_CODE.aboveMerchantNorm],
+      ]);
+    });
+  });
+
+  describe('fractionalLargeMultiple', () => {
+    it('flagsOnlyChargesReachingIt', () => {
+      const thresholds = { ...T, largeAmount: money(1_000), largeMultiple: 2.5 };
+      const staged = [row('2026-02-01', 'Jeweller', -4_999), row('2026-02-20', 'Florist', -5_000)];
+      expect(flagSuspicious(staged, HISTORY, thresholds)).toEqual([
+        [],
+        [SUSPICIOUS_CODE.newMerchantLarge],
+      ]);
+    });
+  });
+
+  describe('multipleNotAFiniteNumber', () => {
+    it('flagsNothing', () => {
+      const thresholds = { ...T, largeMultiple: Number.NaN, normMultiple: Infinity };
+      const staged = [row('2026-02-01', 'Jeweller', -60_000), row('2026-02-20', 'Grocer', -9_000)];
+      expect(flagSuspicious(staged, HISTORY, thresholds)).toEqual([[], []]);
+    });
+  });
+
   describe('merchantWithTooFewEarlierCharges', () => {
     it('flagsNothing', () => {
       expect(flagSuspicious([row('2026-02-10', 'Cafe', -9_000)], HISTORY, T)).toEqual([[]]);

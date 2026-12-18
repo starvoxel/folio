@@ -38,11 +38,11 @@ export const SUSPICIOUS_MESSAGES: Readonly<Record<SuspiciousCode, string>> = {
 export interface SuspiciousThresholds {
   /** The smallest charge a new merchant is flagged for. */
   readonly largeAmount: Money;
-  /** How many times the account's median charge a new merchant's charge must also be. */
+  /** How many times the account's median charge a new merchant's charge must also be, to 0.01. */
   readonly largeMultiple: number;
   readonly repeatCount: number;
   readonly repeatWindowDays: number;
-  /** How many times the merchant's median charge counts as far above it. */
+  /** How many times the merchant's median charge counts as far above it, to 0.01. */
   readonly normMultiple: number;
   /** How many earlier charges a merchant needs before it has a norm. */
   readonly normMinRows: number;
@@ -60,6 +60,9 @@ export const DEFAULT_SUSPICIOUS_THRESHOLDS: SuspiciousThresholds = {
   normMinRows: 4,
   homeCurrency: 'CAD',
 };
+
+/** Threshold multiples count in hundredths. */
+const MULTIPLE_SCALE = 100;
 
 /** What the checks need to know about a row, staged or already in the file. */
 export interface CheckedRow {
@@ -94,14 +97,14 @@ const CHECKS: Readonly<Record<SuspiciousCode, Check>> = {
     accountMedianTwice !== null &&
     !merchantCharges.has(merchantKey(row.description)) &&
     size(row) >= BigInt(thresholds.largeAmount) &&
-    size(row) * 2n >= BigInt(thresholds.largeMultiple) * accountMedianTwice,
+    compareToMultiple(size(row), thresholds.largeMultiple, accountMedianTwice) >= 0,
   repeatedCharges: (_row, index, { repeated }) => repeated.has(index),
   aboveMerchantNorm: (row, _index, { thresholds, merchantCharges }) => {
     const earlier = merchantCharges.get(merchantKey(row.description)) ?? [];
     return (
       isCharge(row) &&
       earlier.length >= thresholds.normMinRows &&
-      size(row) * 2n > BigInt(thresholds.normMultiple) * medianTwice(earlier)
+      compareToMultiple(size(row), thresholds.normMultiple, medianTwice(earlier)) > 0
     );
   },
   foreignCurrency: (row, _index, { thresholds }) =>
@@ -150,6 +153,22 @@ function isCharge(row: CheckedRow): boolean {
  */
 function size(row: CheckedRow): bigint {
   return BigInt(Math.abs(row.amount));
+}
+
+/**
+ * Compare a charge with a multiple of a median, the multiple counted in hundredths so a fraction
+ * such as 2.5 compares exactly. A multiple that is not a finite number is never reached.
+ * @param charge - The charge's size.
+ * @param multiple - The threshold multiple.
+ * @param medianTwiceValue - Twice the median.
+ * @returns Negative, zero or positive as the charge is below, at or above the multiple.
+ */
+function compareToMultiple(charge: bigint, multiple: number, medianTwiceValue: bigint): number {
+  if (!Number.isFinite(multiple)) {
+    return -1;
+  }
+  const scaled = BigInt(Math.round(multiple * MULTIPLE_SCALE));
+  return compareBigInt(charge * 2n * BigInt(MULTIPLE_SCALE), scaled * medianTwiceValue);
 }
 
 /**
