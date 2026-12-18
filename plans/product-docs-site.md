@@ -61,7 +61,7 @@ A separate Playwright config, `playwright.docs.config.ts`, runs scenes in `tests
 
 ### Architecture docs
 
-`02_02_repository_automation.md` gains a section on the docs branch, the site, preview and capture workflows, and their `key_files`. `09_09_stack_testing_packaging.md` gains the docs-screens test kind. The `docs` branch layout above is described in 02_02, not copied into the branch README.
+`02_02_repository_automation.md` gains a section on the docs branch and the site, preview and capture workflows. Only `docs-screens.yml` lives on `main`, so it is the only new `key_files` entry; the section links to the two site workflows on `docs` by URL, and a change to them updates the section in the same PR against `docs` (staleness checking cannot see another branch). `09_09_stack_testing_packaging.md` gains the docs-screens test kind. The `docs` branch layout above is described in 02_02, not copied into the branch README.
 
 ## Milestones
 
