@@ -12,3 +12,8 @@ integrations:
     files:
       - path: .github/workflows/aif-cleanup.yml
         hash: sha256:d5becff53b99bc692bac0d9535410e8a49e19d0f5e98e16b5b458f259a525766
+  open-pr:
+    version: 0.11.0
+    files:
+      - path: .github/workflows/aif-open-pr.yml
+        hash: sha256:6d72a422014e47133216af3c05781c5e8529c67b954826d64c3e3c2023ae77d3
