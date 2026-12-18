@@ -11,8 +11,9 @@ import { fixedClock, localDate, MODULE, type IdSource } from '@folio/core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SETUP_EXIT, SetupDialog, type SetupExit } from './setup-dialog.js';
+import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
+import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
 
 /**
  * @returns A source of distinct ids.

@@ -21,6 +21,7 @@ import {
   type YearMonth,
 } from '@folio/core';
 
+import { SETUP_CLOSED, type SetupFlow } from '../setup/setup-flow.js';
 import type { PageId } from './pages.js';
 
 /** The UI state of the app shell. It holds no financial data. */
@@ -34,8 +35,8 @@ export interface AppState {
   readonly month: YearMonth;
   /** False until the machine settings have been read. */
   readonly ready: boolean;
-  /** Whether the dialog that sets up a new budget is open. */
-  readonly setupOpen: boolean;
+  /** Where the dialog that sets up a new budget is: closed, being filled in, or making the file. */
+  readonly setup: SetupFlow;
 }
 
 /** The store that holds `AppState`. */
@@ -54,7 +55,7 @@ export function initialAppState(clock: Clock): AppState {
     hasUnsavedChanges: false,
     month: currentMonth(clock),
     ready: false,
-    setupOpen: false,
+    setup: SETUP_CLOSED,
   };
 }
 
@@ -108,13 +109,14 @@ export function applySettings(state: AppState, settings: MachineSettings): AppSt
 }
 
 /**
- * Open or close the dialog that sets up a new budget.
+ * Move the setup dialog to its next state.
  * @param state - The current state.
- * @param setupOpen - Whether the dialog should show.
- * @returns The new state; the same object when nothing changes.
+ * @param move - One of the moves of `setup-flow`, such as `openSetup`.
+ * @returns The new state; the same object when the move changes nothing.
  */
-export function showSetup(state: AppState, setupOpen: boolean): AppState {
-  return state.setupOpen === setupOpen ? state : { ...state, setupOpen };
+export function updateSetup(state: AppState, move: (flow: SetupFlow) => SetupFlow): AppState {
+  const setup = move(state.setup);
+  return setup === state.setup ? state : { ...state, setup };
 }
 
 /**

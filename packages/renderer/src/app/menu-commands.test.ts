@@ -9,6 +9,7 @@
 import { fixedClock, localDate } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
+import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 import { createAppStore } from './app-state.js';
 import { handleMenuCommand, MENU_ENTRIES } from './menu-commands.js';
 
@@ -27,7 +28,7 @@ describe('handleMenuCommand', () => {
     it('opensTheSetupDialog', () => {
       const store = createAppStore(clock);
       handleMenuCommand(store, 'new');
-      expect(store.getState().setupOpen).toBe(true);
+      expect(store.getState().setup.kind).not.toBe(SETUP_FLOW_KIND.closed);
     });
   });
 

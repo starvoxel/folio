@@ -13,7 +13,8 @@
 
 import type { MenuCommand } from '@folio/host-api';
 
-import { navigateTo, showSetup, type AppStore } from './app-state.js';
+import { openSetup } from '../setup/setup-flow.js';
+import { navigateTo, updateSetup, type AppStore } from './app-state.js';
 
 /** The entries of the hamburger menu, in order (H1.14). */
 export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly label: string }[] = [
@@ -38,6 +39,6 @@ export function handleMenuCommand(store: AppStore, command: MenuCommand): void {
   if (command === 'settings') {
     store.setState((state) => navigateTo(state, 'settings'));
   } else if (command === 'new') {
-    store.setState((state) => showSetup(state, true));
+    store.setState((state) => updateSetup(state, openSetup));
   }
 }

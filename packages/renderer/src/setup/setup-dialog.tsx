@@ -27,19 +27,11 @@ import {
   stepsOf,
   type SetupDraft,
 } from './setup-draft.js';
+import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
 import { SETUP_TEXT, STEP_TITLE } from './setup-messages.js';
 import { AccountsStep } from './steps/accounts-step.js';
 import { BasicsStep } from './steps/basics-step.js';
 import { CategoriesStep } from './steps/categories-step.js';
-
-/** How the person left the dialog: with Finish on the last screen, or by closing it earlier. */
-export const SETUP_EXIT = {
-  finish: 'finish',
-  close: 'close',
-} as const;
-
-/** One way of leaving the dialog. */
-export type SetupExit = (typeof SETUP_EXIT)[keyof typeof SETUP_EXIT];
 
 /** Properties of `SetupDialog`. */
 export interface SetupDialogProps {

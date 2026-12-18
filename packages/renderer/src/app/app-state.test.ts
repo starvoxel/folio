@@ -9,6 +9,7 @@
 import { fixedClock, localDate, yearMonth } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
+import { openSetup, SETUP_CLOSED, SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 import {
   applySettings,
   chooseMonth,
@@ -17,7 +18,7 @@ import {
   initialAppState,
   navigateTo,
   showOpenFile,
-  showSetup,
+  updateSetup,
 } from './app-state.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
@@ -32,7 +33,7 @@ describe('initialAppState', () => {
         hasUnsavedChanges: false,
         month: '2026-11',
         ready: false,
-        setupOpen: false,
+        setup: SETUP_CLOSED,
       });
     });
   });
@@ -100,18 +101,18 @@ describe('createAppStore', () => {
   });
 });
 
-describe('showSetup', () => {
+describe('updateSetup', () => {
   describe('aChange', () => {
-    it('opensAndClosesTheDialog', () => {
-      const opened = showSetup(initialAppState(clock), true);
-      expect(opened.setupOpen).toBe(true);
-      expect(showSetup(opened, false).setupOpen).toBe(false);
+    it('storesTheNewFlow', () => {
+      expect(updateSetup(initialAppState(clock), openSetup).setup.kind).toBe(
+        SETUP_FLOW_KIND.editing,
+      );
     });
   });
   describe('noChange', () => {
     it('returnsTheSameState', () => {
       const state = initialAppState(clock);
-      expect(showSetup(state, false)).toBe(state);
+      expect(updateSetup(state, (flow) => flow)).toBe(state);
     });
   });
 });

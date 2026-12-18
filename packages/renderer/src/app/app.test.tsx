@@ -18,6 +18,7 @@ import { createAppStore, type AppStore } from './app-state.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
 import { webDigest } from '../session/web-digest.js';
+import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 
 /**
  * @returns A source of distinct ids.
@@ -173,7 +174,7 @@ describe('App', () => {
       await waitFor(() => {
         expect(store.getState().fileName).toBe('Fresh.folio');
       });
-      expect(store.getState().setupOpen).toBe(false);
+      expect(store.getState().setup.kind).toBe(SETUP_FLOW_KIND.closed);
       expect(host.controls.fileBytes('/data/Fresh.folio')).toBeDefined();
     });
 
@@ -182,7 +183,7 @@ describe('App', () => {
       host.controls.emitMenuCommand('new');
       fireEvent.click(await screen.findByTestId('dialog-setup-close'));
       await waitFor(() => {
-        expect(store.getState().setupOpen).toBe(false);
+        expect(store.getState().setup.kind).toBe(SETUP_FLOW_KIND.closed);
       });
       expect(host.controls.fileBytes('/data/Fresh.folio')).toBeUndefined();
       expect(store.getState().fileName).toBe('Household 2026.folio');
@@ -204,7 +205,7 @@ describe('App', () => {
       await waitFor(() => {
         expect(screen.getByTestId<HTMLButtonElement>('dialog-setup-next').disabled).toBe(false);
       });
-      expect(store.getState().setupOpen).toBe(true);
+      expect(store.getState().setup.kind).not.toBe(SETUP_FLOW_KIND.closed);
     });
 
     it('keepsTheAccountsEnteredBeforeTheDialogWasClosedAfterStepTwo', async () => {
@@ -255,7 +256,7 @@ describe('App', () => {
       host.controls.emitMenuCommand('new');
       fireEvent.click(await screen.findByTestId('dialog-setup-close'));
       expect((await screen.findByRole('alert')).textContent).toContain('could not be created');
-      expect(store.getState().setupOpen).toBe(true);
+      expect(store.getState().setup.kind).not.toBe(SETUP_FLOW_KIND.closed);
     });
   });
 });
