@@ -8,10 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  DEBIT_CREDIT_PROFILE,
-  SIGNED_PROFILE,
-} from '../../../../../../tests/support/csv-import-profiles.js';
+import { DEBIT_CREDIT_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { PROFILE_FILE_PROBLEM, loadProfileFiles } from './profile-files.js';
 
 describe('loadProfileFiles', () => {

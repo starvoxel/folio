@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { unwrapResult } from '../../../support/result.js';
-import { SIGNED_PROFILE } from '../../../../../../tests/support/csv-import-profiles.js';
+import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { profileFromMapping, type ColumnMapping } from './column-mapping.js';
 import { readCsv } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider } from './detect-provider.js';

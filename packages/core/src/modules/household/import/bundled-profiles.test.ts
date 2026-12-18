@@ -8,8 +8,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import malformedDateCsv from '../../../../../../tests/fixtures/csv/malformed-date.csv?raw';
-import unmatchedCsv from '../../../../../../tests/fixtures/csv/unmatched-layout.csv?raw';
+import malformedDateCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
+import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
 import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
@@ -20,19 +20,15 @@ import { LAYOUT_KIND } from './provider-profile.js';
 import { STATEMENT_ROW_KIND, readStatement } from './read-statement.js';
 
 // One invented fixture per bundled profile, named after the profile's id.
-const PROVIDER_CSV = import.meta.glob<string>(
-  '../../../../../../tests/fixtures/csv/providers/*.csv',
-  {
-    eager: true,
-    import: 'default',
-    query: '?raw',
-  },
-);
+const PROVIDER_CSV = import.meta.glob<string>('#tests/fixtures/csv/providers/*.csv', {
+  eager: true,
+  import: 'default',
+  query: '?raw',
+});
 const FIXTURES: readonly (readonly [string, string])[] = Object.entries(PROVIDER_CSV).map(
   ([path, text]) => [path.slice(path.lastIndexOf('/') + 1, -'.csv'.length), text],
 );
-const fixture = (id: string): string =>
-  PROVIDER_CSV[`../../../../../../tests/fixtures/csv/providers/${id}.csv`] ?? '';
+const fixture = (id: string): string => FIXTURES.find(([fixtureId]) => fixtureId === id)?.[1] ?? '';
 
 /**
  * Detect a fixture against the bundled profiles.

@@ -9,10 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseWithSchema } from '../../../support/schema.js';
-import {
-  DEBIT_CREDIT_PROFILE,
-  SIGNED_PROFILE,
-} from '../../../../../../tests/support/csv-import-profiles.js';
+import { DEBIT_CREDIT_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { dateColumnNames, profileColumns, providerProfileSchema } from './provider-profile.js';
 
 describe('providerProfileSchema', () => {

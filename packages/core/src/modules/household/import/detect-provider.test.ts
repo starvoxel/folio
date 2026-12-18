@@ -14,7 +14,7 @@ import {
   DEBIT_CREDIT_PROFILE,
   SIGNED_CSV,
   SIGNED_PROFILE,
-} from '../../../../../../tests/support/csv-import-profiles.js';
+} from '#tests/support/csv-import-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider, scoreProfile } from './detect-provider.js';
 import { DATE_FORMAT, LAYOUT_KIND, type ProviderProfile } from './provider-profile.js';
