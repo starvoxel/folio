@@ -2,4 +2,4 @@
 * text=auto eol=lf
 *.png binary
 # CSV fixtures keep the bytes a bank writes: line endings and byte-order marks are under test.
-tests/fixtures/csv/*.csv -text
+tests/fixtures/csv/**/*.csv -text
