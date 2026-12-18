@@ -12,9 +12,10 @@
  */
 
 import type { CsvTable } from './csv-reader.js';
-import { parseDateCell } from './date-parsing.js';
+import { parseDateColumns } from './date-parsing.js';
 import { findColumn, foldHeader } from './header-matching.js';
-import type { ProviderProfile } from './provider-profile.js';
+import { profileTable } from './profile-table.js';
+import { LAYOUT_KIND, type ProviderProfile } from './provider-profile.js';
 
 /** The outcomes of detection. */
 export const DETECTION_KIND = { matched: 'matched', needsMapping: 'needsMapping' } as const;
@@ -34,44 +35,56 @@ export type Detection =
     };
 
 /**
- * Score how well a profile fits a file: one point per detection header, and one each for the
- * headers being in the profile's order, the first rows' dates reading in its format, and the marker.
+ * Score how well a profile fits a file. A header layout scores one point per header, and one each
+ * for their order, the first dates reading and the marker. A file with no header row must have the
+ * layout's column count and readable dates, and scores one point per column plus one.
  * @param table - The file.
  * @param profile - The profile.
- * @returns The score, or null when a detection header or the marker is missing.
+ * @returns The score, or null when the profile does not fit.
  */
 export function scoreProfile(table: CsvTable, profile: ProviderProfile): number | null {
-  const { headers, firstLineMarker } = profile.detect;
-  const positions = headers.map((name) => findColumn(table.header.fields, name));
+  const { layout } = profile;
+  if (layout.kind === LAYOUT_KIND.noHeader) {
+    const fits =
+      table.preamble.length === 0 &&
+      table.header.fields.length === layout.columns.length &&
+      datesFit(table, profile);
+    return fits ? layout.columns.length + 1 : null;
+  }
+  const positions = layout.headers.map((name) => findColumn(table.header.fields, name));
   if (positions.includes(undefined)) {
     return null;
   }
   const isInOrder = positions.every(
     (position, index) => index === 0 || (position ?? 0) > (positions[index - 1] ?? 0),
   );
-  const score = headers.length + (isInOrder ? 1 : 0) + (datesFit(table, profile) ? 1 : 0);
-  if (firstLineMarker === undefined) {
+  const score = layout.headers.length + (isInOrder ? 1 : 0) + (datesFit(table, profile) ? 1 : 0);
+  if (layout.firstLineMarker === undefined) {
     return score;
   }
-  const marker = foldHeader(firstLineMarker);
+  const marker = foldHeader(layout.firstLineMarker);
   const hasMarker = table.preamble.some((record) => foldHeader(record.raw).includes(marker));
   return hasMarker ? score + 1 : null;
 }
 
 /**
- * Tell whether the first data rows' dates read in the profile's format. Empty cells are skipped.
+ * Tell whether the first data rows' dates read the way the profile says.
  * @param table - The file.
- * @param profile - The profile, whose date column is in the header.
- * @returns True when at least one date was tried and every one read.
+ * @param profile - The profile, whose date columns the file has.
+ * @returns True when at least one row was tried and every one read.
  */
 function datesFit(table: CsvTable, profile: ProviderProfile): boolean {
-  const column = findColumn(table.header.fields, profile.columns.date);
-  const cells = table.rows
-    .slice(0, DATE_SAMPLE_ROWS)
-    .map((row) => (column === undefined ? '' : (row.fields[column] ?? '').trim()))
-    .filter((cell) => cell !== '');
+  const { header, rows } = profileTable(table, profile);
+  const sample = rows.slice(0, DATE_SAMPLE_ROWS);
   return (
-    cells.length > 0 && cells.every((cell) => parseDateCell(cell, profile.dateFormat) !== null)
+    sample.length > 0 &&
+    sample.every(
+      (row) =>
+        parseDateColumns(
+          profile.columns.date,
+          (name) => row.fields[findColumn(header, name) ?? -1] ?? '',
+        ) !== null,
+    )
   );
 }
 

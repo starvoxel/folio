@@ -20,18 +20,21 @@ const table = unwrapResult(readCsv(UNKNOWN_CSV));
 const IDENTITY = { id: 'mapped-1', name: 'My credit union' };
 const MAPPING: ColumnMapping = {
   columns: {
-    date: 'When',
+    date: { column: 'When', format: DATE_FORMAT.isoDate },
     description: ['What'],
     amount: { kind: AMOUNT_KIND.signed, column: 'How much', moneyOut: MONEY_OUT_SIGN.negative },
   },
-  dateFormat: DATE_FORMAT.isoDate,
 };
 
 describe('profileFromMapping', () => {
   describe('validMapping', () => {
     it('detectsAllNamedColumnsOnce', () => {
       const result = profileFromMapping(table, MAPPING, IDENTITY);
-      expect(result.ok && result.value.detect.headers).toEqual(['When', 'What', 'How much']);
+      expect(result.ok && 'headers' in result.value.layout && result.value.layout.headers).toEqual([
+        'When',
+        'What',
+        'How much',
+      ]);
     });
 
     it('detectsTheSameFileAfterwards', () => {

@@ -25,22 +25,26 @@ describe('providerProfileSchema', () => {
     });
   });
 
-  describe('columnNotInDetectionHeaders', () => {
-    it('returnsAnIssueAtTheHeaders', () => {
+  describe('columnNotInLayout', () => {
+    it('returnsAnIssueAtTheLayout', () => {
       const profile = {
         ...SIGNED_PROFILE,
         columns: { ...SIGNED_PROFILE.columns, balance: 'Running Balance' },
       };
       const result = parseWithSchema(providerProfileSchema, profile);
-      expect(result.ok || result.error.issues.map((issue) => issue.path)).toEqual([
-        'detect.headers',
-      ]);
+      expect(result.ok || result.error.issues.map((issue) => issue.path)).toEqual(['layout']);
     });
   });
 
   describe('unknownDateFormat', () => {
     it('refusesIt', () => {
-      const profile = { ...SIGNED_PROFILE, dateFormat: 'DD.MM.YYYY' };
+      const profile = {
+        ...SIGNED_PROFILE,
+        columns: {
+          ...SIGNED_PROFILE.columns,
+          date: { column: 'Posted Date', format: 'DD.MM.YYYY' },
+        },
+      };
       expect(parseWithSchema(providerProfileSchema, profile).ok).toBe(false);
     });
   });
@@ -49,6 +53,14 @@ describe('providerProfileSchema', () => {
     it('refusesIt', () => {
       const profile = { ...SIGNED_PROFILE, formula: '=1+1' };
       expect(parseWithSchema(providerProfileSchema, profile).ok).toBe(false);
+    });
+  });
+
+  describe('otherVersion', () => {
+    it('refusesIt', () => {
+      expect(parseWithSchema(providerProfileSchema, { ...SIGNED_PROFILE, version: 2 }).ok).toBe(
+        false,
+      );
     });
   });
 

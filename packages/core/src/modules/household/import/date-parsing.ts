@@ -6,10 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Reads a date cell in one of a profile's date formats into a `LocalDate`. */
+/** Reads a date, from one cell in a profile's date format or from separate parts, into a `LocalDate`. */
 
 import { parseLocalDate, type LocalDate } from '../../../domain/local-date.js';
-import { DATE_FORMAT, type DateFormat } from './provider-profile.js';
+import { DATE_FORMAT, type DateColumns, type DateFormat } from './provider-profile.js';
 
 /** The parts of a date in the order a format writes them, as text. */
 interface DateFields {
@@ -91,9 +91,35 @@ function isDigits(text: string, maxLength: number): boolean {
  */
 export function parseDateCell(text: string, format: DateFormat): LocalDate | null {
   const fields = READERS[format](text.trim());
-  if (fields === null) {
-    return null;
+  return fields === null ? null : dateFromFields(fields);
+}
+
+/**
+ * Read a row's date the way a profile says: one cell in a format, or a cell each for its parts.
+ * @param date - The profile's date columns.
+ * @param cell - Reads a cell of the row by column name.
+ * @returns The date, or null when it is not a real date.
+ */
+export function parseDateColumns(
+  date: DateColumns,
+  cell: (name: string) => string,
+): LocalDate | null {
+  if ('column' in date) {
+    return parseDateCell(cell(date.column), date.format);
   }
+  return dateFromFields({
+    year: cell(date.year).trim(),
+    month: cell(date.month).trim(),
+    day: cell(date.day).trim(),
+  });
+}
+
+/**
+ * Check a date's parts and build the date.
+ * @param fields - The year, month and day as text.
+ * @returns The date, or null when a part is not digits or the day does not exist.
+ */
+function dateFromFields(fields: DateFields): LocalDate | null {
   const { year, month, day } = fields;
   if (year.length !== 4 || !isDigits(year, 4) || !isDigits(month, 2) || !isDigits(day, 2)) {
     return null;

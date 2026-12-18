@@ -11,37 +11,45 @@
 import {
   AMOUNT_KIND,
   DATE_FORMAT,
+  LAYOUT_KIND,
   MONEY_OUT_SIGN,
+  PROFILE_FORMAT_VERSION,
   providerProfileSchema,
   type ProviderProfile,
 } from '../../packages/core/src/modules/household/import/provider-profile.js';
 
 /** A signed-amount layout with a status column marking pending rows. */
 export const SIGNED_PROFILE: ProviderProfile = providerProfileSchema.parse({
+  version: PROFILE_FORMAT_VERSION,
   id: 'invented-signed',
   name: 'Invented signed bank',
-  detect: { headers: ['Posted Date', 'Payee', 'Memo', 'Amount', 'Status'] },
+  layout: {
+    kind: LAYOUT_KIND.header,
+    headers: ['Posted Date', 'Payee', 'Memo', 'Amount', 'Status'],
+  },
   columns: {
-    date: 'Posted Date',
+    date: { column: 'Posted Date', format: DATE_FORMAT.isoDate },
     description: ['Payee', 'Memo'],
     amount: { kind: AMOUNT_KIND.signed, column: 'Amount', moneyOut: MONEY_OUT_SIGN.negative },
   },
-  dateFormat: DATE_FORMAT.isoDate,
   pending: { column: 'Status', values: ['Pending'] },
 });
 
 /** A debit and credit layout with a balance column and month-first dates. */
 export const DEBIT_CREDIT_PROFILE: ProviderProfile = providerProfileSchema.parse({
+  version: PROFILE_FORMAT_VERSION,
   id: 'invented-debit-credit',
   name: 'Invented debit and credit bank',
-  detect: { headers: ['Date', 'Transaction', 'Withdrawals', 'Deposits', 'Balance'] },
+  layout: {
+    kind: LAYOUT_KIND.header,
+    headers: ['Date', 'Transaction', 'Withdrawals', 'Deposits', 'Balance'],
+  },
   columns: {
-    date: 'Date',
+    date: { column: 'Date', format: DATE_FORMAT.slashMonthFirst },
     description: ['Transaction'],
     amount: { kind: AMOUNT_KIND.debitCredit, debit: 'Withdrawals', credit: 'Deposits' },
     balance: 'Balance',
   },
-  dateFormat: DATE_FORMAT.slashMonthFirst,
 });
 
 /** A file in the signed layout: one pending row, and money out written negative. */

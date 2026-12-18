@@ -21,10 +21,16 @@ import {
   type AmountCellFailure,
 } from './amount-parsing.js';
 import type { CsvRecord, CsvTable } from './csv-reader.js';
-import { parseDateCell } from './date-parsing.js';
+import { parseDateColumns } from './date-parsing.js';
 import { findColumn, foldHeader } from './header-matching.js';
 import { IMPORT_FAILURE_CODE, importFailure, type ImportFailure } from './import-failures.js';
-import { AMOUNT_KIND, profileColumns, type ProviderProfile } from './provider-profile.js';
+import { profileTable } from './profile-table.js';
+import {
+  AMOUNT_KIND,
+  dateColumnNames,
+  profileColumns,
+  type ProviderProfile,
+} from './provider-profile.js';
 
 /** Whether a row is a posted transaction or a pending one, which stage 4 drops. */
 export const STATEMENT_ROW_KIND = { posted: 'posted', pending: 'pending' } as const;
@@ -62,15 +68,14 @@ export function readStatement(
   table: CsvTable,
   profile: ProviderProfile,
 ): Result<readonly StatementRow[], ImportFailure> {
-  const missing = profileColumns(profile).find(
-    (name) => findColumn(table.header.fields, name) === undefined,
-  );
+  const { header, rows: records } = profileTable(table, profile);
+  const missing = profileColumns(profile).find((name) => findColumn(header, name) === undefined);
   if (missing !== undefined) {
     return err(importFailure(IMPORT_FAILURE_CODE.columnMissing, table.header.line, missing));
   }
   const rows: StatementRow[] = [];
-  for (const record of table.rows) {
-    const row = readRow(record, table.header.fields, profile);
+  for (const record of records) {
+    const row = readRow(record, header, profile);
     if (!row.ok) {
       return row;
     }
@@ -100,9 +105,10 @@ function readRow(
       return ok({ kind: STATEMENT_ROW_KIND.pending, line, raw });
     }
   }
-  const date = parseDateCell(cell(columns.date), profile.dateFormat);
+  const date = parseDateColumns(columns.date, cell);
   if (date === null) {
-    return err(importFailure(IMPORT_FAILURE_CODE.badDate, line, columns.date));
+    const [dateColumn = ''] = dateColumnNames(columns.date);
+    return err(importFailure(IMPORT_FAILURE_CODE.badDate, line, dateColumn));
   }
   const amount = readAmount(record, cell, profile);
   if (!amount.ok) {

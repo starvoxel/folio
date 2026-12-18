@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { parseDateCell } from './date-parsing.js';
+import { parseDateCell, parseDateColumns } from './date-parsing.js';
 import { DATE_FORMAT } from './provider-profile.js';
 
 describe('parseDateCell', () => {
@@ -81,6 +81,42 @@ describe('parseDateCell', () => {
   describe('emptyInput', () => {
     it('returnsNull', () => {
       expect(parseDateCell('', DATE_FORMAT.isoDate)).toBeNull();
+    });
+  });
+});
+
+describe('parseDateColumns', () => {
+  const cells: Readonly<Record<string, string>> = {
+    M: '11',
+    D: '9',
+    Y: '2026',
+    When: '2026-11-09',
+  };
+  const cell = (name: string): string => cells[name] ?? '';
+
+  describe('splitParts', () => {
+    it('returnsTheDate', () => {
+      expect(parseDateColumns({ year: 'Y', month: 'M', day: 'D' }, cell)).toBe('2026-11-09');
+    });
+  });
+
+  describe('singleColumn', () => {
+    it('returnsTheDate', () => {
+      expect(parseDateColumns({ column: 'When', format: DATE_FORMAT.isoDate }, cell)).toBe(
+        '2026-11-09',
+      );
+    });
+  });
+
+  describe('splitMonthOutOfRange', () => {
+    it('returnsNull', () => {
+      expect(parseDateColumns({ year: 'Y', month: 'Y', day: 'D' }, cell)).toBeNull();
+    });
+  });
+
+  describe('emptyInput', () => {
+    it('returnsNull', () => {
+      expect(parseDateColumns({ year: 'X', month: 'X', day: 'X' }, cell)).toBeNull();
     });
   });
 });

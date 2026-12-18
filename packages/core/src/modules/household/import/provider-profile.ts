@@ -8,7 +8,7 @@
 
 /**
  * The schema of a provider profile: how to recognise one provider's CSV and read its fields. The
- * bundled profiles and the ones a person makes share it (AD-11).
+ * bundled profiles and the ones a person makes share it (AD-11), so a new provider is a data file.
  */
 
 import { z } from 'zod';
@@ -35,8 +35,32 @@ export const AMOUNT_KIND = { signed: 'signed', debitCredit: 'debitCredit' } as c
 /** Which sign in a signed column means money leaving the account. */
 export const MONEY_OUT_SIGN = { negative: 'negative', positive: 'positive' } as const;
 
+/** How a file names its columns: in a header row, or not at all, so the profile names them. */
+export const LAYOUT_KIND = { header: 'header', noHeader: 'noHeader' } as const;
+
+/** The version of the profile format, written in every profile file. */
+export const PROFILE_FORMAT_VERSION = 1;
+
 const columnName = z.string().trim().min(1);
-const dateFormats = Object.values(DATE_FORMAT);
+const columnNames = z.array(columnName).min(1);
+
+const headerLayoutSchema = z.strictObject({
+  kind: z.literal(LAYOUT_KIND.header),
+  headers: columnNames,
+  firstLineMarker: z.string().trim().min(1).optional(),
+});
+
+const noHeaderLayoutSchema = z.strictObject({
+  kind: z.literal(LAYOUT_KIND.noHeader),
+  columns: columnNames,
+});
+
+const singleDateSchema = z.strictObject({
+  column: columnName,
+  format: z.enum(Object.values(DATE_FORMAT)),
+});
+
+const splitDateSchema = z.strictObject({ year: columnName, month: columnName, day: columnName });
 
 const signedAmountSchema = z.strictObject({
   kind: z.literal(AMOUNT_KIND.signed),
@@ -50,45 +74,56 @@ const debitCreditAmountSchema = z.strictObject({
   credit: columnName,
 });
 
-/** A provider profile, as stored in a bundled JSON file or the budget file. */
+/** A provider profile, as written in a bundled JSON file or kept in the budget file. */
 export const providerProfileSchema = z
   .strictObject({
+    version: z.literal(PROFILE_FORMAT_VERSION),
     id: z.string().trim().min(1),
     name: z.string().trim().min(1),
-    detect: z.strictObject({
-      headers: z.array(columnName).min(1),
-      firstLineMarker: z.string().trim().min(1).optional(),
-    }),
+    layout: z.discriminatedUnion('kind', [headerLayoutSchema, noHeaderLayoutSchema]),
     columns: z.strictObject({
-      date: columnName,
-      description: z.array(columnName).min(1),
+      date: z.union([singleDateSchema, splitDateSchema]),
+      description: columnNames,
       amount: z.discriminatedUnion('kind', [signedAmountSchema, debitCreditAmountSchema]),
       balance: columnName.optional(),
       currency: columnName.optional(),
     }),
-    dateFormat: z.enum(dateFormats),
-    pending: z
-      .strictObject({ column: columnName, values: z.array(z.string().trim().min(1)).min(1) })
-      .optional(),
+    pending: z.strictObject({ column: columnName, values: columnNames }).optional(),
   })
   .superRefine((profile, context) => {
-    const detected = new Set(profile.detect.headers.map(foldHeader));
-    for (const name of profileColumns(profile)) {
-      if (!detected.has(foldHeader(name))) {
-        context.addIssue({
-          code: 'custom',
-          path: ['detect', 'headers'],
-          message: 'Every column the profile reads must be one of its detection headers',
-        });
-      }
+    const known = new Set(layoutColumns(profile.layout).map(foldHeader));
+    if (profileColumns(profile).some((name) => !known.has(foldHeader(name)))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layout'],
+        message: 'Every column the profile reads must be named by its layout',
+      });
     }
   });
 
 /** A validated provider profile. */
 export type ProviderProfile = z.infer<typeof providerProfileSchema>;
 
-/** The amount part of a profile. */
-export type AmountColumns = ProviderProfile['columns']['amount'];
+/** How a profile reads a date: one column in a format, or a column each for year, month and day. */
+export type DateColumns = ProviderProfile['columns']['date'];
+
+/**
+ * The column names a layout gives: the headers to look for, or the names it assigns.
+ * @param layout - The profile's layout.
+ * @returns The names.
+ */
+export function layoutColumns(layout: ProviderProfile['layout']): readonly string[] {
+  return layout.kind === LAYOUT_KIND.header ? layout.headers : layout.columns;
+}
+
+/**
+ * List the columns a date is read from.
+ * @param date - The profile's date columns.
+ * @returns One name, or the year, month and day names.
+ */
+export function dateColumnNames(date: DateColumns): string[] {
+  return 'column' in date ? [date.column] : [date.year, date.month, date.day];
+}
 
 /**
  * List every column a profile reads.
@@ -102,7 +137,7 @@ export function profileColumns(profile: Pick<ProviderProfile, 'columns' | 'pendi
       ? [columns.amount.column]
       : [columns.amount.debit, columns.amount.credit];
   return [
-    columns.date,
+    ...dateColumnNames(columns.date),
     ...columns.description,
     ...amount,
     ...(columns.balance === undefined ? [] : [columns.balance]),

@@ -15,10 +15,15 @@ import { parseWithSchema, type ValidationFailure } from '../../../support/schema
 import type { Result } from '../../../support/result.js';
 import type { CsvTable } from './csv-reader.js';
 import { foldHeader } from './header-matching.js';
-import { providerProfileSchema, type ProviderProfile } from './provider-profile.js';
+import {
+  LAYOUT_KIND,
+  PROFILE_FORMAT_VERSION,
+  providerProfileSchema,
+  type ProviderProfile,
+} from './provider-profile.js';
 
-/** What the person chose: which columns hold what, the date format and any pending marker. */
-export type ColumnMapping = Pick<ProviderProfile, 'columns' | 'dateFormat' | 'pending'>;
+/** What the person chose: which columns hold what, how dates read and any pending marker. */
+export type ColumnMapping = Pick<ProviderProfile, 'columns' | 'pending'>;
 
 /** The name and id the new profile is saved under. */
 export type ProfileIdentity = Pick<ProviderProfile, 'id' | 'name'>;
@@ -46,8 +51,9 @@ export function profileFromMapping(
       return isNew;
     });
   return parseWithSchema(providerProfileSchema, {
+    version: PROFILE_FORMAT_VERSION,
     ...identity,
-    detect: { headers },
+    layout: { kind: LAYOUT_KIND.header, headers },
     ...mapping,
   });
 }
