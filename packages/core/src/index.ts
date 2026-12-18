@@ -113,6 +113,7 @@ export {
 export {
   applyChangeSet,
   invertChangeSet,
+  PART_KIND,
   type ChangePart,
   type ChangeSet,
   type EntityChange,

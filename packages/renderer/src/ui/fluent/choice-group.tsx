@@ -27,7 +27,8 @@ export interface ChoiceGroupProps<Value extends string> {
   /** The question the group answers, such as "Theme". */
   readonly label: string;
   readonly choices: readonly Choice<Value>[];
-  readonly value: Value;
+  /** Null while nothing is chosen. */
+  readonly value: Value | null;
   readonly onChange: (value: Value) => void;
   readonly testId: string;
 }
@@ -42,7 +43,7 @@ export function ChoiceGroup<Value extends string>(props: ChoiceGroupProps<Value>
     <Field label={props.label}>
       <RadioGroup
         layout="horizontal"
-        value={props.value}
+        value={props.value ?? ''}
         onChange={(_event, data) => {
           const chosen = props.choices.find((choice) => choice.value === data.value);
           if (chosen !== undefined) {

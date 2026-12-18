@@ -25,7 +25,23 @@ const SHARED = '(^|/)packages/core/src/shared/';
 const MODULES = '(^|/)packages/core/src/modules/';
 // A module's one published file, the only part of it another module may import (AD-3).
 const PUBLISHED = '(^|/)packages/core/src/modules/[^/]+/published\\.ts$';
-const UNIT_TESTS = '(^|/)(packages|apps|tools)/[^/]+/src/.*\\.test\\.tsx?$';
+// A unit test is any test file outside the folders reserved for the other kinds, so it can sit next
+// to any module, including the helpers under tests/support (tests/architecture/support/test-kinds.ts
+// holds the same definition for the test runner and the placement check).
+const UNIT_TEST_FILES = '\\.test\\.tsx?$';
+// The architecture fixtures pose as production code, so they are not one of the other kinds.
+const OTHER_KINDS = '(^|/)tests/(architecture/(?!fixtures/)|integration/|e2e/)';
+// Build output and dependencies are not source.
+const NOT_SOURCE = '(^|/)(node_modules|dist|out|release|coverage|test-results|playwright-report)/';
+/** @param {string[]} [alsoNot] - More paths that are not wanted. @returns {object} A `from` clause. */
+const unitTests = (alsoNot = []) => ({
+  path: UNIT_TEST_FILES,
+  pathNot: [OTHER_KINDS, NOT_SOURCE, ...alsoNot],
+});
+// Node modules that reach the real file system, the network or other processes; a unit test that
+// needs one is an integration test.
+const REAL_IO =
+  '^(node:)?(fs|fs/promises|child_process|net|tls|dgram|dns|dns/promises|http|https|http2|worker_threads|cluster|sqlite|inspector|inspector/promises)$';
 
 // Test files and the tests/ tree, except the architecture fixtures, which pose as production code.
 const TEST_FILES = ['\\.test\\.tsx?$', '\\.e2e\\.ts$', '(^|/)tests/(?!architecture/fixtures/)'];
@@ -135,15 +151,23 @@ module.exports = {
       name: 'unit-tests-import-no-electron-or-driver',
       comment: 'AD-14: unit tests import neither Electron nor Playwright.',
       severity: 'error',
-      from: { path: UNIT_TESTS },
+      from: unitTests(),
       to: { path: [ELECTRON, PLAYWRIGHT] },
+    },
+    {
+      name: 'unit-tests-import-no-real-io',
+      comment:
+        'AD-14: a unit test touches no real file system, network or process; one that needs to is an integration test.',
+      severity: 'error',
+      from: unitTests(),
+      to: { dependencyTypes: ['core'], path: REAL_IO },
     },
     {
       name: 'unit-tests-import-no-host-adapters',
       comment:
         'AD-14: only the desktop app tests its own pure modules; no other unit test reaches into it.',
       severity: 'error',
-      from: { path: UNIT_TESTS, pathNot: DESKTOP },
+      from: unitTests([DESKTOP]),
       to: { path: DESKTOP },
     },
     {

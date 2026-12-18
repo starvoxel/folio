@@ -39,7 +39,6 @@ jobs:
     name: Detect code changes
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pull-requests: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
@@ -137,7 +136,7 @@ jobs:
       # needs the full history and Node, which the steps above set up.
       - name: AIF checks
         if: ${{ !cancelled() }}
-        uses: starvoxel/ai-foundation/.github/actions/checks@58e936d3199782aa08b6fa3759be42cb1ccd7241 # v0.10.2
+        uses: starvoxel/ai-foundation/.github/actions/checks@b33b31d6a239ffcd2c9470caa3ea51e74f9af453 # v0.11.1
 
   unit-tests:
     name: Unit tests

@@ -9,6 +9,7 @@ key_files:
   - .github/dependabot.yml
   - .github/workflows/dependabot-automerge.yml
   - .github/workflows/aif-cleanup.yml
+  - .github/workflows/aif-open-pr.yml
   - scripts/install-node.sh
   - scripts/check-install-policy.mjs
 ---
@@ -30,6 +31,10 @@ Cloud sessions cannot delete remote branches, so [aif-cleanup.yml](../../.github
 | `CLEANUP_KEEP_EMPTY_BRANCHES`   | `false`     | An empty branch ages out whatever its name; the default keeps one unless it is an AI or test branch |
 | `CLEANUP_PROTECTED_BRANCHES`    | `docs`      | Kept for ever, with the default branch                                                              |
 | every other `CLEANUP_*` setting | unset       | The ai-foundation default                                                                           |
+
+## Pull requests opened by the bot
+
+A pull request created from a cloud session is authored by the person who owns the session, who then cannot review it. [aif-open-pr.yml](../../.github/workflows/aif-open-pr.yml) opens it as the bot instead: on a push to a `claude/**` or `ccr-**` branch whose commit message carries a `PR-Title:` block, ai-foundation's `open-pr` action opens the pull request with the bot's token from Bitwarden and sets its labels, assignee and reviewers. The workflow's header owns the message format and the Actions settings it needs; without them it does nothing and stays green.
 
 ## Dependency updates and security
 

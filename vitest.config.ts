@@ -14,6 +14,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { unitTestGlobs } from './tests/architecture/support/test-kinds.js';
+
 /**
  * One Vitest project per kind of test (AD-14), each runnable on its own with
  * `vitest run --project <name>`. End-to-end tests run under Playwright, not here.
@@ -35,11 +37,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: [
-            'packages/*/src/**/*.test.{ts,tsx}',
-            'apps/*/src/**/*.test.{ts,tsx}',
-            'tools/*/src/**/*.test.ts',
-          ],
+          ...unitTestGlobs(),
           environment: 'node',
         },
       },
