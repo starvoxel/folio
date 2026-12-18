@@ -113,8 +113,9 @@ const CHECKS: Readonly<Record<SuspiciousCode, Check>> = {
 };
 
 /**
- * Run every check on the staged rows. A check whose history is missing (no earlier charges) does
- * not trip, so a first import is a calibration rather than a wall of flags.
+ * Run every check on the staged rows. The new-merchant and merchant-norm checks need earlier
+ * charges to measure against, so they stay quiet on a first import; the repeat and currency checks
+ * need no history.
  * @param staged - The rows being imported.
  * @param earlier - The account's transactions already in the file.
  * @param thresholds - The household's thresholds.
