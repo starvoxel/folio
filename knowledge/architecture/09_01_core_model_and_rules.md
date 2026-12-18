@@ -18,6 +18,10 @@ key_files:
   - packages/core/src/modules/household/import/bundled-profiles.ts
   - packages/core/src/modules/household/import/profile-table.ts
   - packages/core/src/modules/household/import/profile-files.ts
+  - packages/core/src/modules/household/import/stage-import.ts
+  - packages/core/src/modules/household/import/suspicious-checks.ts
+  - packages/core/src/modules/household/import/merchant-key.ts
+  - packages/core/src/modules/household/import/import-seams.ts
 ---
 
 > Decisions AD-1, AD-7, AD-6, AD-8, AD-9, AD-3. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -64,6 +68,8 @@ _Decision._ Import runs these stages in order:
 The preview shows the draft; confirming applies it as one command and saves under the minimum-gap rule (H1.6.4). Provider profiles are data, and the built-in ones ship as bundled data files. Each imported row keeps a source fingerprint (file hash, row number, raw text) for duplicate detection and auditing.
 
 Stages 1 to 3 live in `packages/core/src/modules/household/import/`. `decodeCsvBytes` refuses a file over 20 MB and decodes UTF-8 (with or without a byte-order mark), falling back to Windows-1252. `readCsv` splits the text without regular expressions (delimiter, quoting, a preamble before the header, at most 50,000 data rows). `providerProfileSchema` validates bundled and saved profiles alike. The bundled ones are every JSON file in `import/profiles/`, gathered at build time by Vite's `import.meta.glob` (so that module loads only when bundled by Vite or run under Vitest, never under plain Node or `tsx`) and checked by `loadProfileFiles` (which skips and reports a bad or duplicate file, for the folder of user profiles planned later), and that folder's README describes the format, so a new provider is a data file. A profile's layout either names the headers to find or, for a file with no header row, names the columns itself (`profileTable`); a date is one cell in a format or a cell each for year, month and day. `profileFromMapping` turns a person's column mapping into one (I1.4). `detectProvider` scores each profile on its headers, their order, whether the first dates read and its marker (a profile without a header needs the exact column count and readable dates), and picks the best only by a margin. `readStatement` reads dates and amounts with money in positive, refuses an amount with more than two decimals, keeps each row's line and raw text and marks pending rows. Any unreadable row fails the whole file with an `ImportFailure` naming the row and column, never the cell.
+
+Stages 4 to 7 are `stageImport`, one pure function from the read rows, the chosen account, the account's earlier transactions, the locked months and the thresholds to an `ImportDraft` or a refusal. It refuses a file whose profile is not the account's provider, then drops pending rows and counts them. A row is a duplicate when an earlier transaction of the same account has its date, amount and `merchantKey` (description case-folded, whitespace collapsed); identical rows within the file are kept. Rows in a month `lockedAmong` reports locked are listed and not included. The coverage is a gap when the file's first date is more than a day after the account's covered-through date. `flagSuspicious` runs the four checks (new merchant with a large charge, repeated charges, far above the merchant's median, foreign currency) against the account's earlier transactions and gives each row its codes; a check with no history does not trip, and it compares with `bigint` so a threshold multiple loses no precision. Rules and transfers join through `ImportSeams`, shipped as `NULL_SEAMS` until their plans fill them. The draft also sums each month's added money in and out.
 
 _Consequences._ The preview is the real import run as a dry run, so they cannot disagree. Each stage is testable with CSV fixtures.
 
