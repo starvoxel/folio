@@ -12,6 +12,9 @@ import { join, relative, sep } from 'node:path';
 /** The repository root, found from this file's location. */
 export const repositoryRoot = join(import.meta.dirname, '..', '..', '..');
 
+/** The sample trees the architecture tests cruise; they pose as production code and are not checked. */
+const FIXTURES = join('tests', 'architecture', 'fixtures');
+
 const SKIPPED_DIRECTORIES = new Set([
   'node_modules',
   'dist',
@@ -21,7 +24,6 @@ const SKIPPED_DIRECTORIES = new Set([
   'test-results',
   'playwright-report',
   '.git',
-  'fixtures',
 ]);
 
 /**
@@ -35,8 +37,9 @@ export function listSourceFiles(roots: readonly string[]): string[] {
   const walk = (directory: string): void => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-        if (!SKIPPED_DIRECTORIES.has(entry.name)) {
-          walk(join(directory, entry.name));
+        const path = join(directory, entry.name);
+        if (!SKIPPED_DIRECTORIES.has(entry.name) && relative(repositoryRoot, path) !== FIXTURES) {
+          walk(path);
         }
       } else if (/\.tsx?$/u.test(entry.name)) {
         found.push(relative(repositoryRoot, join(directory, entry.name)).split(sep).join('/'));

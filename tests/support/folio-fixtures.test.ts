@@ -9,13 +9,8 @@
 import { decodeFolio } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
-import { nodeDigest } from '../support/build-folio-file.js';
-import {
-  FIXTURES,
-  FIXTURE_NAME,
-  type Expectation,
-  type FixtureName,
-} from '../support/folio-fixtures.js';
+import { nodeDigest } from './build-folio-file.js';
+import { FIXTURES, FIXTURE_NAME, type Expectation, type FixtureName } from './folio-fixtures.js';
 
 const NAMES = Object.values(FIXTURE_NAME);
 

@@ -9,14 +9,14 @@
 import { DECODE_FAILURE_CODE, decodeFolio } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildFolioFile, buildModel, nodeDigest } from '../support/build-folio-file.js';
+import { buildFolioFile, buildModel, nodeDigest } from './build-folio-file.js';
 import {
   corruptChecksum,
   corruptJsonlLine,
   markNewerFormat,
   plainTextFile,
   truncate,
-} from '../support/damage-folio-file.js';
+} from './damage-folio-file.js';
 
 const FILE = await buildFolioFile(buildModel());
 const options = { digest: nodeDigest };
