@@ -77,10 +77,10 @@ Depends on nothing outstanding; it must finish before the Investments or Retirem
 ## Decisions
 
 1. `Money` stays whole cents; a decimal library handles everything beyond cents, after research (Jeremy, 2026-12-18).
+2. The library is decimal.js, over decimal.js-light: maintained, rounds every operation, and rounds `exp` and `ln` correctly; the 7 KB gzipped difference was judged small for the web build (Jeremy, 2026-12-18). It is installed in milestone 1.
 
 ## Open questions
 
-1. Which library: the research brief recommends decimal.js over decimal.js-light (both have non-integer powers, `exp` and `ln`; decimal.js is maintained, rounds every operation and rounds `exp` and `ln` correctly). Adding the dependency needs Jeremy's approval.
-2. Default rounding mode at each boundary: half-even (no drift over many roundings) or half-up (what statements usually show). Jeremy decides; the helpers take it as an argument either way.
-3. Scales for `Rate`, `Quantity` and `UnitPrice`: settle against real statements Jeremy supplies before milestone 1. Six decimals is the working assumption, not a verified figure (a rate like 4.125% already needs five).
-4. Whether `Estimate` lives in the shared core's `domain/` (Investments estimates too) or in the Retirement module and is promoted later. Recommended: `domain/`, since it means something without any module.
+1. Default rounding mode at each boundary: half-even (no drift over many roundings) or half-up (what statements usually show). Jeremy decides; the helpers take it as an argument either way.
+2. Scales for `Rate`, `Quantity` and `UnitPrice`: settle against real statements Jeremy supplies before milestone 1. Six decimals is the working assumption, not a verified figure (a rate like 4.125% already needs five).
+3. Whether `Estimate` lives in the shared core's `domain/` (Investments estimates too) or in the Retirement module and is promoted later. Recommended: `domain/`, since it means something without any module.
