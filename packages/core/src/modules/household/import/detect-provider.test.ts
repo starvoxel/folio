@@ -167,6 +167,19 @@ describe('scoreProfile', () => {
     });
   });
 
+  describe('rowsWithNoDate', () => {
+    it('stillCountsTheDatePoint', () => {
+      const withEmpty = unwrapResult(
+        readCsv(
+          `${SIGNED_CSV.split('\n')[0] ?? ''}\n,Cafe,,-1.00,Pending\n2026-01-03,Shop,,-2.00,Posted`,
+        ),
+      );
+      expect(scoreProfile(withEmpty, SIGNED_PROFILE)).toBe(
+        scoreProfile(signedTable, SIGNED_PROFILE),
+      );
+    });
+  });
+
   describe('noHeaderProfileOnAFileWithAHeader', () => {
     it('returnsNull', () => {
       expect(scoreProfile(signedTable, noHeader)).toBeNull();

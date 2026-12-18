@@ -11,11 +11,11 @@
  * so extra columns do not stop a match, and a near tie asks the person to map columns instead.
  */
 
-import type { CsvTable } from './csv-reader.js';
+import type { CsvRecord, CsvTable } from './csv-reader.js';
 import { parseDateColumns } from './date-parsing.js';
 import { findColumn, foldHeader } from './header-matching.js';
 import { profileTable } from './profile-table.js';
-import { LAYOUT_KIND, type ProviderProfile } from './provider-profile.js';
+import { LAYOUT_KIND, dateColumnNames, type ProviderProfile } from './provider-profile.js';
 
 /** The outcomes of detection. */
 export const DETECTION_KIND = { matched: 'matched', needsMapping: 'needsMapping' } as const;
@@ -68,23 +68,31 @@ export function scoreProfile(table: CsvTable, profile: ProviderProfile): number 
 }
 
 /**
- * Tell whether the first data rows' dates read the way the profile says.
+ * Tell whether the first data rows with a date read the way the profile says.
  * @param table - The file.
  * @param profile - The profile, whose date columns the file has.
  * @returns True when at least one row was tried and every one read.
  */
 function datesFit(table: CsvTable, profile: ProviderProfile): boolean {
   const { header, rows } = profileTable(table, profile);
-  const sample = rows.slice(0, DATE_SAMPLE_ROWS);
+  const names = dateColumnNames(profile.columns.date);
+  const cellOf =
+    (row: CsvRecord) =>
+    (name: string): string =>
+      row.fields[findColumn(header, name) ?? -1] ?? '';
+  // Rows with no date at all, such as some pending rows, say nothing about the format.
+  const sample: CsvRecord[] = [];
+  for (const row of rows) {
+    if (sample.length === DATE_SAMPLE_ROWS) {
+      break;
+    }
+    if (names.some((name) => cellOf(row)(name).trim() !== '')) {
+      sample.push(row);
+    }
+  }
   return (
     sample.length > 0 &&
-    sample.every(
-      (row) =>
-        parseDateColumns(
-          profile.columns.date,
-          (name) => row.fields[findColumn(header, name) ?? -1] ?? '',
-        ) !== null,
-    )
+    sample.every((row) => parseDateColumns(profile.columns.date, cellOf(row)) !== null)
   );
 }
 
