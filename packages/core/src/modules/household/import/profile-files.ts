@@ -46,7 +46,9 @@ export function loadProfileFiles(files: readonly ProfileFile[]): LoadedProfiles 
   const profiles: ProviderProfile[] = [];
   const problems: ProfileFileProblem[] = [];
   const ids = new Set<string>();
-  const sorted = [...files].sort((left, right) => (left.name < right.name ? -1 : 1));
+  const sorted = [...files].sort((left, right) =>
+    left.name < right.name ? -1 : Number(left.name > right.name),
+  );
   for (const { name, data } of sorted) {
     const parsed = parseWithSchema(providerProfileSchema, data);
     if (!parsed.ok) {
