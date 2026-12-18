@@ -21,6 +21,7 @@ import {
   type YearMonth,
 } from '@folio/core';
 
+import { SETUP_CLOSED, type SetupFlow } from '../setup/setup-flow.js';
 import type { PageId } from './pages.js';
 
 /** The UI state of the app shell. It holds no financial data. */
@@ -34,6 +35,8 @@ export interface AppState {
   readonly month: YearMonth;
   /** False until the machine settings have been read. */
   readonly ready: boolean;
+  /** Where the dialog that sets up a new budget is: closed, being filled in, or making the file. */
+  readonly setup: SetupFlow;
 }
 
 /** The store that holds `AppState`. */
@@ -52,6 +55,7 @@ export function initialAppState(clock: Clock): AppState {
     hasUnsavedChanges: false,
     month: currentMonth(clock),
     ready: false,
+    setup: SETUP_CLOSED,
   };
 }
 
@@ -102,4 +106,25 @@ export function chooseMonth(state: AppState, month: YearMonth): AppState {
  */
 export function applySettings(state: AppState, settings: MachineSettings): AppState {
   return { ...state, themePreference: settings.theme, ready: true };
+}
+
+/**
+ * Move the setup dialog to its next state.
+ * @param state - The current state.
+ * @param move - One of the moves of `setup-flow`, such as `openSetup`.
+ * @returns The new state; the same object when the move changes nothing.
+ */
+export function updateSetup(state: AppState, move: (flow: SetupFlow) => SetupFlow): AppState {
+  const setup = move(state.setup);
+  return setup === state.setup ? state : { ...state, setup };
+}
+
+/**
+ * Show a budget file as the open one: its name in the top bar, with nothing unsaved.
+ * @param state - The current state.
+ * @param fileName - The file's name.
+ * @returns The new state.
+ */
+export function showOpenFile(state: AppState, fileName: string): AppState {
+  return { ...state, fileName, hasUnsavedChanges: false };
 }

@@ -9,6 +9,7 @@
 import { fixedClock, localDate, yearMonth } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
+import { openSetup, SETUP_CLOSED, SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 import {
   applySettings,
   chooseMonth,
@@ -16,6 +17,8 @@ import {
   createAppStore,
   initialAppState,
   navigateTo,
+  showOpenFile,
+  updateSetup,
 } from './app-state.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
@@ -30,6 +33,7 @@ describe('initialAppState', () => {
         hasUnsavedChanges: false,
         month: '2026-11',
         ready: false,
+        setup: SETUP_CLOSED,
       });
     });
   });
@@ -93,6 +97,35 @@ describe('createAppStore', () => {
   describe('defaultState', () => {
     it('holdsTheInitialState', () => {
       expect(createAppStore(clock).getState()).toEqual(initialAppState(clock));
+    });
+  });
+});
+
+describe('updateSetup', () => {
+  describe('aChange', () => {
+    it('storesTheNewFlow', () => {
+      expect(updateSetup(initialAppState(clock), openSetup).setup.kind).toBe(
+        SETUP_FLOW_KIND.editing,
+      );
+    });
+  });
+  describe('noChange', () => {
+    it('returnsTheSameState', () => {
+      const state = initialAppState(clock);
+      expect(updateSetup(state, (flow) => flow)).toBe(state);
+    });
+  });
+});
+
+describe('showOpenFile', () => {
+  describe('anyFile', () => {
+    it('showsItsNameWithNothingUnsaved', () => {
+      const state = showOpenFile(
+        { ...initialAppState(clock), hasUnsavedChanges: true },
+        'Plan.folio',
+      );
+      expect(state.fileName).toBe('Plan.folio');
+      expect(state.hasUnsavedChanges).toBe(false);
     });
   });
 });
