@@ -21,6 +21,7 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
+import { ErrorCircle20Regular } from '@fluentui/react-icons';
 
 const useStyles = makeStyles({
   list: {
@@ -40,12 +41,18 @@ const useStyles = makeStyles({
     margin: 0,
   },
   error: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    columnGap: tokens.spacingHorizontalS,
     margin: 0,
     padding: tokens.spacingVerticalS,
     color: tokens.colorStatusDangerForeground1,
     backgroundColor: tokens.colorStatusDangerBackground1,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusDangerBorder1}`,
     borderRadius: tokens.borderRadiusMedium,
+  },
+  errorIcon: {
+    flexShrink: 0,
   },
   actions: {
     display: 'flex',
@@ -144,7 +151,8 @@ export function ErrorBanner(props: {
   const styles = useStyles();
   return (
     <p className={styles.error} role="alert" data-testid={props.testId}>
-      {props.message}
+      <ErrorCircle20Regular aria-hidden className={styles.errorIcon} />
+      <span>{props.message}</span>
     </p>
   );
 }
