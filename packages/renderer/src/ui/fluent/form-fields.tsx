@@ -39,6 +39,10 @@ const useStyles = makeStyles({
     rowGap: tokens.spacingVerticalM,
     alignItems: 'start',
   },
+  // About twenty characters: room for any amount without a box running across a whole card.
+  short: {
+    maxWidth: '16rem',
+  },
   legend: {
     padding: 0,
     marginBottom: tokens.spacingVerticalS,
@@ -61,6 +65,8 @@ export interface TextFieldProps {
   readonly onEnter?: () => void;
   /** `decimal` brings up a numeric keyboard on touch devices. */
   readonly inputMode?: 'text' | 'decimal';
+  /** `short` for a short value such as an amount; the full width of its container otherwise. */
+  readonly width?: 'full' | 'short';
 }
 
 /**
@@ -69,8 +75,10 @@ export interface TextFieldProps {
  * @returns The field element.
  */
 export function TextField(props: TextFieldProps): ReactElement {
+  const styles = useStyles();
   return (
     <Field
+      className={props.width === 'short' ? styles.short : undefined}
       label={props.label}
       {...(props.hint === undefined || props.error !== undefined ? {} : { hint: props.hint })}
       {...(props.error === undefined

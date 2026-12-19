@@ -171,6 +171,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
               hint={ACCOUNTS_TEXT.enterBalanceHint}
               value={balance}
               inputMode="decimal"
+              width="short"
               onChange={setBalance}
               onEnter={saveBalance}
               error={balanceError}
