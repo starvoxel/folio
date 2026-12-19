@@ -202,6 +202,8 @@ test.describe('screens', () => {
 
       await page.getByTestId('setup-account-type').click();
       await page.getByRole('option', { name: 'Chequing', exact: true }).click();
+      await page.getByTestId('setup-account-provider').fill('Sample bank');
+      await page.getByTestId('setup-account-balance').fill('1250.50');
       await page.getByTestId('setup-account-add').click();
       await addAccount(page, 'Sample credit card', 'Credit card');
       await captureBothThemes(page, 'setup-2-accounts-added');

@@ -8,13 +8,13 @@
 
 // @vitest-environment jsdom
 import { MODULE, yearMonth, type IdSource } from '@folio/core';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
-import { SETUP_TEXT } from './setup-messages.js';
+import { ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -254,6 +254,35 @@ describe('SetupDialog', () => {
       type('setup-account-name', 'Everyday');
       fireEvent.keyDown(screen.getByTestId('setup-account-name'), { key: 'Enter' });
       expect(screen.getByTestId('setup-accounts').textContent).toContain('Everyday');
+    });
+  });
+
+  describe('anAddedAccount', () => {
+    it('showsItsNameBankTypeAndBalanceInTheirOwnColumns', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      type('setup-account-provider', 'Sample bank');
+      type('setup-account-balance', '1250.50');
+      press('setup-account-add');
+      const table = screen.getByRole('table', { name: SETUP_TEXT.accountsList });
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent);
+      const [row] = within(table).getAllByRole('row').slice(1);
+      const cells = within(row ?? table)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent);
+      expect(headers.slice(0, 3)).toEqual([
+        SETUP_TEXT.columnAccount,
+        SETUP_TEXT.columnType,
+        SETUP_TEXT.columnBalance,
+      ]);
+      expect(cells.slice(0, 3)).toEqual([
+        'EverydaySample bank',
+        ACCOUNT_TYPE_LABEL.chequing,
+        '$1,250.50',
+      ]);
     });
   });
 

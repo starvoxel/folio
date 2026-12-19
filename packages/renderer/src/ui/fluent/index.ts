@@ -38,6 +38,7 @@ export {
   type TopBarProps,
 } from './top-bar.js';
 export {
+  FieldGrid,
   FieldGroup,
   type FieldGroupProps,
   SelectField,
@@ -49,11 +50,9 @@ export {
   type TextFieldProps,
 } from './form-fields.js';
 export { StepDialog, type StepDialogProps } from './step-dialog.js';
+export { ItemTable, type ItemColumn, type ItemRow, type ItemTableProps } from './item-table.js';
 export {
   EditableToggleList,
-  RemovableList,
   type EditableToggleItem,
   type EditableToggleListProps,
-  type RemovableItem,
-  type RemovableListProps,
 } from './item-lists.js';

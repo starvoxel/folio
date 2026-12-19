@@ -7,7 +7,8 @@
 // ------------------------------
 
 /**
- * App-owned form controls (text field, switch, select, field group) over the design system.
+ * App-owned form controls (text field, switch, select, field group, two-column grid) over the
+ * design system.
  */
 
 import type { ReactElement, ReactNode } from 'react';
@@ -30,6 +31,13 @@ const useStyles = makeStyles({
     margin: 0,
     padding: 0,
     border: 'none',
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    columnGap: tokens.spacingHorizontalL,
+    rowGap: tokens.spacingVerticalM,
+    alignItems: 'start',
   },
   legend: {
     padding: 0,
@@ -180,4 +188,15 @@ export function FieldGroup(props: FieldGroupProps): ReactElement {
       {props.children}
     </fieldset>
   );
+}
+
+/**
+ * Lay out fields in two columns of equal width, row by row.
+ * @param props - The fields.
+ * @param props.children - The fields, in reading order.
+ * @returns The grid element.
+ */
+export function FieldGrid(props: { readonly children: ReactNode }): ReactElement {
+  const styles = useStyles();
+  return <div className={styles.grid}>{props.children}</div>;
 }

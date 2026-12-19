@@ -15,13 +15,17 @@ import { useState, type ReactElement } from 'react';
 import { ACCOUNT_TYPES, type IdSource } from '@folio/core';
 
 import { testIds } from '../../app/test-ids.js';
+import { formatMoney } from '../../app/money-label.js';
 import {
   ActionButton,
   ChoiceGroup,
-  RemovableList,
+  FieldGrid,
+  FieldGroup,
+  ItemTable,
   SecondaryText,
   SelectField,
   TextField,
+  type ItemColumn,
 } from '../../ui/fluent/index.js';
 import {
   ACCOUNT_INPUT_FAILURE,
@@ -44,6 +48,12 @@ const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
   yes: SETUP_TEXT.analysisYes,
   no: SETUP_TEXT.analysisNo,
 };
+
+const COLUMNS: readonly ItemColumn[] = [
+  { key: 'name', title: SETUP_TEXT.columnAccount },
+  { key: 'type', title: SETUP_TEXT.columnType },
+  { key: 'balance', title: SETUP_TEXT.columnBalance, align: 'end' },
+];
 
 type AccountField = 'name' | 'balance' | 'analysis';
 
@@ -100,12 +110,22 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
       {draft.accounts.length === 0 ? (
         <SecondaryText>{SETUP_TEXT.accountsEmpty}</SecondaryText>
       ) : (
-        <RemovableList
+        <ItemTable
           label={SETUP_TEXT.accountsList}
+          columns={COLUMNS}
+          removeColumnTitle={SETUP_TEXT.remove}
           testId={testIds.setup.accounts}
-          items={draft.accounts.map((account) => ({
+          rows={draft.accounts.map((account) => ({
             id: account.id,
-            text: `${account.name} (${ACCOUNT_TYPE_LABEL[account.type]})`,
+            cells: {
+              name: account.name,
+              type: ACCOUNT_TYPE_LABEL[account.type],
+              balance:
+                account.startingBalance === null
+                  ? SETUP_TEXT.balanceNotEntered
+                  : formatMoney(account.startingBalance),
+            },
+            notes: account.provider === '' ? {} : { name: account.provider },
             removeLabel: SETUP_TEXT.removeNamed(account.name),
             removeTestId: testIds.setup.accountRemove(account.id),
             onRemove: () => {
@@ -114,55 +134,59 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
           }))}
         />
       )}
-      <TextField
-        label={SETUP_TEXT.accountName}
-        value={name}
-        onChange={setNameText}
-        onEnter={add}
-        error={errorFor('name')}
-        testId={testIds.setup.accountName}
-      />
-      <TextField
-        label={SETUP_TEXT.accountProvider}
-        value={provider}
-        onChange={setProvider}
-        onEnter={add}
-        testId={testIds.setup.accountProvider}
-      />
-      <SelectField
-        label={SETUP_TEXT.accountType}
-        options={ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABEL[value] }))}
-        value={type}
-        onChange={setType}
-        testId={testIds.setup.accountType}
-      />
-      <TextField
-        label={SETUP_TEXT.accountBalance}
-        hint={SETUP_TEXT.accountBalanceHint}
-        value={balance}
-        inputMode="decimal"
-        onChange={setBalance}
-        onEnter={add}
-        error={errorFor('balance')}
-        testId={testIds.setup.accountBalance}
-      />
-      {type === 'other' && (
-        <ChoiceGroup
-          label={SETUP_TEXT.accountAnalysis}
-          choices={(Object.keys(ANALYSIS_CHOICE) as AnalysisChoice[]).map((value) => ({
-            value,
-            label: ANALYSIS_LABEL[value],
-            testId: testIds.setup.accountAnalysisOption(value),
-          }))}
-          value={analysis}
-          onChange={setAnalysis}
-          error={errorFor('analysis')}
-          testId={testIds.setup.accountAnalysis}
-        />
-      )}
-      <div>
-        <ActionButton label={SETUP_TEXT.add} testId={testIds.setup.accountAdd} onClick={add} />
-      </div>
+      <FieldGroup label={SETUP_TEXT.addAccountTitle}>
+        <FieldGrid>
+          <TextField
+            label={SETUP_TEXT.accountName}
+            value={name}
+            onChange={setNameText}
+            onEnter={add}
+            error={errorFor('name')}
+            testId={testIds.setup.accountName}
+          />
+          <TextField
+            label={SETUP_TEXT.accountProvider}
+            value={provider}
+            onChange={setProvider}
+            onEnter={add}
+            testId={testIds.setup.accountProvider}
+          />
+          <SelectField
+            label={SETUP_TEXT.accountType}
+            options={ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABEL[value] }))}
+            value={type}
+            onChange={setType}
+            testId={testIds.setup.accountType}
+          />
+          <TextField
+            label={SETUP_TEXT.accountBalance}
+            hint={SETUP_TEXT.accountBalanceHint}
+            value={balance}
+            inputMode="decimal"
+            onChange={setBalance}
+            onEnter={add}
+            error={errorFor('balance')}
+            testId={testIds.setup.accountBalance}
+          />
+        </FieldGrid>
+        {type === 'other' && (
+          <ChoiceGroup
+            label={SETUP_TEXT.accountAnalysis}
+            choices={(Object.keys(ANALYSIS_CHOICE) as AnalysisChoice[]).map((value) => ({
+              value,
+              label: ANALYSIS_LABEL[value],
+              testId: testIds.setup.accountAnalysisOption(value),
+            }))}
+            value={analysis}
+            onChange={setAnalysis}
+            error={errorFor('analysis')}
+            testId={testIds.setup.accountAnalysis}
+          />
+        )}
+        <div>
+          <ActionButton label={SETUP_TEXT.add} testId={testIds.setup.accountAdd} onClick={add} />
+        </div>
+      </FieldGroup>
     </>
   );
 }

@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * App-owned lists for the setup dialog: lines with a remove button, and lines that can also be
- * switched on or off and renamed.
+ * An app-owned list for the setup dialog: lines that can be switched on or off, renamed and
+ * removed.
  */
 
 import type { ReactElement } from 'react';
@@ -36,44 +36,6 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalXXL,
   },
 });
-
-/** One line of a `RemovableList`. */
-export interface RemovableItem {
-  readonly id: string;
-  readonly text: string;
-  readonly removeLabel: string;
-  readonly removeTestId: string;
-  readonly onRemove: () => void;
-}
-
-/** Properties of `RemovableList`. */
-export interface RemovableListProps {
-  /** Names the list for screen readers. */
-  readonly label: string;
-  readonly items: readonly RemovableItem[];
-  readonly testId: string;
-}
-
-/**
- * A list of lines of text, each with a remove button.
- * @param props - The label and the items.
- * @returns The list element.
- */
-export function RemovableList(props: RemovableListProps): ReactElement {
-  const styles = useStyles();
-  return (
-    <ul className={styles.list} aria-label={props.label} data-testid={props.testId}>
-      {props.items.map((item) => (
-        <li key={item.id} className={styles.row}>
-          <span className={styles.grow}>{item.text}</span>
-          <Button appearance="subtle" onClick={item.onRemove} data-testid={item.removeTestId}>
-            {item.removeLabel}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** One line of an `EditableToggleList`: a switch, a name that can be changed, and a remove button. */
 export interface EditableToggleItem {
