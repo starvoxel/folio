@@ -13,7 +13,7 @@
 
 import { useState, type ReactElement } from 'react';
 
-import type { Clock, IdSource } from '@folio/core';
+import type { IdSource, YearMonth } from '@folio/core';
 
 import { testIds } from '../app/test-ids.js';
 import { SecondaryText, StepDialog } from '../ui/fluent/index.js';
@@ -35,8 +35,8 @@ import { CategoriesStep } from './steps/categories-step.js';
 
 /** Properties of `SetupDialog`. */
 export interface SetupDialogProps {
-  /** Tells the year, for the default name. */
-  readonly clock: Clock;
+  /** The month the top bar shows; its year names the budget. */
+  readonly month: YearMonth;
   /** Supplies the ids of the accounts and categories entered. */
   readonly ids: IdSource;
   /** Called with everything entered when the person finishes or closes the dialog (S1.11). */
@@ -50,11 +50,11 @@ export interface SetupDialogProps {
 /**
  * The dialog that sets up a new budget: name and modules, accounts, categories and the import
  * step. Closing it at any point keeps what was entered so far.
- * @param props - The clock, the id source, the handler and the last error.
+ * @param props - The month, the id source, the handler and the last error.
  * @returns The dialog element.
  */
 export function SetupDialog(props: SetupDialogProps): ReactElement {
-  const [draft, setDraft] = useState(() => initialDraft(props.clock));
+  const [draft, setDraft] = useState(() => initialDraft(props.month));
   const steps = stepsOf(draft);
   const position = steps.indexOf(draft.step);
   const last = position === steps.length - 1;

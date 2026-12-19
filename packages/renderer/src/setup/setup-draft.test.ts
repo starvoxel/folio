@@ -14,6 +14,7 @@ import {
   localDate,
   MODULE,
   SHIPPED_REGISTRY,
+  yearMonth,
   type BudgetModel,
   type CommandContext,
   type IdSource,
@@ -46,6 +47,7 @@ import {
 } from './setup-draft.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
+const MONTH = yearMonth('2026-11');
 const context: CommandContext = {
   lockedMonths: [],
   accountHasTransactions: () => false,
@@ -104,12 +106,12 @@ function withAccount(draft: SetupDraft, input: AccountInput = CHEQUING): SetupDr
 
 describe('initialDraft', () => {
   describe('defaultState', () => {
-    it('namesTheBudgetForNextYear', () => {
-      expect(initialDraft(clock).name).toBe('Household 2027');
+    it('namesTheBudgetForTheYearOfTheMonthShown', () => {
+      expect(initialDraft(yearMonth('2031-04')).name).toContain('2031');
     });
 
     it('startsOnTheFirstScreenWithBothModulesOn', () => {
-      const draft = initialDraft(clock);
+      const draft = initialDraft(MONTH);
       expect([draft.step, draft.modules]).toEqual([
         SETUP_STEP_ID.basics,
         [MODULE.household, MODULE.networth],
@@ -121,7 +123,7 @@ describe('initialDraft', () => {
 describe('stepsOf', () => {
   describe('householdOn', () => {
     it('listsEveryScreenOnceInTheOrderOfTheDialog', () => {
-      expect(stepsOf(initialDraft(clock))).toEqual([
+      expect(stepsOf(initialDraft(MONTH))).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
         SETUP_STEP_ID.categories,
@@ -132,7 +134,7 @@ describe('stepsOf', () => {
 
   describe('householdOff', () => {
     it('leavesOutTheCategoriesScreen', () => {
-      const draft = setModule(initialDraft(clock), MODULE.household, false);
+      const draft = setModule(initialDraft(MONTH), MODULE.household, false);
       expect(stepsOf(draft)).not.toContain(SETUP_STEP_ID.categories);
     });
   });
@@ -141,34 +143,34 @@ describe('stepsOf', () => {
 describe('goNext', () => {
   describe('aBlankName', () => {
     it('staysOnTheFirstScreen', () => {
-      const draft = setName(initialDraft(clock), '  ');
+      const draft = setName(initialDraft(MONTH), '  ');
       expect([canGoNext(draft), goNext(draft)]).toEqual([false, draft]);
     });
   });
 
   describe('aNamedBudget', () => {
     it('movesOnAndRemembersTheScreenWasFinished', () => {
-      const next = goNext(initialDraft(clock));
+      const next = goNext(initialDraft(MONTH));
       expect([next.step, next.finished]).toEqual([SETUP_STEP_ID.accounts, [SETUP_STEP_ID.basics]]);
     });
   });
 
   describe('theAccountsScreenWithNoAccount', () => {
     it('staysOnTheAccountsScreen', () => {
-      const draft = goNext(initialDraft(clock));
+      const draft = goNext(initialDraft(MONTH));
       expect([canGoNext(draft), goNext(draft)]).toEqual([false, draft]);
     });
   });
 
   describe('theAccountsScreenWithAnAccount', () => {
     it('movesOnToTheNextScreen', () => {
-      expect(goNext(withAccount(goNext(initialDraft(clock)))).step).toBe(SETUP_STEP_ID.categories);
+      expect(goNext(withAccount(goNext(initialDraft(MONTH)))).step).toBe(SETUP_STEP_ID.categories);
     });
   });
 
   describe('theLastScreen', () => {
     it('changesNothing', () => {
-      const last = { ...initialDraft(clock), step: SETUP_STEP_ID.import };
+      const last = { ...initialDraft(MONTH), step: SETUP_STEP_ID.import };
       expect(goNext(last)).toBe(last);
     });
   });
@@ -177,14 +179,14 @@ describe('goNext', () => {
 describe('goBack', () => {
   describe('theSecondScreen', () => {
     it('returnsToTheFirstAndKeepsWhatWasEntered', () => {
-      const draft = withAccount(goNext(initialDraft(clock)));
+      const draft = withAccount(goNext(initialDraft(MONTH)));
       expect(goBack(draft).accounts).toHaveLength(1);
     });
   });
 
   describe('theFirstScreen', () => {
     it('changesNothing', () => {
-      const draft = initialDraft(clock);
+      const draft = initialDraft(MONTH);
       expect(goBack(draft)).toBe(draft);
     });
   });
@@ -193,14 +195,14 @@ describe('goBack', () => {
 describe('addDraftAccount', () => {
   describe('aValidAccount', () => {
     it('addsItWithTheBalanceInCents', () => {
-      const [account] = withAccount(initialDraft(clock)).accounts;
+      const [account] = withAccount(initialDraft(MONTH)).accounts;
       expect(account?.startingBalance).toBe(125_050);
     });
   });
 
   describe('aBlankBalance', () => {
     it('leavesTheBalanceEmpty', () => {
-      const [account] = withAccount(initialDraft(clock), {
+      const [account] = withAccount(initialDraft(MONTH), {
         ...CHEQUING,
         balanceText: ' ',
       }).accounts;
@@ -210,7 +212,7 @@ describe('addDraftAccount', () => {
 
   describe('aBlankName', () => {
     it('isRefused', () => {
-      const result = addDraftAccount(initialDraft(clock), { ...CHEQUING, name: '' }, idsFrom('a'));
+      const result = addDraftAccount(initialDraft(MONTH), { ...CHEQUING, name: '' }, idsFrom('a'));
       expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.nameEmpty);
     });
   });
@@ -218,7 +220,7 @@ describe('addDraftAccount', () => {
   describe('aBalanceThatIsNotANumber', () => {
     it('isRefused', () => {
       const result = addDraftAccount(
-        initialDraft(clock),
+        initialDraft(MONTH),
         { ...CHEQUING, balanceText: 'twelve' },
         idsFrom('a'),
       );
@@ -228,7 +230,7 @@ describe('addDraftAccount', () => {
 
   describe('anOtherAccountWithNoChoiceAndHouseholdOff', () => {
     it('isAccepted', () => {
-      const draft = setModule(initialDraft(clock), MODULE.household, false);
+      const draft = setModule(initialDraft(MONTH), MODULE.household, false);
       const result = addDraftAccount(draft, { ...CHEQUING, type: 'other' }, idsFrom('a'));
       expect(result.ok).toBe(true);
     });
@@ -237,7 +239,7 @@ describe('addDraftAccount', () => {
   describe('anOtherAccountWithNoChoice', () => {
     it('isRefused', () => {
       const result = addDraftAccount(
-        initialDraft(clock),
+        initialDraft(MONTH),
         { ...CHEQUING, type: 'other' },
         idsFrom('a'),
       );
@@ -249,7 +251,7 @@ describe('addDraftAccount', () => {
 describe('removeDraftAccount', () => {
   describe('anAccountInTheList', () => {
     it('takesItOut', () => {
-      const draft = withAccount(initialDraft(clock));
+      const draft = withAccount(initialDraft(MONTH));
       const [account] = draft.accounts;
       expect(account && removeDraftAccount(draft, account.id).accounts).toEqual([]);
     });
@@ -257,7 +259,7 @@ describe('removeDraftAccount', () => {
 });
 
 describe('categoryReview', () => {
-  const start = chooseTemplate(initialDraft(clock), 'detailed', idsFrom('c'));
+  const start = chooseTemplate(initialDraft(MONTH), 'detailed', idsFrom('c'));
   const main = start.categories.find(
     (category) => category.parentId === null && category.id !== INCOME_CATEGORY_ID,
   );
@@ -363,7 +365,7 @@ describe('draftToCommands', () => {
     it('makesAModelWithTheAccountsCategoriesAndRecordedSteps', () => {
       const draft = finishCurrent(
         goNext(
-          goNext(chooseTemplate(withAccount(goNext(initialDraft(clock))), 'simple', idsFrom('c'))),
+          goNext(chooseTemplate(withAccount(goNext(initialDraft(MONTH))), 'simple', idsFrom('c'))),
         ),
       );
       const model = build(draft);
@@ -378,7 +380,7 @@ describe('draftToCommands', () => {
   describe('householdSwitchedOffAfterTheCategoriesScreen', () => {
     it('doesNotRecordTheCategoriesStep', () => {
       const finished = finishCurrent(
-        goNext(chooseTemplate(withAccount(goNext(initialDraft(clock))), 'simple', idsFrom('c'))),
+        goNext(chooseTemplate(withAccount(goNext(initialDraft(MONTH))), 'simple', idsFrom('c'))),
       );
       const model = build(setModule(finished, MODULE.household, false));
       expect(model.settings.setup.completedSteps).not.toContain('categories');
@@ -387,7 +389,7 @@ describe('draftToCommands', () => {
 
   describe('closedOnTheFirstScreen', () => {
     it('recordsNoStepAndLeavesOnlyIncome', () => {
-      const model = build(initialDraft(clock));
+      const model = build(initialDraft(MONTH));
       expect([model.settings.setup.completedSteps, model.categories.map((c) => c.id)]).toEqual([
         [],
         [INCOME_CATEGORY_ID],
@@ -397,7 +399,7 @@ describe('draftToCommands', () => {
 
   describe('onlyNetWorthOn', () => {
     it('makesAFileWithNoHouseholdSettingsOrCategories', () => {
-      const draft = withAccount(setModule(initialDraft(clock), MODULE.household, false));
+      const draft = withAccount(setModule(initialDraft(MONTH), MODULE.household, false));
       const model = build(draft);
       expect([model.householdAccounts, model.categories, model.settings.enabledModules]).toEqual([
         [],
@@ -409,7 +411,7 @@ describe('draftToCommands', () => {
 
   describe('aCategoryScreenWithEverythingSwitchedOff', () => {
     it('stillKeepsIncome', () => {
-      const draft = chooseTemplate(initialDraft(clock), 'simple', idsFrom('c'));
+      const draft = chooseTemplate(initialDraft(MONTH), 'simple', idsFrom('c'));
       const allOff = draft.categories.reduce(
         (current, category) => setCategoryEnabled(current, category.id, false),
         draft,

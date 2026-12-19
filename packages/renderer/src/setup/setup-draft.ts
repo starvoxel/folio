@@ -16,6 +16,7 @@ import {
   INCOME_CATEGORY_ID,
   MODULE,
   err,
+  firstDayOf,
   instantiateTemplate,
   localDateParts,
   newId,
@@ -23,7 +24,6 @@ import {
   parseMoney,
   type AccountType,
   type Category,
-  type Clock,
   type Command,
   type Id,
   type IdSource,
@@ -31,6 +31,7 @@ import {
   type Result,
   type SetupStep,
   type TemplateId,
+  type YearMonth,
 } from '@folio/core';
 
 /** The screens of the setup dialog, in order. */
@@ -152,14 +153,14 @@ export interface AccountInput {
 
 /**
  * Make the draft the dialog opens with.
- * @param clock - Tells the year, for the default name.
+ * @param month - The month the top bar shows; its year names the budget.
  * @returns A draft on the first screen with both shipped modules on.
  */
-export function initialDraft(clock: Clock): SetupDraft {
+export function initialDraft(month: YearMonth): SetupDraft {
   return {
     step: SETUP_STEP_ID.basics,
     finished: [],
-    name: `Household ${String(localDateParts(clock.today()).year + 1)}`,
+    name: `Household ${String(localDateParts(firstDayOf(month)).year)}`,
     modules: [MODULE.household, MODULE.networth],
     accounts: [],
     template: null,

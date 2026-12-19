@@ -7,7 +7,7 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { fixedClock, localDate, MODULE, type IdSource } from '@folio/core';
+import { MODULE, yearMonth, type IdSource } from '@folio/core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,7 +38,7 @@ function renderDialog(
   const onDone = vi.fn<(draft: SetupDraft, exit: SetupExit) => void>();
   render(
     <SetupDialog
-      clock={fixedClock(localDate('2026-12-16'))}
+      month={yearMonth('2026-12')}
       ids={sequentialIds()}
       onDone={onDone}
       busy={busy}
@@ -89,7 +89,7 @@ describe('SetupDialog', () => {
       renderDialog();
       const dialog = screen.getByRole('dialog');
       expect(dialog.contains(document.activeElement)).toBe(true);
-      expect(screen.getByTestId<HTMLInputElement>('setup-name').value).toBe('Household 2027');
+      expect(screen.getByTestId<HTMLInputElement>('setup-name').value).toContain('2026');
     });
   });
 

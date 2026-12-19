@@ -33,8 +33,8 @@ import { SETUP_TEXT } from './setup-messages.js';
  * @returns The dialog while open, nothing otherwise.
  */
 export function SetupLauncher(): ReactElement | null {
-  const { store, clock, ids, documents } = useAppServices();
-  const { setup } = useAppState(store);
+  const { store, ids, documents } = useAppServices();
+  const { setup, month } = useAppState(store);
 
   if (setup.kind === SETUP_FLOW_KIND.closed) {
     return null;
@@ -67,7 +67,7 @@ export function SetupLauncher(): ReactElement | null {
 
   return (
     <SetupDialog
-      clock={clock}
+      month={month}
       ids={ids}
       onDone={finish}
       busy={setup.kind === SETUP_FLOW_KIND.creating}
