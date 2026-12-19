@@ -23,7 +23,12 @@ import {
   SelectField,
   TextField,
 } from '../../ui/fluent/index.js';
-import { addDraftAccount, removeDraftAccount } from '../setup-draft.js';
+import {
+  ACCOUNT_INPUT_FAILURE,
+  addDraftAccount,
+  removeDraftAccount,
+  type AccountInputFailure,
+} from '../setup-draft.js';
 import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup-messages.js';
 import type { StepProps } from './step-props.js';
 
@@ -40,6 +45,15 @@ const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
   no: SETUP_TEXT.analysisNo,
 };
 
+type AccountField = 'name' | 'balance' | 'analysis';
+
+/** The field whose input each refusal is about, so its message shows under that field. */
+const FAILURE_FIELD: Readonly<Record<AccountInputFailure, AccountField>> = {
+  [ACCOUNT_INPUT_FAILURE.nameEmpty]: 'name',
+  [ACCOUNT_INPUT_FAILURE.balanceInvalid]: 'balance',
+  [ACCOUNT_INPUT_FAILURE.choiceRequired]: 'analysis',
+};
+
 /**
  * @param props - The draft, the id source and the handler.
  * @returns The accounts entered and a form to add another.
@@ -51,7 +65,11 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
   const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number]>('chequing');
   const [balance, setBalance] = useState('');
   const [analysis, setAnalysis] = useState<AnalysisChoice>(ANALYSIS_CHOICE.unset);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [failure, setFailure] = useState<AccountInputFailure | null>(null);
+  const errorFor = (field: AccountField): string | undefined =>
+    failure !== null && FAILURE_FIELD[failure] === field
+      ? ACCOUNT_FAILURE_TEXT[failure]
+      : undefined;
 
   const add = (): void => {
     const added = addDraftAccount(
@@ -66,11 +84,11 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
       props.ids,
     );
     if (!added.ok) {
-      setError(ACCOUNT_FAILURE_TEXT[added.error]);
+      setFailure(added.error);
       return;
     }
     onChange(added.value);
-    setError(undefined);
+    setFailure(null);
     setNameText('');
     setProvider('');
     setBalance('');
@@ -101,7 +119,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
         value={name}
         onChange={setNameText}
         onEnter={add}
-        error={error}
+        error={errorFor('name')}
         testId={testIds.setup.accountName}
       />
       <TextField
@@ -125,6 +143,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
         inputMode="decimal"
         onChange={setBalance}
         onEnter={add}
+        error={errorFor('balance')}
         testId={testIds.setup.accountBalance}
       />
       {type === 'other' && (
@@ -137,6 +156,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
           }))}
           value={analysis}
           onChange={setAnalysis}
+          error={errorFor('analysis')}
           testId={testIds.setup.accountAnalysis}
         />
       )}

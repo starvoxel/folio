@@ -158,6 +158,18 @@ describe('SetupDialog', () => {
     });
   });
 
+  describe('anAccountWithAnInvalidBalance', () => {
+    it('marksTheBalanceFieldNotTheName', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      type('setup-account-balance', 'twelve');
+      press('setup-account-add');
+      expect(screen.getByTestId('setup-account-balance').getAttribute('aria-invalid')).toBe('true');
+      expect(screen.getByTestId('setup-account-name').getAttribute('aria-invalid')).toBeNull();
+    });
+  });
+
   describe('anAccountWhoseUseInAnalysisIsNotChosen', () => {
     it('asksForTheChoiceOnlyForTheOtherType', () => {
       renderDialog();
