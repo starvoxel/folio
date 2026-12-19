@@ -145,6 +145,8 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
       <div>
         <ActionButton
           label={ACCOUNTS_TEXT.back}
+          emphasis="subtle"
+          icon="back"
           onClick={props.onBack}
           testId={ids.back}
           autoFocus

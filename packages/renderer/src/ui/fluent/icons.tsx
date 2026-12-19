@@ -7,13 +7,14 @@
 // ------------------------------
 
 /**
- * The icons the shell uses, by what they mean. They are decorative; the control around one carries
+ * The icons the app uses, by what they mean. They are decorative; the control around one carries
  * the name.
  */
 
 import type { ReactElement } from 'react';
 
 import {
+  ArrowLeft24Regular,
   ArrowImport24Regular,
   ArrowRedo24Regular,
   ArrowTrendingLines24Regular,
@@ -41,7 +42,8 @@ export type AppIconName =
   | 'more'
   | 'undo'
   | 'redo'
-  | 'import';
+  | 'import'
+  | 'back';
 
 /**
  * Draw one of the app's icons. Icons are decorative here: the control that holds one carries the
@@ -76,5 +78,7 @@ export function AppIcon(props: { readonly name: AppIconName }): ReactElement {
       return <ArrowRedo24Regular aria-hidden />;
     case 'import':
       return <ArrowImport24Regular aria-hidden />;
+    case 'back':
+      return <ArrowLeft24Regular aria-hidden />;
   }
 }
