@@ -24,6 +24,7 @@ import {
   type Result,
   type Store,
 } from '@folio/core';
+import type { SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
 
@@ -44,7 +45,7 @@ export interface BudgetDocument {
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /** Write the model to the file; the document stays dirty if it changed meanwhile or the save failed. */
-  save(): Promise<Result<null, SaveFailure>>;
+  save(trigger: SaveTrigger): Promise<Result<null, SaveFailure>>;
 }
 
 /**
@@ -74,9 +75,9 @@ export function createBudgetDocument(
       }
       return result;
     },
-    save: async () => {
+    save: async (trigger) => {
       const saving = store.getState().model;
-      const saved = await session.save(saving);
+      const saved = await session.save(saving, trigger);
       if (saved.ok && store.getState().model === saving) {
         store.setState((state) => ({ ...state, dirty: false }));
       }

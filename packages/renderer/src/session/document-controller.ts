@@ -19,6 +19,7 @@ import {
   type CommandContext,
   type Result,
 } from '@folio/core';
+import { SAVE_TRIGGER } from '@folio/host-api';
 
 import { createBudgetDocument, type BudgetDocument } from './budget-document.js';
 import {
@@ -87,7 +88,7 @@ export function createDocumentController(session: Promise<FileSession>): Documen
       return err({ kind: SETUP_FAILURE_KIND.save, failure: { kind: SAVE_FAILURE_KIND.noFile } });
     }
     const { document, fileName } = unsaved;
-    const saved = await document.save();
+    const saved = await document.save(SAVE_TRIGGER.setup);
     if (!saved.ok) {
       return err({ kind: SETUP_FAILURE_KIND.save, failure: saved.error });
     }

@@ -25,6 +25,7 @@ import {
   createMockHost,
   FILE_EVENT_KIND,
   LOGGED_RECORD,
+  SAVE_TRIGGER,
   type FileEvent,
   type FileRef,
 } from '@folio/host-api';
@@ -176,7 +177,7 @@ describe('BudgetDocument', () => {
         id: accountId,
         entered: money(100_00),
       });
-      expect((await document.save()).ok).toBe(true);
+      expect((await document.save(SAVE_TRIGGER.manual)).ok).toBe(true);
       expect(document.store.getState().dirty).toBe(false);
       expect(host.controls.fileBytes(where.path)).toBeDefined();
     });
@@ -190,7 +191,10 @@ describe('BudgetDocument', () => {
         type: 'chequing',
       });
       host.controls.putFile(where.path, new Uint8Array([1]));
-      expect(await document.save()).toEqual({ ok: false, error: { kind: 'changedOnDisk' } });
+      expect(await document.save(SAVE_TRIGGER.manual)).toEqual({
+        ok: false,
+        error: { kind: 'changedOnDisk' },
+      });
       expect(document.store.getState().dirty).toBe(true);
     });
   });
@@ -204,7 +208,7 @@ describe('BudgetDocument', () => {
         name: 'Everyday',
         type: 'chequing',
       });
-      const saving = document.save();
+      const saving = document.save(SAVE_TRIGGER.manual);
       document.dispatch({
         kind: COMMAND_KIND.updateAccount,
         id: accountId,

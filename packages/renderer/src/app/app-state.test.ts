@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { fixedClock, localDate, yearMonth } from '@folio/core';
+import { DEFAULT_MACHINE_SETTINGS, fixedClock, localDate, yearMonth } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
 import { openSetup, SETUP_CLOSED, SETUP_FLOW_KIND } from '../setup/setup-flow.js';
@@ -87,7 +87,10 @@ describe('chooseMonth', () => {
 describe('applySettings', () => {
   describe('storedSettings', () => {
     it('appliesTheThemeAndMarksTheStateReady', () => {
-      const next = applySettings(initialAppState(clock), { theme: 'dark' });
+      const next = applySettings(initialAppState(clock), {
+        ...DEFAULT_MACHINE_SETTINGS,
+        theme: 'dark',
+      });
       expect(next).toMatchObject({ themePreference: 'dark', ready: true });
     });
   });
