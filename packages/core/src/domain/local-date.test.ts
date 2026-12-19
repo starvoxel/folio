@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addMonths,
+  dayNumber,
   daysInMonth,
   firstDayOf,
   isLeapYear,
@@ -257,6 +258,49 @@ describe('lastDayOf', () => {
           const value = yearMonthFromParts(year, month);
           const last = parseLocalDate(lastDayOf(value));
           expect(last.ok && yearMonthOf(last.value)).toBe(value);
+        }),
+      );
+    });
+  });
+});
+
+describe('dayNumber', () => {
+  describe('endOfLeapFebruary', () => {
+    it('isOneBeforeMarchFirst', () => {
+      expect(dayNumber(localDate('2024-03-01')) - dayNumber(localDate('2024-02-29'))).toBe(1);
+    });
+  });
+
+  describe('newYear', () => {
+    it('isOneAfterDecember31', () => {
+      expect(dayNumber(localDate('2027-01-01')) - dayNumber(localDate('2026-12-31'))).toBe(1);
+    });
+  });
+
+  describe('wholeYear', () => {
+    it('countsItsDays', () => {
+      expect(dayNumber(localDate('2101-01-01')) - dayNumber(localDate('2100-01-01'))).toBe(365);
+    });
+  });
+
+  describe('anyTwoDates', () => {
+    it('ordersThemAsTheirTextDoes', () => {
+      const anyDate = fc
+        .tuple(
+          fc.integer({ min: 1, max: 9999 }),
+          fc.integer({ min: 1, max: 12 }),
+          fc.integer({ min: 1, max: 28 }),
+        )
+        .map(([year, month, day]) =>
+          localDate(
+            `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+          ),
+        );
+      fc.assert(
+        fc.property(anyDate, anyDate, (left, right) => {
+          expect(Math.sign(dayNumber(left) - dayNumber(right))).toBe(
+            Math.sign(left.localeCompare(right)),
+          );
         }),
       );
     });

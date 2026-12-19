@@ -189,3 +189,21 @@ export function lastDayOf(value: YearMonth): LocalDate {
   const month = Number(value.slice(5, 7));
   return `${value}-${String(daysInMonth(year, month)).padStart(2, '0')}` as LocalDate;
 }
+
+/**
+ * Count the days from a fixed origin to a date, so the gap between two dates is a subtraction.
+ * Uses the proleptic Gregorian calendar (Hinnant's days-from-civil).
+ * @param date - The date.
+ * @returns The day number; consecutive dates differ by one.
+ */
+export function dayNumber(date: LocalDate): number {
+  const { year, month, day } = localDateParts(date);
+  // Counting years from March puts the leap day last, so each year's day offsets line up.
+  const marchYear = month <= 2 ? year - 1 : year;
+  const era = Math.floor(marchYear / 400);
+  const yearOfEra = marchYear - era * 400;
+  const dayOfYear = Math.floor((153 * ((month + 9) % 12) + 2) / 5) + day - 1;
+  const dayOfEra =
+    yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  return era * 146097 + dayOfEra;
+}
