@@ -95,6 +95,51 @@ describe('auditEntryFor', () => {
     });
   });
 
+  describe('anImportAcrossMonths', () => {
+    const spread: Command = {
+      kind: COMMAND_KIND.confirmImport,
+      accountId: ACCOUNT_ID,
+      transactions: [
+        inventedTransaction(1, ACCOUNT_ID, localDate('2026-10-03')),
+        inventedTransaction(2, ACCOUNT_ID, localDate('2026-11-04')),
+        inventedTransaction(3, ACCOUNT_ID, localDate('2026-11-05')),
+      ],
+      knownBalances: [],
+    };
+    const summary = auditEntryFor(
+      spread.kind,
+      unwrapResult(applyCommand(withAccount, spread, context)).changeSet,
+      clock,
+    ).summary;
+
+    it('summarisesTheRowsAddedPerMonth', () => {
+      expect(summary).toEqual([
+        {
+          kind: PART_KIND.transaction,
+          scope: yearMonth('2026-10'),
+          change: AUDIT_CHANGE.added,
+          count: 1,
+        },
+        {
+          kind: PART_KIND.transaction,
+          scope: yearMonth('2026-11'),
+          change: AUDIT_CHANGE.added,
+          count: 2,
+        },
+      ]);
+    });
+
+    it('summarisesNoDescriptionOrRawText', () => {
+      const text = JSON.stringify(summary);
+      expect(
+        spread.transactions.flatMap((row) => [
+          text.includes(row.description),
+          text.includes(row.source.raw),
+        ]),
+      ).toEqual([false, false, false, false, false, false]);
+    });
+  });
+
   describe('anUndoneImport', () => {
     it('recordsEachRecordRemoved', () => {
       const undo = auditEntryFor(confirm.kind, invertChangeSet(confirmed.changeSet), clock, true);
@@ -116,6 +161,23 @@ describe('auditEntryFor', () => {
         after: { fraud: true },
       });
       expect(JSON.stringify(recorded).includes(NOTE)).toBe(false);
+    });
+
+    it('summarisesOneTransactionChangedWithoutTheNote', () => {
+      const fraud: Command = { kind: COMMAND_KIND.confirmFraud, id: transaction.id, note: NOTE };
+      const marked = unwrapResult(applyCommand(confirmed.model, fraud, context));
+      const { summary } = auditEntryFor(fraud.kind, marked.changeSet, clock);
+      expect([summary, JSON.stringify(summary).includes(NOTE)]).toEqual([
+        [
+          {
+            kind: PART_KIND.transaction,
+            scope: yearMonth('2026-11'),
+            change: AUDIT_CHANGE.changed,
+            count: 1,
+          },
+        ],
+        false,
+      ]);
     });
   });
 
@@ -156,10 +218,13 @@ describe('auditEntryFor', () => {
   });
 
   describe('anEmptyChangeSet', () => {
-    it('recordsNoEntities', () => {
-      expect(
-        auditEntryFor(COMMAND_KIND.applyTemplate, { parts: [], touchedMonths: [] }, clock).entities,
-      ).toEqual([]);
+    it('recordsNoEntitiesAndAnEmptySummary', () => {
+      const empty = auditEntryFor(
+        COMMAND_KIND.applyTemplate,
+        { parts: [], touchedMonths: [] },
+        clock,
+      );
+      expect([empty.entities, empty.summary]).toEqual([[], []]);
     });
   });
 });

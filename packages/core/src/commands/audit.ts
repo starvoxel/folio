@@ -15,7 +15,13 @@ import type { Clock } from '../domain/clock.js';
 import type { YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
 import type { TransferTreatment } from '../modules/household/household-account.js';
-import { PART_KIND, type ChangePart, type ChangeSet, type EntityChange } from './change-set.js';
+import {
+  PART_KIND,
+  type ChangePart,
+  type ChangeSet,
+  type EntityChange,
+  type PartScope,
+} from './change-set.js';
 import type { CommandKind } from './command.js';
 
 /** How an entity changed. */
@@ -45,6 +51,15 @@ export interface AuditedEntity {
   readonly after: AuditFields | null;
 }
 
+/** How many entities of one kind, in one scope, changed one way: one line of an entry's summary. */
+export interface AuditCount {
+  readonly kind: ChangePart['kind'];
+  /** A month, or `global` for records no month owns, so an import's rows read per month. */
+  readonly scope: PartScope;
+  readonly change: AuditChange;
+  readonly count: number;
+}
+
 /** One line of the audit log (AD-10). It is never replayed and never feeds diagnostic logging. */
 export interface AuditEntry {
   /** When, from the injected `Clock`, in milliseconds since the Unix epoch. */
@@ -54,6 +69,8 @@ export interface AuditEntry {
   readonly undo: boolean;
   readonly months: readonly YearMonth[];
   readonly entities: readonly AuditedEntity[];
+  /** Counts only, never record content, in the order each line first appears. */
+  readonly summary: readonly AuditCount[];
 }
 
 /** One part of a given kind. */
@@ -96,13 +113,31 @@ export function auditEntryFor(
   clock: Clock,
   undo = false,
 ): AuditEntry {
+  const scoped = changeSet.parts.map((part) => ({ scope: part.scope, entity: audited(part) }));
   return {
     at: clock.nowEpochMs(),
     command,
     undo,
     months: changeSet.touchedMonths,
-    entities: changeSet.parts.map((part) => audited(part)),
+    entities: scoped.map(({ entity }) => entity),
+    summary: summaryOf(scoped),
   };
+}
+
+/**
+ * @param scoped - Each audited entity with its part's scope.
+ * @returns The entities counted by kind, scope and change.
+ */
+function summaryOf(
+  scoped: readonly { readonly scope: PartScope; readonly entity: AuditedEntity }[],
+): readonly AuditCount[] {
+  const counts = new Map<string, AuditCount>();
+  scoped.forEach(({ scope, entity }) => {
+    const key = `${entity.kind}|${scope}|${entity.change}`;
+    const count = counts.get(key)?.count ?? 0;
+    counts.set(key, { kind: entity.kind, scope, change: entity.change, count: count + 1 });
+  });
+  return [...counts.values()];
 }
 
 /**
