@@ -213,6 +213,16 @@ test.describe('screens', () => {
       await addAccount(page, 'Sample credit card', 'Credit card');
       await captureBothThemes(page, 'setup-2-accounts-added');
 
+      await page.getByRole('button', { name: 'Edit Everyday chequing', exact: true }).click();
+      await captureBothThemes(page, 'setup-2-accounts-editing');
+      await page.getByTestId('setup-account-name').fill('');
+      await page.getByTestId('setup-account-save').click();
+      await captureBothThemes(page, 'setup-2-accounts-edit-error');
+      await page.getByTestId('setup-account-name').fill('Everyday chequing');
+      await page.getByTestId('setup-account-balance').fill('1300');
+      await page.getByTestId('setup-account-save').click();
+      await captureBothThemes(page, 'setup-2-accounts-edited');
+
       await page.getByTestId('dialog-setup-next').click();
       await captureBothThemes(page, 'setup-3-categories-no-template');
       await page.getByTestId('setup-template-simple').click();
