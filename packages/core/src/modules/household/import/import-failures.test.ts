@@ -11,9 +11,13 @@ import { describe, expect, it } from 'vitest';
 import {
   IMPORT_FAILURE_CODE,
   IMPORT_FAILURE_MESSAGES,
+  STAGING_FAILURE,
+  STAGING_FAILURE_MESSAGES,
+  SUSPICIOUS_MESSAGES,
   describeImportFailure,
   importFailure,
 } from './import-failures.js';
+import { SUSPICIOUS_CODE } from './suspicious-checks.js';
 
 describe('importFailure', () => {
   describe('noPosition', () => {
@@ -68,6 +72,28 @@ describe('describeImportFailure', () => {
           IMPORT_FAILURE_MESSAGES[code].endsWith('.'),
         ),
       ).toEqual(Object.values(IMPORT_FAILURE_CODE));
+    });
+  });
+});
+
+describe('STAGING_FAILURE_MESSAGES', () => {
+  describe('everyCode', () => {
+    it('hasASentence', () => {
+      expect(
+        Object.values(STAGING_FAILURE).filter((code) =>
+          STAGING_FAILURE_MESSAGES[code].endsWith('.'),
+        ),
+      ).toEqual(Object.values(STAGING_FAILURE));
+    });
+  });
+});
+
+describe('SUSPICIOUS_MESSAGES', () => {
+  describe('everyCode', () => {
+    it('hasASentence', () => {
+      expect(
+        Object.values(SUSPICIOUS_CODE).filter((code) => SUSPICIOUS_MESSAGES[code].endsWith('.')),
+      ).toEqual(Object.values(SUSPICIOUS_CODE));
     });
   });
 });

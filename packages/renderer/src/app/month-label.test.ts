@@ -6,16 +6,24 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { yearMonth } from '@folio/core';
+import { localDate, yearMonth } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
-import { formatMonthLabel, recentMonths } from './month-label.js';
+import { formatDayLabel, formatMonthLabel, recentMonths } from './month-label.js';
 
 describe('formatMonthLabel', () => {
   describe('aMonth', () => {
     it('returnsTheNameAndYear', () => {
       expect(formatMonthLabel(yearMonth('2026-11'))).toBe('November 2026');
       expect(formatMonthLabel(yearMonth('2027-01'))).toBe('January 2027');
+    });
+  });
+});
+
+describe('formatDayLabel', () => {
+  describe('aDay', () => {
+    it('returnsTheMonthNameDayAndYear', () => {
+      expect(formatDayLabel(localDate('2026-12-08'))).toBe('December 8, 2026');
     });
   });
 });

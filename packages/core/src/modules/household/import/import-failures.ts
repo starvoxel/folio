@@ -7,9 +7,11 @@
 // ------------------------------
 
 /**
- * Why a CSV cannot be imported, and the sentence shown for each reason (I1.16). A failure names a
- * row or column at most, never a cell's content.
+ * The import area's codes for why a file cannot be imported, and every sentence import shows
+ * (I1.16). A failure names a row or column at most, never a cell's content.
  */
+
+import type { SuspiciousCode } from './suspicious-checks.js';
 
 /** Why reading a CSV failed. Any of them fails the whole file, and nothing is added. */
 export const IMPORT_FAILURE_CODE = {
@@ -88,3 +90,22 @@ export function describeImportFailure(failure: ImportFailure): string {
   const message = IMPORT_FAILURE_MESSAGES[failure.code];
   return where.length === 0 ? message : `${message} ${where.join(', ')}.`;
 }
+
+/** Why staging refused a file. Nothing is added either way. */
+export const STAGING_FAILURE = { providerMismatch: 'providerMismatch' } as const;
+
+/** One of the values of `STAGING_FAILURE`. */
+export type StagingFailure = (typeof STAGING_FAILURE)[keyof typeof STAGING_FAILURE];
+
+/** The sentence shown for each staging failure. */
+export const STAGING_FAILURE_MESSAGES: Readonly<Record<StagingFailure, string>> = {
+  providerMismatch: "The file is from a different provider than the account's.",
+};
+
+/** The sentence shown for each suspicious flag. */
+export const SUSPICIOUS_MESSAGES: Readonly<Record<SuspiciousCode, string>> = {
+  newMerchantLarge: 'A large charge from a merchant this account has not paid before.',
+  repeatedCharges: 'Several charges from the same merchant within a few days.',
+  aboveMerchantNorm: 'Far more than this merchant usually charges.',
+  foreignCurrency: 'A charge in a foreign currency.',
+};

@@ -2,7 +2,7 @@
 
 | Field       | Value                                                                      |
 | ----------- | -------------------------------------------------------------------------- |
-| Status      | Milestones 1 to 5 done; 6 to 8 approved, not started                       |
+| Status      | Milestones 1 to 5 done; 6 built; 7 partly built; 8 not started             |
 | Approved by | Jeremy, re-approved 2026-12-02 after the foundation and investment changes |
 | Created     | 2026-11-21                                                                 |
 
@@ -101,12 +101,14 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 - Does: first the test support the dialog's end-to-end scenario needs: `buildFolioFile` and the fixture script (items 2 and 3 of "What the regression suite gets"), written over the real codec so a fixture cannot drift from the format. Then the dialog, launched from the New menu entry (the start screen belongs to the [app shell plan](app-shell-and-settings.md), milestone 3): name (default "Household" plus next year, per the design notes), accounts (name, type, provider, starting balance, a running list), categories (template cards; after a template is chosen, a review screen where every category can be toggled on or off, renamed, added or removed, because the template is only a starting set), then the import step; the first step also offers the modules to switch on (Household on by default, Net worth optional), passed to `create`, so a file made without Household has no household parts (the enable command is for switching one on later). The dialog can be closed at any step and the file opens with what was entered; unfinished steps are reachable from their normal screens and recorded in `setup` state. All text and controls follow the design notes and the design system boundary (AD-15).
 - Acceptance criteria: `npm run fixtures` writes every file named in "What the regression suite gets", and each valid one opens through `decodeFolio` and each damaged one fails with its expected code, except the one with a damaged JSONL line, which opens and reports that line as dropped (AD-2); each step works with the keyboard alone and every control has an accessible name; focus is inside the dialog on open and Escape closes it (with the unsaved setup kept in the file); leaving setup after step 2 opens a valid file; a screenshot of each step in light and dark; a file created with only Net worth on has no household parts and opens; switching Household on later from Settings works.
 - Verified by: unit tests of `buildFolioFile` and the script, component tests, the integration run with the mock host, and the end-to-end scenario from the regression suite.
+- Status (2026-12-18): built. The end-to-end scenario and the light and dark screenshots wait for the automation route of Electron foundations milestone 4.
 
 ### 7. Accounts page and account detail
 
 - Does: the Accounts page with rows that open the detail view (S1.16), the collapsed Archived list (S1.14), the detail view with balance, covered-through, settings and the transaction list filtered by month, category and status (S1.19, over whatever transactions exist), archived accounts read-only except unarchive (S1.22), and the two "should" hooks: Review scoped to an account (S1.20) and Import with the account preselected (S1.21), wired as soon as the screens they open exist.
 - Acceptance criteria: every row is a real link or button with an accessible name; the archived account's detail view offers only Unarchive; the transaction filters combine; a file with no transactions shows an empty state that says why.
 - Verified by: component tests and the end-to-end scenario.
+- Status (2026-12-18): partly built. Done: the list, the archived list, the detail view and its actions, and the empty transaction list that says why. Not done: the month, category and status filters (S1.19) and the acceptance criterion that they combine, because there is no transaction model until CSV import milestone 3 and no category or status until categorization. They and the Review hook (S1.20) moved to [categorization](categorization.md) milestone 4 (Jeremy, 2026-12-18); the Import hook (S1.21) belongs to CSV import milestone 6. The end-to-end scenario waits for Electron foundations milestone 4. Entering a balance when none is known sets the starting balance, since an account has no transactions yet.
 
 ### 8. Records and documents
 

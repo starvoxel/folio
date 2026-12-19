@@ -48,6 +48,8 @@ export interface CreatedBudget {
 export interface DocumentController {
   /** The open budget, or null while none is open. */
   readonly current: BudgetDocument | null;
+  /** Call `listener` when another budget becomes the open one; returns a function that stops it. */
+  subscribe(listener: () => void): () => void;
   /**
    * Make a new budget file, apply the commands the setup dialog produced and save it. The file
    * stays open when the save fails, so the person can try again.
@@ -78,6 +80,7 @@ const context: CommandContext = {
  */
 export function createDocumentController(session: Promise<FileSession>): DocumentController {
   let current: BudgetDocument | null = null;
+  const listeners = new Set<() => void>();
   let unsaved: { readonly document: BudgetDocument; readonly fileName: string } | null = null;
   const saveUnsaved = async (): Promise<Result<CreatedBudget, SetupFailure>> => {
     if (unsaved === null) {
@@ -95,6 +98,10 @@ export function createDocumentController(session: Promise<FileSession>): Documen
     get current() {
       return current;
     },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
     createBudget: async (name, modules, commands) => {
       const files = await session;
       const created = await files.create(name, modules);
@@ -110,6 +117,9 @@ export function createDocumentController(session: Promise<FileSession>): Documen
         }
       }
       current = document;
+      for (const listener of [...listeners]) {
+        listener();
+      }
       unsaved = { document, fileName: created.value.file.name };
       return saveUnsaved();
     },
