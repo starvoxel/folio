@@ -73,6 +73,11 @@ const useStyles = makeStyles({
   monthOwnRow: {
     flexBasis: '100%',
   },
+  // Fluent's popup border is transparent, and in the dark theme the shadow alone barely sets the
+  // menu and the month list apart from the page behind them.
+  popup: {
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+  },
   largeTarget: {
     minHeight: LARGE_TARGET,
     minWidth: LARGE_TARGET,
@@ -166,7 +171,7 @@ export function TopBar(props: TopBarProps): ReactElement {
           data-testid={props.menuTestId}
         />
       </MenuTrigger>
-      <MenuPopover>
+      <MenuPopover className={styles.popup}>
         <MenuList>
           {props.menuItems.map((item) => (
             <MenuItem
@@ -234,6 +239,7 @@ export function TopBar(props: TopBarProps): ReactElement {
       <Dropdown
         className={mergeClasses(styles.month, overflow ? styles.monthOwnRow : undefined, large)}
         aria-label={props.monthLabel}
+        listbox={{ className: styles.popup }}
         value={selected?.label ?? ''}
         selectedOptions={[props.selectedMonth]}
         onOptionSelect={(_event, data) => {
