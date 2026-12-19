@@ -64,7 +64,8 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
         label={SETUP_TEXT.templateLabel}
         choices={TEMPLATE_IDS.map((template) => ({
           value: template,
-          label: `${TEMPLATE_LABEL[template]}: ${CATEGORY_TEMPLATES[template].description}`,
+          label: TEMPLATE_LABEL[template],
+          description: CATEGORY_TEMPLATES[template].description,
           testId: testIds.setup.templateOption(template),
         }))}
         value={draft.template}

@@ -7,14 +7,19 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { MODULE, yearMonth, type IdSource } from '@folio/core';
+import { CATEGORY_TEMPLATES, MODULE, yearMonth, type IdSource } from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
-import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
+import {
+  ACCOUNT_FAILURE_TEXT,
+  ACCOUNT_TYPE_LABEL,
+  SETUP_TEXT,
+  TEMPLATE_LABEL,
+} from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -378,6 +383,18 @@ describe('SetupDialog', () => {
         ['Savings'],
         null,
       ]);
+    });
+  });
+
+  describe('theTemplateChoice', () => {
+    it('namesEachTemplateByItsLabelAndDescribesItWithItsText', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      addAccount();
+      press('dialog-setup-next');
+      const simple = screen.getByRole('radio', { name: TEMPLATE_LABEL.simple });
+      const description = document.getElementById(simple.getAttribute('aria-describedby') ?? '');
+      expect(description?.textContent).toBe(CATEGORY_TEMPLATES.simple.description);
     });
   });
 
