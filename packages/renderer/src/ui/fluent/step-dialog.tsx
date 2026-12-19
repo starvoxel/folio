@@ -25,7 +25,17 @@ import {
 
 import { ActionButton } from './action-button.js';
 
+// A margin above and below, so a long step never covers the whole window and the top bar. The
+// body's limit also takes off the surface's padding, which Fluent sets to spacingVerticalXXL.
+const WINDOW_MARGIN = tokens.spacingVerticalXXXL;
+
 const useStyles = makeStyles({
+  surface: {
+    maxHeight: `calc(100vh - 2 * ${WINDOW_MARGIN})`,
+  },
+  body: {
+    maxHeight: `calc(100vh - 2 * ${WINDOW_MARGIN} - 2 * ${tokens.spacingVerticalXXL})`,
+  },
   content: {
     display: 'flex',
     flexDirection: 'column',
@@ -84,8 +94,8 @@ export function StepDialog(props: StepDialogProps): ReactElement {
         }
       }}
     >
-      <DialogSurface data-testid={props.testId}>
-        <DialogBody>
+      <DialogSurface className={styles.surface} data-testid={props.testId}>
+        <DialogBody className={styles.body}>
           <DialogTitle>{props.title}</DialogTitle>
           <DialogContent className={styles.content} aria-busy={props.busy}>
             <span className={styles.progress}>{props.progress}</span>
