@@ -26,6 +26,8 @@ import {
   ACCOUNT_INPUT_FAILURE,
   CATEGORY_INPUT_FAILURE,
   SETUP_STEP_ID,
+  accountCommands,
+  accountFromInput,
   addDraftAccount,
   addDraftCategory,
   canGoNext,
@@ -244,6 +246,88 @@ describe('addDraftAccount', () => {
         idsFrom('a'),
       );
       expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.choiceRequired);
+    });
+  });
+});
+
+describe('accountFromInput', () => {
+  describe('aValidAccount', () => {
+    it('trimsTheTextAndReadsTheBalanceInCents', () => {
+      const result = accountFromInput({ ...CHEQUING, name: ' Everyday ' }, true, idsFrom('a'));
+      expect(result.ok && [result.value.name, result.value.startingBalance]).toEqual([
+        'Everyday',
+        125_050,
+      ]);
+    });
+  });
+
+  describe('emptyName', () => {
+    it('isRefused', () => {
+      const result = accountFromInput({ ...CHEQUING, name: ' ' }, true, idsFrom('a'));
+      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.nameEmpty);
+    });
+  });
+
+  describe('anOtherAccountWithNoChoiceAndHouseholdOn', () => {
+    it('isRefused', () => {
+      const result = accountFromInput({ ...CHEQUING, type: 'other' }, true, idsFrom('a'));
+      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.choiceRequired);
+    });
+  });
+
+  describe('anOtherAccountWithNoChoiceAndHouseholdOff', () => {
+    it('isAccepted', () => {
+      const result = accountFromInput({ ...CHEQUING, type: 'other' }, false, idsFrom('a'));
+      expect(result.ok && result.value.includeInAnalysis).toBeNull();
+    });
+  });
+});
+
+describe('accountCommands', () => {
+  /**
+   * @param household - Whether the budget has Household on.
+   * @param input - The account typed.
+   * @returns The model after the account's commands run on a new budget.
+   */
+  function modelWith(household: boolean, input: AccountInput = CHEQUING): BudgetModel {
+    const account = accountFromInput(input, household, idsFrom('a'));
+    if (!account.ok) {
+      throw new Error('The account was refused');
+    }
+    const modules = household ? [MODULE.household, MODULE.networth] : [MODULE.networth];
+    return accountCommands(account.value, household).reduce(
+      (model, command) => {
+        const outcome = applyCommand(model, command, context);
+        if (!outcome.ok) {
+          throw new Error(`Refused: ${command.kind} ${outcome.error.code}`);
+        }
+        return outcome.value.model;
+      },
+      createBudget('Plan', clock, modules),
+    );
+  }
+
+  describe('householdOn', () => {
+    it('addsTheAccountWithItsStartingBalanceAndProvider', () => {
+      const model = modelWith(true);
+      expect([
+        model.accounts[0]?.startingBalance?.amount,
+        model.householdAccounts[0]?.provider,
+      ]).toEqual([125_050, 'RBC']);
+    });
+  });
+
+  describe('householdOff', () => {
+    it('addsTheAccountWithNoHouseholdSettings', () => {
+      const model = modelWith(false);
+      expect([model.accounts.length, model.householdAccounts]).toEqual([1, []]);
+    });
+  });
+
+  describe('blankBalance', () => {
+    it('addsTheAccountWithNoStartingBalance', () => {
+      const model = modelWith(true, { ...CHEQUING, balanceText: '' });
+      expect(model.accounts[0]?.startingBalance).toBeNull();
     });
   });
 });

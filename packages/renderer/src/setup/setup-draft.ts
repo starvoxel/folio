@@ -263,6 +263,40 @@ export function setModule(draft: SetupDraft, module: string, on: boolean): Setup
 }
 
 /**
+ * Check what the person typed for an account and make the account from it. The setup dialog and
+ * the Accounts page both add accounts through this, so they accept and refuse the same input.
+ * @param input - What the person typed.
+ * @param household - Whether the budget has the Household module on, which asks the S1.4 choice.
+ * @param ids - Supplies the account's id.
+ * @returns The account, or why it was refused.
+ */
+export function accountFromInput(
+  input: AccountInput,
+  household: boolean,
+  ids: IdSource,
+): Result<DraftAccount, AccountInputFailure> {
+  if (input.name.trim() === '') {
+    return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
+  }
+  if (input.type === 'other' && input.includeInAnalysis === null && household) {
+    return err(ACCOUNT_INPUT_FAILURE.choiceRequired);
+  }
+  const balance = input.balanceText.trim();
+  const parsed = balance === '' ? ok(null) : parseMoney(balance);
+  if (!parsed.ok) {
+    return err(ACCOUNT_INPUT_FAILURE.balanceInvalid);
+  }
+  return ok({
+    id: newId<'Account'>(ids),
+    name: input.name.trim(),
+    type: input.type,
+    provider: input.provider.trim(),
+    startingBalance: parsed.value,
+    includeInAnalysis: input.type === 'other' ? input.includeInAnalysis : null,
+  });
+}
+
+/**
  * Add an account to the draft.
  * @param draft - The draft.
  * @param input - What the person typed.
@@ -274,30 +308,35 @@ export function addDraftAccount(
   input: AccountInput,
   ids: IdSource,
 ): Result<SetupDraft, AccountInputFailure> {
-  if (input.name.trim() === '') {
-    return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
-  }
-  if (
-    input.type === 'other' &&
-    input.includeInAnalysis === null &&
-    draft.modules.includes(MODULE.household)
-  ) {
-    return err(ACCOUNT_INPUT_FAILURE.choiceRequired);
-  }
-  const balance = input.balanceText.trim();
-  const parsed = balance === '' ? ok(null) : parseMoney(balance);
-  if (!parsed.ok) {
-    return err(ACCOUNT_INPUT_FAILURE.balanceInvalid);
-  }
-  const account: DraftAccount = {
-    id: newId<'Account'>(ids),
-    name: input.name.trim(),
-    type: input.type,
-    provider: input.provider.trim(),
-    startingBalance: parsed.value,
-    includeInAnalysis: input.type === 'other' ? input.includeInAnalysis : null,
-  };
-  return ok({ ...draft, accounts: [...draft.accounts, account] });
+  const account = accountFromInput(input, draft.modules.includes(MODULE.household), ids);
+  return account.ok ? ok({ ...draft, accounts: [...draft.accounts, account.value] }) : account;
+}
+
+/**
+ * The commands that put an entered account into a budget: the account, then its starting balance.
+ * @param account - The account.
+ * @param household - Whether the budget has the Household module on; without it the account gets
+ *   no household settings.
+ * @returns The commands, in the order to run them.
+ */
+export function accountCommands(account: DraftAccount, household: boolean): readonly Command[] {
+  return [
+    {
+      kind: COMMAND_KIND.addAccount,
+      id: account.id,
+      name: account.name,
+      type: account.type,
+      household: household
+        ? {
+            ...(account.provider === '' ? {} : { provider: account.provider }),
+            ...(account.includeInAnalysis === null
+              ? {}
+              : { includeInAnalysis: account.includeInAnalysis }),
+          }
+        : null,
+    },
+    { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
+  ];
 }
 
 /**
@@ -449,23 +488,9 @@ function chosenCategories(draft: SetupDraft): readonly Category[] {
  */
 export function draftToCommands(draft: SetupDraft): readonly Command[] {
   const household = draft.modules.includes(MODULE.household);
-  const accountCommands = draft.accounts.flatMap((account): readonly Command[] => [
-    {
-      kind: COMMAND_KIND.addAccount,
-      id: account.id,
-      name: account.name,
-      type: account.type,
-      household: household
-        ? {
-            ...(account.provider === '' ? {} : { provider: account.provider }),
-            ...(account.includeInAnalysis === null
-              ? {}
-              : { includeInAnalysis: account.includeInAnalysis }),
-          }
-        : null,
-    },
-    { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
-  ]);
+  const accountCommandList = draft.accounts.flatMap((account) =>
+    accountCommands(account, household),
+  );
   const categories = chosenCategories(draft);
   const shown = stepsOf(draft);
   const recorded = draft.finished
@@ -478,7 +503,7 @@ export function draftToCommands(draft: SetupDraft): readonly Command[] {
         : [{ kind: COMMAND_KIND.completeSetupStep, step: recordedStep } as const];
     });
   return [
-    ...accountCommands,
+    ...accountCommandList,
     ...(household && categories.length > 0
       ? [{ kind: COMMAND_KIND.applyTemplate, categories } as const]
       : []),
