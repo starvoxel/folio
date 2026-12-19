@@ -22,6 +22,7 @@ import {
   TableHeaderCell,
   TableRow,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components';
 import { ChevronRight20Regular } from '@fluentui/react-icons';
@@ -96,7 +97,7 @@ export function DataTable(props: DataTableProps): ReactElement {
               {column.title}
             </TableHeaderCell>
           ))}
-          <TableHeaderCell className={`${table.headerCell} ${styles.chevronCell}`} />
+          <TableHeaderCell className={mergeClasses(table.headerCell, styles.chevronCell)} />
         </TableRow>
       </TableHeader>
       <TableBody>
