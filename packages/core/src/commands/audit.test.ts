@@ -1,0 +1,145 @@
+// ------------------------------
+// audit.test.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-19
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import { describe, expect, it } from 'vitest';
+
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
+import { createBudget } from '../budget/model.js';
+import { fixedClock } from '../domain/clock.js';
+import { id } from '../domain/id.js';
+import { localDate, yearMonth } from '../domain/local-date.js';
+import { money } from '../domain/money.js';
+import { SHIPPED_REGISTRY } from '../file/module-registry.js';
+import { OBSERVATION_SOURCE } from '../shared/observation.js';
+import { unwrapResult } from '../support/result.js';
+import { applyCommand } from './apply-command.js';
+import { AUDIT_CHANGE, auditEntryFor } from './audit.js';
+import { invertChangeSet, PART_KIND } from './change-set.js';
+import { COMMAND_KIND, type Command, type CommandContext } from './command.js';
+
+const AT = 1_798_000_000_000;
+const clock = fixedClock(localDate('2026-12-19'), AT);
+const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const NOTE = 'Not my purchase';
+const context: CommandContext = {
+  lockedMonths: [],
+  accountHasTransactions: () => false,
+  modulesReferencing: () => [],
+  registry: SHIPPED_REGISTRY,
+};
+const transaction = inventedTransaction(0, ACCOUNT_ID);
+const balance = {
+  id: id<'Observation'>('bbbbbbbb-0000-4000-8000-000000000001'),
+  subject: ACCOUNT_ID,
+  date: transaction.date,
+  value: money(12_345),
+  source: OBSERVATION_SOURCE.imported,
+};
+const withAccount = unwrapResult(
+  applyCommand(
+    createBudget('Household 2027', clock),
+    { kind: COMMAND_KIND.addAccount, id: ACCOUNT_ID, name: 'Everyday', type: 'chequing' },
+    context,
+  ),
+).model;
+const confirm: Command = {
+  kind: COMMAND_KIND.confirmImport,
+  accountId: ACCOUNT_ID,
+  transactions: [transaction],
+  knownBalances: [balance],
+};
+const confirmed = unwrapResult(applyCommand(withAccount, confirm, context));
+const entry = auditEntryFor(confirm.kind, confirmed.changeSet, clock);
+
+describe('auditEntryFor', () => {
+  describe('aConfirmedImport', () => {
+    it('recordsWhenTheCommandAndItsMonths', () => {
+      expect(entry).toMatchObject({
+        at: AT,
+        command: COMMAND_KIND.confirmImport,
+        undo: false,
+        months: [yearMonth('2026-11')],
+      });
+    });
+
+    it('recordsEachRecordAddedWithItsMoneyFields', () => {
+      expect(entry.entities).toEqual([
+        {
+          kind: PART_KIND.transaction,
+          id: transaction.id,
+          change: AUDIT_CHANGE.added,
+          before: null,
+          after: { amount: transaction.amount, categories: [null], fraud: false },
+        },
+        {
+          kind: PART_KIND.observation,
+          id: balance.id,
+          change: AUDIT_CHANGE.added,
+          before: null,
+          after: { value: balance.value },
+        },
+      ]);
+    });
+
+    it('carriesNoDescriptionOrRawText', () => {
+      const text = JSON.stringify(entry);
+      expect([
+        text.includes(transaction.description),
+        text.includes(transaction.source.raw),
+      ]).toEqual([false, false]);
+    });
+  });
+
+  describe('anUndoneImport', () => {
+    it('recordsEachRecordRemoved', () => {
+      const undo = auditEntryFor(confirm.kind, invertChangeSet(confirmed.changeSet), clock, true);
+      expect([undo.undo, undo.entities.map((entity) => entity.change)]).toEqual([
+        true,
+        [AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
+      ]);
+    });
+  });
+
+  describe('aConfirmedFraud', () => {
+    it('recordsTheMarkButNotTheNote', () => {
+      const fraud: Command = { kind: COMMAND_KIND.confirmFraud, id: transaction.id, note: NOTE };
+      const marked = unwrapResult(applyCommand(confirmed.model, fraud, context));
+      const recorded = auditEntryFor(fraud.kind, marked.changeSet, clock);
+      expect(recorded.entities[0]).toMatchObject({
+        change: AUDIT_CHANGE.changed,
+        before: { fraud: false },
+        after: { fraud: true },
+      });
+      expect(JSON.stringify(recorded).includes(NOTE)).toBe(false);
+    });
+  });
+
+  describe('aPartThatIsNotOneRecord', () => {
+    it('isRecordedByItsKindAlone', () => {
+      const disable: Command = { kind: COMMAND_KIND.disableModule, module: 'networth' };
+      const changed = unwrapResult(applyCommand(withAccount, disable, context));
+      expect(auditEntryFor(disable.kind, changed.changeSet, clock).entities).toEqual([
+        {
+          kind: PART_KIND.enabledModules,
+          id: null,
+          change: AUDIT_CHANGE.changed,
+          before: null,
+          after: null,
+        },
+      ]);
+    });
+  });
+
+  describe('anEmptyChangeSet', () => {
+    it('recordsNoEntities', () => {
+      expect(
+        auditEntryFor(COMMAND_KIND.applyTemplate, { parts: [], touchedMonths: [] }, clock).entities,
+      ).toEqual([]);
+    });
+  });
+});
