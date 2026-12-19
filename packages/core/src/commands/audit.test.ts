@@ -119,6 +119,26 @@ describe('auditEntryFor', () => {
     });
   });
 
+  describe('aChangedTransferTreatment', () => {
+    it('recordsTheTreatmentBeforeAndAfter', () => {
+      const update: Command = {
+        kind: COMMAND_KIND.updateAccount,
+        id: ACCOUNT_ID,
+        changes: { household: { includeInAnalysis: false, transferTreatment: 'savings' } },
+      };
+      const changed = unwrapResult(applyCommand(withAccount, update, context));
+      expect(
+        auditEntryFor(update.kind, changed.changeSet, clock).entities.find(
+          (entity) => entity.kind === PART_KIND.householdAccount,
+        ),
+      ).toMatchObject({
+        change: AUDIT_CHANGE.changed,
+        before: { includeInAnalysis: true, transferTreatment: 'notApplicable' },
+        after: { includeInAnalysis: false, transferTreatment: 'savings' },
+      });
+    });
+  });
+
   describe('aPartThatIsNotOneRecord', () => {
     it('isRecordedByItsKindAlone', () => {
       const disable: Command = { kind: COMMAND_KIND.disableModule, module: 'networth' };

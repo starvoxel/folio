@@ -14,6 +14,7 @@
 import type { Clock } from '../domain/clock.js';
 import type { YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
+import type { TransferTreatment } from '../modules/household/household-account.js';
 import { PART_KIND, type ChangePart, type ChangeSet, type EntityChange } from './change-set.js';
 import type { CommandKind } from './command.js';
 
@@ -30,6 +31,8 @@ export interface AuditFields {
   readonly fraud?: boolean;
   readonly value?: Money;
   readonly startingBalance?: Money | null;
+  readonly includeInAnalysis?: boolean;
+  readonly transferTreatment?: TransferTreatment;
 }
 
 /** One entity a change set touched. */
@@ -68,7 +71,11 @@ const AUDIT: { readonly [K in ChangePart['kind']]: (part: PartOf<K>) => AuditedE
     recorded(part, (observation) => ({ value: observation.value })),
   [PART_KIND.account]: (part) =>
     recorded(part, (account) => ({ startingBalance: account.startingBalance?.amount ?? null })),
-  [PART_KIND.householdAccount]: (part) => recorded(part, () => null),
+  [PART_KIND.householdAccount]: (part) =>
+    recorded(part, (settings) => ({
+      includeInAnalysis: settings.includeInAnalysis,
+      transferTreatment: settings.transferTreatment,
+    })),
   [PART_KIND.category]: (part) => recorded(part, () => null),
   [PART_KIND.enabledModules]: unrecorded,
   [PART_KIND.setupProgress]: unrecorded,
