@@ -166,6 +166,11 @@ test.describe('screens', () => {
       await page.getByTestId('topbar-month').click();
       await expect(page.getByRole('listbox')).toBeVisible();
       await captureBothThemes(page, 'topbar-month-open');
+      await page.getByRole('option').nth(3).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await page.getByTestId('topbar-month').click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await captureBothThemes(page, 'topbar-month-past-open');
       await page.keyboard.press('Escape');
     });
   });
