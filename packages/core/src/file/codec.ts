@@ -42,6 +42,7 @@ import {
 import {
   accountSettingsPartSchema,
   categoriesPartSchema,
+  transactionLineSchema,
 } from '../modules/household/part-schemas.js';
 import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
@@ -155,6 +156,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     'account-settings': model.householdAccounts,
     observations: model.observations,
     categories: model.categories,
+    transactions: model.transactions,
   };
   const registry = options.registry ?? SHIPPED_REGISTRY;
   const entries: ZipEntry[] = [];
@@ -843,6 +845,9 @@ function assemble(
     accounts: accounts.value,
     householdAccounts: accountSettings.value,
     categories: categories.value,
+    transactions: householdRead
+      ? keepValidLines('transactions', transactionLineSchema, raw['transactions'], damagedLines)
+      : [],
     moduleParts,
   };
   for (const spec of partsOf(registry).filter(

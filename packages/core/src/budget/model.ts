@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The in-memory budget (AD-1): household settings, setup progress, accounts, categories and
- * observations, plus the function that creates an empty one.
+ * The in-memory budget (AD-1): household settings, setup progress, accounts, categories,
+ * observations and transactions, plus the function that creates an empty one.
  */
 
 import type { Clock } from '../domain/clock.js';
@@ -17,6 +17,7 @@ import { MODULE } from '../file/modules.js';
 import type { Account } from '../shared/account.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
 import type { Observation } from '../shared/observation.js';
+import type { Transaction } from '../modules/household/transaction.js';
 import {
   INCOME_CATEGORY_ID,
   INCOME_CATEGORY_NAME,
@@ -49,6 +50,8 @@ export interface BudgetModel {
   /** Dated values for accounts and entries, oldest added first. */
   readonly observations: readonly Observation[];
   readonly categories: readonly Category[];
+  /** The household module's transactions (AD-6), in the order they were added. */
+  readonly transactions: readonly Transaction[];
   /** The content of each part of a registered module this model has no typed field for, by part name. */
   readonly moduleParts: Readonly<Record<string, unknown>>;
 }
@@ -74,6 +77,7 @@ export function createBudget(
     categories: household
       ? [{ id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null }]
       : [],
+    transactions: [],
     moduleParts: {},
   };
 }
