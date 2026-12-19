@@ -27,6 +27,12 @@ function allTestIds(): string[] {
     testIds.settings.reset,
     ...(['light', 'dark', 'system'] as const).map((theme) => testIds.settings.themeOption(theme)),
     testIds.dialog.resetSettings,
+    ...[testIds.setup.accountForm, testIds.accounts.addForm].flatMap((form) => [
+      ...Object.values(form).filter((value) => typeof value === 'string'),
+      form.analysisOption('yes'),
+    ]),
+    testIds.accounts.add,
+    testIds.accounts.addError,
   ];
 }
 

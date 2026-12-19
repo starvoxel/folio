@@ -11,7 +11,6 @@
 import type { ReactElement } from 'react';
 
 import {
-  Button,
   Dialog,
   DialogActions,
   DialogBody,
@@ -20,8 +19,26 @@ import {
   DialogTitle,
 } from '@fluentui/react-components';
 
+import { ActionButton } from './action-button.js';
+import type { AppIconName } from './icons.js';
+
 /** Properties of `ConfirmDialog`. */
-export interface ConfirmDialogProps {
+export type ConfirmDialogProps = ConfirmDialogBase &
+  (
+    | {
+        /** `delete` when confirming removes something, matching the button that opened the dialog. */
+        readonly confirmKind: 'delete';
+        readonly confirmIcon?: never;
+      }
+    | {
+        readonly confirmKind?: never;
+        /** The icon of the confirm button, matching the button that opened the dialog. */
+        readonly confirmIcon: AppIconName;
+      }
+  );
+
+/** Properties of `ConfirmDialog` other than the confirm button's look. */
+interface ConfirmDialogBase {
   readonly open: boolean;
   readonly title: string;
   readonly message: string;
@@ -56,20 +73,28 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
           <DialogTitle>{props.title}</DialogTitle>
           <DialogContent>{props.message}</DialogContent>
           <DialogActions>
-            <Button
-              appearance="secondary"
+            <ActionButton
+              label={props.cancelLabel}
+              kind="cancel"
               onClick={props.onCancel}
-              data-testid={`${props.testId}-cancel`}
-            >
-              {props.cancelLabel}
-            </Button>
-            <Button
-              appearance="primary"
-              onClick={props.onConfirm}
-              data-testid={`${props.testId}-confirm`}
-            >
-              {props.confirmLabel}
-            </Button>
+              testId={`${props.testId}-cancel`}
+            />
+            {props.confirmKind === undefined ? (
+              <ActionButton
+                label={props.confirmLabel}
+                emphasis="primary"
+                icon={props.confirmIcon}
+                onClick={props.onConfirm}
+                testId={`${props.testId}-confirm`}
+              />
+            ) : (
+              <ActionButton
+                label={props.confirmLabel}
+                kind={props.confirmKind}
+                onClick={props.onConfirm}
+                testId={`${props.testId}-confirm`}
+              />
+            )}
           </DialogActions>
         </DialogBody>
       </DialogSurface>

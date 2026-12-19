@@ -19,6 +19,8 @@ import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
 import { webDigest } from '../session/web-digest.js';
 import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
+import { FILE_STATUS_TEXT } from './file-status.js';
+import { isMenuCommandAvailable, MENU_ENTRIES } from './menu-commands.js';
 
 /**
  * @returns A source of distinct ids.
@@ -112,8 +114,28 @@ describe('App', () => {
       for (const name of ['Menu', 'Undo', 'Redo', 'Import CSV', 'Month']) {
         expect(screen.getByRole(name === 'Month' ? 'combobox' : 'button', { name })).toBeDefined();
       }
-      expect(screen.getByTestId('topbar-file-name').textContent).toBe('Household 2026.folio');
-      expect(screen.getByTestId('topbar-save-status').textContent).toBe('Saved automatically');
+      expect(screen.getByTestId('topbar-file-name').textContent).toBe(FILE_STATUS_TEXT.noFile);
+      expect(screen.queryByTestId('topbar-save-status')).toBeNull();
+    });
+  });
+
+  describe('commandsWhoseFeatureIsNotBuilt', () => {
+    it('showTheirButtonsAndMenuEntriesDisabled', async () => {
+      await renderApp();
+      for (const [testId, command] of [
+        ['topbar-undo', 'undo'],
+        ['topbar-redo', 'redo'],
+        ['topbar-import-csv', 'importCsv'],
+      ] as const) {
+        expect(screen.getByTestId<HTMLButtonElement>(testId).disabled).toBe(
+          !isMenuCommandAvailable(command),
+        );
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      const entries = await screen.findAllByRole('menuitem');
+      expect(entries.map((entry) => entry.getAttribute('aria-disabled') === 'true')).toEqual(
+        MENU_ENTRIES.map((entry) => !isMenuCommandAvailable(entry.command)),
+      );
     });
   });
 
@@ -152,6 +174,22 @@ describe('App', () => {
     });
   });
 
+  describe('aPastMonthChosenInThePicker', () => {
+    it('stillOffersTheLaterMonthsUpToTheCurrentOne', async () => {
+      const { store } = await renderApp();
+      fireEvent.click(screen.getByRole('combobox', { name: 'Month' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'August 2026' }));
+      await waitFor(() => {
+        expect(store.getState().month).toBe('2026-08');
+      });
+      fireEvent.click(screen.getByRole('combobox', { name: 'Month' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'November 2026' }));
+      await waitFor(() => {
+        expect(store.getState().month).toBe('2026-11');
+      });
+    });
+  });
+
   describe('aMenuCommandFromTheHost', () => {
     it('showsTheSettingsPageForSettings', async () => {
       const { host, store } = await renderApp();
@@ -178,6 +216,24 @@ describe('App', () => {
       expect(host.controls.fileBytes('/data/Fresh.folio')).toBeDefined();
     });
 
+    it('showsTheNewFileAsSavedUntilItChanges', async () => {
+      const { host } = await renderApp();
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('dialog-setup-next'));
+      fireEvent.change(screen.getByTestId('setup-account-name'), { target: { value: 'Everyday' } });
+      fireEvent.click(screen.getByTestId('setup-account-add'));
+      fireEvent.click(screen.getByTestId('dialog-setup-close'));
+      expect((await screen.findByTestId('topbar-save-status')).textContent).toBe(
+        FILE_STATUS_TEXT.saved,
+      );
+      fireEvent.click(screen.getByTestId('nav-accounts'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Open Everyday' }));
+      fireEvent.click(within(screen.getByTestId('account-manage-toggle')).getByRole('button'));
+      fireEvent.click(await screen.findByTestId('account-action-archive'));
+      expect(screen.getByTestId('topbar-save-status').textContent).toBe(FILE_STATUS_TEXT.unsaved);
+    });
+
     it('closesTheDialogWithoutAFileWhenTheLocationIsCancelledAfterClose', async () => {
       const { host, store } = await renderApp();
       host.controls.emitMenuCommand('new');
@@ -186,7 +242,7 @@ describe('App', () => {
         expect(store.getState().setup.kind).toBe(SETUP_FLOW_KIND.closed);
       });
       expect(host.controls.fileBytes('/data/Fresh.folio')).toBeUndefined();
-      expect(store.getState().fileName).toBe('Household 2026.folio');
+      expect(store.getState().fileName).toBeNull();
     });
 
     it('keepsTheDialogOpenWhenTheLocationIsCancelledAfterFinish', async () => {

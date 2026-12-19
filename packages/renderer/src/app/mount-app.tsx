@@ -53,8 +53,9 @@ export async function mountApp(
   const info = await host.getInfo();
   const clock = options.clock ?? systemClock();
   const store = createAppStore(clock);
+  const documents = createDocumentController(createHostSession(host, clock));
   if (info.automation) {
-    installAutomation(window, store);
+    installAutomation(window, store, documents);
   }
   const root = createRoot(container);
   root.render(
@@ -68,7 +69,7 @@ export async function mountApp(
           input: info.input,
           clock,
           ids: () => crypto.randomUUID(),
-          documents: createDocumentController(createHostSession(host, clock)),
+          documents,
         }}
       >
         <App />

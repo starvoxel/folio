@@ -22,7 +22,9 @@ export const ACCOUNTS_TEXT = {
   noBudget: 'No budget is open. Choose New from the menu to make one.',
   listTitle: 'Your accounts',
   listLabel: 'Accounts',
-  empty: 'No accounts yet.',
+  empty: 'No accounts yet. Add one to start tracking it.',
+  addAccount: 'Add account',
+  addTitle: 'Add an account',
   archivedTitle: (count: number): string => `Archived (${String(count)})`,
   archivedLabel: 'Archived accounts',
   open: (name: string): string => `Open ${name}`,
@@ -53,6 +55,10 @@ export const ACCOUNTS_TEXT = {
   enterBalance: 'Enter the balance',
   enterBalanceHint: 'What the account holds now, such as 1250.50. For a credit card, what you owe.',
   saveBalance: 'Save balance',
+  changeBalance: 'Change starting balance',
+  correctBalance: 'Starting balance',
+  correctBalanceHint:
+    'Such as 1250.50. For a credit card, what you owed. It can be changed until your first import.',
   transactionsTitle: 'Transactions',
   transactionsEmpty:
     'No transactions yet. Importing a CSV file is not available yet; when it is, this account’s transactions appear here.',
