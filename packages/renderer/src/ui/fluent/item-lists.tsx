@@ -7,82 +7,76 @@
 // ------------------------------
 
 /**
- * App-owned lists for the setup dialog: lines with a remove button, and lines that can also be
- * switched on or off and renamed.
+ * An app-owned checklist for the setup dialog: lines that can be ticked on or off, renamed and
+ * removed, with sublines indented under their main line.
  */
 
 import type { ReactElement } from 'react';
 
-import { Button, Input, Switch, makeStyles, tokens } from '@fluentui/react-components';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Tooltip,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from '@fluentui/react-components';
+import { Delete20Regular, LockClosed20Regular } from '@fluentui/react-icons';
 
+// Every line has the same three columns (tick, name, remove), so the name boxes line up; a subline
+// starts one step in, behind a guide line that ties it to its main line.
 const useStyles = makeStyles({
+  // The list scrolls inside a frame, so what follows it (the add form) stays in view.
+  frame: {
+    maxHeight: '40vh',
+    overflowY: 'auto',
+    padding: tokens.spacingVerticalS,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusMedium,
+  },
   list: {
     display: 'flex',
     flexDirection: 'column',
-    rowGap: tokens.spacingVerticalS,
+    rowGap: tokens.spacingVerticalXS,
     margin: 0,
     padding: 0,
     listStyleType: 'none',
   },
   row: {
-    display: 'flex',
+    display: 'grid',
+    gridTemplateColumns: `auto minmax(0, 1fr) ${tokens.spacingHorizontalXXXL}`,
     alignItems: 'center',
     columnGap: tokens.spacingHorizontalS,
   },
-  grow: {
-    flexGrow: 1,
+  main: {
+    marginTop: tokens.spacingVerticalS,
+    ':first-child': {
+      marginTop: 0,
+    },
   },
-  indent: {
-    paddingLeft: tokens.spacingHorizontalXXL,
+  sub: {
+    marginLeft: tokens.spacingHorizontalL,
+    paddingLeft: tokens.spacingHorizontalL,
+    borderLeft: `${tokens.strokeWidthThick} solid ${tokens.colorNeutralStroke2}`,
+  },
+  lock: {
+    justifySelf: 'center',
+    color: tokens.colorNeutralForeground3,
+  },
+  mainName: {
+    fontWeight: tokens.fontWeightSemibold,
   },
 });
 
-/** One line of a `RemovableList`. */
-export interface RemovableItem {
-  readonly id: string;
-  readonly text: string;
-  readonly removeLabel: string;
-  readonly removeTestId: string;
-  readonly onRemove: () => void;
-}
-
-/** Properties of `RemovableList`. */
-export interface RemovableListProps {
-  /** Names the list for screen readers. */
-  readonly label: string;
-  readonly items: readonly RemovableItem[];
-  readonly testId: string;
-}
-
-/**
- * A list of lines of text, each with a remove button.
- * @param props - The label and the items.
- * @returns The list element.
- */
-export function RemovableList(props: RemovableListProps): ReactElement {
-  const styles = useStyles();
-  return (
-    <ul className={styles.list} aria-label={props.label} data-testid={props.testId}>
-      {props.items.map((item) => (
-        <li key={item.id} className={styles.row}>
-          <span className={styles.grow}>{item.text}</span>
-          <Button appearance="subtle" onClick={item.onRemove} data-testid={item.removeTestId}>
-            {item.removeLabel}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** One line of an `EditableToggleList`: a switch, a name that can be changed, and a remove button. */
-export interface EditableToggleItem {
+/** One line of an `EditableCheckList`: a tick box, a name that can be changed, and a remove button. */
+export interface EditableCheckItem {
   readonly id: string;
   readonly name: string;
   readonly on: boolean;
-  /** A locked line cannot be switched off or removed. */
+  /** A locked line stays ticked and cannot be removed. */
   readonly locked: boolean;
-  /** Subcategories are shown indented under their main category. */
+  /** Sublines, such as subcategories, are shown indented under their main line. */
   readonly indented: boolean;
   readonly toggleLabel: string;
   readonly nameLabel: string;
@@ -102,7 +96,7 @@ export interface EditableToggleItem {
  * @param item - The line it belongs to.
  * @returns The text the box should show.
  */
-function committedName(typed: string, item: EditableToggleItem): string {
+function committedName(typed: string, item: EditableCheckItem): string {
   const name = typed.trim();
   if (name === '') {
     return item.name;
@@ -111,58 +105,71 @@ function committedName(typed: string, item: EditableToggleItem): string {
   return name;
 }
 
-/** Properties of `EditableToggleList`. */
-export interface EditableToggleListProps {
+/** Properties of `EditableCheckList`. */
+export interface EditableCheckListProps {
   readonly label: string;
-  readonly items: readonly EditableToggleItem[];
+  readonly items: readonly EditableCheckItem[];
   readonly testId: string;
 }
 
 /**
- * A list where each line can be switched on or off, renamed or removed.
+ * A checklist where each line can be ticked on or off, renamed or removed, scrolling inside a frame.
+ * A locked line's box is disabled and a lock stands where its remove button would be.
  * @param props - The label and the items.
  * @returns The list element.
  */
-export function EditableToggleList(props: EditableToggleListProps): ReactElement {
+export function EditableCheckList(props: EditableCheckListProps): ReactElement {
   const styles = useStyles();
   return (
-    <ul className={styles.list} aria-label={props.label} data-testid={props.testId}>
-      {props.items.map((item) => (
-        <li key={item.id} className={`${styles.row} ${item.indented ? styles.indent : ''}`}>
-          <Switch
-            aria-label={item.toggleLabel}
-            checked={item.on}
-            disabled={item.locked}
-            onChange={(_event, data) => {
-              item.onToggle(data.checked);
-            }}
-            data-testid={item.toggleTestId}
-          />
-          <Input
-            className={styles.grow}
-            aria-label={item.nameLabel}
-            key={item.name}
-            defaultValue={item.name}
-            onBlur={(event) => {
-              const box = event.currentTarget;
-              box.value = committedName(box.value, item);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
+    <div className={styles.frame}>
+      <ul className={styles.list} aria-label={props.label} data-testid={props.testId}>
+        {props.items.map((item) => (
+          <li
+            key={item.id}
+            className={mergeClasses(styles.row, item.indented ? styles.sub : styles.main)}
+          >
+            <Checkbox
+              aria-label={item.toggleLabel}
+              checked={item.on}
+              disabled={item.locked}
+              onChange={(_event, data) => {
+                item.onToggle(data.checked === true);
+              }}
+              data-testid={item.toggleTestId}
+            />
+            <Input
+              aria-label={item.nameLabel}
+              key={item.name}
+              defaultValue={item.name}
+              input={{ className: item.indented ? undefined : styles.mainName }}
+              onBlur={(event) => {
                 const box = event.currentTarget;
                 box.value = committedName(box.value, item);
-              }
-            }}
-            data-testid={item.nameTestId}
-          />
-          {!item.locked && (
-            <Button appearance="subtle" onClick={item.onRemove} data-testid={item.removeTestId}>
-              {item.removeLabel}
-            </Button>
-          )}
-        </li>
-      ))}
-    </ul>
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  const box = event.currentTarget;
+                  box.value = committedName(box.value, item);
+                }
+              }}
+              data-testid={item.nameTestId}
+            />
+            {item.locked ? (
+              <LockClosed20Regular aria-hidden className={styles.lock} />
+            ) : (
+              <Tooltip content={item.removeLabel} relationship="label">
+                <Button
+                  appearance="subtle"
+                  icon={<Delete20Regular aria-hidden />}
+                  onClick={item.onRemove}
+                  data-testid={item.removeTestId}
+                />
+              </Tooltip>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

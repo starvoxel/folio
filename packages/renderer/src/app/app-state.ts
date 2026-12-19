@@ -28,9 +28,8 @@ import type { PageId } from './pages.js';
 export interface AppState {
   readonly page: PageId;
   readonly themePreference: ThemePreference;
-  /** Placeholder until files can be opened: the name the top bar shows. */
-  readonly fileName: string;
-  readonly hasUnsavedChanges: boolean;
+  /** The open budget file's name; null while none is open. */
+  readonly fileName: string | null;
   /** The month the month picker shows. */
   readonly month: YearMonth;
   /** False until the machine settings have been read. */
@@ -51,8 +50,7 @@ export function initialAppState(clock: Clock): AppState {
   return {
     page: 'overview',
     themePreference: 'system',
-    fileName: 'Household 2026.folio',
-    hasUnsavedChanges: false,
+    fileName: null,
     month: currentMonth(clock),
     ready: false,
     setup: SETUP_CLOSED,
@@ -120,11 +118,11 @@ export function updateSetup(state: AppState, move: (flow: SetupFlow) => SetupFlo
 }
 
 /**
- * Show a budget file as the open one: its name in the top bar, with nothing unsaved.
+ * Show a budget file as the open one: its name in the top bar.
  * @param state - The current state.
  * @param fileName - The file's name.
  * @returns The new state.
  */
 export function showOpenFile(state: AppState, fileName: string): AppState {
-  return { ...state, fileName, hasUnsavedChanges: false };
+  return { ...state, fileName };
 }

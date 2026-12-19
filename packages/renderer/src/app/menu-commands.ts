@@ -29,16 +29,41 @@ export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly la
   { command: 'about', label: 'About' },
 ];
 
+type MenuHandler = (store: AppStore) => void;
+
+// Null marks a command whose feature is not built yet; its menu entry and button show disabled.
+const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
+  new: (store) => {
+    store.setState((state) => updateSetup(state, openSetup));
+  },
+  open: null,
+  save: null,
+  saveAs: null,
+  closeFile: null,
+  undo: null,
+  redo: null,
+  importCsv: null,
+  settings: (store) => {
+    store.setState((state) => navigateTo(state, 'settings'));
+  },
+  about: null,
+};
+
 /**
- * Carry out a menu command, from the hamburger menu or the host's native menu. Settings and New do
- * something so far; the rest arrive with their features and are ignored until then.
+ * Tell whether a menu command does anything yet.
+ * @param command - The command.
+ * @returns True when its feature is built.
+ */
+export function isMenuCommandAvailable(command: MenuCommand): boolean {
+  return MENU_HANDLERS[command] !== null;
+}
+
+/**
+ * Carry out a menu command, from the hamburger menu or the host's native menu. A command whose
+ * feature is not built yet is ignored.
  * @param store - The app state.
  * @param command - The command to carry out.
  */
 export function handleMenuCommand(store: AppStore, command: MenuCommand): void {
-  if (command === 'settings') {
-    store.setState((state) => navigateTo(state, 'settings'));
-  } else if (command === 'new') {
-    store.setState((state) => updateSetup(state, openSetup));
-  }
+  MENU_HANDLERS[command]?.(store);
 }

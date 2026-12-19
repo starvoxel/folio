@@ -11,7 +11,6 @@
 import type { ReactElement } from 'react';
 
 import {
-  Button,
   Dialog,
   DialogActions,
   DialogBody,
@@ -20,6 +19,8 @@ import {
   DialogTitle,
 } from '@fluentui/react-components';
 
+import { ActionButton } from './action-button.js';
+
 /** Properties of `ConfirmDialog`. */
 export interface ConfirmDialogProps {
   readonly open: boolean;
@@ -27,6 +28,8 @@ export interface ConfirmDialogProps {
   readonly message: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
+  /** `danger` when confirming removes something, matching the button that opened the dialog. */
+  readonly confirmEmphasis?: 'primary' | 'danger';
   readonly onConfirm: () => void;
   /** Called by the cancel button, by Escape and by a click outside the dialog. */
   readonly onCancel: () => void;
@@ -56,20 +59,17 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
           <DialogTitle>{props.title}</DialogTitle>
           <DialogContent>{props.message}</DialogContent>
           <DialogActions>
-            <Button
-              appearance="secondary"
+            <ActionButton
+              label={props.cancelLabel}
               onClick={props.onCancel}
-              data-testid={`${props.testId}-cancel`}
-            >
-              {props.cancelLabel}
-            </Button>
-            <Button
-              appearance="primary"
+              testId={`${props.testId}-cancel`}
+            />
+            <ActionButton
+              label={props.confirmLabel}
+              emphasis={props.confirmEmphasis ?? 'primary'}
               onClick={props.onConfirm}
-              data-testid={`${props.testId}-confirm`}
-            >
-              {props.confirmLabel}
-            </Button>
+              testId={`${props.testId}-confirm`}
+            />
           </DialogActions>
         </DialogBody>
       </DialogSurface>

@@ -14,18 +14,21 @@ import {
   fixedClock,
   id,
   localDate,
+  money,
   MODULE,
   SHIPPED_REGISTRY,
   type BudgetModel,
   type Command,
   type CommandContext,
   type CommandFailure,
+  type IdSource,
 } from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ACCOUNT_ACTION } from '../accounts/account-view.js';
+import { ACCOUNT_ACTION, BALANCE_INPUT_FAILURE } from '../accounts/account-view.js';
+import { ACCOUNTS_TEXT, BALANCE_FAILURE_TEXT } from '../accounts/accounts-messages.js';
 import { testIds } from '../app/test-ids.js';
 import { AccountsContent } from './accounts-content.js';
 
@@ -33,6 +36,8 @@ const today = localDate('2026-12-18');
 const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const card = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const ids = testIds.accounts;
+const added = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000003');
+const nextIds: IdSource = () => added;
 
 /**
  * @param months - The months a command must not change.
@@ -89,30 +94,48 @@ const archiveCard: Command = { kind: COMMAND_KIND.archiveAccount, id: card, on: 
  * @param props - The starting model and the context commands are checked against.
  * @param props.initial - The model to start from.
  * @param props.context - The locked months and checks.
+ * @param props.ids - Supplies the ids of added accounts.
  * @returns The content with live state.
  */
 function Harness(props: {
   readonly initial: BudgetModel;
   readonly context: CommandContext;
+  readonly ids: IdSource;
 }): ReactElement {
   const [model, setModel] = useState(props.initial);
+  // Read by each command, as the open budget's store is, so commands in one handler build on each other.
+  const latest = useRef(props.initial);
   const onCommand = (command: Command): CommandFailure | null => {
-    const applied = applyCommand(model, command, props.context);
+    const applied = applyCommand(latest.current, command, props.context);
     if (!applied.ok) {
       return applied.error;
     }
+    latest.current = applied.value.model;
     setModel(applied.value.model);
     return null;
   };
-  return <AccountsContent model={model} today={today} onCommand={onCommand} />;
+  return <AccountsContent model={model} today={today} ids={props.ids} onCommand={onCommand} />;
 }
 
 /**
  * @param model - The budget to show.
  * @param context - What commands are checked against.
+ * @param idSource - Supplies the ids of added accounts.
  */
-function show(model: BudgetModel, context: CommandContext = contextWith()): void {
-  render(<Harness initial={model} context={context} />);
+function show(
+  model: BudgetModel,
+  context: CommandContext = contextWith(),
+  idSource: IdSource = nextIds,
+): void {
+  render(<Harness initial={model} context={context} ids={idSource} />);
+}
+
+/**
+ * @param testId - The id of a text box.
+ * @param value - What to type.
+ */
+function type(testId: string, value: string): void {
+  fireEvent.change(screen.getByTestId(testId), { target: { value } });
 }
 
 /**
@@ -136,7 +159,71 @@ describe('AccountsContent', () => {
     it('saysThereAreNone', () => {
       show(modelAfter([]));
       expect(screen.queryByTestId(ids.list)).toBeNull();
-      expect(screen.getByText('No accounts yet.')).toBeDefined();
+      expect(screen.getByText(ACCOUNTS_TEXT.empty)).toBeDefined();
+    });
+
+    it('offersToAddOne', () => {
+      show(modelAfter([]));
+      expect(screen.getByRole('button', { name: ACCOUNTS_TEXT.addAccount })).toBeDefined();
+    });
+  });
+
+  describe('addingAnAccount', () => {
+    it('opensTheFormWithFocusOnTheName', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.add);
+      expect(document.activeElement).toBe(screen.getByTestId(ids.addForm.name));
+      expect(screen.queryByTestId(ids.add)).toBeNull();
+    });
+
+    it('addsItsRowWithFocusOnItAndClosesTheForm', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.add);
+      type(ids.addForm.name, 'Rainy day');
+      press(ids.addForm.add);
+      expect(document.activeElement).toBe(screen.getByTestId(ids.row(added)));
+      expect(screen.queryByTestId(ids.addForm.name)).toBeNull();
+    });
+
+    it('keepsTheStartingBalanceTyped', () => {
+      show(modelAfter([]));
+      press(ids.add);
+      type(ids.addForm.name, 'Rainy day');
+      type(ids.addForm.balance, '1250.50');
+      press(ids.addForm.add);
+      press(ids.row(added));
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
+    });
+  });
+
+  describe('addingAnAccountWithNoName', () => {
+    it('showsTheErrorAndAddsNothing', () => {
+      show(modelAfter([]));
+      press(ids.add);
+      press(ids.addForm.add);
+      expect(screen.getByText('Give the account a name.')).toBeDefined();
+      expect(screen.queryByTestId(ids.list)).toBeNull();
+    });
+  });
+
+  describe('cancellingAnAdd', () => {
+    it('closesTheFormWithFocusOnTheListTitle', () => {
+      show(modelAfter([]));
+      press(ids.add);
+      press(ids.addForm.cancel);
+      expect(screen.queryByTestId(ids.addForm.name)).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your accounts' }));
+    });
+  });
+
+  describe('aRefusedAdd', () => {
+    it('showsWhyAndKeepsWhatWasTyped', () => {
+      show(modelAfter([addEveryday]), contextWith(), () => everyday);
+      press(ids.add);
+      type(ids.addForm.name, 'Rainy day');
+      press(ids.addForm.add);
+      expect(screen.getByTestId(ids.addError)).toBeDefined();
+      expect(screen.getByTestId(ids.addForm.name)).toHaveProperty('value', 'Rainy day');
     });
   });
 
@@ -338,6 +425,68 @@ describe('AccountsContent', () => {
       expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
       expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
+    });
+  });
+
+  describe('correctingASavedStartingBalance', () => {
+    /** Open Everyday with a starting balance of 1250.50 and start correcting it. */
+    function startCorrecting(): void {
+      show(
+        modelAfter([
+          addEveryday,
+          { kind: COMMAND_KIND.setStartingBalance, id: everyday, entered: money(125_050) },
+        ]),
+      );
+      press(ids.row(everyday));
+      press(ids.detail.balanceChange);
+    }
+
+    it('startsFromTheSavedAmountWithFocusInTheField', () => {
+      startCorrecting();
+      const field = screen.getByTestId(ids.detail.balanceInput);
+      expect(field).toHaveProperty('value', '1250.50');
+      expect(document.activeElement).toBe(field);
+    });
+
+    it('savesTheNewAmountAndClosesTheField', () => {
+      startCorrecting();
+      type(ids.detail.balanceInput, '980');
+      press(ids.detail.balanceSave);
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$980\.00/u);
+      expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+      expect(screen.getByTestId(ids.detail.balanceChange)).toBeDefined();
+    });
+
+    it('refusesAnEmptyAmountWithTheSameMessageAsEntering', () => {
+      startCorrecting();
+      type(ids.detail.balanceInput, ' ');
+      press(ids.detail.balanceSave);
+      expect(screen.getByText(BALANCE_FAILURE_TEXT[BALANCE_INPUT_FAILURE.empty])).toBeDefined();
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
+    });
+
+    it('keepsTheAmountOnCancel', () => {
+      startCorrecting();
+      type(ids.detail.balanceInput, '980');
+      press(ids.detail.balanceCancel);
+      expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
+    });
+  });
+
+  describe('anArchivedAccountWithAStartingBalance', () => {
+    it('offersNoCorrection', () => {
+      show(
+        modelAfter([
+          addCard,
+          { kind: COMMAND_KIND.setStartingBalance, id: card, entered: money(300) },
+          archiveCard,
+        ]),
+      );
+      fireEvent.click(within(screen.getByTestId(`${ids.archived}-toggle`)).getByRole('button'));
+      press(ids.row(card));
+      expect(screen.queryByTestId(ids.detail.balanceChange)).toBeNull();
     });
   });
 

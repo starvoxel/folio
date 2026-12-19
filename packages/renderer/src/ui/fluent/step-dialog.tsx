@@ -10,7 +10,7 @@
  * A modal dialog for one step of several, with Back, Next and Close, over the design system.
  */
 
-import type { ReactElement, ReactNode } from 'react';
+import { useId, type ReactElement, type ReactNode } from 'react';
 
 import {
   Dialog,
@@ -25,7 +25,17 @@ import {
 
 import { ActionButton } from './action-button.js';
 
+// A margin above and below, so a long step never covers the whole window and the top bar. The
+// body's limit also takes off the surface's padding, which Fluent sets to spacingVerticalXXL.
+const WINDOW_MARGIN = tokens.spacingVerticalXXXL;
+
 const useStyles = makeStyles({
+  surface: {
+    maxHeight: `calc(100vh - 2 * ${WINDOW_MARGIN})`,
+  },
+  body: {
+    maxHeight: `calc(100vh - 2 * ${WINDOW_MARGIN} - 2 * ${tokens.spacingVerticalXXL})`,
+  },
   content: {
     display: 'flex',
     flexDirection: 'column',
@@ -33,6 +43,12 @@ const useStyles = makeStyles({
   },
   progress: {
     color: tokens.colorNeutralForeground2,
+  },
+  closeNote: {
+    alignSelf: 'center',
+    color: tokens.colorNeutralForeground2,
+    fontSize: tokens.fontSizeBase200,
+    lineHeight: tokens.lineHeightBase200,
   },
 });
 
@@ -45,6 +61,8 @@ export interface StepDialogProps {
   readonly backLabel: string;
   readonly nextLabel: string;
   readonly closeLabel: string;
+  /** Beside the buttons: what closing does, which the close button's short label cannot say. */
+  readonly closeNote: string;
   /** Null on the first step, which has nothing to go back to. */
   readonly onBack: (() => void) | null;
   readonly nextDisabled: boolean;
@@ -65,6 +83,7 @@ export interface StepDialogProps {
  */
 export function StepDialog(props: StepDialogProps): ReactElement {
   const styles = useStyles();
+  const closeNoteId = useId();
   return (
     <Dialog
       open
@@ -75,19 +94,25 @@ export function StepDialog(props: StepDialogProps): ReactElement {
         }
       }}
     >
-      <DialogSurface data-testid={props.testId}>
-        <DialogBody>
+      <DialogSurface className={styles.surface} data-testid={props.testId}>
+        <DialogBody className={styles.body}>
           <DialogTitle>{props.title}</DialogTitle>
           <DialogContent className={styles.content} aria-busy={props.busy}>
             <span className={styles.progress}>{props.progress}</span>
             {props.children}
           </DialogContent>
+          <DialogActions position="start">
+            <span id={closeNoteId} className={styles.closeNote}>
+              {props.closeNote}
+            </span>
+          </DialogActions>
           <DialogActions>
             <ActionButton
               label={props.closeLabel}
               testId={`${props.testId}-close`}
               onClick={props.onClose}
               disabled={props.busy}
+              describedBy={closeNoteId}
             />
             {props.onBack !== null && (
               <ActionButton

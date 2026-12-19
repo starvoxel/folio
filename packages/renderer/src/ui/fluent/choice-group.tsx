@@ -31,6 +31,8 @@ export interface ChoiceGroupProps<Value extends string> {
   readonly value: Value | null;
   readonly onChange: (value: Value) => void;
   readonly testId: string;
+  /** Shown under the group when the choice is missing or cannot be used. */
+  readonly error?: string | undefined;
 }
 
 /**
@@ -40,7 +42,12 @@ export interface ChoiceGroupProps<Value extends string> {
  */
 export function ChoiceGroup<Value extends string>(props: ChoiceGroupProps<Value>): ReactElement {
   return (
-    <Field label={props.label}>
+    <Field
+      label={props.label}
+      {...(props.error === undefined
+        ? {}
+        : { validationState: 'error' as const, validationMessage: props.error })}
+    >
       <RadioGroup
         layout="horizontal"
         value={props.value ?? ''}
