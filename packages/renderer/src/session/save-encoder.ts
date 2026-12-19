@@ -46,6 +46,7 @@ export interface EncodeWorker {
   postMessage(request: EncodeRequest): void;
   addEventListener(type: 'message', listener: (event: { data: EncodeReply }) => void): void;
   addEventListener(type: 'error' | 'messageerror', listener: () => void): void;
+  terminate(): void;
 }
 
 /** How long a save waits for the worker before it gives up on it (H1.6.5). */
@@ -86,6 +87,8 @@ export function workerEncoder(
   >();
   const giveUp = (): void => {
     dead = true;
+    // A worker that hangs would keep a core busy; stop it.
+    worker.terminate();
     for (const request of waiting.values()) {
       clearTimeout(request.timer);
       request.reject(new Error('The save worker stopped'));

@@ -36,6 +36,7 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
     error: (() => void)[];
     messageerror: (() => void)[];
   } = { message: [], error: [], messageerror: [] };
+  let terminated = 0;
   const worker: EncodeWorker = {
     postMessage: (request) => {
       const copy = structuredClone(request);
@@ -54,9 +55,13 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
     addEventListener: (type: 'message' | 'error' | 'messageerror', listener: never) => {
       listeners[type].push(listener);
     },
+    terminate: () => {
+      terminated += 1;
+    },
   };
   return {
     worker,
+    terminations: () => terminated,
     crash: (kind: 'error' | 'messageerror' = 'error') => {
       for (const listener of listeners[kind]) {
         listener();
@@ -125,8 +130,10 @@ describe('workerEncoder', () => {
 
   describe('aWorkerThatNeverAnswers', () => {
     it('isGivenUpAfterTheLimitAndTheFallbackTakesOver', async () => {
-      const encode = workerEncoder(fakeWorker(() => null).worker, fallback, 10);
+      const { worker, terminations } = fakeWorker(() => null);
+      const encode = workerEncoder(worker, fallback, 10);
       await expect(encode(model, encoding)).rejects.toThrow();
+      expect(terminations()).toBe(1);
       const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
       expect(decoded.ok).toBe(true);
     });
