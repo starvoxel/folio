@@ -30,7 +30,7 @@ import {
   type FileRef,
 } from '@folio/host-api';
 
-import { createBudgetDocument } from './budget-document.js';
+import { createBudgetDocument, SAVE_STATUS, saveStatusOf } from './budget-document.js';
 import { createFileSession } from './file-session.js';
 import { webDigest } from './web-digest.js';
 
@@ -196,6 +196,22 @@ describe('BudgetDocument', () => {
         error: { kind: 'changedOnDisk' },
       });
       expect(document.store.getState().dirty).toBe(true);
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.failed);
+    });
+
+    it('showsSavingWhileItRunsThenSaved', async () => {
+      const { document } = await setup();
+      document.dispatch({
+        kind: COMMAND_KIND.addAccount,
+        id: accountId,
+        name: 'Everyday',
+        type: 'chequing',
+      });
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.unsaved);
+      const saving = document.save(SAVE_TRIGGER.manual);
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.saving);
+      await saving;
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.saved);
     });
   });
 

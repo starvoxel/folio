@@ -11,6 +11,8 @@ key_files:
   - packages/renderer/src/session/budget-document.ts
   - packages/renderer/src/session/document-controller.ts
   - packages/renderer/src/session/open-budget.ts
+  - packages/renderer/src/session/save-timing.ts
+  - packages/renderer/src/session/save-coordinator.ts
   - apps/desktop/src/main/menu-template.ts
   - apps/desktop/src/main/menu-automation.ts
   - apps/desktop/src/main/dropped-files.ts
@@ -36,9 +38,9 @@ The renderer opens and saves through one `FileSession` (`packages/renderer/src/s
 
 ## The open budget
 
-`createBudgetDocument` holds the model of the open file in a core store, changes it only through `applyCommand` and saves through the file session, so screens read one store and call `dispatch` and `save`. It is dirty after any command that succeeded, and clean again after a save only if the model did not change while the save ran. Account parts of the file carry a starting balance, or null when none was entered (AD-4).
+`createBudgetDocument` holds the model of the open file in a core store, changes it only through `applyCommand` and saves through the file session, so screens read one store and call `dispatch` and `save`. It is dirty after any command that succeeded, and clean again after a save only if the model did not change while the save ran. Its state also says whether a save is running and why the last one failed, and `saveStatusOf` turns that into what the save indicator shows (saving, failed, unsaved or saved); a failure keeps showing until a save succeeds, so a refused save never looks clean. Account parts of the file carry a starting balance, or null when none was entered (AD-4).
 
-`createDocumentController` holds the one open document for the app. Its `createBudget` makes a new file through the session, applies the commands the setup dialog produced and saves. When the save fails the file stays open and unsaved, and `retrySave` writes it again without asking for a location a second time. `subscribe` reports when another document becomes the open one, and `watchOpenBudget` joins that with the document's own store into one source for `useSyncExternalStore`, so a page such as Accounts re-renders on a command or a newly opened file through the `useOpenBudget` hook.
+`createDocumentController` holds the one open document for the app, with a save coordinator (`createSaveCoordinator`) for it. Its `createBudget` makes a new file through the session, applies the commands the setup dialog produced and saves. When the save fails the file stays open and unsaved, and `retrySave` writes it again without asking for a location a second time. Every save goes through the coordinator. It runs one save at a time, and requests made during one join a single follow-up, so edits made while a save runs are in the next one. Manual, close, month and setup saves run at once; autosave and the save after an import are timed by the pure `nextSave`: the autosave is due the interval after the first unsaved change, an import's save at once, and either waits until the minimum gap since the last save has passed (H1.6.4). A file that changed on disk or is gone stops timed saves until a save the person asks for succeeds. `close` drops the model without saving, lets a save that is already writing finish, then releases the lock. `subscribe` reports when another document becomes the open one, and `watchOpenBudget` joins that with the document's own store into one source for `useSyncExternalStore`, so a page such as Accounts re-renders on a command or a newly opened file through the `useOpenBudget` hook.
 
 ## Menus and file drops
 

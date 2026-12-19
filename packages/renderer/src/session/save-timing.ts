@@ -11,26 +11,17 @@
  * settings and a clock reading (H1.6 to H1.6.4). Pure, so a fixed clock tests every rule.
  */
 
-/** Why a save was asked for. */
-export const SAVE_REASON = {
-  autosave: 'autosave',
-  manual: 'manual',
-  close: 'close',
-  monthChange: 'monthChange',
-  import: 'import',
-} as const;
-
-/** Why a save was asked for. */
-export type SaveReason = (typeof SAVE_REASON)[keyof typeof SAVE_REASON];
+import { SAVE_TRIGGER, type SaveTrigger } from '@folio/host-api';
 
 /**
- * The reasons that save at once, whatever the gap: the person asked (H1.6.1), the app or file is
- * closing (H1.6.3), or a month was closed or reopened (H1.6.2).
+ * The triggers that save at once, whatever the gap: the person asked (H1.6.1), the app or file is
+ * closing (H1.6.3), a month was closed or reopened (H1.6.2), or setup made the file.
  */
-export const SAVES_AT_ONCE: ReadonlySet<SaveReason> = new Set([
-  SAVE_REASON.manual,
-  SAVE_REASON.close,
-  SAVE_REASON.monthChange,
+export const SAVES_AT_ONCE: ReadonlySet<SaveTrigger> = new Set([
+  SAVE_TRIGGER.manual,
+  SAVE_TRIGGER.close,
+  SAVE_TRIGGER.monthChange,
+  SAVE_TRIGGER.setup,
 ]);
 
 /** What the timing says to do. */

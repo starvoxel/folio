@@ -6,13 +6,13 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SAVE_TRIGGER } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
 import {
   minutesToMs,
   nextSave,
   SAVE_DECISION_KIND,
-  SAVE_REASON,
   SAVES_AT_ONCE,
   type SaveTiming,
 } from './save-timing.js';
@@ -105,7 +105,12 @@ describe('SAVES_AT_ONCE', () => {
   describe('everyReason', () => {
     it('holdsOnlyTheOnesThatAreNeverDelayed', () => {
       expect([...SAVES_AT_ONCE].sort()).toEqual(
-        [SAVE_REASON.close, SAVE_REASON.manual, SAVE_REASON.monthChange].sort(),
+        [
+          SAVE_TRIGGER.close,
+          SAVE_TRIGGER.manual,
+          SAVE_TRIGGER.monthChange,
+          SAVE_TRIGGER.setup,
+        ].sort(),
       );
     });
   });
