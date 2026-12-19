@@ -60,6 +60,8 @@ export interface StepDialogProps {
   readonly children: ReactNode;
   readonly backLabel: string;
   readonly nextLabel: string;
+  /** True on the last step, whose Next finishes the dialog and so shows a checkmark. */
+  readonly lastStep: boolean;
   readonly closeLabel: string;
   /** Beside the buttons: what closing does, which the close button's short label cannot say. */
   readonly closeNote: string;
@@ -109,6 +111,7 @@ export function StepDialog(props: StepDialogProps): ReactElement {
           <DialogActions>
             <ActionButton
               label={props.closeLabel}
+              kind="close"
               testId={`${props.testId}-close`}
               onClick={props.onClose}
               disabled={props.busy}
@@ -117,6 +120,7 @@ export function StepDialog(props: StepDialogProps): ReactElement {
             {props.onBack !== null && (
               <ActionButton
                 label={props.backLabel}
+                kind="back"
                 testId={`${props.testId}-back`}
                 onClick={props.onBack}
                 disabled={props.busy}
@@ -126,7 +130,7 @@ export function StepDialog(props: StepDialogProps): ReactElement {
               label={props.nextLabel}
               testId={`${props.testId}-next`}
               onClick={props.onNext}
-              emphasis="primary"
+              kind={props.lastStep ? 'finish' : 'next'}
               disabled={props.nextDisabled || props.busy}
             />
           </DialogActions>

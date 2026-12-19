@@ -18,13 +18,16 @@ import {
   Archive24Regular,
   ArchiveArrowBack24Regular,
   ArrowLeft24Regular,
+  ArrowRight24Regular,
   ArrowImport24Regular,
   ArrowRedo24Regular,
   ArrowReset24Regular,
   ArrowTrendingLines24Regular,
   ArrowUndo24Regular,
   BuildingBank24Regular,
+  Checkmark24Regular,
   Delete24Regular,
+  Dismiss24Regular,
   Edit24Regular,
   Home24Regular,
   MoreHorizontal24Regular,
@@ -51,6 +54,9 @@ export type AppIconName =
   | 'redo'
   | 'import'
   | 'back'
+  | 'next'
+  | 'finish'
+  | 'dismiss'
   | 'add'
   | 'edit'
   | 'save'
@@ -94,6 +100,12 @@ export function AppIcon(props: { readonly name: AppIconName }): ReactElement {
       return <ArrowImport24Regular aria-hidden />;
     case 'back':
       return <ArrowLeft24Regular aria-hidden />;
+    case 'next':
+      return <ArrowRight24Regular aria-hidden />;
+    case 'finish':
+      return <Checkmark24Regular aria-hidden />;
+    case 'dismiss':
+      return <Dismiss24Regular aria-hidden />;
     case 'add':
       return <Add24Regular aria-hidden />;
     case 'edit':
