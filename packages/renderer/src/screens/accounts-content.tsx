@@ -116,8 +116,8 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   }
 
   // The account and its starting balance are two commands; a refusal stops at the one refused.
+  const household = props.model.settings.enabledModules.includes(MODULE.household);
   const add = (account: DraftAccount): boolean => {
-    const household = props.model.settings.enabledModules.includes(MODULE.household);
     for (const command of accountCommands(account, household)) {
       const refused = props.onCommand(command);
       if (refused !== null) {
@@ -177,7 +177,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
             <ErrorBanner message={addFailure} testId={testIds.accounts.addError} />
           )}
           <AccountForm
-            household={props.model.settings.enabledModules.includes(MODULE.household)}
+            household={household}
             ids={props.ids}
             testIds={testIds.accounts.addForm}
             onAdd={add}
