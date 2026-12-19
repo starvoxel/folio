@@ -14,6 +14,7 @@
 import {
   createStore,
   currentMonth,
+  DEFAULT_MACHINE_SETTINGS,
   type Clock,
   type MachineSettings,
   type Store,
@@ -21,6 +22,8 @@ import {
   type YearMonth,
 } from '@folio/core';
 
+import type { SaveTimingSettings } from '../session/save-coordinator.js';
+import { minutesToMs } from '../session/save-timing.js';
 import { SETUP_CLOSED, type SetupFlow } from '../setup/setup-flow.js';
 import type { PageId } from './pages.js';
 
@@ -30,7 +33,10 @@ export interface AppState {
   readonly themePreference: ThemePreference;
   /** Placeholder until files can be opened: the name the top bar shows. */
   readonly fileName: string;
-  readonly hasUnsavedChanges: boolean;
+  /** The save timing from the machine settings (H1.6, H1.6.4). */
+  readonly saveTiming: SaveTimingMinutes;
+  /** A close the person or the host asked for, waiting for the close prompt; null for none. */
+  readonly closeRequest: CloseTarget | null;
   /** The month the month picker shows. */
   readonly month: YearMonth;
   /** False until the machine settings have been read. */
@@ -38,6 +44,27 @@ export interface AppState {
   /** Where the dialog that sets up a new budget is: closed, being filled in, or making the file. */
   readonly setup: SetupFlow;
 }
+
+/** The save timing settings, in whole minutes. */
+export type SaveTimingMinutes = Pick<MachineSettings, 'autosaveMinutes' | 'saveGapMinutes'>;
+
+/**
+ * Turn the save timing settings into what the save coordinator reads.
+ * @param minutes - The settings, in whole minutes.
+ * @returns The autosave interval and the minimum gap, in milliseconds.
+ */
+export function saveTimingMs(minutes: SaveTimingMinutes): SaveTimingSettings {
+  return {
+    autosaveMs: minutesToMs(minutes.autosaveMinutes),
+    minGapMs: minutesToMs(minutes.saveGapMinutes),
+  };
+}
+
+/** What a close request closes: the app (the window or quit), or only the open file. */
+export const CLOSE_TARGET = { app: 'app', file: 'file' } as const;
+
+/** What a close request closes. */
+export type CloseTarget = (typeof CLOSE_TARGET)[keyof typeof CLOSE_TARGET];
 
 /** The store that holds `AppState`. */
 export type AppStore = Store<AppState>;
@@ -52,7 +79,11 @@ export function initialAppState(clock: Clock): AppState {
     page: 'overview',
     themePreference: 'system',
     fileName: 'Household 2026.folio',
-    hasUnsavedChanges: false,
+    saveTiming: {
+      autosaveMinutes: DEFAULT_MACHINE_SETTINGS.autosaveMinutes,
+      saveGapMinutes: DEFAULT_MACHINE_SETTINGS.saveGapMinutes,
+    },
+    closeRequest: null,
     month: currentMonth(clock),
     ready: false,
     setup: SETUP_CLOSED,
@@ -105,7 +136,13 @@ export function chooseMonth(state: AppState, month: YearMonth): AppState {
  * @returns The new state, marked ready.
  */
 export function applySettings(state: AppState, settings: MachineSettings): AppState {
-  return { ...state, themePreference: settings.theme, ready: true };
+  const { autosaveMinutes, saveGapMinutes } = settings;
+  return {
+    ...state,
+    themePreference: settings.theme,
+    saveTiming: { autosaveMinutes, saveGapMinutes },
+    ready: true,
+  };
 }
 
 /**
@@ -120,11 +157,40 @@ export function updateSetup(state: AppState, move: (flow: SetupFlow) => SetupFlo
 }
 
 /**
- * Show a budget file as the open one: its name in the top bar, with nothing unsaved.
+ * Show a budget file as the open one: its name in the top bar.
  * @param state - The current state.
  * @param fileName - The file's name.
  * @returns The new state.
  */
 export function showOpenFile(state: AppState, fileName: string): AppState {
-  return { ...state, fileName, hasUnsavedChanges: false };
+  return { ...state, fileName };
+}
+
+/**
+ * Show that no budget file is open, after one was closed.
+ * @param state - The current state.
+ * @returns The new state, with no file name.
+ */
+export function showNoFile(state: AppState): AppState {
+  return { ...state, fileName: '' };
+}
+
+/**
+ * Ask for a close, which the close prompt carries out. A request already waiting is kept, so a
+ * second click does not turn closing the app into closing the file.
+ * @param state - The current state.
+ * @param target - What to close.
+ * @returns The new state; the same object when a request is already waiting.
+ */
+export function requestClose(state: AppState, target: CloseTarget): AppState {
+  return state.closeRequest === null ? { ...state, closeRequest: target } : state;
+}
+
+/**
+ * Forget the close request, once the close prompt has taken it.
+ * @param state - The current state.
+ * @returns The new state; the same object when none was waiting.
+ */
+export function clearCloseRequest(state: AppState): AppState {
+  return state.closeRequest === null ? state : { ...state, closeRequest: null };
 }

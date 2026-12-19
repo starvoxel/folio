@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { fixedClock, localDate, yearMonth } from '@folio/core';
+import { DEFAULT_MACHINE_SETTINGS, fixedClock, localDate, yearMonth } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
 import { openSetup, SETUP_CLOSED, SETUP_FLOW_KIND } from '../setup/setup-flow.js';
@@ -17,6 +17,11 @@ import {
   createAppStore,
   initialAppState,
   navigateTo,
+  CLOSE_TARGET,
+  clearCloseRequest,
+  requestClose,
+  saveTimingMs,
+  showNoFile,
   showOpenFile,
   updateSetup,
 } from './app-state.js';
@@ -30,7 +35,8 @@ describe('initialAppState', () => {
         page: 'overview',
         themePreference: 'system',
         fileName: 'Household 2026.folio',
-        hasUnsavedChanges: false,
+        saveTiming: { autosaveMinutes: 5, saveGapMinutes: 5 },
+        closeRequest: null,
         month: '2026-11',
         ready: false,
         setup: SETUP_CLOSED,
@@ -86,9 +92,18 @@ describe('chooseMonth', () => {
 
 describe('applySettings', () => {
   describe('storedSettings', () => {
-    it('appliesTheThemeAndMarksTheStateReady', () => {
-      const next = applySettings(initialAppState(clock), { theme: 'dark' });
-      expect(next).toMatchObject({ themePreference: 'dark', ready: true });
+    it('appliesTheThemeAndTheSaveTimingAndMarksTheStateReady', () => {
+      const next = applySettings(initialAppState(clock), {
+        ...DEFAULT_MACHINE_SETTINGS,
+        theme: 'dark',
+        autosaveMinutes: 10,
+        saveGapMinutes: 0,
+      });
+      expect(next).toMatchObject({
+        themePreference: 'dark',
+        saveTiming: { autosaveMinutes: 10, saveGapMinutes: 0 },
+        ready: true,
+      });
     });
   });
 });
@@ -119,13 +134,60 @@ describe('updateSetup', () => {
 
 describe('showOpenFile', () => {
   describe('anyFile', () => {
-    it('showsItsNameWithNothingUnsaved', () => {
-      const state = showOpenFile(
-        { ...initialAppState(clock), hasUnsavedChanges: true },
-        'Plan.folio',
+    it('showsItsName', () => {
+      expect(showOpenFile(initialAppState(clock), 'Plan.folio').fileName).toBe('Plan.folio');
+    });
+  });
+});
+
+describe('showNoFile', () => {
+  describe('afterAClose', () => {
+    it('showsNoName', () => {
+      expect(showNoFile(showOpenFile(initialAppState(clock), 'Plan.folio')).fileName).toBe('');
+    });
+  });
+});
+
+describe('requestClose', () => {
+  describe('noRequestWaiting', () => {
+    it('recordsTheTarget', () => {
+      expect(requestClose(initialAppState(clock), CLOSE_TARGET.file).closeRequest).toBe(
+        CLOSE_TARGET.file,
       );
-      expect(state.fileName).toBe('Plan.folio');
-      expect(state.hasUnsavedChanges).toBe(false);
+    });
+  });
+
+  describe('aRequestWaiting', () => {
+    it('keepsTheFirst', () => {
+      const state = requestClose(initialAppState(clock), CLOSE_TARGET.app);
+      expect(requestClose(state, CLOSE_TARGET.file)).toBe(state);
+    });
+  });
+});
+
+describe('clearCloseRequest', () => {
+  describe('aRequestWaiting', () => {
+    it('forgetsIt', () => {
+      const state = requestClose(initialAppState(clock), CLOSE_TARGET.app);
+      expect(clearCloseRequest(state).closeRequest).toBeNull();
+    });
+  });
+
+  describe('noRequest', () => {
+    it('returnsTheSameState', () => {
+      const state = initialAppState(clock);
+      expect(clearCloseRequest(state)).toBe(state);
+    });
+  });
+});
+
+describe('saveTimingMs', () => {
+  describe('minutes', () => {
+    it('becomeMilliseconds', () => {
+      expect(saveTimingMs({ autosaveMinutes: 2, saveGapMinutes: 0 })).toEqual({
+        autosaveMs: 120_000,
+        minGapMs: 0,
+      });
     });
   });
 });

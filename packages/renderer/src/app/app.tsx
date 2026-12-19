@@ -8,19 +8,26 @@
 
 /**
  * The root component: measures the area the app has to choose a layout (AD-21), loads machine
- * settings, handles menu commands and draws the shell and the current page.
+ * settings, handles menu commands and the save shortcut, and draws the shell, the save state and
+ * the current page.
  */
 
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useMemo, type ReactElement } from 'react';
+
+import { SAVE_TRIGGER } from '@folio/host-api';
 
 import { applySettings, chooseMonth, navigateTo } from './app-state.js';
 import { useAppServices } from './app-services.js';
 import { LayoutProvider, useLayout } from './layout-context.js';
-import { handleMenuCommand, MENU_ENTRIES } from './menu-commands.js';
+import { handleMenuCommand, MENU_ENTRIES, type MenuActions } from './menu-commands.js';
 import { formatMonthLabel, recentMonths } from './month-label.js';
 import { FOOTER_PAGES, isPageId, NAVIGATION_PAGES, type PageDefinition } from './pages.js';
 import { testIds } from './test-ids.js';
+import { ClosePrompt, SaveNotice } from './save-and-close.js';
+import { SAVE_STATUS_TEXT } from './save-text.js';
 import { useAppState } from './use-app-state.js';
+import { useOpenBudget } from './use-open-budget.js';
+import { saveStatusOf } from '../session/budget-document.js';
 import { readMachineSettings, parseYearMonth } from '@folio/core';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
@@ -47,9 +54,18 @@ export function App(): ReactElement {
  * @returns The app view element.
  */
 function AppView(): ReactElement {
-  const { host, store, cspNonce } = useAppServices();
+  const { host, store, cspNonce, documents } = useAppServices();
   const state = useAppState(store);
+  const open = useOpenBudget();
   const { resolved, interaction } = useLayout();
+  const actions = useMemo<MenuActions>(
+    () => ({
+      save: () => {
+        void documents.requestSave(SAVE_TRIGGER.manual);
+      },
+    }),
+    [documents],
+  );
 
   useEffect(() => {
     let active = true;
@@ -73,10 +89,25 @@ function AppView(): ReactElement {
   useEffect(
     () =>
       host.onMenuCommand((command) => {
-        handleMenuCommand(store, command);
+        handleMenuCommand(store, command, actions);
       }),
-    [host, store],
+    [host, store, actions],
   );
+
+  useEffect(() => {
+    // Ctrl+S, or Cmd+S on macOS, where the native menu may also send Save; a second save of a
+    // clean file writes nothing.
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (isSaveShortcut(event)) {
+        event.preventDefault();
+        actions.save();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [actions]);
 
   const months = recentMonths(state.month, MONTHS_SHOWN).map((month) => ({
     value: month,
@@ -92,6 +123,7 @@ function AppView(): ReactElement {
   return (
     <AppRoot themePreference={state.themePreference} cspNonce={cspNonce}>
       <AppShell
+        notice={<SaveNotice />}
         layout={resolved.definition}
         interaction={interaction}
         drawerToggleLabel="Navigation"
@@ -110,7 +142,7 @@ function AppView(): ReactElement {
         }}
         topBar={{
           fileName: state.fileName,
-          statusText: state.hasUnsavedChanges ? 'Unsaved changes' : 'Saved automatically',
+          statusText: open === null ? '' : SAVE_STATUS_TEXT[saveStatusOf(open.state)],
           fileNameTestId: testIds.topBar.fileName,
           statusTestId: testIds.topBar.saveStatus,
           menuLabel: 'Menu',
@@ -120,7 +152,7 @@ function AppView(): ReactElement {
             label: entry.label,
             testId: testIds.topBar.menuItem(entry.command),
             onSelect: () => {
-              handleMenuCommand(store, entry.command);
+              handleMenuCommand(store, entry.command, actions);
             },
           })),
           commands: [
@@ -149,8 +181,22 @@ function AppView(): ReactElement {
       >
         <PageRouter page={state.page} />
         <SetupLauncher />
+        <ClosePrompt />
       </AppShell>
     </AppRoot>
+  );
+}
+
+/**
+ * @param event - A key press.
+ * @returns True for Ctrl+S or Cmd+S with no other modifier.
+ */
+function isSaveShortcut(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    event.key.toLowerCase() === 's'
   );
 }
 

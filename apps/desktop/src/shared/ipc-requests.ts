@@ -15,6 +15,8 @@ import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
   OPEN_FAILURE_REASONS,
+  SAVE_REFUSAL_REASONS,
+  SAVE_TRIGGERS,
   type FileEvent,
   type FileFilter,
   type FileRef,
@@ -318,6 +320,17 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     case FILE_EVENT_KIND.openFailed: {
       const reason = OPEN_FAILURE_REASONS.find((known) => known === value['reason']);
       return reason === undefined ? null : { kind: FILE_EVENT_KIND.openFailed, reason };
+    }
+    case FILE_EVENT_KIND.saved: {
+      const trigger = SAVE_TRIGGERS.find((known) => known === value['trigger']);
+      return trigger === undefined ? null : { kind: FILE_EVENT_KIND.saved, trigger };
+    }
+    case FILE_EVENT_KIND.saveRefused: {
+      const trigger = SAVE_TRIGGERS.find((known) => known === value['trigger']);
+      const reason = SAVE_REFUSAL_REASONS.find((known) => known === value['reason']);
+      return trigger === undefined || reason === undefined
+        ? null
+        : { kind: FILE_EVENT_KIND.saveRefused, trigger, reason };
     }
     default:
       return null;

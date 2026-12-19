@@ -7,18 +7,21 @@
 // ------------------------------
 
 /**
- * Holds the open budget document and makes a new budget file from the setup dialog's commands,
- * retrying a failed save without asking for a location again.
+ * Holds the open budget document and its saves, makes a new budget file from the setup dialog's
+ * commands, retries a failed save without asking for a location again, and closes the file.
  */
 
 import {
+  DEFAULT_MACHINE_SETTINGS,
   err,
   ok,
   SHIPPED_REGISTRY,
+  systemClock,
   type Command,
   type CommandContext,
   type Result,
 } from '@folio/core';
+import { SAVE_TRIGGER, type SaveTrigger } from '@folio/host-api';
 
 import { createBudgetDocument, type BudgetDocument } from './budget-document.js';
 import {
@@ -27,6 +30,12 @@ import {
   type FileSession,
   type SaveFailure,
 } from './file-session.js';
+import {
+  createSaveCoordinator,
+  type SaveCoordinator,
+  type SaveCoordinatorDeps,
+} from './save-coordinator.js';
+import { minutesToMs } from './save-timing.js';
 
 /** Why a budget could not be made from the setup dialog. */
 export const SETUP_FAILURE_KIND = {
@@ -64,7 +73,34 @@ export interface DocumentController {
    * a save failure when there is none or the save fails again.
    */
   retrySave(): Promise<Result<CreatedBudget, SetupFailure>>;
+  /** Ask the open budget's coordinator for a save; null when no budget is open or it is timed. */
+  requestSave(trigger: SaveTrigger): Promise<Result<null, SaveFailure> | null>;
+  /** Resolves once no save runs or waits to follow. */
+  settled(): Promise<void>;
+  /** Hold the open budget's timed saves (true), as while the close prompt asks, or release them. */
+  holdTimedSaves(hold: boolean): void;
+  /** Close the open budget without saving: its model is dropped and its lock released. */
+  close(): Promise<void>;
 }
+
+/** How saves are timed; each part has a default for the running app. */
+export type SaveTimingDeps = Omit<SaveCoordinatorDeps, 'document'>;
+
+const DEFAULT_TIMING = {
+  autosaveMs: minutesToMs(DEFAULT_MACHINE_SETTINGS.autosaveMinutes),
+  minGapMs: minutesToMs(DEFAULT_MACHINE_SETTINGS.saveGapMinutes),
+};
+
+const DEFAULT_SAVE_TIMING: SaveTimingDeps = {
+  nowMs: () => systemClock().nowEpochMs(),
+  startTimer: (callback, delayMs) => {
+    const handle = setTimeout(callback, delayMs);
+    return () => {
+      clearTimeout(handle);
+    };
+  },
+  timing: () => DEFAULT_TIMING,
+};
 
 const context: CommandContext = {
   lockedMonths: [],
@@ -76,27 +112,38 @@ const context: CommandContext = {
 /**
  * Make the controller of the open budget.
  * @param session - The file session that holds the file; a promise because it asks the host.
+ * @param saveTiming - The clock, timer and settings saves use; the running app's when omitted.
  * @returns A controller with no budget open.
  */
-export function createDocumentController(session: Promise<FileSession>): DocumentController {
-  let current: BudgetDocument | null = null;
+export function createDocumentController(
+  session: Promise<FileSession>,
+  saveTiming: Partial<SaveTimingDeps> = {},
+): DocumentController {
+  const timing: SaveTimingDeps = { ...DEFAULT_SAVE_TIMING, ...saveTiming };
+  let current: { readonly document: BudgetDocument; readonly saves: SaveCoordinator } | null = null;
   const listeners = new Set<() => void>();
-  let unsaved: { readonly document: BudgetDocument; readonly fileName: string } | null = null;
+  let unsavedFileName: string | null = null;
+  const notify = (): void => {
+    for (const listener of [...listeners]) {
+      listener();
+    }
+  };
   const saveUnsaved = async (): Promise<Result<CreatedBudget, SetupFailure>> => {
-    if (unsaved === null) {
+    const fileName = unsavedFileName;
+    if (current === null || fileName === null) {
       return err({ kind: SETUP_FAILURE_KIND.save, failure: { kind: SAVE_FAILURE_KIND.noFile } });
     }
-    const { document, fileName } = unsaved;
-    const saved = await document.save();
+    // A setup save is never timed, so the coordinator always answers with a result.
+    const saved = (await current.saves.request(SAVE_TRIGGER.setup)) ?? ok(null);
     if (!saved.ok) {
       return err({ kind: SETUP_FAILURE_KIND.save, failure: saved.error });
     }
-    unsaved = null;
+    unsavedFileName = null;
     return ok({ fileName });
   };
   return {
     get current() {
-      return current;
+      return current?.document ?? null;
     },
     subscribe: (listener) => {
       listeners.add(listener);
@@ -116,13 +163,32 @@ export function createDocumentController(session: Promise<FileSession>): Documen
           throw new Error(`The setup commands were refused: ${applied.error.code}`);
         }
       }
-      current = document;
-      for (const listener of [...listeners]) {
-        listener();
-      }
-      unsaved = { document, fileName: created.value.file.name };
+      current?.saves.dispose();
+      current = { document, saves: createSaveCoordinator({ ...timing, document }) };
+      notify();
+      unsavedFileName = created.value.file.name;
       return saveUnsaved();
     },
     retrySave: saveUnsaved,
+    requestSave: async (trigger) => (current === null ? null : current.saves.request(trigger)),
+    settled: async () => {
+      await current?.saves.settled();
+    },
+    holdTimedSaves: (hold) => {
+      current?.saves.holdTimed(hold);
+    },
+    close: async () => {
+      const closing = current;
+      if (closing === null) {
+        return;
+      }
+      // No save starts after this, but one already writing finishes before the lock is let go.
+      closing.saves.dispose();
+      current = null;
+      unsavedFileName = null;
+      notify();
+      await closing.saves.settled();
+      await (await session).close();
+    },
   };
 }

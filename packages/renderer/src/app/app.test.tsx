@@ -7,17 +7,23 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { decodeFolio, fixedClock, localDate, type IdSource } from '@folio/core';
-import { createMockHost, type HostApi, type MockHost } from '@folio/host-api';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { COMMAND_KIND, decodeFolio, fixedClock, id, localDate, type IdSource } from '@folio/core';
+import { createMockHost, type FileRef, type HostApi, type MockHost } from '@folio/host-api';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './app.js';
 import { AppServicesProvider } from './app-services.js';
 import { createAppStore, type AppStore } from './app-state.js';
-import { createDocumentController } from '../session/document-controller.js';
+import {
+  createDocumentController,
+  type DocumentController,
+} from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
+import { SAVE_FAILURE_KIND } from '../session/file-session.js';
+import { describeSaveFailure } from '../session/session-messages.js';
 import { webDigest } from '../session/web-digest.js';
+import { SAVE_STATUS_TEXT } from './save-text.js';
 import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 
 /**
@@ -34,6 +40,9 @@ function sequentialIds(): IdSource {
 interface Rendered {
   readonly host: MockHost;
   readonly store: AppStore;
+  readonly documents: DocumentController;
+  /** Make every later file write fail, as a full disk would, or work again. */
+  readonly setWritesFail: (fail: boolean) => void;
 }
 
 /**
@@ -69,10 +78,16 @@ async function renderApp(
 ): Promise<Rendered> {
   setAreaWidth(width);
   const host = createMockHost({ settings });
-  const services: HostApi = failWrites
-    ? { ...host, writeFileAtomic: () => Promise.reject(new Error('disk full')) }
-    : host;
+  let writesFail = failWrites;
+  const services: HostApi = {
+    ...host,
+    writeFileAtomic: (file, bytes, expected) =>
+      writesFail
+        ? Promise.reject(new Error('disk full'))
+        : host.writeFileAtomic(file, bytes, expected),
+  };
   const store = createAppStore(fixedClock(localDate('2026-11-13')));
+  const documents = createDocumentController(createHostSession(services));
   render(
     <AppServicesProvider
       services={{
@@ -83,7 +98,7 @@ async function renderApp(
         input: { pointer: 'fine', hover: true },
         clock: fixedClock(localDate('2026-11-13')),
         ids: sequentialIds(),
-        documents: createDocumentController(createHostSession(services)),
+        documents,
       }}
     >
       <App />
@@ -92,7 +107,50 @@ async function renderApp(
   await waitFor(() => {
     expect(store.getState().ready).toBe(true);
   });
-  return { host, store };
+  return {
+    host,
+    store,
+    documents,
+    setWritesFail: (fail) => {
+      writesFail = fail;
+    },
+  };
+}
+
+const FRESH: FileRef = { path: '/data/Fresh.folio', name: 'Fresh.folio' };
+let edits = 0;
+
+/**
+ * Make a budget through the setup dialog, with one account, and wait until it is open.
+ * @param rendered - The rendered app.
+ */
+async function makeBudget(rendered: Rendered): Promise<void> {
+  rendered.host.controls.queueSaveDialog(FRESH);
+  rendered.host.controls.emitMenuCommand('new');
+  fireEvent.click(await screen.findByTestId('dialog-setup-next'));
+  fireEvent.change(screen.getByTestId('setup-account-name'), { target: { value: 'Everyday' } });
+  fireEvent.click(screen.getByTestId('setup-account-add'));
+  fireEvent.click(screen.getByTestId('dialog-setup-close'));
+  await waitFor(() => {
+    expect(rendered.store.getState().fileName).toBe('Fresh.folio');
+  });
+}
+
+/**
+ * Change the open budget, as any edit would.
+ * @param rendered - The rendered app.
+ */
+function edit(rendered: Rendered): void {
+  edits += 1;
+  act(() => {
+    const result = rendered.documents.current?.dispatch({
+      kind: COMMAND_KIND.addAccount,
+      id: id<'Account'>(`bbbbbbbb-0000-4000-8000-${String(edits).padStart(12, '0')}`),
+      name: `Savings ${String(edits)}`,
+      type: 'savings',
+    });
+    expect(result?.ok).toBe(true);
+  });
 }
 
 beforeEach(() => {
@@ -113,7 +171,7 @@ describe('App', () => {
         expect(screen.getByRole(name === 'Month' ? 'combobox' : 'button', { name })).toBeDefined();
       }
       expect(screen.getByTestId('topbar-file-name').textContent).toBe('Household 2026.folio');
-      expect(screen.getByTestId('topbar-save-status').textContent).toBe('Saved automatically');
+      expect(screen.getByTestId('topbar-save-status').textContent).toBe('');
     });
   });
 
@@ -369,6 +427,153 @@ describe('SettingsPage', () => {
         expect(store.getState().fileName).toBe('Fresh.folio');
       });
       expect(await screen.findByRole('button', { name: 'Open Everyday' })).toBeDefined();
+    });
+  });
+
+  describe('saving', () => {
+    it('showsTheStatusAndSavesOnCtrlS', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      const status = screen.getByTestId('topbar-save-status');
+      expect(status.textContent).toBe(SAVE_STATUS_TEXT.saved);
+      edit(rendered);
+      expect(status.textContent).toBe(SAVE_STATUS_TEXT.unsaved);
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+      await waitFor(() => {
+        expect(status.textContent).toBe(SAVE_STATUS_TEXT.saved);
+      });
+      const decoded = await decodeFolio(
+        rendered.host.controls.fileBytes(FRESH.path) ?? new Uint8Array(),
+        {
+          digest: webDigest,
+        },
+      );
+      expect(decoded.ok && decoded.value.model.accounts).toHaveLength(2);
+    });
+
+    it('savesFromTheMenu', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      edit(rendered);
+      rendered.host.controls.emitMenuCommand('save');
+      await waitFor(() => {
+        expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.saved);
+      });
+    });
+
+    it('showsAFailedSaveWithoutMovingFocusAndRetries', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      edit(rendered);
+      const focused = screen.getByTestId('topbar-menu');
+      focused.focus();
+      rendered.setWritesFail(true);
+      rendered.host.controls.emitMenuCommand('save');
+      const notice = await screen.findByTestId('topbar-save-notice');
+      expect(
+        within(notice).getByText(describeSaveFailure({ kind: SAVE_FAILURE_KIND.failed }).title),
+      ).toBeDefined();
+      expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.failed);
+      expect(document.activeElement).toBe(focused);
+      rendered.setWritesFail(false);
+      fireEvent.click(screen.getByTestId('topbar-save-notice-action'));
+      await waitFor(() => {
+        expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.saved);
+      });
+      expect(screen.queryByTestId('topbar-save-notice')).toBeNull();
+    });
+  });
+
+  describe('closing', () => {
+    it('quitsAtOnceWithNothingUnsaved', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      expect(rendered.host.controls.closeGuarded).toBe(false);
+      rendered.host.controls.requestClose();
+      expect(rendered.host.controls.quitCount).toBe(1);
+    });
+
+    it('asksBeforeLosingChangesAndSavesThenQuits', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      edit(rendered);
+      await waitFor(() => {
+        expect(rendered.host.controls.closeGuarded).toBe(true);
+      });
+      act(() => {
+        rendered.host.controls.requestClose();
+      });
+      fireEvent.click(await screen.findByTestId('dialog-close-prompt-confirm'));
+      await waitFor(() => {
+        expect(rendered.host.controls.quitCount).toBe(1);
+      });
+      expect(rendered.documents.current?.store.getState().dirty).toBe(false);
+    });
+
+    it('discardsWithoutSaving', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      const saved = rendered.host.controls.fileBytes(FRESH.path);
+      edit(rendered);
+      await waitFor(() => {
+        expect(rendered.host.controls.closeGuarded).toBe(true);
+      });
+      act(() => {
+        rendered.host.controls.requestClose();
+      });
+      fireEvent.click(await screen.findByTestId('dialog-close-prompt-alternative'));
+      await waitFor(() => {
+        expect(rendered.host.controls.quitCount).toBe(1);
+      });
+      expect(rendered.host.controls.fileBytes(FRESH.path)).toEqual(saved);
+      expect(rendered.host.controls.heldLocks).toEqual([]);
+    });
+
+    it('staysOpenOnCancel', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      edit(rendered);
+      await waitFor(() => {
+        expect(rendered.host.controls.closeGuarded).toBe(true);
+      });
+      act(() => {
+        rendered.host.controls.requestClose();
+      });
+      fireEvent.click(await screen.findByTestId('dialog-close-prompt-cancel'));
+      await waitFor(() => {
+        expect(screen.queryByTestId('dialog-close-prompt')).toBeNull();
+      });
+      expect(rendered.host.controls.quitCount).toBe(0);
+      expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.unsaved);
+    });
+
+    it('staysOpenWhenTheSaveFails', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      edit(rendered);
+      await waitFor(() => {
+        expect(rendered.host.controls.closeGuarded).toBe(true);
+      });
+      rendered.setWritesFail(true);
+      act(() => {
+        rendered.host.controls.requestClose();
+      });
+      fireEvent.click(await screen.findByTestId('dialog-close-prompt-confirm'));
+      expect(await screen.findByTestId('topbar-save-notice')).toBeDefined();
+      expect(rendered.host.controls.quitCount).toBe(0);
+    });
+
+    it('closesTheFileFromTheMenuAfterAsking', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      edit(rendered);
+      fireEvent.click(screen.getByTestId('nav-accounts'));
+      rendered.host.controls.emitMenuCommand('closeFile');
+      fireEvent.click(await screen.findByTestId('dialog-close-prompt-alternative'));
+      expect(await screen.findByText(/No budget is open/u)).toBeDefined();
+      expect(rendered.host.controls.heldLocks).toEqual([]);
+      expect(rendered.store.getState().fileName).toBe('');
+      expect(rendered.host.controls.quitCount).toBe(0);
     });
   });
 });

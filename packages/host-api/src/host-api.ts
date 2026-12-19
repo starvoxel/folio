@@ -96,7 +96,39 @@ export const FILE_EVENT_KIND = {
   openFailed: 'openFailed',
   moduleCarried: 'moduleCarried',
   referenceRefused: 'referenceRefused',
+  saved: 'saved',
+  saveRefused: 'saveRefused',
 } as const;
+
+/** What started a save, as the log may say it (H1.6 to H1.6.4). */
+export const SAVE_TRIGGER = {
+  autosave: 'autosave',
+  manual: 'manual',
+  close: 'close',
+  monthChange: 'monthChange',
+  import: 'import',
+  setup: 'setup',
+} as const;
+
+/** What started a save. */
+export type SaveTrigger = (typeof SAVE_TRIGGER)[keyof typeof SAVE_TRIGGER];
+
+/** Every save trigger, for checking untrusted input. */
+export const SAVE_TRIGGERS: readonly SaveTrigger[] = Object.values(SAVE_TRIGGER);
+
+/** Why a save wrote nothing, as the log may say it (AD-12). */
+export const SAVE_REFUSAL_REASON = {
+  changedOnDisk: 'changedOnDisk',
+  fileGone: 'fileGone',
+  failed: 'failed',
+} as const;
+
+/** Why a save wrote nothing. */
+export type SaveRefusalReason = (typeof SAVE_REFUSAL_REASON)[keyof typeof SAVE_REFUSAL_REASON];
+
+/** Every save refusal reason, for checking untrusted input. */
+export const SAVE_REFUSAL_REASONS: readonly SaveRefusalReason[] =
+  Object.values(SAVE_REFUSAL_REASON);
 
 /** The kinds of record a log line may name when a delete is refused. */
 export const LOGGED_RECORD = { account: 'account' } as const;
@@ -127,6 +159,12 @@ export type FileEvent =
       readonly record: (typeof LOGGED_RECORD)[keyof typeof LOGGED_RECORD];
       readonly id: string;
       readonly module: string;
+    }
+  | { readonly kind: typeof FILE_EVENT_KIND.saved; readonly trigger: SaveTrigger }
+  | {
+      readonly kind: typeof FILE_EVENT_KIND.saveRefused;
+      readonly trigger: SaveTrigger;
+      readonly reason: SaveRefusalReason;
     };
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */
@@ -283,4 +321,11 @@ export interface HostApi {
   revealInFolder(file: FileRef): Promise<void>;
   /** Quit the application. */
   quit(): Promise<void>;
+  /**
+   * Hold the app's close and quit while `active`, so the page can save or ask first (H1.6.3):
+   * the host then tells the page through `onCloseRequested` instead of closing. `quit` ends it.
+   */
+  setCloseGuard(active: boolean): Promise<void>;
+  /** Listen for a close or quit the guard held; returns a function that stops listening. */
+  onCloseRequested(listener: () => void): Unsubscribe;
 }

@@ -115,7 +115,7 @@ export interface NavigationToggle {
 /** Properties of `TopBar`. */
 export interface TopBarProps {
   readonly fileName: string;
-  /** The save status next to the file name, such as "Saved automatically". */
+  /** The save status next to the file name, such as "Saved"; announced politely when it changes. */
   readonly statusText: string;
   readonly menuLabel: string;
   readonly menuTestId: string;
@@ -202,7 +202,7 @@ export function TopBar(props: TopBarProps): ReactElement {
         <Text truncate wrap={false} weight="semibold" data-testid={props.fileNameTestId}>
           {props.fileName}
         </Text>
-        <Text size={200} className={styles.status} data-testid={props.statusTestId}>
+        <Text size={200} className={styles.status} role="status" data-testid={props.statusTestId}>
           {props.statusText}
         </Text>
       </div>
