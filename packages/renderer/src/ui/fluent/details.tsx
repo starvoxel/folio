@@ -24,10 +24,14 @@ import {
 } from '@fluentui/react-components';
 import { ErrorCircle20Regular } from '@fluentui/react-icons';
 
+// One label width for every detail list, wide enough for the longest label, so values start at
+// the same place in every list and on every account.
+const LABEL_WIDTH = '14rem';
+
 const useStyles = makeStyles({
   list: {
     display: 'grid',
-    gridTemplateColumns: 'max-content 1fr',
+    gridTemplateColumns: `${LABEL_WIDTH} minmax(0, 1fr)`,
     columnGap: tokens.spacingHorizontalXXL,
     rowGap: tokens.spacingVerticalS,
     margin: 0,
