@@ -28,6 +28,7 @@ export {
   type DetailItem,
 } from './details.js';
 export { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog.js';
+export { NoticeBar, type NoticeBarProps } from './notice-bar.js';
 export { useEffectiveTheme, type EffectiveTheme } from './effective-theme.js';
 export { Card, Page, SecondaryText, type CardProps, type PageProps } from './page-layout.js';
 export {
