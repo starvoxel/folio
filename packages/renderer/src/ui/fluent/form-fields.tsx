@@ -67,6 +67,8 @@ export interface TextFieldProps {
   readonly inputMode?: 'text' | 'decimal';
   /** `short` for a short value such as an amount; the full width of its container otherwise. */
   readonly width?: 'full' | 'short';
+  /** Put focus in the box when it appears, as when a button opened the form it belongs to. */
+  readonly autoFocus?: boolean;
 }
 
 /**
@@ -88,6 +90,7 @@ export function TextField(props: TextFieldProps): ReactElement {
       <Input
         value={props.value}
         inputMode={props.inputMode ?? 'text'}
+        autoFocus={props.autoFocus ?? false}
         onChange={(_event, data) => {
           props.onChange(data.value);
         }}

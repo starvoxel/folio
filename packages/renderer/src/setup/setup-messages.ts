@@ -31,6 +31,7 @@ export const SETUP_TEXT = {
   close: 'Close',
   closeNote: 'You can close at any step. Your budget is made with what you entered.',
   add: 'Add',
+  cancel: 'Cancel',
   remove: 'Remove',
   name: 'Budget name',
   modules: 'What do you want to track?',

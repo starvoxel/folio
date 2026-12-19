@@ -299,17 +299,11 @@ export function accountFromInput(
 /**
  * Add an account to the draft.
  * @param draft - The draft.
- * @param input - What the person typed.
- * @param ids - Supplies the account's id.
- * @returns The new draft, or why the account was refused.
+ * @param account - An account made by `accountFromInput`.
+ * @returns The new draft.
  */
-export function addDraftAccount(
-  draft: SetupDraft,
-  input: AccountInput,
-  ids: IdSource,
-): Result<SetupDraft, AccountInputFailure> {
-  const account = accountFromInput(input, draft.modules.includes(MODULE.household), ids);
-  return account.ok ? ok({ ...draft, accounts: [...draft.accounts, account.value] }) : account;
+export function addDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
+  return { ...draft, accounts: [...draft.accounts, account] };
 }
 
 /**

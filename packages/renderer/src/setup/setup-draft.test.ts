@@ -99,11 +99,11 @@ function build(draft: SetupDraft): BudgetModel {
  * @returns The draft with the account added.
  */
 function withAccount(draft: SetupDraft, input: AccountInput = CHEQUING): SetupDraft {
-  const result = addDraftAccount(draft, input, idsFrom('a'));
-  if (!result.ok) {
+  const account = accountFromInput(input, draft.modules.includes(MODULE.household), idsFrom('a'));
+  if (!account.ok) {
     throw new Error('The account was refused');
   }
-  return result.value;
+  return addDraftAccount(draft, account.value);
 }
 
 describe('initialDraft', () => {
@@ -195,57 +195,10 @@ describe('goBack', () => {
 });
 
 describe('addDraftAccount', () => {
-  describe('aValidAccount', () => {
-    it('addsItWithTheBalanceInCents', () => {
-      const [account] = withAccount(initialDraft(MONTH)).accounts;
-      expect(account?.startingBalance).toBe(125_050);
-    });
-  });
-
-  describe('aBlankBalance', () => {
-    it('leavesTheBalanceEmpty', () => {
-      const [account] = withAccount(initialDraft(MONTH), {
-        ...CHEQUING,
-        balanceText: ' ',
-      }).accounts;
-      expect(account?.startingBalance).toBeNull();
-    });
-  });
-
-  describe('aBlankName', () => {
-    it('isRefused', () => {
-      const result = addDraftAccount(initialDraft(MONTH), { ...CHEQUING, name: '' }, idsFrom('a'));
-      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.nameEmpty);
-    });
-  });
-
-  describe('aBalanceThatIsNotANumber', () => {
-    it('isRefused', () => {
-      const result = addDraftAccount(
-        initialDraft(MONTH),
-        { ...CHEQUING, balanceText: 'twelve' },
-        idsFrom('a'),
-      );
-      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.balanceInvalid);
-    });
-  });
-
-  describe('anOtherAccountWithNoChoiceAndHouseholdOff', () => {
-    it('isAccepted', () => {
-      const draft = setModule(initialDraft(MONTH), MODULE.household, false);
-      const result = addDraftAccount(draft, { ...CHEQUING, type: 'other' }, idsFrom('a'));
-      expect(result.ok).toBe(true);
-    });
-  });
-
-  describe('anOtherAccountWithNoChoice', () => {
-    it('isRefused', () => {
-      const result = addDraftAccount(
-        initialDraft(MONTH),
-        { ...CHEQUING, type: 'other' },
-        idsFrom('a'),
-      );
-      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.choiceRequired);
+  describe('aCheckedAccount', () => {
+    it('addsItAfterTheOthers', () => {
+      const draft = withAccount(withAccount(initialDraft(MONTH)), { ...CHEQUING, name: 'Savings' });
+      expect(draft.accounts.map((account) => account.name)).toEqual(['Everyday', 'Savings']);
     });
   });
 });
@@ -265,6 +218,20 @@ describe('accountFromInput', () => {
     it('isRefused', () => {
       const result = accountFromInput({ ...CHEQUING, name: ' ' }, true, idsFrom('a'));
       expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.nameEmpty);
+    });
+  });
+
+  describe('blankBalance', () => {
+    it('leavesTheBalanceEmpty', () => {
+      const result = accountFromInput({ ...CHEQUING, balanceText: ' ' }, true, idsFrom('a'));
+      expect(result.ok && result.value.startingBalance).toBeNull();
+    });
+  });
+
+  describe('aBalanceThatIsNotANumber', () => {
+    it('isRefused', () => {
+      const result = accountFromInput({ ...CHEQUING, balanceText: 'twelve' }, true, idsFrom('a'));
+      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.balanceInvalid);
     });
   });
 
