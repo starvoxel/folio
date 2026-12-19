@@ -278,6 +278,12 @@ test.describe('screens', () => {
         page.getByRole('button', { name: 'Open Rainy day savings', exact: true }),
       );
 
+      await page.getByTestId('accounts-add').click();
+      await expect(page.getByTestId('accounts-new-name')).toBeFocused();
+      await captureBothThemes(page, 'accounts-add-form');
+      await page.getByTestId('accounts-new-cancel').click();
+      await expect(page.getByTestId('accounts-new-name')).toHaveCount(0);
+
       await openAccount(page, 'Everyday chequing');
       await captureBothThemes(page, 'accounts-detail-no-balance');
 
@@ -290,6 +296,17 @@ test.describe('screens', () => {
       await page.getByTestId('account-balance-save').click();
       await expect(page.getByTestId('account-balance-input')).toHaveCount(0);
       await captureBothThemes(page, 'accounts-detail-starting-balance');
+
+      await page.getByTestId('account-balance-change').click();
+      await expect(page.getByTestId('account-balance-input')).toHaveValue('320.15');
+      await captureBothThemes(page, 'accounts-detail-balance-change');
+      await page.getByTestId('account-balance-input').fill('twelve');
+      await page.getByTestId('account-balance-save').click();
+      await captureBothThemes(page, 'accounts-detail-balance-change-error');
+      await page.getByTestId('account-balance-input').fill('410.25');
+      await page.getByTestId('account-balance-save').click();
+      await expect(page.getByTestId('account-balance')).toContainText('$410.25');
+      await captureBothThemes(page, 'accounts-detail-balance-changed');
 
       await page.getByTestId('account-analysis-settings-toggle').click();
       await page.getByTestId('account-manage-toggle').click();
@@ -335,8 +352,18 @@ test.describe('screens', () => {
       await openAccount(page, 'Old chequing');
       await page.getByTestId('account-action-unarchive').click();
       await deleteOpenAccount(page);
-      await expect(page.getByText('No accounts yet.')).toBeVisible();
+      await expect(page.getByTestId('accounts-add')).toBeVisible();
       await captureBothThemes(page, 'accounts-list-empty');
+
+      await page.getByTestId('accounts-add').click();
+      await page.getByTestId('accounts-new-add').click();
+      await captureBothThemes(page, 'accounts-add-name-error');
+      await page.getByTestId('accounts-new-name').fill('New chequing');
+      await page.getByTestId('accounts-new-provider').fill('Sample bank');
+      await page.getByTestId('accounts-new-balance').fill('75');
+      await page.getByTestId('accounts-new-add').click();
+      await expect(page.getByTestId('accounts-list')).toBeVisible();
+      await captureBothThemes(page, 'accounts-list-after-add');
     });
   });
 });
