@@ -67,6 +67,7 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
       backLabel={SETUP_TEXT.back}
       nextLabel={last ? SETUP_TEXT.finish : SETUP_TEXT.next}
       closeLabel={SETUP_TEXT.close}
+      closeNote={SETUP_TEXT.closeNote}
       onBack={
         first
           ? null

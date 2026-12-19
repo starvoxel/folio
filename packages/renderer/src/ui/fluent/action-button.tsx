@@ -36,6 +36,8 @@ export interface ActionButtonProps {
   readonly disabled?: boolean;
   /** Put focus on the button when it appears, as on a view that replaced the one with focus. */
   readonly autoFocus?: boolean;
+  /** The id of the text that says more about what the button does. */
+  readonly describedBy?: string;
 }
 
 /**
@@ -52,6 +54,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
       onClick={props.onClick}
       disabled={props.disabled ?? false}
       autoFocus={props.autoFocus ?? false}
+      aria-describedby={props.describedBy}
       data-testid={props.testId}
     >
       {props.label}

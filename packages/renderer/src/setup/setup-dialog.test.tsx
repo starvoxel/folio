@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
+import { SETUP_TEXT } from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -195,6 +196,13 @@ describe('SetupDialog', () => {
       press('dialog-setup-close');
       expect(onDone.mock.calls[0]?.[0].name).toBe('Mine');
       expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.close);
+    });
+
+    it('saysWhatClosingDoesBesideTheCloseButton', () => {
+      renderDialog();
+      const close = screen.getByTestId('dialog-setup-close');
+      const noteId = close.getAttribute('aria-describedby') ?? '';
+      expect(document.getElementById(noteId)?.textContent).toBe(SETUP_TEXT.closeNote);
     });
 
     it('handsOverTheDraftWhenEscapeIsPressed', () => {
