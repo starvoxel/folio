@@ -204,6 +204,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
         message={ACCOUNTS_TEXT.deleteMessage}
         confirmLabel={ACCOUNTS_TEXT.deleteConfirm}
         cancelLabel={ACCOUNTS_TEXT.cancel}
+        confirmEmphasis="danger"
         onConfirm={() => {
           setConfirmingDelete(false);
           if (run(actionCommand(ACCOUNT_ACTION.delete, view.account.id, props.today))) {
