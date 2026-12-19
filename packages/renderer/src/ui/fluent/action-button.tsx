@@ -10,9 +10,18 @@
 
 import type { ReactElement } from 'react';
 
-import { Button, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 
 const useStyles = makeStyles({
+  // Fluent fills a disabled button; in the dark theme that fill is a near-black block on a
+  // dialog, so it is outlined instead, the same in both themes.
+  disabled: {
+    backgroundColor: tokens.colorTransparentBackground,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStrokeDisabled}`,
+    ':hover': {
+      backgroundColor: tokens.colorTransparentBackground,
+    },
+  },
   danger: {
     color: tokens.colorStatusDangerForeground1,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusDangerBorder1}`,
@@ -50,7 +59,10 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
   return (
     <Button
       appearance={props.emphasis === 'primary' ? 'primary' : 'secondary'}
-      {...(props.emphasis === 'danger' ? { className: styles.danger } : {})}
+      className={mergeClasses(
+        props.emphasis === 'danger' && styles.danger,
+        props.disabled === true && styles.disabled,
+      )}
       onClick={props.onClick}
       disabled={props.disabled ?? false}
       autoFocus={props.autoFocus ?? false}
