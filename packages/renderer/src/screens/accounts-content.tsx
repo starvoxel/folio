@@ -179,7 +179,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
             household={household}
             ids={props.ids}
             testIds={testIds.accounts.addForm}
-            onAdd={add}
+            onSubmit={add}
             onCancel={() => {
               setAdding(false);
               setAddFailure(null);

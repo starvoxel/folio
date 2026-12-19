@@ -19,6 +19,7 @@ import {
   firstDayOf,
   instantiateTemplate,
   localDateParts,
+  moneyToDecimalString,
   newId,
   ok,
   parseMoney,
@@ -304,6 +305,35 @@ export function accountFromInput(
  */
 export function addDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
   return { ...draft, accounts: [...draft.accounts, account] };
+}
+
+/**
+ * Put an edited account in place of the one with its id, keeping its position in the list.
+ * @param draft - The draft.
+ * @param account - The edited account, carrying the id of the one it replaces.
+ * @returns The new draft; unchanged when no account has that id.
+ */
+export function replaceDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
+  return {
+    ...draft,
+    accounts: draft.accounts.map((existing) => (existing.id === account.id ? account : existing)),
+  };
+}
+
+/**
+ * What the account form shows to edit an account: the values it was made from.
+ * @param account - The account.
+ * @returns Its values as the form's text, with a blank balance when none was entered.
+ */
+export function accountInputOf(account: DraftAccount): AccountInput {
+  return {
+    name: account.name,
+    type: account.type,
+    provider: account.provider,
+    balanceText:
+      account.startingBalance === null ? '' : moneyToDecimalString(account.startingBalance),
+    includeInAnalysis: account.includeInAnalysis,
+  };
 }
 
 /**

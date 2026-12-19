@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The add-account form, shared by the setup dialog's accounts step and the Accounts page. */
+/** The account form, shared by the setup dialog's accounts step and the Accounts page. */
 
 import { useState, type ReactElement } from 'react';
 
@@ -24,6 +24,7 @@ import {
 import {
   ACCOUNT_INPUT_FAILURE,
   accountFromInput,
+  accountInputOf,
   type AccountInputFailure,
   type DraftAccount,
 } from '../setup/setup-draft.js';
@@ -36,6 +37,16 @@ const ANALYSIS_VALUE: Readonly<Record<AnalysisChoice, boolean | null>> = {
   yes: true,
   no: false,
 };
+/**
+ * @param value - An account's analysis setting.
+ * @returns The choice the form shows for it.
+ */
+function analysisChoiceOf(value: boolean | null): AnalysisChoice {
+  if (value === null) {
+    return ANALYSIS_CHOICE.unset;
+  }
+  return value ? ANALYSIS_CHOICE.yes : ANALYSIS_CHOICE.no;
+}
 const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
   unset: SETUP_TEXT.analysisNotChosen,
   yes: SETUP_TEXT.analysisYes,
@@ -57,34 +68,43 @@ export interface AccountFormProps {
   readonly household: boolean;
   readonly ids: IdSource;
   readonly testIds: AccountFormIds;
+  /**
+   * The account being edited: the fields start with its values, the button is Save, and the
+   * account handed back keeps its id. Remount the form (a `key`) to switch accounts.
+   */
+  readonly editing?: DraftAccount;
   /** Takes an account that passed the checks; returns false to keep what was typed. */
-  readonly onAdd: (account: DraftAccount) => boolean;
-  /** Shows a Cancel button beside Add when given. */
+  readonly onSubmit: (account: DraftAccount) => boolean;
+  /** Shows a Cancel button beside Add or Save when given. */
   readonly onCancel?: () => void;
   /** Put focus on the name field when the form appears. */
   readonly autoFocus?: boolean;
 }
 
 /**
- * The fields of a new account and its Add button. A refusal shows under the field it is about,
- * and the fields clear once the account is taken.
+ * The fields of an account and its Add or Save button. A refusal shows under the field it is
+ * about, and the fields clear once the account is taken.
  * @param props - The module choice, the id source, the test ids and the handlers.
  * @returns The form's fields and buttons.
  */
 export function AccountForm(props: AccountFormProps): ReactElement {
   const ids = props.testIds;
-  const [name, setNameText] = useState('');
-  const [provider, setProvider] = useState('');
-  const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number]>('chequing');
-  const [balance, setBalance] = useState('');
-  const [analysis, setAnalysis] = useState<AnalysisChoice>(ANALYSIS_CHOICE.unset);
+  const { editing } = props;
+  const start = editing === undefined ? null : accountInputOf(editing);
+  const [name, setNameText] = useState(start?.name ?? '');
+  const [provider, setProvider] = useState(start?.provider ?? '');
+  const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number]>(start?.type ?? 'chequing');
+  const [balance, setBalance] = useState(start?.balanceText ?? '');
+  const [analysis, setAnalysis] = useState<AnalysisChoice>(
+    analysisChoiceOf(start?.includeInAnalysis ?? null),
+  );
   const [failure, setFailure] = useState<AccountInputFailure | null>(null);
   const errorFor = (field: AccountField): string | undefined =>
     failure !== null && FAILURE_FIELD[failure] === field
       ? ACCOUNT_FAILURE_TEXT[failure]
       : undefined;
 
-  const add = (): void => {
+  const submit = (): void => {
     const account = accountFromInput(
       { name, type, provider, balanceText: balance, includeInAnalysis: ANALYSIS_VALUE[analysis] },
       props.household,
@@ -95,7 +115,8 @@ export function AccountForm(props: AccountFormProps): ReactElement {
       return;
     }
     setFailure(null);
-    if (props.onAdd(account.value)) {
+    const taken = editing === undefined ? account.value : { ...account.value, id: editing.id };
+    if (props.onSubmit(taken)) {
       setNameText('');
       setProvider('');
       setBalance('');
@@ -110,7 +131,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
           label={SETUP_TEXT.accountName}
           value={name}
           onChange={setNameText}
-          onEnter={add}
+          onEnter={submit}
           error={errorFor('name')}
           testId={ids.name}
           autoFocus={props.autoFocus ?? false}
@@ -119,7 +140,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
           label={SETUP_TEXT.accountProvider}
           value={provider}
           onChange={setProvider}
-          onEnter={add}
+          onEnter={submit}
           testId={ids.provider}
         />
         <SelectField
@@ -135,7 +156,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
           value={balance}
           inputMode="decimal"
           onChange={setBalance}
-          onEnter={add}
+          onEnter={submit}
           error={errorFor('balance')}
           testId={ids.balance}
         />
@@ -155,7 +176,11 @@ export function AccountForm(props: AccountFormProps): ReactElement {
         />
       )}
       <ButtonRow>
-        <ActionButton label={SETUP_TEXT.add} kind="add" testId={ids.add} onClick={add} />
+        {editing === undefined ? (
+          <ActionButton label={SETUP_TEXT.add} kind="add" testId={ids.add} onClick={submit} />
+        ) : (
+          <ActionButton label={SETUP_TEXT.save} kind="save" testId={ids.save} onClick={submit} />
+        )}
         {props.onCancel !== undefined && (
           <ActionButton
             label={SETUP_TEXT.cancel}

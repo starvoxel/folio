@@ -24,6 +24,7 @@ export interface AccountFormIds {
   readonly analysis: string;
   readonly analysisOption: (choice: string) => string;
   readonly add: string;
+  readonly save: string;
   readonly cancel: string;
 }
 
@@ -40,6 +41,7 @@ function accountFormIds(prefix: string): AccountFormIds {
     analysis: `${prefix}-analysis`,
     analysisOption: (choice) => `${prefix}-analysis-${choice}`,
     add: `${prefix}-add`,
+    save: `${prefix}-save`,
     cancel: `${prefix}-cancel`,
   };
 }
@@ -76,6 +78,7 @@ export const testIds = {
     accountForm: accountFormIds('setup-account'),
     accounts: 'setup-accounts',
     accountRemove: (id: string): string => `setup-account-remove-${id}`,
+    accountEdit: (id: string): string => `setup-account-edit-${id}`,
     template: 'setup-template',
     templateOption: (template: string): string => `setup-template-${template}`,
     categories: 'setup-categories',

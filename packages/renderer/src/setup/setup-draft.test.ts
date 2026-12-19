@@ -28,6 +28,7 @@ import {
   SETUP_STEP_ID,
   accountCommands,
   accountFromInput,
+  accountInputOf,
   addDraftAccount,
   addDraftCategory,
   canGoNext,
@@ -40,11 +41,13 @@ import {
   removeDraftAccount,
   removeDraftCategory,
   renameDraftCategory,
+  replaceDraftAccount,
   setCategoryEnabled,
   setModule,
   setName,
   stepsOf,
   type AccountInput,
+  type DraftAccount,
   type SetupDraft,
 } from './setup-draft.js';
 
@@ -305,6 +308,74 @@ describe('removeDraftAccount', () => {
       const draft = withAccount(initialDraft(MONTH));
       const [account] = draft.accounts;
       expect(account && removeDraftAccount(draft, account.id).accounts).toEqual([]);
+    });
+  });
+});
+
+describe('replaceDraftAccount', () => {
+  /**
+   * @param seed - One hexadecimal digit for the account's id.
+   * @param name - The account name.
+   * @returns An account made from the chequing input.
+   */
+  function made(seed: string, name: string): DraftAccount {
+    const account = accountFromInput({ ...CHEQUING, name }, true, idsFrom(seed));
+    if (!account.ok) {
+      throw new Error('The account was refused');
+    }
+    return account.value;
+  }
+  const draft = addDraftAccount(
+    addDraftAccount(initialDraft(MONTH), made('a', 'Everyday')),
+    made('b', 'Savings'),
+  );
+
+  describe('anAccountInTheList', () => {
+    it('putsTheEditedAccountInItsPlace', () => {
+      const edited = replaceDraftAccount(draft, made('a', 'Renamed'));
+      expect(edited.accounts.map((account) => account.name)).toEqual(['Renamed', 'Savings']);
+    });
+  });
+
+  describe('anUnknownId', () => {
+    it('leavesTheAccountsUnchanged', () => {
+      expect(replaceDraftAccount(draft, made('f', 'Stranger')).accounts).toEqual(draft.accounts);
+    });
+  });
+});
+
+describe('accountInputOf', () => {
+  describe('anAccountMadeFromInput', () => {
+    it('givesBackInputThatMakesTheSameAccount', () => {
+      fc.assert(
+        fc.property(
+          fc.constantFrom('', '-'),
+          fc.integer({ min: 0, max: 1_000_000 }),
+          fc.integer({ min: 0, max: 99 }),
+          fc.constantFrom('chequing', 'savings', 'creditCard', 'other'),
+          fc.boolean(),
+          (sign, whole, cents, accountType, analysis) => {
+            const input: AccountInput = {
+              ...CHEQUING,
+              type: accountType,
+              balanceText: `${sign}${String(whole)}.${String(cents).padStart(2, '0')}`,
+              includeInAnalysis: analysis,
+            };
+            const first = accountFromInput(input, true, idsFrom('a'));
+            const again =
+              first.ok && accountFromInput(accountInputOf(first.value), true, idsFrom('a'));
+            expect(again !== false && again.ok && again.value).toEqual(first.ok && first.value);
+          },
+        ),
+      );
+    });
+  });
+
+  describe('noBalanceEntered', () => {
+    it('leavesTheBalanceTextBlank', () => {
+      const draft = withAccount(initialDraft(MONTH), { ...CHEQUING, balanceText: '' });
+      const [account] = draft.accounts;
+      expect(account && accountInputOf(account).balanceText).toBe('');
     });
   });
 });

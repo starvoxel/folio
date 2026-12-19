@@ -51,7 +51,13 @@ export {
   type TextFieldProps,
 } from './form-fields.js';
 export { StepDialog, type StepDialogProps } from './step-dialog.js';
-export { ItemTable, type ItemColumn, type ItemRow, type ItemTableProps } from './item-table.js';
+export {
+  ItemTable,
+  type ItemAction,
+  type ItemColumn,
+  type ItemRow,
+  type ItemTableProps,
+} from './item-table.js';
 export {
   EditableCheckList,
   type EditableCheckItem,

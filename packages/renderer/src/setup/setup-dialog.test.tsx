@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
-import { ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
+import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -294,6 +294,90 @@ describe('SetupDialog', () => {
       press('setup-account-add');
       fireEvent.click(screen.getByRole('button', { name: 'Remove Everyday' }));
       expect(screen.queryByTestId('setup-accounts')).toBeNull();
+    });
+  });
+
+  describe('editingAnAccount', () => {
+    /**
+     * Add two accounts, then choose the pencil of the first.
+     */
+    function editFirstOfTwo(): void {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      type('setup-account-balance', '100.50');
+      press('setup-account-add');
+      type('setup-account-name', 'Savings');
+      press('setup-account-add');
+      fireEvent.click(screen.getByRole('button', { name: SETUP_TEXT.editNamed('Everyday') }));
+    }
+
+    /**
+     * @returns The account names in the list, in order.
+     */
+    function listedNames(): (string | null)[] {
+      const table = screen.getByRole('table', { name: SETUP_TEXT.accountsList });
+      return within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]?.firstChild?.textContent ?? null);
+    }
+
+    it('fillsTheFormWithTheAccountAndOffersSaveInsteadOfAdd', () => {
+      editFirstOfTwo();
+      expect([
+        screen.getByTestId<HTMLInputElement>('setup-account-name').value,
+        screen.getByTestId<HTMLInputElement>('setup-account-balance').value,
+        screen.queryByTestId('setup-account-add'),
+        screen.getByTestId('setup-account-save').textContent,
+      ]).toEqual(['Everyday', '100.50', null, SETUP_TEXT.save]);
+    });
+
+    it('marksTheRowBeingEdited', () => {
+      editFirstOfTwo();
+      const current = screen
+        .getByRole('table', { name: SETUP_TEXT.accountsList })
+        .querySelector('[aria-current="true"]');
+      expect(current?.textContent).toContain(SETUP_TEXT.editing);
+      expect(current?.textContent).toContain('Everyday');
+    });
+
+    it('replacesTheAccountInPlaceOnSave', () => {
+      editFirstOfTwo();
+      type('setup-account-name', 'Renamed');
+      press('setup-account-save');
+      expect([listedNames(), screen.getByTestId('setup-account-add').textContent]).toEqual([
+        ['Renamed', 'Savings'],
+        SETUP_TEXT.add,
+      ]);
+    });
+
+    it('refusesAnEditWithTheSameChecksAsAdd', () => {
+      editFirstOfTwo();
+      type('setup-account-name', ' ');
+      press('setup-account-save');
+      expect([screen.queryAllByText(ACCOUNT_FAILURE_TEXT.nameEmpty).length, listedNames()]).toEqual(
+        [1, ['Everyday', 'Savings']],
+      );
+    });
+
+    it('leavesTheAccountUnchangedOnCancel', () => {
+      editFirstOfTwo();
+      type('setup-account-name', 'Renamed');
+      press('setup-account-cancel');
+      expect([
+        listedNames(),
+        screen.getByTestId<HTMLInputElement>('setup-account-name').value,
+      ]).toEqual([['Everyday', 'Savings'], '']);
+    });
+
+    it('stopsEditingWhenTheAccountIsRemoved', () => {
+      editFirstOfTwo();
+      fireEvent.click(screen.getByRole('button', { name: SETUP_TEXT.removeNamed('Everyday') }));
+      expect([listedNames(), screen.queryByTestId('setup-account-save')]).toEqual([
+        ['Savings'],
+        null,
+      ]);
     });
   });
 
