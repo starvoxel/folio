@@ -28,8 +28,8 @@ export interface ConfirmDialogProps {
   readonly message: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
-  /** `danger` when confirming removes something, matching the button that opened the dialog. */
-  readonly confirmEmphasis?: 'primary' | 'danger';
+  /** `delete` when confirming removes something, matching the button that opened the dialog. */
+  readonly confirmKind?: 'delete';
   readonly onConfirm: () => void;
   /** Called by the cancel button, by Escape and by a click outside the dialog. */
   readonly onCancel: () => void;
@@ -61,15 +61,25 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
           <DialogActions>
             <ActionButton
               label={props.cancelLabel}
+              kind="cancel"
               onClick={props.onCancel}
               testId={`${props.testId}-cancel`}
             />
-            <ActionButton
-              label={props.confirmLabel}
-              emphasis={props.confirmEmphasis ?? 'primary'}
-              onClick={props.onConfirm}
-              testId={`${props.testId}-confirm`}
-            />
+            {props.confirmKind === undefined ? (
+              <ActionButton
+                label={props.confirmLabel}
+                emphasis="primary"
+                onClick={props.onConfirm}
+                testId={`${props.testId}-confirm`}
+              />
+            ) : (
+              <ActionButton
+                label={props.confirmLabel}
+                kind={props.confirmKind}
+                onClick={props.onConfirm}
+                testId={`${props.testId}-confirm`}
+              />
+            )}
           </DialogActions>
         </DialogBody>
       </DialogSurface>

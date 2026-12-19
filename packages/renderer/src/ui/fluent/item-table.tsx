@@ -11,20 +11,17 @@
 import type { ReactElement } from 'react';
 
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
   TableHeader,
   TableHeaderCell,
   TableRow,
-  Tooltip,
   makeStyles,
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import { Delete20Regular } from '@fluentui/react-icons';
-
+import { IconButton } from './icon-button.js';
 import { useTableStyles } from './table-styles.js';
 
 const useStyles = makeStyles({
@@ -120,14 +117,12 @@ export function ItemTable(props: ItemTableProps): ReactElement {
               </TableCell>
             ))}
             <TableCell className={styles.removeCell}>
-              <Tooltip content={row.removeLabel} relationship="label">
-                <Button
-                  appearance="subtle"
-                  icon={<Delete20Regular aria-hidden />}
-                  onClick={row.onRemove}
-                  data-testid={row.removeTestId}
-                />
-              </Tooltip>
+              <IconButton
+                icon="delete"
+                label={row.removeLabel}
+                onClick={row.onRemove}
+                testId={row.removeTestId}
+              />
             </TableCell>
           </TableRow>
         ))}

@@ -127,6 +127,7 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
             <div>
               <ActionButton
                 label={SETUP_TEXT.add}
+                kind="add"
                 testId={testIds.setup.newCategoryAdd}
                 onClick={add}
               />

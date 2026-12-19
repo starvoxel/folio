@@ -161,8 +161,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
           <ButtonRow>
             <ActionButton
               label={ACCOUNTS_TEXT.addAccount}
-              emphasis="primary"
-              icon="add"
+              kind="add"
               onClick={() => {
                 setAdding(true);
               }}

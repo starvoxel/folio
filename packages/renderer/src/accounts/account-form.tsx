@@ -155,11 +155,11 @@ export function AccountForm(props: AccountFormProps): ReactElement {
         />
       )}
       <ButtonRow>
-        <ActionButton label={SETUP_TEXT.add} testId={ids.add} onClick={add} />
+        <ActionButton label={SETUP_TEXT.add} kind="add" testId={ids.add} onClick={add} />
         {props.onCancel !== undefined && (
           <ActionButton
             label={SETUP_TEXT.cancel}
-            emphasis="subtle"
+            kind="cancel"
             testId={ids.cancel}
             onClick={props.onCancel}
           />

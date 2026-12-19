@@ -41,8 +41,15 @@ import {
   ErrorBanner,
   SecondaryText,
   TextField,
+  type AppIconName,
   type DetailItem,
 } from '../ui/fluent/index.js';
+
+const ACTION_ICON: Readonly<Record<AccountAction, AppIconName>> = {
+  [ACCOUNT_ACTION.archive]: 'archive',
+  [ACCOUNT_ACTION.unarchive]: 'unarchive',
+  [ACCOUNT_ACTION.delete]: 'delete',
+};
 
 /** Properties of `AccountDetail`. */
 export interface AccountDetailProps {
@@ -142,6 +149,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
       key={action}
       label={ACTION_LABEL[action]}
       emphasis={ACTION_IS_RISKY[action] ? 'danger' : 'secondary'}
+      icon={ACTION_ICON[action]}
       onClick={() => {
         act(action);
       }}
@@ -200,13 +208,14 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
             <ButtonRow>
               <ActionButton
                 label={ACCOUNTS_TEXT.saveBalance}
+                kind="save"
                 onClick={saveBalance}
                 testId={ids.balanceSave}
               />
               {correcting && (
                 <ActionButton
                   label={ACCOUNTS_TEXT.cancel}
-                  emphasis="subtle"
+                  kind="cancel"
                   onClick={stopCorrecting}
                   testId={ids.balanceCancel}
                 />
@@ -247,7 +256,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
         message={ACCOUNTS_TEXT.deleteMessage}
         confirmLabel={ACCOUNTS_TEXT.deleteConfirm}
         cancelLabel={ACCOUNTS_TEXT.cancel}
-        confirmEmphasis="danger"
+        confirmKind="delete"
         onConfirm={() => {
           setConfirmingDelete(false);
           if (run(actionCommand(ACCOUNT_ACTION.delete, view.account.id, props.today))) {

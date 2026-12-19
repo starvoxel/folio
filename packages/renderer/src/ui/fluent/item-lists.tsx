@@ -13,16 +13,10 @@
 
 import type { ReactElement } from 'react';
 
-import {
-  Button,
-  Checkbox,
-  Input,
-  Tooltip,
-  makeStyles,
-  mergeClasses,
-  tokens,
-} from '@fluentui/react-components';
-import { Delete20Regular, LockClosed20Regular } from '@fluentui/react-icons';
+import { Checkbox, Input, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { LockClosed20Regular } from '@fluentui/react-icons';
+
+import { IconButton } from './icon-button.js';
 
 // Every line has the same three columns (tick, name, remove), so the name boxes line up; a subline
 // starts one step in, behind a guide line that ties it to its main line.
@@ -158,14 +152,12 @@ export function EditableCheckList(props: EditableCheckListProps): ReactElement {
             {item.locked ? (
               <LockClosed20Regular aria-hidden className={styles.lock} />
             ) : (
-              <Tooltip content={item.removeLabel} relationship="label">
-                <Button
-                  appearance="subtle"
-                  icon={<Delete20Regular aria-hidden />}
-                  onClick={item.onRemove}
-                  data-testid={item.removeTestId}
-                />
-              </Tooltip>
+              <IconButton
+                icon="delete"
+                label={item.removeLabel}
+                onClick={item.onRemove}
+                testId={item.removeTestId}
+              />
             )}
           </li>
         ))}

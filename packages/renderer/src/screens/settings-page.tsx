@@ -74,6 +74,7 @@ export function SettingsPage(): ReactElement {
         <div>
           <ActionButton
             label="Reset settings"
+            icon="reset"
             testId={testIds.settings.reset}
             onClick={() => {
               setConfirmingReset(true);

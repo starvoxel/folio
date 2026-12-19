@@ -6,6 +6,8 @@ tags: [decisions, ui, layout]
 key_files:
   - .dependency-cruiser.cjs
   - packages/renderer/src/ui/fluent/app-root.tsx
+  - packages/renderer/src/ui/fluent/action-button.tsx
+  - packages/renderer/src/ui/fluent/icon-button.tsx
   - packages/renderer/src/ui/fluent/data-table.tsx
   - packages/renderer/src/ui/fluent/item-table.tsx
   - packages/renderer/src/ui/fluent/table-styles.ts
@@ -81,6 +83,8 @@ _Component mapping._ The prototype's controls map to Fluent UI React v9 componen
 | Cards, tiles                                                    | `Card`, or a container styled with card tokens                                                                                                            |
 | Tables                                                          | Fluent `Table` markup with TanStack Virtual (Transactions, close balances, import preview); `DataTable` and `ItemTable` without it for Accounts and setup |
 | Charts (donuts, money in vs out, category bars, net worth bars) | ECharts behind chart models (AD-13)                                                                                                                       |
+
+_Buttons._ Buttons with the same job look the same everywhere. `ActionButton` (`ui/fluent/action-button.tsx`) takes a `kind` (add, save, cancel, delete) that fixes its appearance and icon, so every Add is the primary button with a plus, even in a dialog whose Next is also primary (the owner's review choice). Where a well-known icon says it alone, as on a list row's remove, `IconButton` (`ui/fluent/icon-button.tsx`) shows only the icon, and its tooltip is its accessible name; other buttons keep their label beside the icon.
 
 _Tables._ Fluent's `Table` supplies the markup and TanStack Virtual (MIT, founder-led) supplies row virtualization for the 10,000-row grids; sorting, selection and the side details panel are ours. Editing happens in side panels, not in cells. The grid exposes `grid`, `row`, `gridcell` and `columnheader` roles with `aria-rowcount`, `aria-rowindex`, `aria-selected` and `aria-sort`; the focusable element is the scroll container and arrow keys move row selection. That is not a fully compliant ARIA grid. Screen-reader polish is a later initiative, and until then rows have accessible names and every control has a stable `data-testid` for test tooling. _Accounts_ is the exception: a household has tens of accounts, so its list is the app's `DataTable` (`ui/fluent/data-table.tsx`), a plain `table` with no virtualization, no grid roles and no row selection, where each row is opened by the real button in its first cell (S1.16). The setup dialog's accounts use `ItemTable` (`ui/fluent/item-table.tsx`), the same plain table with an icon remove button at the end of each row; both share their header styles (`ui/fluent/table-styles.ts`).
 
