@@ -84,6 +84,8 @@ export interface TopBarMenuItem {
   readonly id: string;
   readonly label: string;
   readonly testId: string;
+  /** Shown but not choosable, as for a feature not built yet. */
+  readonly disabled: boolean;
   readonly onSelect: () => void;
 }
 
@@ -93,6 +95,8 @@ export interface TopBarCommand {
   readonly label: string;
   readonly icon: AppIconName;
   readonly testId: string;
+  /** Shown but not clickable, as for a feature not built yet. */
+  readonly disabled: boolean;
   readonly onClick: () => void;
 }
 
@@ -168,6 +172,7 @@ export function TopBar(props: TopBarProps): ReactElement {
             <MenuItem
               key={item.id}
               className={mergeClasses(large)}
+              disabled={item.disabled}
               onClick={item.onSelect}
               data-testid={item.testId}
             >
@@ -219,6 +224,7 @@ export function TopBar(props: TopBarProps): ReactElement {
               appearance="subtle"
               className={mergeClasses(large)}
               icon={<AppIcon name={command.icon} />}
+              disabled={command.disabled}
               onClick={command.onClick}
               data-testid={command.testId}
             >

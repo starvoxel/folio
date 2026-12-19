@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 import { createAppStore } from './app-state.js';
-import { handleMenuCommand, MENU_ENTRIES } from './menu-commands.js';
+import { handleMenuCommand, isMenuCommandAvailable, MENU_ENTRIES } from './menu-commands.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
 
@@ -38,6 +38,20 @@ describe('handleMenuCommand', () => {
       const before = store.getState();
       handleMenuCommand(store, 'importCsv');
       expect(store.getState()).toBe(before);
+    });
+  });
+});
+
+describe('isMenuCommandAvailable', () => {
+  describe('everyMenuEntry', () => {
+    it('matchesWhetherTheCommandChangesTheState', () => {
+      const changes = MENU_ENTRIES.map((entry) => {
+        const store = createAppStore(clock);
+        const before = store.getState();
+        handleMenuCommand(store, entry.command);
+        return store.getState() !== before;
+      });
+      expect(changes).toEqual(MENU_ENTRIES.map((entry) => isMenuCommandAvailable(entry.command)));
     });
   });
 });

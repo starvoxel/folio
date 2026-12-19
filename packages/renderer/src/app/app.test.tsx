@@ -20,6 +20,7 @@ import { createHostSession } from '../session/host-session.js';
 import { webDigest } from '../session/web-digest.js';
 import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 import { FILE_STATUS_TEXT } from './file-status.js';
+import { isMenuCommandAvailable, MENU_ENTRIES } from './menu-commands.js';
 
 /**
  * @returns A source of distinct ids.
@@ -115,6 +116,26 @@ describe('App', () => {
       }
       expect(screen.getByTestId('topbar-file-name').textContent).toBe(FILE_STATUS_TEXT.noFile);
       expect(screen.queryByTestId('topbar-save-status')).toBeNull();
+    });
+  });
+
+  describe('commandsWhoseFeatureIsNotBuilt', () => {
+    it('showTheirButtonsAndMenuEntriesDisabled', async () => {
+      await renderApp();
+      for (const [testId, command] of [
+        ['topbar-undo', 'undo'],
+        ['topbar-redo', 'redo'],
+        ['topbar-import-csv', 'importCsv'],
+      ] as const) {
+        expect(screen.getByTestId<HTMLButtonElement>(testId).disabled).toBe(
+          !isMenuCommandAvailable(command),
+        );
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      const entries = await screen.findAllByRole('menuitem');
+      expect(entries.map((entry) => entry.getAttribute('aria-disabled') === 'true')).toEqual(
+        MENU_ENTRIES.map((entry) => !isMenuCommandAvailable(entry.command)),
+      );
     });
   });
 
