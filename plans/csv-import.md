@@ -118,4 +118,4 @@ Answered by Jeremy, 2026-12-18, from his sample exports:
 
 ## Open questions
 
-None.
+1. AD-10 says an audit entry records which computer made the change, but the app has no machine id, so milestone 3's entries leave it out. Adding a machine id is outside milestone 3; Jeremy decides whether and where it is added.
