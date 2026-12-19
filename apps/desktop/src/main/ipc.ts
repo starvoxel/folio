@@ -11,7 +11,7 @@
  * wraps failures as results.
  */
 
-import { app, ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
 
 import type { FileContents, FileRef, HostInfo, LockResult, WriteResult } from '@folio/host-api';
 
@@ -226,6 +226,15 @@ export function registerIpcHandlers(services: IpcServices): void {
     ipcMain.handle(IPC_CHANNELS.automationDescribeMenu, (event) => {
       assertTrustedSender(event);
       return guarded(logger, 'automationDescribeMenu', () => describeMenu(items()));
+    });
+    // A close the way the window's close button makes it, which a page's own `window.close()`
+    // does not (it skips the window's close event), so tests can reach the close guard.
+    ipcMain.handle(IPC_CHANNELS.automationCloseWindow, (event) => {
+      assertTrustedSender(event);
+      return guarded(logger, 'automationCloseWindow', () => {
+        BrowserWindow.fromWebContents(event.sender)?.close();
+        return null;
+      });
     });
   }
   handleChecked(

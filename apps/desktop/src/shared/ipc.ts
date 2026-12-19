@@ -35,6 +35,7 @@ export const IPC_CHANNELS = {
   dropFiles: 'folio:drop-files',
   automationClickMenu: 'folio:automation-click-menu',
   automationDescribeMenu: 'folio:automation-describe-menu',
+  automationCloseWindow: 'folio:automation-close-window',
 } as const;
 
 /** The answer of a main-process handler: a value, or a failure the bridge turns into a HostError. */

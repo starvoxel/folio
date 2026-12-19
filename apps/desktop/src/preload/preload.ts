@@ -169,5 +169,6 @@ contextBridge.exposeInMainWorld(
     clickMenuItem: (path: readonly string[]) =>
       call<boolean>(IPC_CHANNELS.automationClickMenu, path),
     describeMenu: () => call<unknown>(IPC_CHANNELS.automationDescribeMenu),
+    closeWindow: () => call<null>(IPC_CHANNELS.automationCloseWindow),
   }),
 );
