@@ -30,6 +30,7 @@ import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
 import type { DecodeFailure } from './failures.js';
 import type { Account } from '../shared/account.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
 const digest = testDigest;
 const OWNER = 'bbbbbbbb-0000-4000-8000-000000000001';
@@ -349,9 +350,9 @@ describe('encodeFolio', () => {
 
   describe('aCarriedPartThatDoesNotFit', () => {
     it('throwsBecauseItIsABug', async () => {
-      await expect(
-        encodeFolio(household, { digest, carried: { transactions: [42] } }),
-      ).rejects.toThrow(RangeError);
+      await expect(encodeFolio(household, { digest, carried: { audit: [42] } })).rejects.toThrow(
+        RangeError,
+      );
     });
   });
 });
@@ -400,19 +401,45 @@ describe('decodeFolio', () => {
   describe('carriedParts', () => {
     it('comeBackAsTheyWentIn', async () => {
       const carried = {
-        transactions: [{ a: 1 }, { b: [2, 3] }],
         rules: [{ r: true }],
-        audit: [{ at: 'x' }],
+        audit: [{ at: 'x' }, { b: [2, 3] }],
       };
       const decoded = await decodeFolio(await encodeFolio(household, { digest, carried }), {
         digest,
       });
       expect(decoded.ok && decoded.value.carried).toEqual({
-        transactions: carried.transactions,
         rules: carried.rules,
         months: [],
         networth: [],
         audit: carried.audit,
+      });
+    });
+  });
+
+  describe('transactions', () => {
+    it('comeBackAsTheyWentIn', async () => {
+      const model = { ...household, transactions: [inventedTransaction(0, accountId(1))] };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.transactions).toEqual(model.transactions);
+    });
+
+    it('dropOnlyALineWhoseLinesDoNotSumToItsAmount', async () => {
+      const sound = inventedTransaction(0, accountId(1));
+      const broken = { ...inventedTransaction(1, accountId(1)), amount: money(1) };
+      const model = { ...household, transactions: [broken, sound] };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value).toMatchObject({
+        model: { transactions: [sound] },
+        damagedLines: [{ part: 'transactions', line: 1 }],
+      });
+    });
+
+    it('failNamingThePartWhenOneBelongsToNoAccount', async () => {
+      const model = { ...household, transactions: [inventedTransaction(0, accountId(9))] };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(!decoded.ok && decoded.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'transactions',
       });
     });
   });
@@ -972,18 +999,15 @@ describe('decodeFolio', () => {
     it(
       'roundTripsWithinTheTimeout',
       async () => {
-        const model = bigModel(ACCOUNTS);
-        const transactions = Array.from({ length: TRANSACTIONS }, (_, index) => ({
-          n: index,
-          account: index % ACCOUNTS,
-          cents: index * 7,
-          memo: `synthetic row ${String(index)}`,
-        }));
-        const bytes = await encodeFolio(model, { digest, carried: { transactions } });
+        const base = bigModel(ACCOUNTS);
+        const transactions = Array.from({ length: TRANSACTIONS }, (_, index) =>
+          inventedTransaction(index, base.accounts[index % ACCOUNTS]?.id ?? accountId(1)),
+        );
+        const bytes = await encodeFolio({ ...base, transactions }, { digest });
         const decoded = await decodeFolio(bytes, { digest });
 
         expect(decoded.ok && decoded.value.model.accounts).toHaveLength(ACCOUNTS);
-        expect(decoded.ok && decoded.value.carried['transactions']).toHaveLength(TRANSACTIONS);
+        expect(decoded.ok && decoded.value.model.transactions).toHaveLength(TRANSACTIONS);
         expect(decoded.ok && decoded.value.damagedLines).toEqual([]);
       },
       TIMEOUT_MS,

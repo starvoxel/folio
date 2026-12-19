@@ -285,6 +285,7 @@ function emptyOf(): BudgetModel {
     householdAccounts: [],
     observations: [],
     categories: [],
+    transactions: [],
     moduleParts: {},
   };
 }

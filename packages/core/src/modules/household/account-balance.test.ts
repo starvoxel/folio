@@ -17,6 +17,7 @@ import { applyCommand } from '../../commands/apply-command.js';
 import { COMMAND_KIND, type Command } from '../../commands/command.js';
 import type { Account } from '../../shared/account.js';
 import {
+  accountActivity,
   accountDetail,
   BALANCE_KIND,
   BALANCE_SOURCE,
@@ -30,6 +31,8 @@ import {
 } from './account-balance.js';
 import type { HouseholdAccount } from './household-account.js';
 import { createBudget, type BudgetModel } from '../../budget/model.js';
+import { OBSERVATION_SOURCE } from '../../shared/observation.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const account: Account = {
@@ -160,6 +163,49 @@ describe('coveredThrough', () => {
   describe('noTransactions', () => {
     it('isNull', () => {
       expect(coveredThrough(activity([known('2026-03-01', 1, BALANCE_SOURCE.csv)], []))).toBeNull();
+    });
+  });
+});
+
+describe('accountActivity', () => {
+  const otherId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
+  const base = createBudget('Household 2027', fixedClock(day('2026-11-01')));
+
+  describe('aModelWithTransactionsAndBalances', () => {
+    it('readsOnlyTheAccountsOwnWithEachSourceAsABalanceSource', () => {
+      const mine = inventedTransaction(0, accountId, day('2026-11-04'));
+      const model: BudgetModel = {
+        ...base,
+        transactions: [mine, inventedTransaction(1, otherId)],
+        observations: [
+          {
+            id: id<'Observation'>('bbbbbbbb-0000-4000-8000-000000000001'),
+            subject: accountId,
+            date: day('2026-11-04'),
+            value: money(1_000),
+            source: OBSERVATION_SOURCE.imported,
+          },
+          {
+            id: id<'Observation'>('bbbbbbbb-0000-4000-8000-000000000002'),
+            subject: otherId,
+            date: day('2026-11-05'),
+            value: money(2_000),
+            source: OBSERVATION_SOURCE.entered,
+          },
+        ],
+      };
+      expect(accountActivity(model, accountId)).toEqual(
+        activity(
+          [known('2026-11-04', 1_000, BALANCE_SOURCE.csv)],
+          [{ date: mine.date, amount: mine.amount }],
+        ),
+      );
+    });
+  });
+
+  describe('aModelWithNothingForTheAccount', () => {
+    it('isEmpty', () => {
+      expect(accountActivity(base, accountId)).toEqual(activity([], []));
     });
   });
 });
