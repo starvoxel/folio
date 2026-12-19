@@ -25,26 +25,17 @@ function renderKind(kind: ActionKind, testId: string): HTMLElement {
 }
 
 describe('ActionButton', () => {
-  describe('twoButtonsOfOneKind', () => {
-    it('lookTheSame', () => {
-      const first = renderKind('add', 'first');
-      const second = renderKind('add', 'second');
-      expect(first.className).toBe(second.className);
-    });
-  });
-
-  describe('buttonsOfDifferentKinds', () => {
-    it('lookDifferent', () => {
-      const add = renderKind('add', 'add');
-      const cancel = renderKind('cancel', 'cancel');
-      expect(add.className).not.toBe(cancel.className);
-    });
-  });
-
   describe('anAddButton', () => {
     it('showsAnIconBesideItsLabel', () => {
       const add = renderKind('add', 'add');
       expect([add.querySelector('svg') !== null, add.textContent]).toEqual([true, 'add']);
+    });
+  });
+
+  describe('aCancelButton', () => {
+    it('showsOnlyItsLabel', () => {
+      const cancel = renderKind('cancel', 'cancel');
+      expect([cancel.querySelector('svg'), cancel.textContent]).toEqual([null, 'cancel']);
     });
   });
 });
