@@ -71,6 +71,20 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 ---
 
+## UI design
+
+Rules for what screens under `packages/renderer/` show. The app components named here live in `packages/renderer/src/ui/fluent/`; why they exist, and how buttons and tables are built, is in [AD-15](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components).
+
+- **Icons over text.** Where a well-known icon says it (plus for add, trash for delete, pencil for edit, save), show it. A button repeated on every row of a list is icon-only (`IconButton`), and its tooltip is its accessible name and names the item ("Edit Everyday chequing"). Other buttons keep their label beside the icon. Next, Back, Close, Finish and Cancel stay text, because an arrow or X alone reads as navigation or "close the window"; a confirmation's risky choice (Delete, Reset) keeps its word.
+- **One look per button job.** Add, Save, Cancel and Delete are `ActionButton` with a `kind`, which fixes the appearance and icon; Delete is the red danger style. No button is styled at its call site; a new shared job is a new `kind`.
+- **Add stays primary beside Next.** An owner-approved exception to the one primary action per view in `typescript_react_fluentui`, recorded under _Buttons_ in AD-15.
+- **Lists of entered items** use `ItemTable`: defined columns (detail such as the bank as a smaller second line, amounts aligned to the end) and pencil and trash buttons at the end of each row. Edit refills the form below, swaps Add for Save plus Cancel, and marks the row being edited with a badge and selected background; Save runs the same checks as Add.
+- **Choices that need explaining** are `ChoiceGroup` choices with a `description`, shown as cards: the name in large text, the description smaller beneath.
+- **Errors sit where they apply.** A refusal shows under the field it is about, not as a message for the whole form. A banner carries an icon (`ErrorBanner`).
+- **Things line up.** Labelled-value lists share one label width (`DetailList`), so values start at the same place. Form fields sit in `FieldGrid` columns, and a short value such as an amount gets a short box (`TextField` `width="short"`). Repeated lines keep fixed columns, so boxes on every line have the same width (`EditableCheckList`).
+
+---
+
 ## Workflow
 
 - The human's working agreement: one pull request per plan milestone, stacked on the one it depends on, and the independent review runs before the pull request is opened.
