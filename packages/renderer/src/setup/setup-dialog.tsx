@@ -16,7 +16,7 @@ import { useState, type ReactElement } from 'react';
 import type { IdSource, YearMonth } from '@folio/core';
 
 import { testIds } from '../app/test-ids.js';
-import { SecondaryText, StepDialog } from '../ui/fluent/index.js';
+import { ErrorBanner, SecondaryText, StepDialog } from '../ui/fluent/index.js';
 import {
   canGoNext,
   finishCurrent,
@@ -99,11 +99,7 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
       {draft.step === SETUP_STEP_ID.import && (
         <SecondaryText>{SETUP_TEXT.importDisabled}</SecondaryText>
       )}
-      {props.error !== null && (
-        <div role="alert" data-testid={testIds.setup.error}>
-          {props.error}
-        </div>
-      )}
+      {props.error !== null && <ErrorBanner message={props.error} testId={testIds.setup.error} />}
     </StepDialog>
   );
 }
