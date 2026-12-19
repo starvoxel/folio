@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "td",
+  "name": "TD Canada Trust",
+  "layout": {
+    "kind": "noHeader",
+    "columns": ["Month", "Day", "Year", "Description", "Withdrawal", "Deposit", "Balance"]
+  },
+  "columns": {
+    "date": { "year": "Year", "month": "Month", "day": "Day" },
+    "description": ["Description"],
+    "amount": { "kind": "debitCredit", "debit": "Withdrawal", "credit": "Deposit" },
+    "balance": "Balance"
+  }
+}

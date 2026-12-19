@@ -8,19 +8,19 @@
 
 ## Goal
 
-A household can drop one or more provider CSVs on Folio, check a preview of exactly what will be added, and import it as one step that can be undone, without any row reaching the file before the user confirms. This is area I of the [product requirements](../knowledge/product/month-end-review-import.md): the import pipeline of [AD-8](../knowledge/architecture/09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages), the six built-in provider profiles, the column mapping for an unknown file, duplicate and coverage checks, local suspicious-transaction flags, and the preview and Settings screens.
+A household can drop one or more provider CSVs on Folio, check a preview of exactly what will be added, and import it as one step that can be undone, without any row reaching the file before the user confirms. This is area I of the [product requirements](../knowledge/product/month-end-review-import.md): the import pipeline of [AD-8](../knowledge/architecture/09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages), the built-in provider profiles, the column mapping for an unknown file, duplicate and coverage checks, local suspicious-transaction flags, and the preview and Settings screens.
 
 ## Scope
 
-- In: the CSV reader; provider profiles as data, with the six bundled ones; detection and the one-time column mapping; sign direction and amount parsing, including the rule for more than two decimals that AD-7 left open; the pipeline stages up to the `ImportDraft`; the transaction records in the file and the known balances written as observations of the [modular file foundation](modular-file-foundation.md); the import command and its undo parts; the preview, the import dialog and the profile list in Settings; the CSV fixtures; unit, integration and the end-to-end scenarios.
+- In: the CSV reader; provider profiles as data, with the bundled ones (decision 7); detection and the one-time column mapping; sign direction and amount parsing, including the rule for more than two decimals that AD-7 left open; the pipeline stages up to the `ImportDraft`; the transaction records in the file and the known balances written as observations of the [modular file foundation](modular-file-foundation.md); the import command and its undo parts; the preview, the import dialog and the profile list in Settings; the CSV fixtures; unit, integration and the end-to-end scenarios.
 - Out: the rules engine and categories beyond a stage seam that calls them (the categorization plan, C); transfer pairing beyond a stage seam (the transfers plan, T); the review queue that suspicious flags continue into (M); the main-process file drop (Electron foundations, milestone 3); PDF import (Later); online merchant lookup (Later).
 
 ## Approach
 
-Decisions are AD-8 (the pipeline), AD-6 (transactions have lines), AD-7 (money, dates), AD-4 and AD-5 (commands, month-tagged undo), AD-2 (the file, with `transactions` as a JSONL part), AD-10 (audit log, no financial data in diagnostics) and AD-11 (provider profiles live in the budget file; the six built-in ones ship as bundled data). Affected arc42 sections: 03, 04, 09.
+Decisions are AD-8 (the pipeline), AD-6 (transactions have lines), AD-7 (money, dates), AD-4 and AD-5 (commands, month-tagged undo), AD-2 (the file, with `transactions` as a JSONL part), AD-10 (audit log, no financial data in diagnostics) and AD-11 (provider profiles live in the budget file; the built-in ones ship as bundled data). Affected arc42 sections: 03, 04, 09.
 
 1. _The pipeline is pure and staged._ Each stage is a function from the previous stage's output to its own, with no file system, clock or network: read, detect, map, drop pending, check provider (I1.25), stage, draft. The preview is the draft; confirming applies the same draft as one command, so the preview and the import cannot disagree.
-2. _A provider profile is data._ A profile says how to recognise a file (header names, order, a date format, optional first-lines marker), how to read each field (date format, description column, amount or debit and credit columns, balance column), which sign means money out, and how to spot a pending row. The built-in six are JSON files in the repository, validated by the same schema as a user-made profile. Recognising a file is scored, not exact: all required headers present, extra columns allowed, and the best profile wins only if it beats the next by a margin; otherwise the user maps.
+2. _A provider profile is data._ A profile says how to recognise a file (header names, order, a date format, optional first-lines marker, or for a file with no header row, its column names and count), how to read each field (date format, or a column each for year, month and day; description columns, amount or debit and credit columns, balance column), which sign means money out, and how to spot a pending row. The built-in ones are JSON files in the repository, with a README and template for writing more, validated by the same schema as a user-made profile. Recognising a file is scored, not exact: all required headers present, extra columns allowed, and the best profile wins only if it beats the next by a margin; otherwise the user maps.
 3. _Reading is strict about structure and kind about content._ Encoding (UTF-8 with or without a byte-order mark, then a Windows-1252 fallback), delimiter (comma, semicolon, tab), quoted fields with embedded commas and newlines, and a preamble before the header are handled. A file with no usable header, a row with the wrong column count, a date or amount that does not parse, or no rows, fails the whole file with a message naming the row and column, and adds nothing (I1.16). The message never quotes the cell.
 4. _Amounts reach `Money` through the decimal parser that already exists_ (no float). More than two decimals: reject the file by default and name the row, because rounding silently would change totals. Decided: reject (see Decisions).
 5. _The draft carries everything the preview shows:_ rows, each with its suggested category from the rules seam, duplicate flags, locked-month skips, suspicious flags with reasons, transfer suggestions, a coverage warning, and a summary of counts per month. Rows in locked months are listed and skipped; the rest still imports (I1.11). Pending rows are dropped before this (I1.9).
@@ -36,7 +36,7 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ### 1. Reader and profiles
 
-- Does: the CSV reader (encoding, delimiter, quoting, preamble), the profile schema, the six bundled profiles, detection with scoring, the column-mapping model that turns a mapping into a saved profile (I1.4), and the amount and date parsers with the sign direction (I1.5). The CSV fixtures of this plan.
+- Does: the CSV reader (encoding, delimiter, quoting, preamble), the profile schema, the bundled profiles of decision 7, detection with scoring, the column-mapping model that turns a mapping into a saved profile (I1.4), and the amount and date parsers with the sign direction (I1.5). The provider, two-month, balance-column, unmatched and malformed fixtures; the pending-row, covered-through and duplicate fixtures come with milestone 2, which uses them.
 - Acceptance criteria: every fixture detects as its own provider and no other; an unmatched fixture asks for a mapping; a mapping round-trips into a profile that then detects the same file; every malformed fixture fails with the row and column and no content; amounts parse without a float and an amount with three decimals is rejected as decided.
 - Verified by: the unit run over the fixtures.
 
@@ -80,7 +80,7 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ## Fixtures
 
-All data is invented; nothing from a household statement enters the repository. The fixtures live in `tests/fixtures/csv/` and are read by the unit, integration and end-to-end kinds, and by the performance initiative's import benchmark ([the research brief](../knowledge/research/performance-and-e2e-testing.md), item 5). The list is the one the [setup and accounts plan](setup-and-accounts.md) and [regression suite](regression-suite.md) milestone 3 depend on: six providers in their real layouts with 10 to 20 rows each; a two-month file; a file with pending rows; a file with a balance column; a file that starts after an account's covered-through date; an unmatched layout; a malformed file; a file whose rows duplicate another; plus a generated large file (5,000 rows) made by the seeded household generator and not committed.
+All data is invented; nothing from a household statement enters the repository. The fixtures live in `tests/fixtures/csv/` and are read by the unit, integration and end-to-end kinds, and by the performance initiative's import benchmark ([the research brief](../knowledge/research/performance-and-e2e-testing.md), item 5). The list is the one the [setup and accounts plan](setup-and-accounts.md) and [regression suite](regression-suite.md) milestone 3 depend on: each bundled provider in its real layout with 10 to 20 rows; a two-month file; a file with pending rows; a file with a balance column; a file that starts after an account's covered-through date; an unmatched layout; a malformed file; a file whose rows duplicate another; plus a generated large file (5,000 rows) made by the seeded household generator and not committed.
 
 ## Requirements
 
@@ -91,7 +91,7 @@ All data is invented; nothing from a household statement enters the repository. 
 
 ## Risks
 
-- Real exports differ from my idea of them (extra preamble lines, a trailing summary row, locale-specific dates), and the six profiles are only as good as the samples. Mitigation: the header-and-conventions samples from Jeremy (setup plan, decision 6), scored detection that tolerates extra columns, and a fix being a data file change.
+- Real exports differ from my idea of them (extra preamble lines, a trailing summary row, locale-specific dates), and the profiles are only as good as the samples. Mitigation: the header-and-conventions samples from Jeremy (setup plan, decision 6), scored detection that tolerates extra columns, and a fix being a data file change.
 - Duplicate detection by description will flag legitimate repeat charges, and miss a duplicate whose description a bank changed between exports. Mitigation: the preview lets the user keep or skip each; the rule is the PRD's and stays simple.
 - Suspicious thresholds with no real data will be wrong at first. Mitigation: defaults are conservative, they are editable (I1.24), and every flag says why.
 
@@ -105,6 +105,12 @@ Answered by Jeremy, 2026-11-22:
 4. A CSV is limited to 20 MB and 50,000 rows, with a clear message.
 5. The encodings and delimiters that must work on day one are those of the provider templates Jeremy supplies at the start of the importer; the encoding details of each provider are not yet known, so milestone 1 reads them from those samples and adds others as a profile field when a real sample needs it (Jeremy, 2026-12-02).
 6. Import ships with null seams: rows arrive uncategorized and the categorization plan fills the stage (Jeremy, 2026-12-02).
+
+Answered by Jeremy, 2026-12-18, from his sample exports:
+
+7. Milestone 1 bundles RBC (banking), TD (one profile for banking and credit card, which share a layout), CTFS and EQ Bank. Questrade is dropped; Tangerine waits for a sample with rows; RBC credit card is added later. Each is a data file, so a later provider needs no code.
+8. TD files have no header row and write the date as three columns (month, day, year), so a profile can name the columns of a headerless file and read a date from separate parts. RBC dates are month-first.
+9. The profile format is versioned (`version: 1`) and documented in a README with a template next to the bundled files, so a person can write one by hand or through the in-app editor.
 
 ## Open questions
 

@@ -1,13 +1,17 @@
 name: AIF bundle update
 
-# Refreshes the committed ai-foundation install (.claude/) and replaces the one open update pull
-# request with a fresh one when anything changed. The logic is ai-foundation's reusable workflow;
-# this file only sets the schedule and passes the Bitwarden settings, which live in the
-# repository's Actions settings: the secret BWS_ACCESS_TOKEN and the variables
-# AIF_UPDATE_TOKEN_SECRET_ID and, off the US cloud, BWS_CLOUD_REGION.
+# Refreshes the committed ai-foundation install and replaces the one open update pull request with
+# a fresh one when anything changed. Installed by `aif install -I update`; the logic is
+# ai-foundation's reusable workflow, whose pin below is bumped by Dependabot. The update runs the
+# aif of that pinned release, the same one the CI drift check runs.
+#
+# Set in the repository's Actions settings: the secret BWS_ACCESS_TOKEN (a Bitwarden Secrets Manager
+# machine account that can read only one secret) and the variable AIF_BOT_TOKEN_SECRET_ID (the
+# Bitwarden secret's ID, not the token; the deprecated AIF_UPDATE_TOKEN_SECRET_ID and
+# BOT_TOKEN_SECRET_ID still work as fallbacks) and, off the US cloud, BWS_CLOUD_REGION.
 on:
   schedule:
-    - cron: '47 5 * * *'
+    - cron: 47 5 * * *
   workflow_dispatch:
 
 permissions:
@@ -16,9 +20,9 @@ permissions:
 jobs:
   update:
     name: Update AIF bundles
-    uses: starvoxel/ai-foundation/.github/workflows/update-bundles.yml@5138ee9f32a4c050c373b46123e07bd719d2d2d7 # v0.10.3
+    uses: starvoxel/ai-foundation/.github/workflows/update-bundles.yml@b33b31d6a239ffcd2c9470caa3ea51e74f9af453 # v0.11.1
     with:
-      token-secret-id: ${{ vars.AIF_UPDATE_TOKEN_SECRET_ID }}
+      token-secret-id: ${{ vars.AIF_BOT_TOKEN_SECRET_ID || vars.BOT_TOKEN_SECRET_ID || vars.AIF_UPDATE_TOKEN_SECRET_ID }}
       cloud-region: ${{ vars.BWS_CLOUD_REGION || 'us' }}
     secrets:
       BWS_ACCESS_TOKEN: ${{ secrets.BWS_ACCESS_TOKEN }}

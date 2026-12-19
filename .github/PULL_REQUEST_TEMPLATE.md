@@ -11,10 +11,15 @@
 - [ ] Documentation updated where applicable <!-- README, project-standards.md, knowledge/architecture/, etc. -->
 - [ ] Test coverage added/updated for the change
 - [ ] Manual validation testing done
+- [ ] Screenshots added, or "No UI change"
 
 ## Testing notes
 
 <!-- List every manual check you ran and its result — exact commands and outcomes, not just "tested". This is the one section where length is welcome. -->
+
+## Screenshots
+
+<!-- Labelled screenshots of each UI state the change touches, per project-standards.md (Workflow: Screenshots of UI changes), or "No UI change". -->
 
 ## AI disclosure
 
