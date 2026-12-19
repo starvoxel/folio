@@ -23,6 +23,7 @@ const base: SaveTiming = {
   dirtySinceMs: null,
   lastSaveMs: null,
   importWaiting: false,
+  lastFailed: false,
   autosaveMs: FIVE_MINUTES,
   minGapMs: FIVE_MINUTES,
 };
@@ -89,6 +90,16 @@ describe('nextSave', () => {
       expect(nextSave({ ...timing, importWaiting: true })).toEqual({
         kind: SAVE_DECISION_KIND.scheduleAt,
         atMs: FIVE_MINUTES,
+      });
+    });
+  });
+
+  describe('aFailedSaveWithNoGap', () => {
+    it('isRetriedOneIntervalLater', () => {
+      const timing = { ...base, minGapMs: 0, nowMs: 10, lastSaveMs: 10, dirtySinceMs: 0 };
+      expect(nextSave({ ...timing, lastFailed: true, importWaiting: true })).toEqual({
+        kind: SAVE_DECISION_KIND.scheduleAt,
+        atMs: 10 + FIVE_MINUTES,
       });
     });
   });

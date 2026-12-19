@@ -46,6 +46,8 @@ export interface SaveTiming {
   readonly lastSaveMs: number | null;
   /** True while a confirmed import waits for its save (H1.6.4). */
   readonly importWaiting: boolean;
+  /** True when the last save failed, so the next timed one waits a whole interval, gap or not. */
+  readonly lastFailed: boolean;
   readonly autosaveMs: number;
   readonly minGapMs: number;
 }
@@ -67,7 +69,8 @@ const SAVE_NOW: SaveDecision = { kind: SAVE_DECISION_KIND.saveNow };
 /**
  * Decide when the next save that may wait happens: the autosave, due the interval after the first
  * unsaved change, or the save a confirmed import asked for, due at once. Either is held back until
- * the minimum gap since the last save has passed, so many imports in a row become one save.
+ * the minimum gap since the last save has passed, so many imports in a row become one save, and
+ * after a failed save until a whole interval has passed.
  * @param timing - The clock reading, the state of the file and the settings.
  * @returns Save now, save at a time, or nothing when the file has no unsaved changes.
  */
@@ -77,7 +80,9 @@ export function nextSave(timing: SaveTiming): SaveDecision {
   }
   const autosaveDue = timing.dirtySinceMs + timing.autosaveMs;
   const due = timing.importWaiting ? Math.min(timing.nowMs, autosaveDue) : autosaveDue;
-  const gapEnds = timing.lastSaveMs === null ? due : timing.lastSaveMs + timing.minGapMs;
+  // A failed save is retried no sooner than an interval later, so a full disk is not hammered.
+  const wait = timing.lastFailed ? Math.max(timing.minGapMs, timing.autosaveMs) : timing.minGapMs;
+  const gapEnds = timing.lastSaveMs === null ? due : timing.lastSaveMs + wait;
   const atMs = Math.max(due, gapEnds);
   return atMs <= timing.nowMs ? SAVE_NOW : { kind: SAVE_DECISION_KIND.scheduleAt, atMs };
 }

@@ -45,8 +45,11 @@ export type EncodeReply =
 export interface EncodeWorker {
   postMessage(request: EncodeRequest): void;
   addEventListener(type: 'message', listener: (event: { data: EncodeReply }) => void): void;
-  addEventListener(type: 'error', listener: () => void): void;
+  addEventListener(type: 'error' | 'messageerror', listener: () => void): void;
 }
+
+/** How long a save waits for the worker before it gives up on it (H1.6.5). */
+export const WORKER_REPLY_LIMIT_MS = 60_000;
 
 /**
  * Encode on the page's own thread: for hosts without workers, and inside the worker itself.
@@ -58,39 +61,63 @@ export function inlineEncoder(digest: Digest): SaveEncoder {
 }
 
 /**
- * Encode in a worker. Each request gets a number and waits for the reply with that number; if the
- * worker fails, every waiting save fails, and the next save tries again.
+ * Encode in a worker. Each request gets a number and waits for the reply with that number. A
+ * worker that fails, sends a reply that cannot be read, or does not answer in time is given up:
+ * every waiting save fails, and later saves encode with `fallback`, so saving never hangs.
  * @param worker - The worker, already started.
+ * @param fallback - The encoder used once the worker is given up.
+ * @param replyLimitMs - How long one request may wait for its reply.
  * @returns The encoder.
  */
-export function workerEncoder(worker: EncodeWorker): SaveEncoder {
+export function workerEncoder(
+  worker: EncodeWorker,
+  fallback: SaveEncoder,
+  replyLimitMs = WORKER_REPLY_LIMIT_MS,
+): SaveEncoder {
   let nextId = 0;
+  let dead = false;
   const waiting = new Map<
     number,
-    { readonly resolve: (bytes: Uint8Array) => void; readonly reject: (error: Error) => void }
-  >();
-  worker.addEventListener('message', (event) => {
-    const reply = event.data;
-    const request = waiting.get(reply.id);
-    waiting.delete(reply.id);
-    if ('bytes' in reply) {
-      request?.resolve(reply.bytes);
-    } else {
-      request?.reject(new Error('The save worker could not encode the budget'));
+    {
+      readonly resolve: (bytes: Uint8Array) => void;
+      readonly reject: (error: Error) => void;
+      readonly timer: ReturnType<typeof setTimeout>;
     }
-  });
-  worker.addEventListener('error', () => {
+  >();
+  const giveUp = (): void => {
+    dead = true;
     for (const request of waiting.values()) {
+      clearTimeout(request.timer);
       request.reject(new Error('The save worker stopped'));
     }
     waiting.clear();
+  };
+  worker.addEventListener('message', (event) => {
+    const reply = event.data;
+    const request = waiting.get(reply.id);
+    if (request === undefined) {
+      return;
+    }
+    waiting.delete(reply.id);
+    clearTimeout(request.timer);
+    if ('bytes' in reply) {
+      request.resolve(reply.bytes);
+    } else {
+      request.reject(new Error('The save worker could not encode the budget'));
+    }
   });
-  return (model, encoding) =>
-    new Promise((resolve, reject) => {
+  worker.addEventListener('error', giveUp);
+  worker.addEventListener('messageerror', giveUp);
+  return (model, encoding) => {
+    if (dead) {
+      return fallback(model, encoding);
+    }
+    return new Promise((resolve, reject) => {
       nextId += 1;
-      waiting.set(nextId, { resolve, reject });
+      waiting.set(nextId, { resolve, reject, timer: setTimeout(giveUp, replyLimitMs) });
       worker.postMessage({ id: nextId, model, encoding });
     });
+  };
 }
 
 /**

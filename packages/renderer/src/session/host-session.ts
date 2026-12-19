@@ -28,6 +28,7 @@ function startSaveWorker(): SaveEncoder {
   }
   return workerEncoder(
     new Worker(new URL('./save-worker.ts', import.meta.url), { type: 'module' }),
+    inlineEncoder(webDigest),
   );
 }
 

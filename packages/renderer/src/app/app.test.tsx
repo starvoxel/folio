@@ -20,7 +20,10 @@ import {
   type DocumentController,
 } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
+import { SAVE_FAILURE_KIND } from '../session/file-session.js';
+import { describeSaveFailure } from '../session/session-messages.js';
 import { webDigest } from '../session/web-digest.js';
+import { SAVE_STATUS_TEXT } from './save-text.js';
 import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 
 /**
@@ -432,12 +435,12 @@ describe('SettingsPage', () => {
       const rendered = await renderApp();
       await makeBudget(rendered);
       const status = screen.getByTestId('topbar-save-status');
-      expect(status.textContent).toBe('Saved');
+      expect(status.textContent).toBe(SAVE_STATUS_TEXT.saved);
       edit(rendered);
-      expect(status.textContent).toBe('Unsaved changes');
+      expect(status.textContent).toBe(SAVE_STATUS_TEXT.unsaved);
       fireEvent.keyDown(window, { key: 's', ctrlKey: true });
       await waitFor(() => {
-        expect(status.textContent).toBe('Saved');
+        expect(status.textContent).toBe(SAVE_STATUS_TEXT.saved);
       });
       const decoded = await decodeFolio(
         rendered.host.controls.fileBytes(FRESH.path) ?? new Uint8Array(),
@@ -454,7 +457,7 @@ describe('SettingsPage', () => {
       edit(rendered);
       rendered.host.controls.emitMenuCommand('save');
       await waitFor(() => {
-        expect(screen.getByTestId('topbar-save-status').textContent).toBe('Saved');
+        expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.saved);
       });
     });
 
@@ -467,13 +470,15 @@ describe('SettingsPage', () => {
       rendered.setWritesFail(true);
       rendered.host.controls.emitMenuCommand('save');
       const notice = await screen.findByTestId('topbar-save-notice');
-      expect(within(notice).getByText('The file could not be saved')).toBeDefined();
-      expect(screen.getByTestId('topbar-save-status').textContent).toBe('Not saved');
+      expect(
+        within(notice).getByText(describeSaveFailure({ kind: SAVE_FAILURE_KIND.failed }).title),
+      ).toBeDefined();
+      expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.failed);
       expect(document.activeElement).toBe(focused);
       rendered.setWritesFail(false);
       fireEvent.click(screen.getByTestId('topbar-save-notice-action'));
       await waitFor(() => {
-        expect(screen.getByTestId('topbar-save-status').textContent).toBe('Saved');
+        expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.saved);
       });
       expect(screen.queryByTestId('topbar-save-notice')).toBeNull();
     });
@@ -521,6 +526,7 @@ describe('SettingsPage', () => {
         expect(rendered.host.controls.quitCount).toBe(1);
       });
       expect(rendered.host.controls.fileBytes(FRESH.path)).toEqual(saved);
+      expect(rendered.host.controls.heldLocks).toEqual([]);
     });
 
     it('staysOpenOnCancel', async () => {
@@ -538,7 +544,7 @@ describe('SettingsPage', () => {
         expect(screen.queryByTestId('dialog-close-prompt')).toBeNull();
       });
       expect(rendered.host.controls.quitCount).toBe(0);
-      expect(screen.getByTestId('topbar-save-status').textContent).toBe('Unsaved changes');
+      expect(screen.getByTestId('topbar-save-status').textContent).toBe(SAVE_STATUS_TEXT.unsaved);
     });
 
     it('staysOpenWhenTheSaveFails', async () => {

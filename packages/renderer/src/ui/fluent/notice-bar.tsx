@@ -43,7 +43,12 @@ export interface NoticeBarProps {
   readonly message: string;
   /** The `data-testid` of the bar; its action adds `-action`. */
   readonly testId: string;
-  readonly action?: { readonly label: string; readonly onClick: () => void };
+  /** One button; while `disabled` it keeps focus but does nothing, as during a retry. */
+  readonly action?: {
+    readonly label: string;
+    readonly onClick: () => void;
+    readonly disabled?: boolean;
+  };
 }
 
 /**
@@ -63,6 +68,7 @@ export function NoticeBar(props: NoticeBarProps): ReactElement {
       {props.action === undefined ? null : (
         <Button
           appearance="secondary"
+          disabledFocusable={props.action.disabled ?? false}
           onClick={props.action.onClick}
           data-testid={`${props.testId}-action`}
         >

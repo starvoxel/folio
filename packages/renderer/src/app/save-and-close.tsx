@@ -37,8 +37,9 @@ import { useOpenBudget } from './use-open-budget.js';
 export function SaveNotice(): ReactElement | null {
   const { documents } = useAppServices();
   const open = useOpenBudget();
-  const failure = open?.state.saving === false ? open.state.saveFailure : null;
-  if (failure === null) {
+  // The bar stays while a retry runs, with its button disabled but focusable, so focus stays put.
+  const failure = open?.state.saveFailure ?? null;
+  if (open === null || failure === null) {
     return null;
   }
   const text = describeSaveFailure(failure);
@@ -49,6 +50,7 @@ export function SaveNotice(): ReactElement | null {
       testId={testIds.topBar.saveNotice}
       action={{
         label: SAVE_TEXT.retry,
+        disabled: open.state.saving,
         onClick: () => {
           void documents.requestSave(SAVE_TRIGGER.manual);
         },
@@ -111,6 +113,8 @@ export function ClosePrompt(): ReactElement | null {
     const settle = async (): Promise<void> => {
       await documents.settled();
       if (documents.current?.store.getState().dirty === true) {
+        // No autosave writes while the person decides, so Discard cannot race a write.
+        documents.holdTimedSaves(true);
         setAsking(closeRequest);
       } else {
         await closeWithoutAsking({ host, store, documents }, closeRequest);
@@ -125,8 +129,19 @@ export function ClosePrompt(): ReactElement | null {
   const saveThenClose = async (): Promise<void> => {
     setAsking(null);
     const saved = await documents.requestSave(SAVE_TRIGGER.close);
-    if (saved?.ok !== false) {
-      await finish(asking);
+    if (saved?.ok === false) {
+      documents.holdTimedSaves(false);
+      return;
+    }
+    await finish(asking);
+  };
+  const discard = async (): Promise<void> => {
+    setAsking(null);
+    // Drop the model and wait for any write before the host quits and releases the lock.
+    await documents.close();
+    store.setState(showNoFile);
+    if (asking === CLOSE_TARGET.app) {
+      await host.quit();
     }
   };
   return (
@@ -139,8 +154,7 @@ export function ClosePrompt(): ReactElement | null {
       alternative={{
         label: SAVE_TEXT.closeDiscard,
         onSelect: () => {
-          setAsking(null);
-          void finish(asking);
+          void discard();
         },
       }}
       onConfirm={() => {
@@ -148,6 +162,7 @@ export function ClosePrompt(): ReactElement | null {
       }}
       onCancel={() => {
         setAsking(null);
+        documents.holdTimedSaves(false);
       }}
       testId={testIds.dialog.closePrompt}
     />

@@ -254,6 +254,38 @@ describe('createSaveCoordinator', () => {
     });
   });
 
+  describe('heldTimedSaves', () => {
+    it('waitUntilReleasedWhileASaveThePersonAsksForStillRuns', async () => {
+      const { coordinator, pending, edit, advanceTo, timerTimes } = setup();
+      edit();
+      coordinator.holdTimed(true);
+      expect(timerTimes()).toEqual([]);
+      await advanceTo(FIVE_MINUTES * 2);
+      expect(pending).toEqual([]);
+      void coordinator.request(SAVE_TRIGGER.close);
+      expect(pending.map((save) => save.trigger)).toEqual([SAVE_TRIGGER.close]);
+      await pending[0]?.finish();
+      edit();
+      expect(timerTimes()).toEqual([]);
+      coordinator.holdTimed(false);
+      expect(timerTimes()).toHaveLength(1);
+    });
+  });
+
+  describe('aFailedSaveWithNoGap', () => {
+    it('isNotRetriedUntilAnIntervalLater', async () => {
+      const { pending, edit, advanceTo, timerTimes } = setup({
+        autosaveMs: FIVE_MINUTES,
+        minGapMs: 0,
+      });
+      edit();
+      await advanceTo(FIVE_MINUTES);
+      await pending[0]?.finish({ kind: SAVE_FAILURE_KIND.failed });
+      expect(pending).toHaveLength(1);
+      expect(timerTimes()).toEqual([FIVE_MINUTES * 2]);
+    });
+  });
+
   describe('settled', () => {
     it('waitsForTheRunningSaveAndItsFollowUp', async () => {
       const { coordinator, pending, edit } = setup();

@@ -46,6 +46,8 @@ export interface SaveCoordinator {
   request(trigger: SaveTrigger): Promise<Result<null, SaveFailure> | null>;
   /** Resolves once no save runs and none is waiting to follow. */
   settled(): Promise<void>;
+  /** Hold timed saves (true), as while the close prompt asks, or let them run again (false). */
+  holdTimed(hold: boolean): void;
   /** Stop the timer and every later save, for closing the file. */
   dispose(): void;
 }
@@ -71,6 +73,8 @@ export function createSaveCoordinator(deps: SaveCoordinatorDeps): SaveCoordinato
   let lastSaveMs: number | null = null;
   let importWaiting = false;
   let timedStopped = false;
+  let timedHeld = false;
+  let lastFailed = false;
   let disposed = false;
   let cancelTimer: (() => void) | null = null;
   let running: Promise<Result<null, SaveFailure>> | null = null;
@@ -88,6 +92,7 @@ export function createSaveCoordinator(deps: SaveCoordinatorDeps): SaveCoordinato
       dirtySinceMs,
       lastSaveMs,
       importWaiting,
+      lastFailed,
       autosaveMs: deps.timing().autosaveMs,
       minGapMs: deps.timing().minGapMs,
     });
@@ -95,7 +100,7 @@ export function createSaveCoordinator(deps: SaveCoordinatorDeps): SaveCoordinato
   // `reschedule` and `save` call each other: a save ends by planning the next timed one.
   const reschedule = (): void => {
     clearTimer();
-    if (disposed || timedStopped || running !== null) {
+    if (disposed || timedStopped || timedHeld || running !== null) {
       return;
     }
     const decision = decide();
@@ -112,6 +117,7 @@ export function createSaveCoordinator(deps: SaveCoordinatorDeps): SaveCoordinato
 
   const finish = (result: Result<null, SaveFailure>, startedMs: number): void => {
     running = null;
+    lastFailed = !result.ok;
     if (result.ok) {
       importWaiting = false;
       timedStopped = false;
@@ -205,6 +211,10 @@ export function createSaveCoordinator(deps: SaveCoordinatorDeps): SaveCoordinato
       while (running !== null || followUp !== null) {
         await (followUp ?? running);
       }
+    },
+    holdTimed: (hold) => {
+      timedHeld = hold;
+      reschedule();
     },
     dispose: () => {
       disposed = true;

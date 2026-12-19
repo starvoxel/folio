@@ -22,6 +22,7 @@ import { webDigest } from './web-digest.js';
 
 const model = createBudget('Household', fixedClock(localDate('2026-12-19')));
 const encoding: SaveEncoding = { appVersion: '0.0.0-test', carried: {}, carriedModules: {} };
+const fallback = inlineEncoder(webDigest);
 
 /**
  * A worker that answers on the page's thread, through the real request handler, after a copy, as
@@ -30,8 +31,11 @@ const encoding: SaveEncoding = { appVersion: '0.0.0-test', carried: {}, carriedM
  * @returns The worker and a way to make it fail.
  */
 function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
-  const listeners: { message: ((event: { data: EncodeReply }) => void)[]; error: (() => void)[] } =
-    { message: [], error: [] };
+  const listeners: {
+    message: ((event: { data: EncodeReply }) => void)[];
+    error: (() => void)[];
+    messageerror: (() => void)[];
+  } = { message: [], error: [], messageerror: [] };
   const worker: EncodeWorker = {
     postMessage: (request) => {
       const copy = structuredClone(request);
@@ -47,14 +51,14 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
         }
       })();
     },
-    addEventListener: (type: 'message' | 'error', listener: never) => {
+    addEventListener: (type: 'message' | 'error' | 'messageerror', listener: never) => {
       listeners[type].push(listener);
     },
   };
   return {
     worker,
-    crash: () => {
-      for (const listener of listeners.error) {
+    crash: (kind: 'error' | 'messageerror' = 'error') => {
+      for (const listener of listeners[kind]) {
         listener();
       }
     },
@@ -64,7 +68,7 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
 describe('workerEncoder', () => {
   describe('aModel', () => {
     it('comesBackAsBytesThatDecodeToTheSameModel', async () => {
-      const encode = workerEncoder(fakeWorker().worker);
+      const encode = workerEncoder(fakeWorker().worker, fallback);
       const bytes = await encode(model, encoding);
       const decoded = await decodeFolio(bytes, { digest: webDigest });
       expect(decoded.ok && decoded.value.model.settings.name).toBe('Household');
@@ -73,7 +77,7 @@ describe('workerEncoder', () => {
 
   describe('twoRequestsAtOnce', () => {
     it('eachGetTheirOwnReply', async () => {
-      const encode = workerEncoder(fakeWorker().worker);
+      const encode = workerEncoder(fakeWorker().worker, fallback);
       const renamed = { ...model, settings: { ...model.settings, name: 'Other' } };
       const [first, second] = await Promise.all([
         encode(model, encoding),
@@ -93,6 +97,7 @@ describe('workerEncoder', () => {
     it('rejects', async () => {
       const encode = workerEncoder(
         fakeWorker((request) => ({ id: request.id, failed: true })).worker,
+        fallback,
       );
       await expect(encode(model, encoding)).rejects.toThrow();
     });
@@ -101,10 +106,29 @@ describe('workerEncoder', () => {
   describe('aWorkerThatStops', () => {
     it('rejectsEverySaveThatWaits', async () => {
       const { worker, crash } = fakeWorker(() => null);
-      const encode = workerEncoder(worker);
+      const encode = workerEncoder(worker, fallback);
       const waiting = encode(model, encoding);
       crash();
       await expect(waiting).rejects.toThrow();
+    });
+
+    it('encodesLaterSavesWithTheFallback', async () => {
+      for (const kind of ['error', 'messageerror'] as const) {
+        const { worker, crash } = fakeWorker(() => null);
+        const encode = workerEncoder(worker, fallback);
+        crash(kind);
+        const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
+        expect(decoded.ok).toBe(true);
+      }
+    });
+  });
+
+  describe('aWorkerThatNeverAnswers', () => {
+    it('isGivenUpAfterTheLimitAndTheFallbackTakesOver', async () => {
+      const encode = workerEncoder(fakeWorker(() => null).worker, fallback, 10);
+      await expect(encode(model, encoding)).rejects.toThrow();
+      const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
+      expect(decoded.ok).toBe(true);
     });
   });
 });

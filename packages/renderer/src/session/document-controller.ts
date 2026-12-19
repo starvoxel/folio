@@ -77,6 +77,8 @@ export interface DocumentController {
   requestSave(trigger: SaveTrigger): Promise<Result<null, SaveFailure> | null>;
   /** Resolves once no save runs or waits to follow. */
   settled(): Promise<void>;
+  /** Hold the open budget's timed saves (true), as while the close prompt asks, or release them. */
+  holdTimedSaves(hold: boolean): void;
   /** Close the open budget without saving: its model is dropped and its lock released. */
   close(): Promise<void>;
 }
@@ -171,6 +173,9 @@ export function createDocumentController(
     requestSave: async (trigger) => (current === null ? null : current.saves.request(trigger)),
     settled: async () => {
       await current?.saves.settled();
+    },
+    holdTimedSaves: (hold) => {
+      current?.saves.holdTimed(hold);
     },
     close: async () => {
       const closing = current;
