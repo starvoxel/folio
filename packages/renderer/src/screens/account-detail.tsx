@@ -18,6 +18,7 @@ import type { Command, CommandFailure, LocalDate } from '@folio/core';
 import { testIds } from '../app/test-ids.js';
 import {
   ACCOUNT_ACTION,
+  ACTION_IS_RISKY,
   actionCommand,
   enterBalanceCommand,
   type AccountAction,
@@ -34,6 +35,7 @@ import {
   ActionButton,
   ButtonRow,
   Card,
+  CollapsedSection,
   ConfirmDialog,
   DetailList,
   ErrorBanner,
@@ -67,7 +69,6 @@ function detailItems(view: AccountView): readonly DetailItem[] {
     { label: ACCOUNTS_TEXT.columnProvider, value: texts.provider, testId: ids.provider },
     { label: ACCOUNTS_TEXT.columnAnalysis, value: texts.analysis, testId: ids.analysis },
     { label: ACCOUNTS_TEXT.columnTreatment, value: texts.treatment, testId: ids.treatment },
-    { label: ACCOUNTS_TEXT.status, value: texts.status, testId: ids.status },
   ];
 }
 
@@ -114,6 +115,20 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
     }
   };
 
+  const button = (action: AccountAction): ReactElement => (
+    <ActionButton
+      key={action}
+      label={ACTION_LABEL[action]}
+      emphasis={ACTION_IS_RISKY[action] ? 'danger' : 'secondary'}
+      onClick={() => {
+        act(action);
+      }}
+      testId={ids.action(action)}
+    />
+  );
+  const safe = view.actions.filter((action) => !ACTION_IS_RISKY[action]);
+  const risky = view.actions.filter((action) => ACTION_IS_RISKY[action]);
+
   return (
     <>
       <div>
@@ -124,7 +139,11 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
           autoFocus
         />
       </div>
-      <Card title={view.account.name} headingRef={heading}>
+      <Card
+        title={view.account.name}
+        headingRef={heading}
+        aside={{ text: accountTexts(view).status, testId: ids.status }}
+      >
         {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
         <DetailList items={detailItems(view)} />
         {view.canEnterBalance && (
@@ -148,18 +167,14 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
             </div>
           </>
         )}
-        <ButtonRow>
-          {view.actions.map((action) => (
-            <ActionButton
-              key={action}
-              label={ACTION_LABEL[action]}
-              onClick={() => {
-                act(action);
-              }}
-              testId={ids.action(action)}
-            />
-          ))}
-        </ButtonRow>
+        {view.detail.archived && <SecondaryText>{ACCOUNTS_TEXT.archivedNote}</SecondaryText>}
+        {safe.length > 0 && <ButtonRow>{safe.map(button)}</ButtonRow>}
+        {risky.length > 0 && (
+          <CollapsedSection title={ACCOUNTS_TEXT.manageTitle} testId={ids.manage} headingLevel="h3">
+            <SecondaryText>{ACCOUNTS_TEXT.manageNote}</SecondaryText>
+            <ButtonRow>{risky.map(button)}</ButtonRow>
+          </CollapsedSection>
+        )}
       </Card>
       <Card title={ACCOUNTS_TEXT.transactionsTitle}>
         <SecondaryText>{ACCOUNTS_TEXT.transactionsEmpty}</SecondaryText>

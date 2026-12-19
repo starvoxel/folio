@@ -110,7 +110,7 @@ describe('accountTexts', () => {
   describe('anArchivedAccount', () => {
     it('saysItIsArchived', () => {
       expect(accountTexts({ account: card, detail: detailWith({ archived: true }) }).status).toBe(
-        ACCOUNTS_TEXT.statusArchived,
+        ACCOUNTS_TEXT.status(ACCOUNTS_TEXT.statusArchived),
       );
     });
   });

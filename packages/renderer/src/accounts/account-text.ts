@@ -32,6 +32,7 @@ export interface AccountTexts {
   /** "Amount owed" for a credit card, "Current balance" otherwise. */
   readonly balanceLabel: string;
   readonly balance: string;
+  /** Such as "Status: Active", shown beside the account's name. */
   readonly status: string;
 }
 
@@ -76,6 +77,8 @@ export function accountTexts(summary: AccountSummary): AccountTexts {
         }),
     balanceLabel: isLiability(account.type) ? ACCOUNTS_TEXT.amountOwed : ACCOUNTS_TEXT.balance,
     balance: balanceText(account.type, detail.balance),
-    status: detail.archived ? ACCOUNTS_TEXT.statusArchived : ACCOUNTS_TEXT.statusActive,
+    status: ACCOUNTS_TEXT.status(
+      detail.archived ? ACCOUNTS_TEXT.statusArchived : ACCOUNTS_TEXT.statusActive,
+    ),
   };
 }

@@ -103,6 +103,8 @@ export interface CollapsedSectionProps {
   readonly children: ReactNode;
   /** Start open, as when coming back to a row inside it. */
   readonly defaultOpen?: boolean;
+  /** `h3` inside a card, whose own title is `h2`; `h2` when omitted. */
+  readonly headingLevel?: 'h2' | 'h3';
 }
 
 /**
@@ -118,7 +120,7 @@ export function CollapsedSection(props: CollapsedSectionProps): ReactElement {
       data-testid={props.testId}
     >
       <AccordionItem value={props.testId}>
-        <AccordionHeader as="h2" data-testid={`${props.testId}-toggle`}>
+        <AccordionHeader as={props.headingLevel ?? 'h2'} data-testid={`${props.testId}-toggle`}>
           {props.title}
         </AccordionHeader>
         <AccordionPanel>{props.children}</AccordionPanel>

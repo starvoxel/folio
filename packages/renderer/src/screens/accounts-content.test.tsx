@@ -122,6 +122,13 @@ function press(testId: string): void {
   fireEvent.click(screen.getByTestId(testId));
 }
 
+/**
+ * Open the collapsed section that holds Archive and Delete.
+ */
+function openManage(): void {
+  fireEvent.click(within(screen.getByTestId(`${ids.detail.manage}-toggle`)).getByRole('button'));
+}
+
 afterEach(cleanup);
 
 describe('AccountsContent', () => {
@@ -181,6 +188,23 @@ describe('AccountsContent', () => {
     });
   });
 
+  describe('anActiveAccountsDetail', () => {
+    it('keepsArchiveAndDeleteInACollapsedSection', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      expect(screen.queryByTestId(ids.detail.action(ACCOUNT_ACTION.archive))).toBeNull();
+      openManage();
+      expect(screen.getByTestId(ids.detail.action(ACCOUNT_ACTION.archive))).toBeDefined();
+      expect(screen.getByTestId(ids.detail.action(ACCOUNT_ACTION.delete))).toBeDefined();
+    });
+
+    it('showsTheStatusBesideTheTitle', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      expect(screen.getByTestId(ids.detail.status).textContent).toBe('Status: Active');
+    });
+  });
+
   describe('anArchivedAccountsDetail', () => {
     it('offersOnlyUnarchive', () => {
       show(modelAfter([addCard, archiveCard]));
@@ -200,6 +224,7 @@ describe('AccountsContent', () => {
     it('movesTheAccountToTheArchivedList', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.archive));
       expect(screen.getByTestId(ids.detail.action(ACCOUNT_ACTION.unarchive))).toBeDefined();
       press(ids.detail.back);
@@ -210,6 +235,7 @@ describe('AccountsContent', () => {
     it('movesFocusToTheAccountTitle', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.archive));
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
     });
@@ -217,6 +243,7 @@ describe('AccountsContent', () => {
     it('returnsFocusToItsRowInTheOpenedArchivedListOnBack', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.archive));
       press(ids.detail.back);
       expect(document.activeElement).toBe(screen.getByTestId(ids.row(everyday)));
@@ -240,6 +267,7 @@ describe('AccountsContent', () => {
     it('removesTheAccountAndReturnsToTheList', () => {
       show(modelAfter([addEveryday, addCard]));
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.delete));
       press(`${testIds.dialog.deleteAccount}-confirm`);
       expect(screen.queryByTestId(ids.row(everyday))).toBeNull();
@@ -249,6 +277,7 @@ describe('AccountsContent', () => {
     it('movesFocusToTheListTitle', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.delete));
       press(`${testIds.dialog.deleteAccount}-confirm`);
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your accounts' }));
@@ -259,6 +288,7 @@ describe('AccountsContent', () => {
     it('keepsTheAccount', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.delete));
       press(`${testIds.dialog.deleteAccount}-cancel`);
       expect(screen.getByRole('heading', { name: 'Everyday' })).toBeDefined();
@@ -272,6 +302,7 @@ describe('AccountsContent', () => {
         modulesReferencing: () => [MODULE.networth],
       });
       press(ids.row(everyday));
+      openManage();
       press(ids.detail.action(ACCOUNT_ACTION.delete));
       press(`${testIds.dialog.deleteAccount}-confirm`);
       expect(screen.getByTestId(ids.detail.error).textContent).toMatch(/only be archived/u);
@@ -316,6 +347,7 @@ describe('AccountsContent', () => {
       });
       press(ids.detail.balanceSave);
       expect(screen.getByText('Enter the balance as a number, such as 1250.50.')).toBeDefined();
+      expect(screen.queryByText(/What the account holds now/u)).toBeNull();
     });
   });
 

@@ -83,6 +83,7 @@ export const testIds = {
       balanceInput: 'account-balance-input',
       balanceSave: 'account-balance-save',
       action: (action: string): string => `account-action-${action}`,
+      manage: 'account-manage',
     },
   },
   dialog: {

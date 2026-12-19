@@ -39,6 +39,13 @@ export const ACCOUNT_ACTION = {
 /** One of the account actions. */
 export type AccountAction = (typeof ACCOUNT_ACTION)[keyof typeof ACCOUNT_ACTION];
 
+/** Whether an action hides or removes the account, so the view keeps it out of easy reach. */
+export const ACTION_IS_RISKY: Readonly<Record<AccountAction, boolean>> = {
+  [ACCOUNT_ACTION.archive]: true,
+  [ACCOUNT_ACTION.unarchive]: false,
+  [ACCOUNT_ACTION.delete]: true,
+};
+
 /** One account as a row of the list, or as the detail view. */
 export interface AccountSummary {
   readonly account: Account;
