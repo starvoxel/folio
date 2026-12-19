@@ -10,7 +10,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ActionButton, type ActionKind } from './action-button.js';
+import { ACTION_KINDS, ActionButton, type ActionKind } from './action-button.js';
 
 afterEach(cleanup);
 
@@ -25,17 +25,34 @@ function renderKind(kind: ActionKind, testId: string): HTMLElement {
 }
 
 describe('ActionButton', () => {
-  describe('anAddButton', () => {
+  describe('everyKind', () => {
     it('showsAnIconBesideItsLabel', () => {
-      const add = renderKind('add', 'add');
-      expect([add.querySelector('svg') !== null, add.textContent]).toEqual([true, 'add']);
+      const missing = ACTION_KINDS.filter((kind) => {
+        const button = renderKind(kind, kind);
+        return button.querySelector('svg') === null || button.textContent !== kind;
+      });
+      expect(missing).toEqual([]);
     });
   });
 
-  describe('aCancelButton', () => {
-    it('showsOnlyItsLabel', () => {
-      const cancel = renderKind('cancel', 'cancel');
-      expect([cancel.querySelector('svg'), cancel.textContent]).toEqual([null, 'cancel']);
+  describe('aNextButton', () => {
+    it('putsItsIconAfterItsLabel', () => {
+      const next = renderKind('next', 'next');
+      expect(next.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+    });
+  });
+
+  describe('aBackButton', () => {
+    it('putsItsIconBeforeItsLabel', () => {
+      const back = renderKind('back', 'back');
+      expect(back.firstChild?.nodeType).toBe(Node.ELEMENT_NODE);
+    });
+  });
+
+  describe('aButtonWithAChosenIcon', () => {
+    it('showsThatIconBesideItsLabel', () => {
+      render(<ActionButton label="Reset" icon="reset" onClick={() => undefined} testId="reset" />);
+      expect(screen.getByTestId('reset').querySelector('svg')).not.toBeNull();
     });
   });
 });

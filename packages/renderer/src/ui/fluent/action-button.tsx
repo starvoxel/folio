@@ -44,14 +44,35 @@ const APPEARANCE = {
 type Emphasis = keyof typeof APPEARANCE;
 
 /** The jobs whose buttons look the same everywhere, so one Add or Delete reads like every other. */
-export type ActionKind = 'add' | 'save' | 'cancel' | 'delete';
+export const ACTION_KINDS = [
+  'add',
+  'save',
+  'cancel',
+  'close',
+  'back',
+  'next',
+  'finish',
+  'delete',
+] as const;
 
-const KIND_LOOK: Readonly<
-  Record<ActionKind, { readonly emphasis: Emphasis; readonly icon?: AppIconName }>
-> = {
+/** A job from `ACTION_KINDS`. */
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+interface Look {
+  readonly emphasis: Emphasis;
+  readonly icon: AppIconName;
+  /** True when the icon follows the label, as the arrow of Next points onward. */
+  readonly iconAfter?: boolean;
+}
+
+const KIND_LOOK: Readonly<Record<ActionKind, Look>> = {
   add: { emphasis: 'primary', icon: 'add' },
   save: { emphasis: 'primary', icon: 'save' },
-  cancel: { emphasis: 'secondary' },
+  cancel: { emphasis: 'secondary', icon: 'dismiss' },
+  close: { emphasis: 'secondary', icon: 'dismiss' },
+  back: { emphasis: 'secondary', icon: 'back' },
+  next: { emphasis: 'primary', icon: 'next', iconAfter: true },
+  finish: { emphasis: 'primary', icon: 'finish' },
   delete: { emphasis: 'danger', icon: 'delete' },
 };
 
@@ -67,7 +88,7 @@ interface ActionButtonBase {
   readonly describedBy?: string;
 }
 
-/** Properties of `ActionButton`: a `kind` sets the look, or an emphasis and icon are chosen. */
+/** Properties of `ActionButton`: a `kind` sets the look, or an emphasis and an icon are chosen. */
 export type ActionButtonProps = ActionButtonBase &
   (
     | {
@@ -83,26 +104,27 @@ export type ActionButtonProps = ActionButtonBase &
          * data, such as archive, uses `danger`; a way back uses `subtle`; else `secondary`.
          */
         readonly emphasis?: Emphasis;
-        /** An icon before the label, such as the arrow of a back button. */
-        readonly icon?: AppIconName;
+        /** The icon before the label. Every button carries one, so it reads like the others. */
+        readonly icon: AppIconName;
       }
   );
 
 /**
- * A button with text, and an optional icon before it. Icon-only buttons are `IconButton`.
+ * A button with text and an icon beside it. Icon-only buttons are `IconButton`.
  * @param props - The label, the handler, the test id and the kind or emphasis.
  * @returns The button element.
  */
 export function ActionButton(props: ActionButtonProps): ReactElement {
   const styles = useStyles();
-  const look =
+  const look: Look =
     props.kind === undefined
       ? { emphasis: props.emphasis ?? 'secondary', icon: props.icon }
       : KIND_LOOK[props.kind];
   return (
     <Button
       appearance={APPEARANCE[look.emphasis]}
-      {...(look.icon === undefined ? {} : { icon: <AppIcon name={look.icon} /> })}
+      icon={<AppIcon name={look.icon} />}
+      iconPosition={look.iconAfter === true ? 'after' : 'before'}
       className={mergeClasses(
         look.emphasis === 'danger' && styles.danger,
         props.disabled === true && styles.disabled,

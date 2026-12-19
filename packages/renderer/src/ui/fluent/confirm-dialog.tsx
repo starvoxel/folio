@@ -20,16 +20,30 @@ import {
 } from '@fluentui/react-components';
 
 import { ActionButton } from './action-button.js';
+import type { AppIconName } from './icons.js';
 
 /** Properties of `ConfirmDialog`. */
-export interface ConfirmDialogProps {
+export type ConfirmDialogProps = ConfirmDialogBase &
+  (
+    | {
+        /** `delete` when confirming removes something, matching the button that opened the dialog. */
+        readonly confirmKind: 'delete';
+        readonly confirmIcon?: never;
+      }
+    | {
+        readonly confirmKind?: never;
+        /** The icon of the confirm button, matching the button that opened the dialog. */
+        readonly confirmIcon: AppIconName;
+      }
+  );
+
+/** Properties of `ConfirmDialog` other than the confirm button's look. */
+interface ConfirmDialogBase {
   readonly open: boolean;
   readonly title: string;
   readonly message: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
-  /** `delete` when confirming removes something, matching the button that opened the dialog. */
-  readonly confirmKind?: 'delete';
   readonly onConfirm: () => void;
   /** Called by the cancel button, by Escape and by a click outside the dialog. */
   readonly onCancel: () => void;
@@ -69,6 +83,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
               <ActionButton
                 label={props.confirmLabel}
                 emphasis="primary"
+                icon={props.confirmIcon}
                 onClick={props.onConfirm}
                 testId={`${props.testId}-confirm`}
               />

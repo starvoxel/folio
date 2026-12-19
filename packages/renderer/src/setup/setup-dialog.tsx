@@ -66,6 +66,7 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
       progress={SETUP_TEXT.stepOf(position + 1, steps.length)}
       backLabel={SETUP_TEXT.back}
       nextLabel={last ? SETUP_TEXT.finish : SETUP_TEXT.next}
+      lastStep={last}
       closeLabel={SETUP_TEXT.close}
       closeNote={SETUP_TEXT.closeNote}
       onBack={
