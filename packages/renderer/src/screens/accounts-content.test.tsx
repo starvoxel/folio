@@ -174,6 +174,12 @@ describe('AccountsContent', () => {
       expect(document.activeElement).toBe(screen.getByTestId(ids.detail.back));
     });
 
+    it('opensFromAClickAnywhereOnTheRow', () => {
+      show(modelAfter([addEveryday]));
+      fireEvent.click(screen.getByText('Chequing'));
+      expect(screen.getByRole('heading', { name: 'Everyday' })).toBeDefined();
+    });
+
     it('returnsFocusToItsRowOnBack', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));

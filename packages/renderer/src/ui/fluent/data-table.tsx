@@ -22,14 +22,35 @@ import {
   TableHeaderCell,
   TableRow,
   makeStyles,
+  tokens,
 } from '@fluentui/react-components';
+import { ChevronRight20Regular } from '@fluentui/react-icons';
 
 const useStyles = makeStyles({
+  header: {
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  headerCell: {
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground2,
+    borderBottom: `${tokens.strokeWidthThick} solid ${tokens.colorNeutralStroke1}`,
+  },
+  row: {
+    cursor: 'pointer',
+    ':hover': {
+      backgroundColor: tokens.colorSubtleBackgroundHover,
+    },
+  },
   open: {
     justifyContent: 'flex-start',
     minWidth: 0,
     paddingLeft: 0,
     paddingRight: 0,
+    fontWeight: tokens.fontWeightRegular,
+  },
+  chevronCell: {
+    width: tokens.spacingHorizontalXXXL,
+    color: tokens.colorNeutralForeground3,
   },
 });
 
@@ -62,7 +83,8 @@ export interface DataTableProps {
 }
 
 /**
- * A table of rows, each opened by the button in its first cell.
+ * A table of rows, each opened by the button in its first cell. A click anywhere on the row opens
+ * it too, and a chevron says so; the keyboard reaches the row through its button.
  * @param props - The label, the columns and the rows.
  * @returns The table element.
  */
@@ -71,16 +93,19 @@ export function DataTable(props: DataTableProps): ReactElement {
   const [first, ...rest] = props.columns;
   return (
     <Table aria-label={props.label} data-testid={props.testId}>
-      <TableHeader>
+      <TableHeader className={styles.header}>
         <TableRow>
           {props.columns.map((column) => (
-            <TableHeaderCell key={column.key}>{column.title}</TableHeaderCell>
+            <TableHeaderCell key={column.key} className={styles.headerCell}>
+              {column.title}
+            </TableHeaderCell>
           ))}
+          <TableHeaderCell className={`${styles.headerCell} ${styles.chevronCell}`} />
         </TableRow>
       </TableHeader>
       <TableBody>
         {props.rows.map((row) => (
-          <TableRow key={row.id}>
+          <TableRow key={row.id} className={styles.row} onClick={row.onOpen}>
             {first !== undefined && (
               <TableCell>
                 <Button
@@ -88,7 +113,11 @@ export function DataTable(props: DataTableProps): ReactElement {
                   className={styles.open}
                   aria-label={row.openLabel}
                   autoFocus={row.focused ?? false}
-                  onClick={row.onOpen}
+                  onClick={(event) => {
+                    // The row's own click opens it; stop here so it opens once.
+                    event.stopPropagation();
+                    row.onOpen();
+                  }}
                   data-testid={row.openTestId}
                 >
                   {row.cells[first.key]}
@@ -98,6 +127,9 @@ export function DataTable(props: DataTableProps): ReactElement {
             {rest.map((column) => (
               <TableCell key={column.key}>{row.cells[column.key]}</TableCell>
             ))}
+            <TableCell className={styles.chevronCell}>
+              <ChevronRight20Regular aria-hidden />
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
