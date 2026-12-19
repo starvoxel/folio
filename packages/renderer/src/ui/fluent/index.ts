@@ -8,7 +8,13 @@
 
 /** The Fluent layer's public surface: the components and themes the renderer uses (AD-15). */
 
-export { ActionButton, type ActionButtonProps } from './action-button.js';
+export {
+  ActionButton,
+  FILLED_BUTTON,
+  type ActionButtonProps,
+  type ActionKind,
+} from './action-button.js';
+export { IconButton, type IconButtonProps } from './icon-button.js';
 export { AppIcon, type AppIconName } from './icons.js';
 export {
   AppNavigation,
@@ -39,6 +45,7 @@ export {
   type TopBarProps,
 } from './top-bar.js';
 export {
+  FieldGrid,
   FieldGroup,
   type FieldGroupProps,
   SelectField,
@@ -51,10 +58,14 @@ export {
 } from './form-fields.js';
 export { StepDialog, type StepDialogProps } from './step-dialog.js';
 export {
-  EditableToggleList,
-  RemovableList,
-  type EditableToggleItem,
-  type EditableToggleListProps,
-  type RemovableItem,
-  type RemovableListProps,
+  ItemTable,
+  type ItemAction,
+  type ItemColumn,
+  type ItemRow,
+  type ItemTableProps,
+} from './item-table.js';
+export {
+  EditableCheckList,
+  type EditableCheckItem,
+  type EditableCheckListProps,
 } from './item-lists.js';

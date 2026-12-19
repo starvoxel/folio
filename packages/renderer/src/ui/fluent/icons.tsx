@@ -7,22 +7,33 @@
 // ------------------------------
 
 /**
- * The icons the shell uses, by what they mean. They are decorative; the control around one carries
+ * The icons the app uses, by what they mean. They are decorative; the control around one carries
  * the name.
  */
 
 import type { ReactElement } from 'react';
 
 import {
+  Add24Regular,
+  Archive24Regular,
+  ArchiveArrowBack24Regular,
+  ArrowLeft24Regular,
+  ArrowRight24Regular,
   ArrowImport24Regular,
   ArrowRedo24Regular,
+  ArrowReset24Regular,
   ArrowTrendingLines24Regular,
   ArrowUndo24Regular,
   BuildingBank24Regular,
+  Checkmark24Regular,
+  Delete24Regular,
+  Dismiss24Regular,
+  Edit24Regular,
   Home24Regular,
   MoreHorizontal24Regular,
   Navigation24Regular,
   Receipt24Regular,
+  Save24Regular,
   Settings24Regular,
   TextBulletListSquare24Regular,
   DataPie24Regular,
@@ -41,7 +52,18 @@ export type AppIconName =
   | 'more'
   | 'undo'
   | 'redo'
-  | 'import';
+  | 'import'
+  | 'back'
+  | 'next'
+  | 'finish'
+  | 'dismiss'
+  | 'add'
+  | 'edit'
+  | 'save'
+  | 'delete'
+  | 'archive'
+  | 'unarchive'
+  | 'reset';
 
 /**
  * Draw one of the app's icons. Icons are decorative here: the control that holds one carries the
@@ -76,5 +98,27 @@ export function AppIcon(props: { readonly name: AppIconName }): ReactElement {
       return <ArrowRedo24Regular aria-hidden />;
     case 'import':
       return <ArrowImport24Regular aria-hidden />;
+    case 'back':
+      return <ArrowLeft24Regular aria-hidden />;
+    case 'next':
+      return <ArrowRight24Regular aria-hidden />;
+    case 'finish':
+      return <Checkmark24Regular aria-hidden />;
+    case 'dismiss':
+      return <Dismiss24Regular aria-hidden />;
+    case 'add':
+      return <Add24Regular aria-hidden />;
+    case 'edit':
+      return <Edit24Regular aria-hidden />;
+    case 'save':
+      return <Save24Regular aria-hidden />;
+    case 'delete':
+      return <Delete24Regular aria-hidden />;
+    case 'archive':
+      return <Archive24Regular aria-hidden />;
+    case 'unarchive':
+      return <ArchiveArrowBack24Regular aria-hidden />;
+    case 'reset':
+      return <ArrowReset24Regular aria-hidden />;
   }
 }

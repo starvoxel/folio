@@ -34,7 +34,7 @@ describe('initialAppState', () => {
       expect(initialAppState(clock)).toEqual({
         page: 'overview',
         themePreference: 'system',
-        fileName: 'Household 2026.folio',
+        fileName: null,
         saveTiming: { autosaveMinutes: 5, saveGapMinutes: 5 },
         closeRequest: null,
         month: '2026-11',
@@ -143,7 +143,7 @@ describe('showOpenFile', () => {
 describe('showNoFile', () => {
   describe('afterAClose', () => {
     it('showsNoName', () => {
-      expect(showNoFile(showOpenFile(initialAppState(clock), 'Plan.folio')).fileName).toBe('');
+      expect(showNoFile(showOpenFile(initialAppState(clock), 'Plan.folio')).fileName).toBeNull();
     });
   });
 });

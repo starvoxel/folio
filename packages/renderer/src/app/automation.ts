@@ -25,7 +25,8 @@ export interface PageSnapshot {
   readonly title: string;
   readonly theme: { readonly preference: ThemePreference; readonly effective: 'light' | 'dark' };
   readonly shell: {
-    readonly fileName: string;
+    /** Null while no budget is open. */
+    readonly fileName: string | null;
     /** True when the open budget has changes the file does not have, or its last save failed. */
     readonly unsaved: boolean;
     /** What the save indicator shows; null while no budget is open. */

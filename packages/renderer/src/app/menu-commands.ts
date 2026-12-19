@@ -35,10 +35,43 @@ export interface MenuActions {
   readonly save: () => void;
 }
 
+type MenuHandler = (store: AppStore, actions: MenuActions) => void;
+
+// Null marks a command whose feature is not built yet; its menu entry and button show disabled.
+const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
+  new: (store) => {
+    store.setState((state) => updateSetup(state, openSetup));
+  },
+  open: null,
+  save: (_store, actions) => {
+    actions.save();
+  },
+  saveAs: null,
+  // Close file only asks: the close prompt carries it out.
+  closeFile: (store) => {
+    store.setState((state) => requestClose(state, CLOSE_TARGET.file));
+  },
+  undo: null,
+  redo: null,
+  importCsv: null,
+  settings: (store) => {
+    store.setState((state) => navigateTo(state, 'settings'));
+  },
+  about: null,
+};
+
 /**
- * Carry out a menu command, from the hamburger menu or the host's native menu. Settings, New, Save
- * and Close file do something so far; the rest arrive with their features and are ignored until
- * then. Close file only asks: the close prompt carries it out.
+ * Tell whether a menu command does anything yet.
+ * @param command - The command.
+ * @returns True when its feature is built.
+ */
+export function isMenuCommandAvailable(command: MenuCommand): boolean {
+  return MENU_HANDLERS[command] !== null;
+}
+
+/**
+ * Carry out a menu command, from the hamburger menu or the host's native menu. A command whose
+ * feature is not built yet is ignored.
  * @param store - The app state.
  * @param command - The command to carry out.
  * @param actions - What the commands do to the open budget.
@@ -48,17 +81,5 @@ export function handleMenuCommand(
   command: MenuCommand,
   actions: MenuActions,
 ): void {
-  const handlers: Partial<Record<MenuCommand, () => void>> = {
-    settings: () => {
-      store.setState((state) => navigateTo(state, 'settings'));
-    },
-    new: () => {
-      store.setState((state) => updateSetup(state, openSetup));
-    },
-    save: actions.save,
-    closeFile: () => {
-      store.setState((state) => requestClose(state, CLOSE_TARGET.file));
-    },
-  };
-  handlers[command]?.();
+  MENU_HANDLERS[command]?.(store, actions);
 }

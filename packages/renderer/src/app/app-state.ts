@@ -31,8 +31,8 @@ import type { PageId } from './pages.js';
 export interface AppState {
   readonly page: PageId;
   readonly themePreference: ThemePreference;
-  /** Placeholder until files can be opened: the name the top bar shows. */
-  readonly fileName: string;
+  /** The open budget file's name; null while none is open. */
+  readonly fileName: string | null;
   /** The save timing from the machine settings (H1.6, H1.6.4). */
   readonly saveTiming: SaveTimingMinutes;
   /** A close the person or the host asked for, waiting for the close prompt; null for none. */
@@ -78,7 +78,7 @@ export function initialAppState(clock: Clock): AppState {
   return {
     page: 'overview',
     themePreference: 'system',
-    fileName: 'Household 2026.folio',
+    fileName: null,
     saveTiming: {
       autosaveMinutes: DEFAULT_MACHINE_SETTINGS.autosaveMinutes,
       saveGapMinutes: DEFAULT_MACHINE_SETTINGS.saveGapMinutes,
@@ -172,7 +172,7 @@ export function showOpenFile(state: AppState, fileName: string): AppState {
  * @returns The new state, with no file name.
  */
 export function showNoFile(state: AppState): AppState {
-  return { ...state, fileName: '' };
+  return { ...state, fileName: null };
 }
 
 /**

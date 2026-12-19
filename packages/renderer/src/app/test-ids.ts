@@ -15,6 +15,37 @@ import type { ThemePreference } from '@folio/core';
 
 import type { PageId } from './pages.js';
 
+/** The ids of the add-account form, which the setup dialog and the Accounts page both show. */
+export interface AccountFormIds {
+  readonly name: string;
+  readonly provider: string;
+  readonly type: string;
+  readonly balance: string;
+  readonly analysis: string;
+  readonly analysisOption: (choice: string) => string;
+  readonly add: string;
+  readonly save: string;
+  readonly cancel: string;
+}
+
+/**
+ * @param prefix - The area and the form, such as `setup-account`.
+ * @returns The ids of each field and button of one add-account form.
+ */
+function accountFormIds(prefix: string): AccountFormIds {
+  return {
+    name: `${prefix}-name`,
+    provider: `${prefix}-provider`,
+    type: `${prefix}-type`,
+    balance: `${prefix}-balance`,
+    analysis: `${prefix}-analysis`,
+    analysisOption: (choice) => `${prefix}-analysis-${choice}`,
+    add: `${prefix}-add`,
+    save: `${prefix}-save`,
+    cancel: `${prefix}-cancel`,
+  };
+}
+
 /**
  * The `data-testid` convention: lower-case kebab-case, area first, then the thing, for example
  * `nav-overview`, `topbar-undo`, `settings-theme-dark`, `dialog-reset-settings-confirm`. Ids are
@@ -45,15 +76,10 @@ export const testIds = {
     dialog: 'dialog-setup',
     name: 'setup-name',
     module: (module: string): string => `setup-module-${module}`,
-    accountName: 'setup-account-name',
-    accountProvider: 'setup-account-provider',
-    accountType: 'setup-account-type',
-    accountBalance: 'setup-account-balance',
-    accountAnalysis: 'setup-account-analysis',
-    accountAnalysisOption: (choice: string): string => `setup-account-analysis-${choice}`,
-    accountAdd: 'setup-account-add',
+    accountForm: accountFormIds('setup-account'),
     accounts: 'setup-accounts',
     accountRemove: (id: string): string => `setup-account-remove-${id}`,
+    accountEdit: (id: string): string => `setup-account-edit-${id}`,
     template: 'setup-template',
     templateOption: (template: string): string => `setup-template-${template}`,
     categories: 'setup-categories',
@@ -67,6 +93,9 @@ export const testIds = {
     error: 'setup-error',
   },
   accounts: {
+    add: 'accounts-add',
+    addForm: accountFormIds('accounts-new'),
+    addError: 'accounts-new-error',
     list: 'accounts-list',
     row: (id: string): string => `accounts-row-${id}`,
     archived: 'accounts-archived',
@@ -83,6 +112,8 @@ export const testIds = {
       status: 'account-status',
       balanceInput: 'account-balance-input',
       balanceSave: 'account-balance-save',
+      balanceChange: 'account-balance-change',
+      balanceCancel: 'account-balance-cancel',
       action: (action: string): string => `account-action-${action}`,
       manage: 'account-manage',
       analysisSettings: 'account-analysis-settings',

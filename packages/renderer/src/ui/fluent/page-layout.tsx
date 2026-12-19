@@ -87,7 +87,8 @@ export function Page(props: PageProps): ReactElement {
 
 /** Properties of `Card`. */
 export interface CardProps {
-  readonly title: string;
+  /** Left out when the content brings its own heading, such as a collapsible section. */
+  readonly title?: string;
   readonly children: ReactNode;
   /** Lets the caller move focus to the title, as after an action removed the focused control. */
   readonly headingRef?: Ref<HTMLHeadingElement>;
@@ -104,20 +105,22 @@ export function Card(props: CardProps): ReactElement {
   const styles = useStyles();
   return (
     <section className={styles.card} aria-label={props.title}>
-      <div className={styles.cardHeader}>
-        <h2
-          className={styles.cardTitle}
-          ref={props.headingRef}
-          {...(props.headingRef === undefined ? {} : { tabIndex: -1 })}
-        >
-          {props.title}
-        </h2>
-        {props.aside !== undefined && (
-          <p className={styles.aside} data-testid={props.aside.testId}>
-            {props.aside.text}
-          </p>
-        )}
-      </div>
+      {props.title !== undefined && (
+        <div className={styles.cardHeader}>
+          <h2
+            className={styles.cardTitle}
+            ref={props.headingRef}
+            {...(props.headingRef === undefined ? {} : { tabIndex: -1 })}
+          >
+            {props.title}
+          </h2>
+          {props.aside !== undefined && (
+            <p className={styles.aside} data-testid={props.aside.testId}>
+              {props.aside.text}
+            </p>
+          )}
+        </div>
+      )}
       {props.children}
     </section>
   );

@@ -150,6 +150,7 @@ export function ClosePrompt(): ReactElement | null {
       title={SAVE_TEXT.closeTitle}
       message={SAVE_TEXT.closeMessage}
       confirmLabel={SAVE_TEXT.closeSave}
+      confirmIcon="save"
       cancelLabel={SAVE_TEXT.closeCancel}
       alternative={{
         label: SAVE_TEXT.closeDiscard,

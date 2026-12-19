@@ -8,14 +8,13 @@
 
 // @vitest-environment jsdom
 import { fixedClock, localDate } from '@folio/core';
-import { afterEach, describe, expect, it } from 'vitest';
-
 import { createMockHost } from '@folio/host-api';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { SAVE_STATUS } from '../session/budget-document.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
-import { initialAppState, createAppStore } from './app-state.js';
+import { initialAppState, createAppStore, showOpenFile } from './app-state.js';
 import { buildSnapshot, installAutomation } from './automation.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
@@ -34,7 +33,7 @@ describe('buildSnapshot', () => {
         page: 'overview',
         title: 'Overview',
         theme: { preference: 'system', effective: 'light' },
-        shell: { fileName: 'Household 2026.folio', unsaved: false, saveStatus: null },
+        shell: { fileName: null, unsaved: false, saveStatus: null },
         dialog: { open: false, title: null, focusInside: false },
       });
       expect(snapshot.shell.navItems).toEqual([
@@ -49,10 +48,14 @@ describe('buildSnapshot', () => {
     });
   });
 
-  describe('aBudgetWithUnsavedChanges', () => {
-    it('reportsTheStatusAndThatItIsUnsaved', () => {
-      const snapshot = buildSnapshot(initialAppState(clock), document, SAVE_STATUS.unsaved);
-      expect(snapshot.shell).toMatchObject({ unsaved: true, saveStatus: SAVE_STATUS.unsaved });
+  describe('anOpenBudgetWithChanges', () => {
+    it('reportsItsNameTheStatusAndThatItIsUnsaved', () => {
+      const state = showOpenFile(initialAppState(clock), 'Plan.folio');
+      expect(buildSnapshot(state, document, SAVE_STATUS.unsaved).shell).toMatchObject({
+        fileName: 'Plan.folio',
+        unsaved: true,
+        saveStatus: SAVE_STATUS.unsaved,
+      });
     });
   });
 
