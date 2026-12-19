@@ -301,12 +301,13 @@ describe('SetupDialog', () => {
     it('keepsIncomeOnAndLetsOtherCategoriesBeSwitchedOffRenamedAndRemoved', () => {
       renderDialog();
       openCategories();
-      const income = screen.getByRole('switch', { name: 'Use Income' });
-      expect(income.hasAttribute('disabled')).toBe(true);
+      const income = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Use Income' });
+      expect(income.disabled).toBe(true);
+      expect(income.checked).toBe(true);
       expect(screen.queryByRole('button', { name: 'Remove Income' })).toBeNull();
 
-      fireEvent.click(screen.getByRole('switch', { name: 'Use Housing' }));
-      expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Use Housing' }).checked).toBe(
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Use Housing' }));
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Use Housing' }).checked).toBe(
         false,
       );
 

@@ -214,7 +214,11 @@ test.describe('screens', () => {
       await captureBothThemes(page, 'setup-3-categories-simple');
       await page.getByTestId('setup-template-detailed').click();
       await captureBothThemes(page, 'setup-3-categories-detailed');
-      await page.getByTestId('setup-new-category-add').scrollIntoViewIfNeeded();
+      await page
+        .getByTestId('setup-categories')
+        .getByRole('listitem')
+        .last()
+        .scrollIntoViewIfNeeded();
       await captureBothThemes(page, 'setup-3-categories-detailed-end');
       await page.getByTestId('setup-new-category-add').click();
       await captureBothThemes(page, 'setup-3-categories-add-error');

@@ -52,7 +52,7 @@ export {
 export { StepDialog, type StepDialogProps } from './step-dialog.js';
 export { ItemTable, type ItemColumn, type ItemRow, type ItemTableProps } from './item-table.js';
 export {
-  EditableToggleList,
-  type EditableToggleItem,
-  type EditableToggleListProps,
+  EditableCheckList,
+  type EditableCheckItem,
+  type EditableCheckListProps,
 } from './item-lists.js';

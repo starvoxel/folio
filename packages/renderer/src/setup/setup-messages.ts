@@ -43,6 +43,7 @@ export const SETUP_TEXT = {
   accountsEmpty: 'No accounts yet. Add at least one to continue.',
   templateLabel: 'Start from',
   noTemplate: 'Choose a set of categories to start from.',
+  addCategoryTitle: 'Add a category',
   categoryName: 'Category name',
   categoryParent: 'Inside',
   noParent: 'A main category',
