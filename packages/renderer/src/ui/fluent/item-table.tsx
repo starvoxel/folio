@@ -53,7 +53,9 @@ const useStyles = makeStyles({
     },
   },
   marker: {
-    marginLeft: tokens.spacingHorizontalS,
+    display: 'flex',
+    width: 'fit-content',
+    marginTop: tokens.spacingVerticalXXS,
   },
 });
 
@@ -138,13 +140,13 @@ export function ItemTable(props: ItemTableProps): ReactElement {
             {props.columns.map((column, index) => (
               <TableCell key={column.key} className={alignOf(column)}>
                 {row.cells[column.key]}
+                {row.notes?.[column.key] !== undefined && (
+                  <span className={styles.note}>{row.notes[column.key]}</span>
+                )}
                 {index === 0 && row.marker !== undefined && (
                   <Badge appearance="tint" size="small" className={styles.marker}>
                     {row.marker}
                   </Badge>
-                )}
-                {row.notes?.[column.key] !== undefined && (
-                  <span className={styles.note}>{row.notes[column.key]}</span>
                 )}
               </TableCell>
             ))}

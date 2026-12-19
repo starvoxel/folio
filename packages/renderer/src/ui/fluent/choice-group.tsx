@@ -30,6 +30,8 @@ const useStyles = makeStyles({
     rowGap: tokens.spacingVerticalS,
   },
   card: {
+    boxSizing: 'border-box',
+    width: '100%',
     alignItems: 'flex-start',
     padding: tokens.spacingVerticalS,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
