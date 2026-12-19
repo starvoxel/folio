@@ -37,13 +37,12 @@ export interface AccountsContentProps {
   readonly onCommand: (command: Command) => CommandFailure | null;
 }
 
+// The analysis settings are left to the detail view: they are not needed day to day.
 const COLUMNS: readonly DataColumn[] = [
   { key: 'name', title: ACCOUNTS_TEXT.columnName },
   { key: 'type', title: ACCOUNTS_TEXT.columnType },
   { key: 'provider', title: ACCOUNTS_TEXT.columnProvider },
   { key: 'dataThrough', title: ACCOUNTS_TEXT.columnDataThrough },
-  { key: 'analysis', title: ACCOUNTS_TEXT.columnAnalysis },
-  { key: 'treatment', title: ACCOUNTS_TEXT.columnTreatment },
 ];
 
 /**
@@ -57,8 +56,6 @@ function cellsOf(summary: AccountSummary): Readonly<Record<string, string>> {
     type: texts.type,
     provider: texts.provider,
     dataThrough: texts.dataThrough,
-    analysis: texts.analysis,
-    treatment: texts.treatment,
   };
 }
 

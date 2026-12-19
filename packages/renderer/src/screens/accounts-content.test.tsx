@@ -198,6 +198,16 @@ describe('AccountsContent', () => {
       expect(screen.getByTestId(ids.detail.action(ACCOUNT_ACTION.delete))).toBeDefined();
     });
 
+    it('keepsTheAnalysisSettingsCollapsed', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      expect(screen.queryByTestId(ids.detail.analysis)).toBeNull();
+      fireEvent.click(
+        within(screen.getByTestId(`${ids.detail.analysisSettings}-toggle`)).getByRole('button'),
+      );
+      expect(screen.getByTestId(ids.detail.analysis).textContent).toBe('Included');
+    });
+
     it('showsTheStatusBesideTheTitle', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
@@ -368,7 +378,7 @@ describe('AccountsContent', () => {
         ),
       );
       const row = screen.getByTestId(ids.row(everyday)).closest('tr');
-      expect(within(row ?? document.body).getAllByText('Not tracked')).toHaveLength(3);
+      expect(within(row ?? document.body).getAllByText('Not tracked')).toHaveLength(1);
     });
   });
 });

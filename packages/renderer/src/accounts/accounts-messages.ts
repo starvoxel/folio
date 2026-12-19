@@ -43,6 +43,7 @@ export const ACCOUNTS_TEXT = {
   statusActive: 'Active',
   archivedNote: 'Archived accounts are read-only. Unarchive this account to make changes.',
   manageTitle: 'Manage account',
+  analysisTitle: 'Analysis settings',
   manageNote: 'Archiving hides the account from pickers and month-end checks. Deleting removes it.',
   balance: 'Current balance',
   amountOwed: 'Amount owed',

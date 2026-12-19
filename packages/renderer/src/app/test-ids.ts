@@ -84,6 +84,7 @@ export const testIds = {
       balanceSave: 'account-balance-save',
       action: (action: string): string => `account-action-${action}`,
       manage: 'account-manage',
+      analysisSettings: 'account-analysis-settings',
     },
   },
   dialog: {

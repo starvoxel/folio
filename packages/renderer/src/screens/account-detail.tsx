@@ -67,6 +67,17 @@ function detailItems(view: AccountView): readonly DetailItem[] {
     { label: texts.balanceLabel, value: texts.balance, testId: ids.balance },
     { label: ACCOUNTS_TEXT.columnDataThrough, value: texts.dataThrough, testId: ids.dataThrough },
     { label: ACCOUNTS_TEXT.columnProvider, value: texts.provider, testId: ids.provider },
+  ];
+}
+
+/**
+ * @param view - The account.
+ * @returns The settings that matter only when setting up analysis, kept collapsed.
+ */
+function analysisItems(view: AccountView): readonly DetailItem[] {
+  const texts = accountTexts(view);
+  const ids = testIds.accounts.detail;
+  return [
     { label: ACCOUNTS_TEXT.columnAnalysis, value: texts.analysis, testId: ids.analysis },
     { label: ACCOUNTS_TEXT.columnTreatment, value: texts.treatment, testId: ids.treatment },
   ];
@@ -146,6 +157,13 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
       >
         {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
         <DetailList items={detailItems(view)} />
+        <CollapsedSection
+          title={ACCOUNTS_TEXT.analysisTitle}
+          testId={ids.analysisSettings}
+          headingLevel="h3"
+        >
+          <DetailList items={analysisItems(view)} />
+        </CollapsedSection>
         {view.canEnterBalance && (
           <>
             <TextField
