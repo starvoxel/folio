@@ -21,7 +21,7 @@ import { formatMonthLabel, recentMonths } from './month-label.js';
 import { FOOTER_PAGES, isPageId, NAVIGATION_PAGES, type PageDefinition } from './pages.js';
 import { testIds } from './test-ids.js';
 import { useAppState } from './use-app-state.js';
-import { readMachineSettings, parseYearMonth } from '@folio/core';
+import { currentMonth, readMachineSettings, parseYearMonth } from '@folio/core';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
 import { AppRoot, AppShell, type AppNavigationItem } from '../ui/fluent/index.js';
@@ -47,7 +47,7 @@ export function App(): ReactElement {
  * @returns The app view element.
  */
 function AppView(): ReactElement {
-  const { host, store, cspNonce } = useAppServices();
+  const { host, store, cspNonce, clock } = useAppServices();
   const state = useAppState(store);
   const { resolved, interaction } = useLayout();
 
@@ -78,7 +78,8 @@ function AppView(): ReactElement {
     [host, store],
   );
 
-  const months = recentMonths(state.month, MONTHS_SHOWN).map((month) => ({
+  // The list ends at this month, not the chosen one, so a past choice can still move forward.
+  const months = recentMonths(currentMonth(clock), MONTHS_SHOWN).map((month) => ({
     value: month,
     label: formatMonthLabel(month),
   }));

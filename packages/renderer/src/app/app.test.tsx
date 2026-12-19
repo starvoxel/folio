@@ -152,6 +152,22 @@ describe('App', () => {
     });
   });
 
+  describe('aPastMonthChosenInThePicker', () => {
+    it('stillOffersTheLaterMonthsUpToTheCurrentOne', async () => {
+      const { store } = await renderApp();
+      fireEvent.click(screen.getByRole('combobox', { name: 'Month' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'August 2026' }));
+      await waitFor(() => {
+        expect(store.getState().month).toBe('2026-08');
+      });
+      fireEvent.click(screen.getByRole('combobox', { name: 'Month' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'November 2026' }));
+      await waitFor(() => {
+        expect(store.getState().month).toBe('2026-11');
+      });
+    });
+  });
+
   describe('aMenuCommandFromTheHost', () => {
     it('showsTheSettingsPageForSettings', async () => {
       const { host, store } = await renderApp();
