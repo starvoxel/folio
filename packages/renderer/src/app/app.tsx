@@ -14,6 +14,7 @@
 import { useEffect, type ReactElement } from 'react';
 
 import { applySettings, chooseMonth, navigateTo } from './app-state.js';
+import { fileStatus } from './file-status.js';
 import { useAppServices } from './app-services.js';
 import { LayoutProvider, useLayout } from './layout-context.js';
 import { handleMenuCommand, MENU_ENTRIES } from './menu-commands.js';
@@ -21,6 +22,7 @@ import { formatMonthLabel, recentMonths } from './month-label.js';
 import { FOOTER_PAGES, isPageId, NAVIGATION_PAGES, type PageDefinition } from './pages.js';
 import { testIds } from './test-ids.js';
 import { useAppState } from './use-app-state.js';
+import { useOpenBudget } from './use-open-budget.js';
 import { currentMonth, readMachineSettings, parseYearMonth } from '@folio/core';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
@@ -50,6 +52,8 @@ function AppView(): ReactElement {
   const { host, store, cspNonce, clock } = useAppServices();
   const state = useAppState(store);
   const { resolved, interaction } = useLayout();
+  const budget = useOpenBudget();
+  const status = fileStatus(state.fileName, budget?.state.dirty ?? false);
 
   useEffect(() => {
     let active = true;
@@ -110,8 +114,8 @@ function AppView(): ReactElement {
           },
         }}
         topBar={{
-          fileName: state.fileName,
-          statusText: state.hasUnsavedChanges ? 'Unsaved changes' : 'Saved automatically',
+          fileName: status.title,
+          statusText: status.status,
           fileNameTestId: testIds.topBar.fileName,
           statusTestId: testIds.topBar.saveStatus,
           menuLabel: 'Menu',

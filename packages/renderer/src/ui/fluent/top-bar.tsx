@@ -114,9 +114,10 @@ export interface NavigationToggle {
 
 /** Properties of `TopBar`. */
 export interface TopBarProps {
+  /** The open file's name, or what the bar says when none is open. */
   readonly fileName: string;
-  /** The save status next to the file name, such as "Saved automatically". */
-  readonly statusText: string;
+  /** The save status next to the file name, such as "Unsaved changes"; null shows none. */
+  readonly statusText: string | null;
   readonly menuLabel: string;
   readonly menuTestId: string;
   readonly menuItems: readonly TopBarMenuItem[];
@@ -202,9 +203,11 @@ export function TopBar(props: TopBarProps): ReactElement {
         <Text truncate wrap={false} weight="semibold" data-testid={props.fileNameTestId}>
           {props.fileName}
         </Text>
-        <Text size={200} className={styles.status} data-testid={props.statusTestId}>
-          {props.statusText}
-        </Text>
+        {props.statusText !== null && (
+          <Text size={200} className={styles.status} data-testid={props.statusTestId}>
+            {props.statusText}
+          </Text>
+        )}
       </div>
       <div className={styles.spacer} />
       {overflow ? menu : null}
