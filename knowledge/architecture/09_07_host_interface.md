@@ -10,6 +10,7 @@ key_files:
   - packages/renderer/src/session/file-session.ts
   - packages/renderer/src/session/budget-document.ts
   - packages/renderer/src/session/document-controller.ts
+  - packages/renderer/src/session/open-budget.ts
   - apps/desktop/src/main/menu-template.ts
   - apps/desktop/src/main/menu-automation.ts
   - apps/desktop/src/main/dropped-files.ts
@@ -37,7 +38,7 @@ The renderer opens and saves through one `FileSession` (`packages/renderer/src/s
 
 `createBudgetDocument` holds the model of the open file in a core store, changes it only through `applyCommand` and saves through the file session, so screens read one store and call `dispatch` and `save`. It is dirty after any command that succeeded, and clean again after a save only if the model did not change while the save ran. Account parts of the file carry a starting balance, or null when none was entered (AD-4).
 
-`createDocumentController` holds the one open document for the app. Its `createBudget` makes a new file through the session, applies the commands the setup dialog produced and saves. When the save fails the file stays open and unsaved, and `retrySave` writes it again without asking for a location a second time.
+`createDocumentController` holds the one open document for the app. Its `createBudget` makes a new file through the session, applies the commands the setup dialog produced and saves. When the save fails the file stays open and unsaved, and `retrySave` writes it again without asking for a location a second time. `subscribe` reports when another document becomes the open one, and `watchOpenBudget` joins that with the document's own store into one source for `useSyncExternalStore`, so a page such as Accounts re-renders on a command or a newly opened file through the `useOpenBudget` hook.
 
 ## Menus and file drops
 

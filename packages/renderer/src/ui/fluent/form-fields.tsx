@@ -47,6 +47,7 @@ export interface TextFieldProps {
   readonly testId: string;
   /** Shown under the field when it holds something the app cannot use. */
   readonly error?: string | undefined;
+  /** Hidden while an error shows, so the two never compete for the same line. */
   readonly hint?: string | undefined;
   /** Submit on Enter, for fields that add an item to a list. */
   readonly onEnter?: () => void;
@@ -63,7 +64,7 @@ export function TextField(props: TextFieldProps): ReactElement {
   return (
     <Field
       label={props.label}
-      {...(props.hint === undefined ? {} : { hint: props.hint })}
+      {...(props.hint === undefined || props.error !== undefined ? {} : { hint: props.hint })}
       {...(props.error === undefined
         ? {}
         : { validationState: 'error' as const, validationMessage: props.error })}
