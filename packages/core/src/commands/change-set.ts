@@ -16,6 +16,7 @@ import type { Account } from '../shared/account.js';
 import type { BudgetModel, SetupStep } from '../budget/model.js';
 import type { Category } from '../modules/household/category.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
+import type { Transaction } from '../modules/household/transaction.js';
 import type { Observation } from '../shared/observation.js';
 
 /** An entity and its position in its list, so an undo puts it back where it was. */
@@ -39,9 +40,16 @@ export const PART_KIND = {
   setupProgress: 'setupProgress',
   modulePart: 'modulePart',
   category: 'category',
+  transaction: 'transaction',
 } as const;
 
-/** One part of a change set. Accounts and categories are global (AD-5); months arrive later. */
+/** What a part belongs to (AD-5): a month, or `global` for records no month owns. */
+export type PartScope = 'global' | YearMonth;
+
+/**
+ * One part of a change set. Accounts and categories are global (AD-5); a transaction belongs to its
+ * date's month, and an observation may.
+ */
 export type ChangePart =
   | ({ readonly kind: typeof PART_KIND.account; readonly scope: 'global' } & EntityChange<Account>)
   | ({
@@ -50,8 +58,12 @@ export type ChangePart =
     } & EntityChange<HouseholdAccount>)
   | ({
       readonly kind: typeof PART_KIND.observation;
-      readonly scope: 'global';
+      readonly scope: PartScope;
     } & EntityChange<Observation>)
+  | ({
+      readonly kind: typeof PART_KIND.transaction;
+      readonly scope: YearMonth;
+    } & EntityChange<Transaction>)
   | {
       readonly kind: typeof PART_KIND.enabledModules;
       readonly scope: 'global';
@@ -126,6 +138,10 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
     ...model,
     categories: replaceIn(model.categories, part),
   }),
+  [PART_KIND.transaction]: (model, part) => ({
+    ...model,
+    transactions: replaceIn(model.transactions, part),
+  }),
   [PART_KIND.enabledModules]: (model, part) => ({
     ...model,
     settings: { ...model.settings, enabledModules: part.after },
@@ -151,6 +167,7 @@ const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
   [PART_KIND.householdAccount]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.observation]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.category]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.transaction]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.enabledModules]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.setupProgress]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.modulePart]: (part) => ({ ...part, before: part.after, after: part.before }),
@@ -191,4 +208,19 @@ export function invertChangeSet(changeSet: ChangeSet): ChangeSet {
  */
 function invertPart<K extends PartKind>(part: PartOf<K>): PartOf<K> {
   return INVERT[part.kind](part);
+}
+
+/**
+ * Take a closed month's parts out of a change set (AD-5), so undoing the rest leaves that month as
+ * it was frozen. Undo removes an added record by id, so the parts left need no renumbering.
+ * @param changeSet - A change set from the undo history.
+ * @param months - The months that closed.
+ * @returns The change set without those months' parts or touched months.
+ */
+export function withoutMonths(changeSet: ChangeSet, months: readonly YearMonth[]): ChangeSet {
+  const closed = new Set<PartScope>(months);
+  return {
+    parts: changeSet.parts.filter((part) => !closed.has(part.scope)),
+    touchedMonths: changeSet.touchedMonths.filter((month) => !closed.has(month)),
+  };
 }

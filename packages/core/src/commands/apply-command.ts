@@ -19,6 +19,7 @@ import {
 } from '../modules/household/household-account.js';
 import { INCOME_CATEGORY_ID, type Category } from '../modules/household/category.js';
 import { categoriesInUse } from '../modules/household/category-usage.js';
+import { hasTransactions } from '../modules/household/transaction.js';
 import type { BudgetModel } from '../budget/model.js';
 import { modulesReferencing } from '../file/module-registry.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
@@ -131,6 +132,22 @@ function plan<K extends CommandKind>(
  */
 function changeSet(parts: readonly ChangePart[], touchedMonths = NO_MONTHS): Planned {
   return ok({ parts, touchedMonths });
+}
+
+/**
+ * @param model - The model, whose transactions count.
+ * @param context - Which also may know of transactions held elsewhere.
+ * @param accountId - The account.
+ * @returns True when the account has any transaction.
+ */
+function accountHasTransactions(
+  model: BudgetModel,
+  context: CommandContext,
+  accountId: Account['id'],
+): boolean {
+  return (
+    hasTransactions(model.transactions, accountId) || context.accountHasTransactions(accountId)
+  );
 }
 
 /**
@@ -249,7 +266,7 @@ function planUpdateAccount(
     return err({ code: FAILURE.nameEmpty });
   }
   const type = changes.type ?? before.type;
-  if (type !== before.type && context.accountHasTransactions(before.id)) {
+  if (type !== before.type && accountHasTransactions(model, context, before.id)) {
     return err({ code: FAILURE.typeLocked });
   }
   const owners = changes.owners ?? before.owners;
@@ -366,7 +383,7 @@ function planDeleteAccount(
   if (before === undefined) {
     return err({ code: FAILURE.unknownAccount });
   }
-  if (context.accountHasTransactions(before.id)) {
+  if (accountHasTransactions(model, context, before.id)) {
     return err({ code: FAILURE.hasTransactions });
   }
   const modules = [

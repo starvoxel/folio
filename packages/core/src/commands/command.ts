@@ -167,7 +167,7 @@ export type Command =
 /** What a command needs to know that the model does not hold. */
 export interface CommandContext {
   readonly lockedMonths: readonly YearMonth[];
-  /** Whether an account has any transactions; the transactions part belongs to a later plan. */
+  /** Whether an account has transactions the model does not hold; the model's own are checked too. */
   readonly accountHasTransactions: (accountId: Id<'Account'>) => boolean;
   /** The names of the carried modules whose data mentions an account; a delete is refused while any do. */
   readonly modulesReferencing: (accountId: Id<'Account'>) => readonly string[];
