@@ -123,7 +123,10 @@ export function knownBalancesOf(draft: ImportDraft): readonly BalanceRow[] {
 }
 
 /** Which way a file's rows run in time; `unknown` when its first and last rows share a date. */
-type Direction = 'ascending' | 'descending' | 'unknown';
+const DIRECTION = { ascending: 'ascending', descending: 'descending', unknown: 'unknown' } as const;
+
+/** One of the values of `DIRECTION`. */
+type Direction = (typeof DIRECTION)[keyof typeof DIRECTION];
 
 /**
  * @param rows - Every draft row, in file order.
@@ -133,9 +136,9 @@ function fileDirection(rows: readonly DraftRow[]): Direction {
   const first = rows[0];
   const last = rows.at(-1);
   if (first === undefined || last === undefined || first.date === last.date) {
-    return 'unknown';
+    return DIRECTION.unknown;
   }
-  return dayNumber(first.date) < dayNumber(last.date) ? 'ascending' : 'descending';
+  return dayNumber(first.date) < dayNumber(last.date) ? DIRECTION.ascending : DIRECTION.descending;
 }
 
 /**
@@ -147,10 +150,10 @@ function fileDirection(rows: readonly DraftRow[]): Direction {
  * @returns The closing row, or null when it cannot be told.
  */
 function closingRow(day: readonly BalanceRow[], direction: Direction): BalanceRow | null {
-  if (direction === 'ascending') {
+  if (direction === DIRECTION.ascending) {
     return day.at(-1) ?? null;
   }
-  if (direction === 'descending') {
+  if (direction === DIRECTION.descending) {
     return day[0] ?? null;
   }
   const closing = day.filter(
