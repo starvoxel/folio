@@ -105,6 +105,17 @@ const host: HostApi = {
   quit: async () => {
     await call<null>(IPC_CHANNELS.quit);
   },
+  setCloseGuard: async (active) => {
+    await call<null>(IPC_CHANNELS.setCloseGuard, active);
+  },
+  onCloseRequested: (listener) =>
+    listen<true>(
+      IPC_CHANNELS.closeRequested,
+      () => true,
+      () => {
+        listener();
+      },
+    ),
   onMenuCommand: (listener) =>
     listen<MenuCommand>(
       IPC_CHANNELS.menuCommand,

@@ -19,6 +19,7 @@ key_files:
   - apps/desktop/src/main/menu-automation.ts
   - apps/desktop/src/main/dropped-files.ts
   - apps/desktop/src/preload/file-drops.ts
+  - apps/desktop/src/main/close-guard.ts
 ---
 
 > Decisions AD-19. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). Saving, locks and backups behind it are in [09_06_backups_and_locking.md](09_06_backups_and_locking.md).
@@ -47,6 +48,8 @@ The renderer opens and saves through one `FileSession` (`packages/renderer/src/s
 ## Menus and file drops
 
 Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 for now (`buildMacMenuTemplate`: Folio with About, Settings and Quit; File with Save, for Cmd+S; Edit with Undo and Redo as Folio commands and the system cut, copy, paste and select-all roles). The other file commands (New, Open, Save As, Close file, Import CSV) join when files can be opened. Folio commands go to the focused window (the only window, when none is focused) as `MenuCommand`s and reach the page through `HostApi.onMenuCommand`, the same door the hamburger menu uses. Undo and Redo are not system roles because they change the budget; the page decides when a focused text field takes them instead. The macOS daily run clicks every Folio menu item through the automation commands and checks that each command reaches the page, and reads the shortcuts from the built menu; real key presses on the shortcuts are not in the regular run (a page-level key event does not reach the native menu). A one-off run on 2026-11-26 showed a hosted macOS runner does let `osascript` and System Events press Cmd+S, Cmd+Z, Cmd+Shift+Z and Cmd+, and that each reaches the page; the experiment was then removed, and can be recovered from the history of the pull request that added it.
+
+Closing: while the open budget has unsaved changes or a save is running, the page turns on the close guard (`HostApi.setCloseGuard`). The main process then holds the window's close and the app's quit (`close-guard.ts`), before the locks are released, and tells the page through `onCloseRequested`; the page waits for a running save, saves or asks Save, Discard or Cancel, and calls `quit`, which lets the close through. A page that crashes or loads again lets go of the guard, so a broken page can never keep the window open.
 
 Dropped files: the sandboxed page cannot read a dropped file's path, so the preload watches the window for a drop the user made (a trusted event; a script's synthetic drop is ignored), reads each file's real path with `webUtils.getPathForFile`, and tells the main process. The main process keeps only absolute paths of `.csv` files (at most 50), grants them like dialog results, logs the counts, and sends the references back to the page through `HostApi.onFilesDropped`. _Known conflict._ The preload cancels the browser's default for any drag that carries files (otherwise the window would navigate to the file), and it does not stop the event, so a drop zone in the page still sees it, but without a path. Drags inside the page carry no files, so in-page drag and drop (for example reordering) is unaffected; a page feature that wants to accept files must use `onFilesDropped`, not the DOM `File` objects.
 

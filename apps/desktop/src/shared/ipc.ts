@@ -28,6 +28,8 @@ export const IPC_CHANNELS = {
   latestBackup: 'folio:latest-backup',
   logFileEvent: 'folio:log-file-event',
   quit: 'folio:quit',
+  setCloseGuard: 'folio:set-close-guard',
+  closeRequested: 'folio:close-requested',
   menuCommand: 'folio:menu-command',
   filesDropped: 'folio:files-dropped',
   dropFiles: 'folio:drop-files',

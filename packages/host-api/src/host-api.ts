@@ -321,4 +321,11 @@ export interface HostApi {
   revealInFolder(file: FileRef): Promise<void>;
   /** Quit the application. */
   quit(): Promise<void>;
+  /**
+   * Hold the app's close and quit while `active`, so the page can save or ask first (H1.6.3):
+   * the host then tells the page through `onCloseRequested` instead of closing. `quit` ends it.
+   */
+  setCloseGuard(active: boolean): Promise<void>;
+  /** Listen for a close or quit the guard held; returns a function that stops listening. */
+  onCloseRequested(listener: () => void): Unsubscribe;
 }

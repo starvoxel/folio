@@ -22,6 +22,7 @@ import type { FileHost } from './file-host.js';
 import type { PathGrants } from './path-grants.js';
 import { acceptDroppedPaths } from './dropped-files.js';
 import { describeMenu, findMenuItem, type MenuItemLike } from './menu-automation.js';
+import type { CloseGuard } from './close-guard.js';
 import { logFileEvent } from './file-event-log.js';
 import { failureFor, invalidRequest } from './ipc-failures.js';
 import type { Logger } from './logger.js';
@@ -82,6 +83,8 @@ export interface IpcServices {
   readonly grants: PathGrants;
   /** The environment the app runs with, which decides whether automation is on (AD-16). */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Holds the close while the page has unsaved work (H1.6.3). */
+  readonly closeGuard: CloseGuard;
 }
 
 /**
@@ -225,9 +228,20 @@ export function registerIpcHandlers(services: IpcServices): void {
       return guarded(logger, 'automationDescribeMenu', () => describeMenu(items()));
     });
   }
+  handleChecked(
+    IPC_CHANNELS.setCloseGuard,
+    'setCloseGuard',
+    (payload) => (typeof payload === 'boolean' ? { active: payload } : null),
+    ({ active }): null => {
+      services.closeGuard.setActive(active);
+      return null;
+    },
+  );
   ipcMain.handle(IPC_CHANNELS.quit, (event): Promise<IpcResult<null>> => {
     assertTrustedSender(event);
     return guarded(logger, 'quit', () => {
+      // The page asks to quit once it has saved or the person chose; nothing holds it after this.
+      services.closeGuard.allowClose();
       app.quit();
       return null;
     });
