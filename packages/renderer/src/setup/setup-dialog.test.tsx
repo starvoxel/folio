@@ -11,6 +11,7 @@ import { CATEGORY_TEMPLATES, MODULE, yearMonth, type IdSource } from '@folio/cor
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
@@ -72,6 +73,15 @@ function press(testId: string): void {
 afterEach(cleanup);
 
 /**
+ * @returns The test ids of the filled buttons on screen.
+ */
+function filledButtons(): (string | null)[] {
+  return [...document.querySelectorAll(FILLED_BUTTON)].map((button) =>
+    button.getAttribute('data-testid'),
+  );
+}
+
+/**
  * Add one account on the accounts screen, which Next requires.
  */
 function addAccount(): void {
@@ -96,6 +106,39 @@ describe('SetupDialog', () => {
       const dialog = screen.getByRole('dialog');
       expect(dialog.contains(document.activeElement)).toBe(true);
       expect(screen.getByTestId<HTMLInputElement>('setup-name').value).toContain('2026');
+    });
+  });
+
+  describe('theBasicsScreen', () => {
+    it('fillsOnlyNext', () => {
+      renderDialog();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+  });
+
+  describe('theAccountsScreenWithAnAccount', () => {
+    it('fillsOnlyNext', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      addAccount();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+  });
+
+  describe('theCategoriesScreen', () => {
+    it('fillsOnlyNext', () => {
+      renderDialog();
+      openCategories();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+  });
+
+  describe('theLastScreen', () => {
+    it('fillsOnlyFinish', () => {
+      renderDialog();
+      openCategories();
+      press('dialog-setup-next');
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
     });
   });
 
@@ -336,6 +379,11 @@ describe('SetupDialog', () => {
         screen.queryByTestId('setup-account-add'),
         screen.getByTestId('setup-account-save').textContent,
       ]).toEqual(['Everyday', '100.50', null, SETUP_TEXT.save]);
+    });
+
+    it('fillsOnlyNext', () => {
+      editFirstOfTwo();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
     });
 
     it('marksTheRowBeingEdited', () => {

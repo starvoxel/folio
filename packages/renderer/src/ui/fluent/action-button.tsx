@@ -55,6 +55,9 @@ export const ACTION_KINDS = [
   'delete',
 ] as const;
 
+/** Selects the filled buttons; a view has at most one. */
+export const FILLED_BUTTON = '[data-emphasis="primary"]';
+
 /** A job from `ACTION_KINDS`. */
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
@@ -65,9 +68,11 @@ interface Look {
   readonly iconAfter?: boolean;
 }
 
+// Only Next and Finish are filled: a view has at most one filled button, and in a dialog it
+// moves the flow on (AD-15). Add and Save are outlined; their icon marks them.
 const KIND_LOOK: Readonly<Record<ActionKind, Look>> = {
-  add: { emphasis: 'primary', icon: 'add' },
-  save: { emphasis: 'primary', icon: 'save' },
+  add: { emphasis: 'secondary', icon: 'add' },
+  save: { emphasis: 'secondary', icon: 'save' },
   cancel: { emphasis: 'secondary', icon: 'dismiss' },
   close: { emphasis: 'secondary', icon: 'dismiss' },
   back: { emphasis: 'secondary', icon: 'back' },
@@ -134,6 +139,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
       autoFocus={props.autoFocus ?? false}
       aria-describedby={props.describedBy}
       data-testid={props.testId}
+      data-emphasis={look.emphasis}
     >
       {props.label}
     </Button>

@@ -30,6 +30,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ACCOUNT_ACTION, BALANCE_INPUT_FAILURE } from '../accounts/account-view.js';
 import { ACCOUNTS_TEXT, BALANCE_FAILURE_TEXT } from '../accounts/accounts-messages.js';
 import { testIds } from '../app/test-ids.js';
+import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { AccountsContent } from './accounts-content.js';
 
 const today = localDate('2026-12-18');
@@ -162,6 +163,11 @@ describe('AccountsContent', () => {
       expect(screen.getByText(ACCOUNTS_TEXT.empty)).toBeDefined();
     });
 
+    it('fillsAtMostOneButton', () => {
+      show(modelAfter([]));
+      expect(document.querySelectorAll(FILLED_BUTTON).length).toBeLessThanOrEqual(1);
+    });
+
     it('offersToAddOne', () => {
       show(modelAfter([]));
       expect(screen.getByRole('button', { name: ACCOUNTS_TEXT.addAccount })).toBeDefined();
@@ -174,6 +180,12 @@ describe('AccountsContent', () => {
       press(ids.add);
       expect(document.activeElement).toBe(screen.getByTestId(ids.addForm.name));
       expect(screen.queryByTestId(ids.add)).toBeNull();
+    });
+
+    it('fillsAtMostOneButton', () => {
+      show(modelAfter([addEveryday]));
+      press(ids.add);
+      expect(document.querySelectorAll(FILLED_BUTTON).length).toBeLessThanOrEqual(1);
     });
 
     it('addsItsRowWithFocusOnItAndClosesTheForm', () => {

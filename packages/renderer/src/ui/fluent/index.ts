@@ -8,7 +8,12 @@
 
 /** The Fluent layer's public surface: the components and themes the renderer uses (AD-15). */
 
-export { ActionButton, type ActionButtonProps, type ActionKind } from './action-button.js';
+export {
+  ActionButton,
+  FILLED_BUTTON,
+  type ActionButtonProps,
+  type ActionKind,
+} from './action-button.js';
 export { IconButton, type IconButtonProps } from './icon-button.js';
 export { AppIcon, type AppIconName } from './icons.js';
 export {
