@@ -20,6 +20,11 @@ import {
 import { INCOME_CATEGORY_ID, type Category } from '../modules/household/category.js';
 import { categoriesInUse } from '../modules/household/category-usage.js';
 import { hasTransactions } from '../modules/household/transaction.js';
+import {
+  planConfirmFraud,
+  planConfirmImport,
+  planDismissSuspicious,
+} from '../modules/household/transaction-commands.js';
 import type { BudgetModel } from '../budget/model.js';
 import { modulesReferencing } from '../file/module-registry.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
@@ -105,6 +110,9 @@ const PLANNERS: { readonly [K in CommandKind]: Planner<K> } = {
   [COMMAND_KIND.enableModule]: planEnableModule,
   [COMMAND_KIND.disableModule]: planDisableModule,
   [COMMAND_KIND.completeSetupStep]: planCompleteSetupStep,
+  [COMMAND_KIND.confirmImport]: planConfirmImport,
+  [COMMAND_KIND.dismissSuspicious]: planDismissSuspicious,
+  [COMMAND_KIND.confirmFraud]: planConfirmFraud,
 };
 
 /**

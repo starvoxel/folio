@@ -19,7 +19,8 @@ import type { AccountType } from '../shared/account.js';
 import type { TransferTreatment } from '../modules/household/household-account.js';
 import type { Category } from '../modules/household/category.js';
 import type { ModuleRegistry } from '../file/module-registry.js';
-import type { ObservationSource, ObservationSubject } from '../shared/observation.js';
+import type { Observation, ObservationSource, ObservationSubject } from '../shared/observation.js';
+import type { Transaction } from '../modules/household/transaction.js';
 
 /** The kind of every command. */
 export const COMMAND_KIND = {
@@ -39,6 +40,9 @@ export const COMMAND_KIND = {
   completeSetupStep: 'completeSetupStep',
   addObservation: 'addObservation',
   removeObservation: 'removeObservation',
+  confirmImport: 'confirmImport',
+  dismissSuspicious: 'dismissSuspicious',
+  confirmFraud: 'confirmFraud',
 } as const;
 
 /** One of the command kinds. */
@@ -71,6 +75,10 @@ export const FAILURE = {
   alreadyEnabled: 'alreadyEnabled',
   notEnabled: 'notEnabled',
   setupStepDone: 'setupStepDone',
+  unknownTransaction: 'unknownTransaction',
+  notSuspicious: 'notSuspicious',
+  alreadyFraud: 'alreadyFraud',
+  noteEmpty: 'noteEmpty',
 } as const;
 
 /** What the household module is told about an account; omitted fields take the type's defaults. */
@@ -95,6 +103,21 @@ export interface AccountChanges {
  * same command on the same model always gives the same result.
  */
 export type Command =
+  | {
+      /** Built from an `ImportDraft` by `confirmImportCommand`, so it adds what the preview showed. */
+      readonly kind: typeof COMMAND_KIND.confirmImport;
+      readonly accountId: Id<'Account'>;
+      readonly transactions: readonly Transaction[];
+      /** The file's balance column as imported observations of the account (I1.17). */
+      readonly knownBalances: readonly Observation[];
+    }
+  | { readonly kind: typeof COMMAND_KIND.dismissSuspicious; readonly id: Id<'Transaction'> }
+  | {
+      readonly kind: typeof COMMAND_KIND.confirmFraud;
+      readonly id: Id<'Transaction'>;
+      /** Required (I1.22); kept in the file only, never in a log or the audit log. */
+      readonly note: string;
+    }
   | {
       readonly kind: typeof COMMAND_KIND.addObservation;
       readonly id: Id<'Observation'>;

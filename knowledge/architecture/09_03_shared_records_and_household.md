@@ -14,6 +14,8 @@ key_files:
   - packages/core/src/modules/household/category-templates.ts
   - packages/core/src/modules/household/category-usage.ts
   - packages/core/src/modules/household/copy-categories.ts
+  - packages/core/src/modules/household/transaction.ts
+  - packages/core/src/modules/household/transaction-commands.ts
 ---
 
 > How the records the shared core and the household module keep are built on the command seam of AD-4. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -27,6 +29,10 @@ An account's archive history is a list of dated periods, and `isIncludedInMonth`
 ## Observations
 
 A dated value for a subject (an account or a net worth entry) is one `Observation`: `id`, `subject`, `date`, `value`, `source` (`imported`, `confirmed` or `entered`; `imported` is any file import, not only CSV) and an optional note. The known balance of an imported file, a confirmed balance and a typed valuation are all this record. `latestAtOrBefore` finds a subject's value as it stood at the end of a day (on one date the person's word beats a file, and among equals the later-added wins; a later observation never changes an earlier lookup) and `observationsFor` lists them. `addObservation` and `removeObservation` tag the month of the observation's date, so a locked month refuses them; deleting an account removes its observations in the same change set. The subject is not checked against accounts, since an entry belongs to another module. Nothing writes observations yet but tests.
+
+## Transactions
+
+A `Transaction` is the household module's record of a bank row (AD-6): `id`, `accountId`, `date`, `description`, signed `amount`, the `source` fingerprint (file hash, line number, raw row text; the raw text stays in the file's `transactions` part only), one or more `lines` (amount, category or null, and `setBy`: `none`, `manual` or `rule`) that sum to the amount, the `suspicious` flag (the codes staging gave, and whether the person dismissed it) and the `fraud` mark with its note. Only an import adds transactions (`confirmImport`, [09_01_core_model_and_rules.md](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). `dismissSuspicious` dismisses an open flag (I1.22, so it does not reach the review queue of I1.23) and `confirmFraud` marks a transaction as fraud with a required note; the classifier that excludes it from totals (AD-3) is not built yet. Each is one part tagged with the transaction's month, so a locked month refuses it and it can be marked only through the guarded reopen. An account with transactions cannot be deleted or change type: the commands read the model's transactions.
 
 ## Balances and the starting balance
 
