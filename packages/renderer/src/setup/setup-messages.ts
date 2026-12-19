@@ -39,7 +39,7 @@ export const SETUP_TEXT = {
   accountBalance: 'Starting balance (optional)',
   accountBalanceHint: 'What the account held when you start. Leave empty if you do not know.',
   accountAnalysis: 'Include this account in spending analysis',
-  accountsEmpty: 'No accounts yet. You can add them later.',
+  accountsEmpty: 'No accounts yet. Add at least one to continue.',
   templateLabel: 'Start from',
   noTemplate: 'Choose a set of categories to start from.',
   categoryName: 'Category name',
