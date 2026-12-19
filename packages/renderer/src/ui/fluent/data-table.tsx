@@ -47,6 +47,7 @@ const useStyles = makeStyles({
     paddingLeft: 0,
     paddingRight: 0,
     fontWeight: tokens.fontWeightRegular,
+    color: tokens.colorNeutralForeground1,
   },
   chevronCell: {
     width: tokens.spacingHorizontalXXXL,
