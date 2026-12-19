@@ -1,10 +1,10 @@
 # Plan: Numbers beyond cents
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by | Pending    |
-| Created     | 2026-12-18 |
+| Field       | Value              |
+| ----------- | ------------------ |
+| Status      | Approved           |
+| Approved by | Jeremy, 2026-12-18 |
+| Created     | 2026-12-18         |
 
 ## Goal
 

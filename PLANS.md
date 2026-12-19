@@ -56,7 +56,7 @@ Not blocking, pick up any time: diagnostic logging milestone 7, save diagnostic 
 - Localization of the text shown to people (messages already live in one module per area, as fixed sentences with simple parameters); not planned until there is a second language to ship.
 - Logging: an "open logs folder" command and menu entries for "Save diagnostic details…", with the menu plan.
 - CSV import: provider profiles people add as JSON files. Folio scans a `profiles` folder in the per-user app data folder (not the install folder, which updates replace and which can be read-only) at start, validates them with the same `loadProfileFiles` the bundled profiles use, lists invalid files with the reason in Settings instead of failing, and adds the valid ones to detection beside the bundled ones. A profile an account uses is copied into the budget file, which owns profiles (AD-11), so the file still opens the same on a machine without it. Needs a host call to list and read that folder. Format: [the profiles README](packages/core/src/modules/household/import/profiles/README.md).
-- Numbers beyond cents: rates, quantities, unit prices and projection math for Investments and Retirement; Draft, must finish before either module's plan starts. [plans/numbers-beyond-cents.md](plans/numbers-beyond-cents.md)
+- Numbers beyond cents: rates, quantities, unit prices and projection math for Investments and Retirement; Approved, must finish before either module's plan starts. [plans/numbers-beyond-cents.md](plans/numbers-beyond-cents.md)
 
 ## Not planned
 
