@@ -14,6 +14,7 @@ import {
   fixedClock,
   id,
   localDate,
+  money,
   MODULE,
   SHIPPED_REGISTRY,
   type BudgetModel,
@@ -26,8 +27,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { useRef, useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ACCOUNT_ACTION } from '../accounts/account-view.js';
-import { ACCOUNTS_TEXT } from '../accounts/accounts-messages.js';
+import { ACCOUNT_ACTION, BALANCE_INPUT_FAILURE } from '../accounts/account-view.js';
+import { ACCOUNTS_TEXT, BALANCE_FAILURE_TEXT } from '../accounts/accounts-messages.js';
 import { testIds } from '../app/test-ids.js';
 import { AccountsContent } from './accounts-content.js';
 
@@ -424,6 +425,68 @@ describe('AccountsContent', () => {
       expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
       expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
+    });
+  });
+
+  describe('correctingASavedStartingBalance', () => {
+    /** Open Everyday with a starting balance of 1250.50 and start correcting it. */
+    function startCorrecting(): void {
+      show(
+        modelAfter([
+          addEveryday,
+          { kind: COMMAND_KIND.setStartingBalance, id: everyday, entered: money(125_050) },
+        ]),
+      );
+      press(ids.row(everyday));
+      press(ids.detail.balanceChange);
+    }
+
+    it('startsFromTheSavedAmountWithFocusInTheField', () => {
+      startCorrecting();
+      const field = screen.getByTestId(ids.detail.balanceInput);
+      expect(field).toHaveProperty('value', '1250.50');
+      expect(document.activeElement).toBe(field);
+    });
+
+    it('savesTheNewAmountAndClosesTheField', () => {
+      startCorrecting();
+      type(ids.detail.balanceInput, '980');
+      press(ids.detail.balanceSave);
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$980\.00/u);
+      expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+      expect(screen.getByTestId(ids.detail.balanceChange)).toBeDefined();
+    });
+
+    it('refusesAnEmptyAmountWithTheSameMessageAsEntering', () => {
+      startCorrecting();
+      type(ids.detail.balanceInput, ' ');
+      press(ids.detail.balanceSave);
+      expect(screen.getByText(BALANCE_FAILURE_TEXT[BALANCE_INPUT_FAILURE.empty])).toBeDefined();
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
+    });
+
+    it('keepsTheAmountOnCancel', () => {
+      startCorrecting();
+      type(ids.detail.balanceInput, '980');
+      press(ids.detail.balanceCancel);
+      expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
+      expect(screen.getByTestId(ids.detail.balance).textContent).toMatch(/^\$1,250\.50/u);
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Everyday' }));
+    });
+  });
+
+  describe('anArchivedAccountWithAStartingBalance', () => {
+    it('offersNoCorrection', () => {
+      show(
+        modelAfter([
+          addCard,
+          { kind: COMMAND_KIND.setStartingBalance, id: card, entered: money(300) },
+          archiveCard,
+        ]),
+      );
+      fireEvent.click(within(screen.getByTestId(`${ids.archived}-toggle`)).getByRole('button'));
+      press(ids.row(card));
+      expect(screen.queryByTestId(ids.detail.balanceChange)).toBeNull();
     });
   });
 

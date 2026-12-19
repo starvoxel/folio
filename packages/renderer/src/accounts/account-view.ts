@@ -15,8 +15,10 @@ import {
   accountDetail,
   BALANCE_KIND,
   COMMAND_KIND,
+  enteredBalance,
   err,
   isArchived,
+  moneyToDecimalString,
   ok,
   parseMoney,
   type Account,
@@ -68,6 +70,12 @@ export interface AccountView extends AccountSummary {
    * confirmed figure, which the close flow records.
    */
   readonly canEnterBalance: boolean;
+  /**
+   * The starting balance as the person typed it, while it can still be corrected: until the first
+   * import dates it (S1.5), and never on an archived account or one with transactions. Null
+   * otherwise.
+   */
+  readonly correctableStartingBalance: string | null;
 }
 
 /** Why a typed balance was refused. */
@@ -147,13 +155,16 @@ export function accountView(
     : hasTransactions
       ? [ACCOUNT_ACTION.archive]
       : [ACCOUNT_ACTION.archive, ACCOUNT_ACTION.delete];
+  const editable = !summary.detail.archived && !hasTransactions;
+  const starting = account.startingBalance;
   return {
     ...summary,
     actions,
-    canEnterBalance:
-      !summary.detail.archived &&
-      !hasTransactions &&
-      summary.detail.balance.kind === BALANCE_KIND.unknown,
+    canEnterBalance: editable && summary.detail.balance.kind === BALANCE_KIND.unknown,
+    correctableStartingBalance:
+      editable && starting !== null && starting.on === null
+        ? moneyToDecimalString(enteredBalance(account.type, starting.amount))
+        : null,
   };
 }
 
