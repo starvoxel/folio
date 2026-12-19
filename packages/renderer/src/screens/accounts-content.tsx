@@ -126,18 +126,21 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
         )}
       </Card>
       {lists.archived.length > 0 && (
-        <CollapsedSection
-          title={ACCOUNTS_TEXT.archivedTitle(lists.archived.length)}
-          testId={testIds.accounts.archived}
-          defaultOpen={lists.archived.some((summary) => summary.account.id === lastOpened)}
-        >
-          <DataTable
-            label={ACCOUNTS_TEXT.archivedLabel}
-            columns={COLUMNS}
-            rows={lists.archived.map(toRow)}
-            testId={testIds.accounts.archivedList}
-          />
-        </CollapsedSection>
+        <Card>
+          <CollapsedSection
+            title={ACCOUNTS_TEXT.archivedTitle(lists.archived.length)}
+            testId={testIds.accounts.archived}
+            defaultOpen={lists.archived.some((summary) => summary.account.id === lastOpened)}
+            prominent
+          >
+            <DataTable
+              label={ACCOUNTS_TEXT.archivedLabel}
+              columns={COLUMNS}
+              rows={lists.archived.map(toRow)}
+              testId={testIds.accounts.archivedList}
+            />
+          </CollapsedSection>
+        </Card>
       )}
     </>
   );

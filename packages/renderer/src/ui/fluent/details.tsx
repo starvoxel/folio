@@ -19,6 +19,7 @@ import {
   AccordionItem,
   AccordionPanel,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components';
 import { ErrorCircle20Regular } from '@fluentui/react-icons';
@@ -53,6 +54,23 @@ const useStyles = makeStyles({
   },
   errorIcon: {
     flexShrink: 0,
+  },
+  // The header's chevron and the panel start at the content's left edge, so what a section holds
+  // lines up with the rest of its card.
+  sectionButton: {
+    paddingLeft: 0,
+  },
+  sectionPanel: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalM,
+    margin: 0,
+    paddingBottom: tokens.spacingVerticalS,
+  },
+  prominentTitle: {
+    fontSize: tokens.fontSizeBase400,
+    lineHeight: tokens.lineHeightBase400,
+    fontWeight: tokens.fontWeightSemibold,
   },
   actions: {
     display: 'flex',
@@ -112,6 +130,8 @@ export interface CollapsedSectionProps {
   readonly defaultOpen?: boolean;
   /** `h3` inside a card, whose own title is `h2`; `h2` when omitted. */
   readonly headingLevel?: 'h2' | 'h3';
+  /** Style the title as a card title, for a section that is a card of its own. */
+  readonly prominent?: boolean;
 }
 
 /**
@@ -120,6 +140,7 @@ export interface CollapsedSectionProps {
  * @returns The section element.
  */
 export function CollapsedSection(props: CollapsedSectionProps): ReactElement {
+  const styles = useStyles();
   return (
     <Accordion
       collapsible
@@ -127,10 +148,19 @@ export function CollapsedSection(props: CollapsedSectionProps): ReactElement {
       data-testid={props.testId}
     >
       <AccordionItem value={props.testId}>
-        <AccordionHeader as={props.headingLevel ?? 'h2'} data-testid={`${props.testId}-toggle`}>
+        <AccordionHeader
+          as={props.headingLevel ?? 'h2'}
+          button={{
+            className: mergeClasses(
+              styles.sectionButton,
+              props.prominent === true && styles.prominentTitle,
+            ),
+          }}
+          data-testid={`${props.testId}-toggle`}
+        >
           {props.title}
         </AccordionHeader>
-        <AccordionPanel>{props.children}</AccordionPanel>
+        <AccordionPanel className={styles.sectionPanel}>{props.children}</AccordionPanel>
       </AccordionItem>
     </Accordion>
   );
