@@ -14,12 +14,14 @@
 import type { ReactElement } from 'react';
 
 import {
+  Add24Regular,
   ArrowLeft24Regular,
   ArrowImport24Regular,
   ArrowRedo24Regular,
   ArrowTrendingLines24Regular,
   ArrowUndo24Regular,
   BuildingBank24Regular,
+  Edit24Regular,
   Home24Regular,
   MoreHorizontal24Regular,
   Navigation24Regular,
@@ -43,7 +45,9 @@ export type AppIconName =
   | 'undo'
   | 'redo'
   | 'import'
-  | 'back';
+  | 'back'
+  | 'add'
+  | 'edit';
 
 /**
  * Draw one of the app's icons. Icons are decorative here: the control that holds one carries the
@@ -80,5 +84,9 @@ export function AppIcon(props: { readonly name: AppIconName }): ReactElement {
       return <ArrowImport24Regular aria-hidden />;
     case 'back':
       return <ArrowLeft24Regular aria-hidden />;
+    case 'add':
+      return <Add24Regular aria-hidden />;
+    case 'edit':
+      return <Edit24Regular aria-hidden />;
   }
 }

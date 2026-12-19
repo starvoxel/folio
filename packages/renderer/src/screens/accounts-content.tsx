@@ -8,21 +8,34 @@
 
 /**
  * The body of the Accounts page for an open budget: the accounts list with the collapsed archived
- * list (S1.14, S1.16), or one account's detail view.
+ * list (S1.14, S1.16) and the add-account form (S1.9), or one account's detail view.
  */
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 
-import type { BudgetModel, Command, CommandFailure, Id, LocalDate } from '@folio/core';
+import {
+  MODULE,
+  type BudgetModel,
+  type Command,
+  type CommandFailure,
+  type Id,
+  type IdSource,
+  type LocalDate,
+} from '@folio/core';
 
+import { AccountForm } from '../accounts/account-form.js';
 import { testIds } from '../app/test-ids.js';
 import { accountLists, accountView, type AccountSummary } from '../accounts/account-view.js';
 import { accountTexts } from '../accounts/account-text.js';
-import { ACCOUNTS_TEXT } from '../accounts/accounts-messages.js';
+import { ACCOUNTS_TEXT, commandFailureText } from '../accounts/accounts-messages.js';
+import { accountCommands, type DraftAccount } from '../setup/setup-draft.js';
 import {
+  ActionButton,
+  ButtonRow,
   Card,
   CollapsedSection,
   DataTable,
+  ErrorBanner,
   SecondaryText,
   type DataColumn,
   type DataRow,
@@ -33,6 +46,8 @@ import { AccountDetail } from './account-detail.js';
 export interface AccountsContentProps {
   readonly model: BudgetModel;
   readonly today: LocalDate;
+  /** Supplies the ids of accounts added here. */
+  readonly ids: IdSource;
   /** Runs a command on the open budget; returns why it was refused, or null. */
   readonly onCommand: (command: Command) => CommandFailure | null;
 }
@@ -69,6 +84,8 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   const [openId, setOpenId] = useState<Id<'Account'> | null>(null);
   const [lastOpened, setLastOpened] = useState<Id<'Account'> | null>(null);
   const [focusList, setFocusList] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addFailure, setAddFailure] = useState<string | null>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const view = openId === null ? null : accountView(props.model, openId);
 
@@ -98,6 +115,22 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
     );
   }
 
+  // The account and its starting balance are two commands; a refusal stops at the one refused.
+  const add = (account: DraftAccount): boolean => {
+    const household = props.model.settings.enabledModules.includes(MODULE.household);
+    for (const command of accountCommands(account, household)) {
+      const refused = props.onCommand(command);
+      if (refused !== null) {
+        setAddFailure(commandFailureText(refused));
+        return false;
+      }
+    }
+    setAdding(false);
+    setAddFailure(null);
+    setLastOpened(account.id);
+    return true;
+  };
+
   const lists = accountLists(props.model);
   const toRow = (summary: AccountSummary): DataRow => ({
     id: summary.account.id,
@@ -124,7 +157,39 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
             testId={testIds.accounts.list}
           />
         )}
+        {!adding && (
+          <ButtonRow>
+            <ActionButton
+              label={ACCOUNTS_TEXT.addAccount}
+              emphasis="primary"
+              icon="add"
+              onClick={() => {
+                setAdding(true);
+              }}
+              testId={testIds.accounts.add}
+            />
+          </ButtonRow>
+        )}
       </Card>
+      {adding && (
+        <Card title={ACCOUNTS_TEXT.addTitle}>
+          {addFailure !== null && (
+            <ErrorBanner message={addFailure} testId={testIds.accounts.addError} />
+          )}
+          <AccountForm
+            household={props.model.settings.enabledModules.includes(MODULE.household)}
+            ids={props.ids}
+            testIds={testIds.accounts.addForm}
+            onAdd={add}
+            onCancel={() => {
+              setAdding(false);
+              setAddFailure(null);
+              setFocusList(true);
+            }}
+            autoFocus
+          />
+        </Card>
+      )}
       {lists.archived.length > 0 && (
         <Card>
           <CollapsedSection
