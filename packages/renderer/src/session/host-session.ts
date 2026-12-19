@@ -6,13 +6,30 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Builds the file session for a host from its file store, save dialog and log. */
+/**
+ * Builds the file session for a host from its file store, save dialog and log, encoding saves in
+ * a worker where the page can start one.
+ */
 
 import { systemClock, type Clock } from '@folio/core';
 import { createHostFileStore, type HostApi } from '@folio/host-api';
 
 import { createFileSession, type FileSession } from './file-session.js';
+import { inlineEncoder, workerEncoder, type SaveEncoder } from './save-encoder.js';
 import { webDigest } from './web-digest.js';
+
+/**
+ * Start the save worker, when the page can run one (the test page cannot).
+ * @returns An encoder that uses it, or one that encodes on the page's thread.
+ */
+function startSaveWorker(): SaveEncoder {
+  if (typeof Worker === 'undefined') {
+    return inlineEncoder(webDigest);
+  }
+  return workerEncoder(
+    new Worker(new URL('./save-worker.ts', import.meta.url), { type: 'module' }),
+  );
+}
 
 /**
  * Make the file session for a host: its file store, the save dialog and the log.
@@ -39,5 +56,6 @@ export async function createHostSession(
     report: (event) => {
       host.logFileEvent(event).catch(() => undefined);
     },
+    encode: startSaveWorker(),
   });
 }

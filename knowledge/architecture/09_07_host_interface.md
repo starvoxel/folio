@@ -13,6 +13,8 @@ key_files:
   - packages/renderer/src/session/open-budget.ts
   - packages/renderer/src/session/save-timing.ts
   - packages/renderer/src/session/save-coordinator.ts
+  - packages/renderer/src/session/save-encoder.ts
+  - packages/renderer/src/session/save-worker.ts
   - apps/desktop/src/main/menu-template.ts
   - apps/desktop/src/main/menu-automation.ts
   - apps/desktop/src/main/dropped-files.ts
@@ -27,7 +29,7 @@ _Context._ The renderer and the core must not depend on Electron, so the host ca
 
 _Decision._ The renderer reaches the operating system only through a `HostApi` defined in the `host-api` package: open and save dialogs, reading and writing file bytes, an atomic save, lock acquire and release with stale-lock detection, backups and the newest backup of a file, app-data settings, a closed list of file events for the log, native menu events, file-drop events, reveal in folder and quit. Electron implements it with a preload bridge and main-process handlers; the renderer sees only that interface. Budget storage sits behind a narrower `FileStore` (open, save, lock, back up, newest backup) so the data source can change without touching the screens.
 
-- _Desktop._ The main process does the file work: write a temporary file, flush, rename over the target (AD-12). A native file drop event supplies paths for CSV import. The core runs in the renderer's main thread; file bytes pass over the bridge. A worker stays possible because the core has no DOM or Node dependency, and the performance initiative can decide it with real 10-year measurements (decided at the scaffold, 2026-11-13).
+- _Desktop._ The main process does the file work: write a temporary file, flush, rename over the target (AD-12). A native file drop event supplies paths for CSV import. The core runs in the renderer's main thread, except the encoding of a save, which runs in a module worker (`save-worker.ts`, H1.6.5): the page sends the model, which the worker gets as a copy, and the worker sends the bytes back, numbered per request (`save-encoder.ts`), so a save never blocks the page. Open still decodes on the main thread. File bytes pass over the bridge. Moving more of the core into a worker stays possible because the core has no DOM or Node dependency, and the performance initiative can decide it with real 10-year measurements (decided at the scaffold, 2026-11-13; save encoding moved by the [app shell plan](../../plans/app-shell-and-settings.md), milestone 2).
 - _Web, later and read-only first._ A browser implementation reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
 - _Server backend, later._ A household-hosted server is another `FileStore` implementation, opt-in and controlled by the household. It is not built and not designed in v1; the interface is the only preparation, and the data layer avoids assuming a local file where that costs nothing. When it arrives, H1.12 is reworded, the content security policy allows exactly that origin, and the AD-18 capture allowlists it.
 - _Mobile, later._ A wrapper around the same renderer is possible. It is not evaluated.

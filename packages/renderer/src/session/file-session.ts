@@ -45,6 +45,8 @@ import {
   type SaveTrigger,
 } from '@folio/host-api';
 
+import { inlineEncoder, type SaveEncoder } from './save-encoder.js';
+
 /** What a session needs from the outside. */
 export interface FileSessionDeps {
   readonly store: FileStore;
@@ -55,6 +57,8 @@ export interface FileSessionDeps {
   readonly chooseSaveLocation: (suggestedName: string) => Promise<FileRef | null>;
   /** Tell the log what happened, as a closed event. It never throws. */
   readonly report: (event: FileEvent) => void;
+  /** Encodes the model for `save`, in a worker where the host has one; on this thread if omitted. */
+  readonly encode?: SaveEncoder;
 }
 
 /** A file that is open: its model, where it lives and what was dropped on the way in. */
@@ -198,6 +202,7 @@ function readFailureKind(error: unknown): 'notFound' | 'unreadable' {
  */
 export function createFileSession(deps: FileSessionDeps): FileSession {
   const { store, digest, report } = deps;
+  const encode = deps.encode ?? inlineEncoder(digest);
   let open: Open | null = null;
 
   const release = async (file: FileRef): Promise<void> => {
@@ -395,12 +400,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         return err({ kind: reason });
       };
       try {
-        const bytes = await encodeFolio(model, {
-          digest,
-          appVersion: deps.appVersion,
-          carried,
-          carriedModules,
-        });
+        const bytes = await encode(model, { appVersion: deps.appVersion, carried, carriedModules });
         const saved = await store.save(file, bytes, stamp);
         if (saved.kind === 'changedOnDisk') {
           return refuse(SAVE_REFUSAL_REASON.changedOnDisk);
