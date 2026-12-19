@@ -348,4 +348,27 @@ describe('SettingsPage', () => {
       expect(store.getState().themePreference).toBe('dark');
     });
   });
+
+  describe('accountsPage', () => {
+    it('saysHowToMakeABudgetWhenNoneIsOpen', async () => {
+      await renderApp();
+      fireEvent.click(await screen.findByTestId('nav-accounts'));
+      expect(screen.getByText(/No budget is open/u)).toBeDefined();
+    });
+
+    it('listsTheAccountsOfABudgetMadeWhileTheAppRuns', async () => {
+      const { host, store } = await renderApp();
+      fireEvent.click(await screen.findByTestId('nav-accounts'));
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('dialog-setup-next'));
+      fireEvent.change(screen.getByTestId('setup-account-name'), { target: { value: 'Everyday' } });
+      fireEvent.click(screen.getByTestId('setup-account-add'));
+      fireEvent.click(screen.getByTestId('dialog-setup-close'));
+      await waitFor(() => {
+        expect(store.getState().fileName).toBe('Fresh.folio');
+      });
+      expect(await screen.findByRole('button', { name: 'Open Everyday' })).toBeDefined();
+    });
+  });
 });

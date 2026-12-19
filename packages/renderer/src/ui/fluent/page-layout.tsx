@@ -8,7 +8,7 @@
 
 /** The `Page` and `Card` components that give every page its titled region and its sections. */
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 
 import { makeStyles, tokens } from '@fluentui/react-components';
 
@@ -33,6 +33,16 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
     borderRadius: tokens.borderRadiusLarge,
     boxShadow: tokens.shadow2,
+  },
+  cardHeader: {
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalL,
+  },
+  aside: {
+    margin: 0,
+    color: tokens.colorNeutralForeground2,
   },
   cardTitle: {
     margin: 0,
@@ -79,6 +89,10 @@ export function Page(props: PageProps): ReactElement {
 export interface CardProps {
   readonly title: string;
   readonly children: ReactNode;
+  /** Lets the caller move focus to the title, as after an action removed the focused control. */
+  readonly headingRef?: Ref<HTMLHeadingElement>;
+  /** A short fact shown at the right of the title, such as a status. */
+  readonly aside?: { readonly text: string; readonly testId: string };
 }
 
 /**
@@ -90,7 +104,20 @@ export function Card(props: CardProps): ReactElement {
   const styles = useStyles();
   return (
     <section className={styles.card} aria-label={props.title}>
-      <h2 className={styles.cardTitle}>{props.title}</h2>
+      <div className={styles.cardHeader}>
+        <h2
+          className={styles.cardTitle}
+          ref={props.headingRef}
+          {...(props.headingRef === undefined ? {} : { tabIndex: -1 })}
+        >
+          {props.title}
+        </h2>
+        {props.aside !== undefined && (
+          <p className={styles.aside} data-testid={props.aside.testId}>
+            {props.aside.text}
+          </p>
+        )}
+      </div>
       {props.children}
     </section>
   );

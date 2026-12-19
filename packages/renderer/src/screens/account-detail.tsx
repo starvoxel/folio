@@ -1,0 +1,219 @@
+// ------------------------------
+// account-detail.tsx
+//
+// Author: Starvoxel AI Agent - 2026-12-18
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+/**
+ * One account's detail view (S1.17 to S1.19, S1.22): its settings and balance, the buttons that
+ * archive, unarchive or delete it, and its transactions.
+ */
+
+import { useRef, useState, type ReactElement } from 'react';
+
+import type { Command, CommandFailure, LocalDate } from '@folio/core';
+
+import { testIds } from '../app/test-ids.js';
+import {
+  ACCOUNT_ACTION,
+  ACTION_IS_RISKY,
+  actionCommand,
+  enterBalanceCommand,
+  type AccountAction,
+  type AccountView,
+} from '../accounts/account-view.js';
+import { accountTexts } from '../accounts/account-text.js';
+import {
+  ACCOUNTS_TEXT,
+  ACTION_LABEL,
+  BALANCE_FAILURE_TEXT,
+  commandFailureText,
+} from '../accounts/accounts-messages.js';
+import {
+  ActionButton,
+  ButtonRow,
+  Card,
+  CollapsedSection,
+  ConfirmDialog,
+  DetailList,
+  ErrorBanner,
+  SecondaryText,
+  TextField,
+  type DetailItem,
+} from '../ui/fluent/index.js';
+
+/** Properties of `AccountDetail`. */
+export interface AccountDetailProps {
+  readonly view: AccountView;
+  readonly today: LocalDate;
+  /** Runs a command on the open budget; returns why it was refused, or null. */
+  readonly onCommand: (command: Command) => CommandFailure | null;
+  readonly onBack: () => void;
+  /** Called once the account is deleted, so the list can take focus. */
+  readonly onDeleted: () => void;
+}
+
+/**
+ * @param view - The account.
+ * @returns The labelled values the detail view lists.
+ */
+function detailItems(view: AccountView): readonly DetailItem[] {
+  const texts = accountTexts(view);
+  const ids = testIds.accounts.detail;
+  return [
+    { label: ACCOUNTS_TEXT.columnType, value: texts.type, testId: ids.type },
+    { label: texts.balanceLabel, value: texts.balance, testId: ids.balance },
+    { label: ACCOUNTS_TEXT.columnDataThrough, value: texts.dataThrough, testId: ids.dataThrough },
+    { label: ACCOUNTS_TEXT.columnProvider, value: texts.provider, testId: ids.provider },
+  ];
+}
+
+/**
+ * @param view - The account.
+ * @returns The settings that matter only when setting up analysis, kept collapsed.
+ */
+function analysisItems(view: AccountView): readonly DetailItem[] {
+  const texts = accountTexts(view);
+  const ids = testIds.accounts.detail;
+  return [
+    { label: ACCOUNTS_TEXT.columnAnalysis, value: texts.analysis, testId: ids.analysis },
+    { label: ACCOUNTS_TEXT.columnTreatment, value: texts.treatment, testId: ids.treatment },
+  ];
+}
+
+/**
+ * One account's detail view. An archived account is read-only except for Unarchive (S1.22).
+ * @param props - The account, today's date and the handlers.
+ * @returns The detail element.
+ */
+export function AccountDetail(props: AccountDetailProps): ReactElement {
+  const { view } = props;
+  const ids = testIds.accounts.detail;
+  const [balance, setBalance] = useState('');
+  const [balanceError, setBalanceError] = useState<string | undefined>(undefined);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // A change can remove the focused control (Archive becomes Unarchive, the balance form goes),
+  // so focus moves to the account's title, which stays.
+  const run = (command: Command): boolean => {
+    const refused = props.onCommand(command);
+    setFailure(refused === null ? null : commandFailureText(refused));
+    if (refused === null) {
+      heading.current?.focus();
+    }
+    return refused === null;
+  };
+  const act = (action: AccountAction): void => {
+    if (action === ACCOUNT_ACTION.delete) {
+      setConfirmingDelete(true);
+      return;
+    }
+    run(actionCommand(action, view.account.id, props.today));
+  };
+  const saveBalance = (): void => {
+    const command = enterBalanceCommand(view.account.id, balance);
+    if (!command.ok) {
+      setBalanceError(BALANCE_FAILURE_TEXT[command.error]);
+      return;
+    }
+    setBalanceError(undefined);
+    if (run(command.value)) {
+      setBalance('');
+    }
+  };
+
+  const button = (action: AccountAction): ReactElement => (
+    <ActionButton
+      key={action}
+      label={ACTION_LABEL[action]}
+      emphasis={ACTION_IS_RISKY[action] ? 'danger' : 'secondary'}
+      onClick={() => {
+        act(action);
+      }}
+      testId={ids.action(action)}
+    />
+  );
+  const safe = view.actions.filter((action) => !ACTION_IS_RISKY[action]);
+  const risky = view.actions.filter((action) => ACTION_IS_RISKY[action]);
+
+  return (
+    <>
+      <div>
+        <ActionButton
+          label={ACCOUNTS_TEXT.back}
+          onClick={props.onBack}
+          testId={ids.back}
+          autoFocus
+        />
+      </div>
+      <Card
+        title={view.account.name}
+        headingRef={heading}
+        aside={{ text: accountTexts(view).status, testId: ids.status }}
+      >
+        {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
+        <DetailList items={detailItems(view)} />
+        <CollapsedSection
+          title={ACCOUNTS_TEXT.analysisTitle}
+          testId={ids.analysisSettings}
+          headingLevel="h3"
+        >
+          <DetailList items={analysisItems(view)} />
+        </CollapsedSection>
+        {view.canEnterBalance && (
+          <>
+            <TextField
+              label={ACCOUNTS_TEXT.enterBalance}
+              hint={ACCOUNTS_TEXT.enterBalanceHint}
+              value={balance}
+              inputMode="decimal"
+              onChange={setBalance}
+              onEnter={saveBalance}
+              error={balanceError}
+              testId={ids.balanceInput}
+            />
+            <div>
+              <ActionButton
+                label={ACCOUNTS_TEXT.saveBalance}
+                onClick={saveBalance}
+                testId={ids.balanceSave}
+              />
+            </div>
+          </>
+        )}
+        {view.detail.archived && <SecondaryText>{ACCOUNTS_TEXT.archivedNote}</SecondaryText>}
+        {safe.length > 0 && <ButtonRow>{safe.map(button)}</ButtonRow>}
+        {risky.length > 0 && (
+          <CollapsedSection title={ACCOUNTS_TEXT.manageTitle} testId={ids.manage} headingLevel="h3">
+            <SecondaryText>{ACCOUNTS_TEXT.manageNote}</SecondaryText>
+            <ButtonRow>{risky.map(button)}</ButtonRow>
+          </CollapsedSection>
+        )}
+      </Card>
+      <Card title={ACCOUNTS_TEXT.transactionsTitle}>
+        <SecondaryText>{ACCOUNTS_TEXT.transactionsEmpty}</SecondaryText>
+      </Card>
+      <ConfirmDialog
+        open={confirmingDelete}
+        title={ACCOUNTS_TEXT.deleteTitle}
+        message={ACCOUNTS_TEXT.deleteMessage}
+        confirmLabel={ACCOUNTS_TEXT.deleteConfirm}
+        cancelLabel={ACCOUNTS_TEXT.cancel}
+        onConfirm={() => {
+          setConfirmingDelete(false);
+          if (run(actionCommand(ACCOUNT_ACTION.delete, view.account.id, props.today))) {
+            props.onDeleted();
+          }
+        }}
+        onCancel={() => {
+          setConfirmingDelete(false);
+        }}
+        testId={testIds.dialog.deleteAccount}
+      />
+    </>
+  );
+}

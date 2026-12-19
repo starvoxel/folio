@@ -117,3 +117,32 @@ describe('retrySave', () => {
     });
   });
 });
+
+describe('subscribe', () => {
+  describe('aBudgetThatOpens', () => {
+    it('tellsTheListener', async () => {
+      const { host, controller } = setup();
+      let calls = 0;
+      controller.subscribe(() => {
+        calls += 1;
+      });
+      host.controls.queueSaveDialog(where);
+      await controller.createBudget('Plan', [MODULE.household], []);
+      expect(calls).toBe(1);
+    });
+  });
+
+  describe('aListenerThatStopped', () => {
+    it('isNotTold', async () => {
+      const { host, controller } = setup();
+      let calls = 0;
+      const stop = controller.subscribe(() => {
+        calls += 1;
+      });
+      stop();
+      host.controls.queueSaveDialog(where);
+      await controller.createBudget('Plan', [MODULE.household], []);
+      expect(calls).toBe(0);
+    });
+  });
+});
