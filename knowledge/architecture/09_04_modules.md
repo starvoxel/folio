@@ -29,7 +29,7 @@ Folio is a set of modules sharing one file, each usable alone (Household and Net
 | Months       | `YearMonth`              | Each module freezes its figures in its own part, keyed by month   | Never deleted                                                    |
 | Audit log    | none (append-only)       | Entries will name the module that made the change (not yet typed) | Never deleted                                                    |
 
-A module that is carried counts as referring to an id when its part mentions it. Deleting an account is enforced today (the carried scan, and declared references once a module declares any; none do yet); removing an observation is not yet, because nothing but tests writes one and no module cites it (foundation plan decision 12).
+A module that is carried counts as referring to an id when its part mentions it. Deleting an account is enforced today (the carried scan, and declared references once a module declares any; none do yet); removing an observation is not yet, because no module cites one (foundation plan decision 12); `confirmImport` writes `imported` observations, but nothing calls it outside tests until CSV import milestone 4.
 
 ## How a build handles them
 
