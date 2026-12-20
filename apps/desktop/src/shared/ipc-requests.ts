@@ -14,9 +14,9 @@
 import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
-  OPEN_FAILURE_REASONS,
-  SAVE_REFUSAL_REASONS,
-  SAVE_TRIGGERS,
+  OPEN_FAILURE_REASON,
+  SAVE_REFUSAL_REASON,
+  SAVE_TRIGGER,
   type FileEvent,
   type FileFilter,
   type FileRef,
@@ -78,6 +78,18 @@ export function parseStamp(value: unknown): FileStamp | null {
     (sizeBytes as number) >= 0
     ? { modifiedMs: modifiedMs as number, sizeBytes: sizeBytes as number }
     : null;
+}
+
+/**
+ * @param known - A constant object whose values are the allowed strings.
+ * @param value - Untrusted input.
+ * @returns The matching value of the constant, or undefined when there is none.
+ */
+export function knownValue<T extends string>(
+  known: Readonly<Record<string, T>>,
+  value: unknown,
+): T | undefined {
+  return Object.values(known).find((candidate) => candidate === value);
 }
 
 /**
@@ -318,16 +330,16 @@ export function parseFileEvent(value: unknown): FileEvent | null {
       return module === null ? null : { kind: FILE_EVENT_KIND.moduleCarried, ...module };
     }
     case FILE_EVENT_KIND.openFailed: {
-      const reason = OPEN_FAILURE_REASONS.find((known) => known === value['reason']);
+      const reason = knownValue(OPEN_FAILURE_REASON, value['reason']);
       return reason === undefined ? null : { kind: FILE_EVENT_KIND.openFailed, reason };
     }
     case FILE_EVENT_KIND.saved: {
-      const trigger = SAVE_TRIGGERS.find((known) => known === value['trigger']);
+      const trigger = knownValue(SAVE_TRIGGER, value['trigger']);
       return trigger === undefined ? null : { kind: FILE_EVENT_KIND.saved, trigger };
     }
     case FILE_EVENT_KIND.saveRefused: {
-      const trigger = SAVE_TRIGGERS.find((known) => known === value['trigger']);
-      const reason = SAVE_REFUSAL_REASONS.find((known) => known === value['reason']);
+      const trigger = knownValue(SAVE_TRIGGER, value['trigger']);
+      const reason = knownValue(SAVE_REFUSAL_REASON, value['reason']);
       return trigger === undefined || reason === undefined
         ? null
         : { kind: FILE_EVENT_KIND.saveRefused, trigger, reason };

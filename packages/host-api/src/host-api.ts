@@ -85,10 +85,6 @@ export const OPEN_FAILURE_REASON = {
 /** One of the open failure reasons. */
 export type OpenFailureReason = (typeof OPEN_FAILURE_REASON)[keyof typeof OPEN_FAILURE_REASON];
 
-/** Every open failure reason, for checking untrusted input. */
-export const OPEN_FAILURE_REASONS: readonly OpenFailureReason[] =
-  Object.values(OPEN_FAILURE_REASON);
-
 /** The kind of every file event. */
 export const FILE_EVENT_KIND = {
   created: 'created',
@@ -113,9 +109,6 @@ export const SAVE_TRIGGER = {
 /** What started a save. */
 export type SaveTrigger = (typeof SAVE_TRIGGER)[keyof typeof SAVE_TRIGGER];
 
-/** Every save trigger, for checking untrusted input. */
-export const SAVE_TRIGGERS: readonly SaveTrigger[] = Object.values(SAVE_TRIGGER);
-
 /** Why a save wrote nothing, as the log may say it (AD-12). */
 export const SAVE_REFUSAL_REASON = {
   changedOnDisk: 'changedOnDisk',
@@ -125,10 +118,6 @@ export const SAVE_REFUSAL_REASON = {
 
 /** Why a save wrote nothing. */
 export type SaveRefusalReason = (typeof SAVE_REFUSAL_REASON)[keyof typeof SAVE_REFUSAL_REASON];
-
-/** Every save refusal reason, for checking untrusted input. */
-export const SAVE_REFUSAL_REASONS: readonly SaveRefusalReason[] =
-  Object.values(SAVE_REFUSAL_REASON);
 
 /** The kinds of record a log line may name when a delete is refused. */
 export const LOGGED_RECORD = { account: 'account' } as const;
