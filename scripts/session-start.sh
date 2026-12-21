@@ -12,6 +12,15 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && [ -x scripts/install-node.sh ]; the
   if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
     echo 'export PATH="/usr/local/lib/nodejs/bin:$PATH"' >> "$CLAUDE_ENV_FILE"
   fi
+  # Project threads leave CLAUDE_ENV_FILE unset, so the line above never reaches their shell. Link the
+  # pinned binaries into ~/.local/bin as well, which the cloud image puts before /opt/node22/bin.
+  if [ -x /usr/local/lib/nodejs/bin/node ] && [ -n "${HOME:-}" ]; then
+    mkdir -p "$HOME/.local/bin" || echo "WARNING: could not create ~/.local/bin" >&2
+    for tool in node npm npx; do
+      ln -sfn "/usr/local/lib/nodejs/bin/$tool" "$HOME/.local/bin/$tool" ||
+        echo "WARNING: could not link $tool into ~/.local/bin" >&2
+    done
+  fi
 fi
 
 git config core.hooksPath .githooks || echo "WARNING: could not set core.hooksPath" >&2
