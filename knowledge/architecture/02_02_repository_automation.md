@@ -12,6 +12,10 @@ key_files:
   - .github/workflows/aif-open-pr.yml
   - scripts/install-node.sh
   - scripts/check-install-policy.mjs
+  - scripts/session-start.sh
+  - .claude/settings.json
+  - .githooks/pre-commit
+  - .githooks/pre-push
 ---
 
 > How the repository keeps its install chain safe, its dependencies current and its branches tidy.
@@ -35,6 +39,12 @@ Cloud sessions cannot delete remote branches, so [aif-cleanup.yml](../../.github
 ## Pull requests opened by the bot
 
 A pull request created from a cloud session is authored by the person who owns the session, who then cannot review it. [aif-open-pr.yml](../../.github/workflows/aif-open-pr.yml) opens it as the bot instead: on a push to a `claude/**` or `ccr-**` branch whose commit message carries a `PR-Title:` block, ai-foundation's `open-pr` action opens the pull request with the bot's token from Bitwarden and sets its labels, assignee and reviewers. The workflow's header owns the message format and the Actions settings it needs; without them it does nothing and stays green.
+
+## Session and git hooks
+
+[.claude/settings.json](../../.claude/settings.json) applies to every Claude Code session, including project threads and their subagents. Its session-start hook ([scripts/session-start.sh](../../scripts/session-start.sh)) installs the pinned Node in cloud sessions and links `node`, `npm` and `npx` into `~/.local/bin`, because project threads leave `CLAUDE_ENV_FILE` unset. It also points git at `.githooks` and builds the architecture index. A `PreToolUse` hook refuses raw `git` and `gh` in Bash, so commits and GitHub calls go through `ai-git`; it checks command text only, so it enforces workflow, not security.
+
+The git hooks run for people and agents alike. `pre-commit` refuses a CSV outside `tests/fixtures/csv`, so a real bank export is not committed by accident. `pre-push` refuses a push while `aif index architecture --check` fails. `commit-msg` warns about a missing `Arch-Unaffected:` waiver. The hooks that need `aif` skip their check when it is missing.
 
 ## Dependency updates and security
 
