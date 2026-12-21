@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Block a push while the arc42 docs fail `aif index architecture --check`, the last local step the
+# architecture-authoring rule asks for. POSIX-only: git runs it through its own sh on every platform.
+# It checks the working tree, not the refs being pushed; CI still gates them. Without aif (a fresh
+# machine) it warns and lets the push through, like the other hooks here.
+if ! command -v aif >/dev/null 2>&1; then
+  echo "pre-push: WARNING: aif is not on PATH; architecture check skipped" >&2
+  exit 0
+fi
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+if ! (cd "$root" && aif index architecture --check); then
+  echo "pre-push: blocked: fix the architecture docs above, or waive them with an Arch-Unaffected: line" >&2
+  exit 1
+fi
+exit 0
