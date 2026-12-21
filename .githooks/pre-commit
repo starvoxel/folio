@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Block committing a CSV outside tests/fixtures/csv, so a real bank export can't be committed by
+# accident. Fixtures there must hold invented or scrubbed rows only. POSIX-only: git runs it through
+# its own sh on every platform.
+blocked="$(git diff --cached --name-only --diff-filter=ACMR -z |
+  tr '\0' '\n' | grep -iE '\.csv$' | grep -vE '^tests/fixtures/csv/')"
+if [ -n "$blocked" ]; then
+  echo "pre-commit: blocked: CSV files belong only in tests/fixtures/csv, with invented or scrubbed rows:" >&2
+  printf '%s\n' "$blocked" | sed 's/^/  /' >&2
+  exit 1
+fi
+exit 0
