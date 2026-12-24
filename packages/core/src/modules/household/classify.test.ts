@@ -28,9 +28,11 @@ import {
   classifyMonth,
   TRANSFER_ANSWER,
   TREATMENT,
+  type TransferAnswer,
   type Treatment,
 } from './classify.js';
-import { CATEGORY_SET_BY, type Transaction } from './transaction.js';
+import { TRANSFER_TREATMENT } from './household-account.js';
+import { CATEGORY_SET_BY, type LineRef, type Transaction } from './transaction.js';
 
 const NOVEMBER = yearMonth('2026-11');
 const areas = classifierAreas(CLASSIFIED_HOUSEHOLD, householdTransferOf);
@@ -56,8 +58,8 @@ function expectAnswers(...names: readonly HouseholdEntry[]): void {
 
 describe('classify', () => {
   describe('confirmedFraud', () => {
-    it('isExcludedEvenWhenPaired', () => {
-      expectAnswers('fraudOnCard', 'fraudThatIsAlsoPaired');
+    it('isExcludedAsFraudEvenWhenPairedOrOnAnExcludedAccount', () => {
+      expectAnswers('fraudOnCard', 'fraudThatIsAlsoPaired', 'fraudOnAnExcludedAccount');
     });
   });
 
@@ -80,6 +82,27 @@ describe('classify', () => {
       expectAnswers('backFromSavings');
     });
 
+    it('isSavingsIntoAnInvestment', () => {
+      expectAnswers('toAnInvestment');
+    });
+
+    it('beatsAnIncomeCategory', () => {
+      expectAnswers('pairedThoughCategorizedAsIncome');
+    });
+
+    it('ignoresATreatmentLeftOnAnIncludedAccount', () => {
+      const model = {
+        ...CLASSIFIED_HOUSEHOLD,
+        householdAccounts: CLASSIFIED_HOUSEHOLD.householdAccounts.map((account) => ({
+          ...account,
+          includeInAnalysis: true,
+        })),
+      };
+      expect(
+        classify(householdTransaction('toSavings'), 0, classifierAreas(model, householdTransferOf)),
+      ).toEqual({ kind: TREATMENT.neutralTransfer });
+    });
+
     it('isNeutralWhenTheOtherAccountHasNoHouseholdSettings', () => {
       const transferOf = (): ReturnType<typeof householdTransferOf> => ({
         kind: TRANSFER_ANSWER.paired,
@@ -96,6 +119,10 @@ describe('classify', () => {
   });
 
   describe('aMarkedTransferOut', () => {
+    it('beatsAnIncomeCategory', () => {
+      expectAnswers('markedThoughCategorizedAsIncome');
+    });
+
     it('countsAsItWasMarked', () => {
       expectAnswers('markedAsSavings', 'markedAsSpending');
     });
@@ -179,11 +206,36 @@ describe('classifyMonth', () => {
       })),
     );
 
+    const answers = fc.array(
+      fc.option(
+        fc.oneof(
+          fc.record({
+            kind: fc.constant(TRANSFER_ANSWER.paired),
+            otherAccountId: fc.constantFrom(...Object.values(HOUSEHOLD_ACCOUNT)),
+          }),
+          fc.record({
+            kind: fc.constant(TRANSFER_ANSWER.toInvestment),
+            entryId: fc.constant(id<'Entry'>('e7000000-0000-4000-8000-000000000001')),
+          }),
+          fc.record({
+            kind: fc.constant(TRANSFER_ANSWER.markedOut),
+            countsAs: fc.constantFrom(TRANSFER_TREATMENT.savings, TRANSFER_TREATMENT.spending),
+          }),
+        ),
+      ),
+      { minLength: 1, maxLength: 5 },
+    );
+    // Deals the answers out by line, so a line keeps its answer whatever order it comes in.
+    const dealt =
+      (pool: readonly (TransferAnswer | null)[]) =>
+      ({ transactionId, line }: LineRef): TransferAnswer | null =>
+        pool[(Number(transactionId.slice(-12)) + line) % pool.length] ?? null;
+
     it('countsEveryLineOfTheMonthOnce', () => {
       fc.assert(
-        fc.property(built, (rows) => {
+        fc.property(built, answers, (rows, pool) => {
           const model = { ...CLASSIFIED_HOUSEHOLD, transactions: rows };
-          const lines = classifyMonth(model, NOVEMBER, () => null);
+          const lines = classifyMonth(model, NOVEMBER, dealt(pool));
           const inMonth = rows.filter((row) => row.date.startsWith(NOVEMBER));
           const keys = lines.map(({ ref }) => `${ref.transactionId}#${String(ref.line)}`);
           expect(new Set(keys).size).toBe(inMonth.flatMap((row) => row.lines).length);
@@ -197,13 +249,13 @@ describe('classifyMonth', () => {
 
     it('givesTheSameTreatmentsInAnyOrder', () => {
       fc.assert(
-        fc.property(built, (rows) => {
+        fc.property(built, answers, (rows, pool) => {
           const treatments = (transactionsInOrder: readonly Transaction[]): Map<string, unknown> =>
             new Map(
               classifyMonth(
                 { ...CLASSIFIED_HOUSEHOLD, transactions: transactionsInOrder },
                 NOVEMBER,
-                () => null,
+                dealt(pool),
               ).map(({ ref, treatment }) => [
                 `${ref.transactionId}#${String(ref.line)}`,
                 treatment,

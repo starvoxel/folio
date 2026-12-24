@@ -18,14 +18,16 @@ import { localDate } from '../../packages/core/src/domain/local-date.js';
 import { money, sumMoney } from '../../packages/core/src/domain/money.js';
 import { INCOME_CATEGORY_ID } from '../../packages/core/src/modules/household/category.js';
 import {
-  COUNTS_AS,
   EXCLUDED_REASON,
   TRANSFER_ANSWER,
   TREATMENT,
   type TransferAnswer,
   type Treatment,
 } from '../../packages/core/src/modules/household/classify.js';
-import type { HouseholdAccount } from '../../packages/core/src/modules/household/household-account.js';
+import {
+  TRANSFER_TREATMENT,
+  type HouseholdAccount,
+} from '../../packages/core/src/modules/household/household-account.js';
 import {
   CATEGORY_SET_BY,
   type LineRef,
@@ -55,7 +57,10 @@ export const HOUSEHOLD_CATEGORY = {
   housing: category(3),
 } as const;
 
-const INCLUDED = { includeInAnalysis: true, transferTreatment: 'notApplicable' } as const;
+const INCLUDED = {
+  includeInAnalysis: true,
+  transferTreatment: TRANSFER_TREATMENT.notApplicable,
+} as const;
 const SETTINGS: readonly HouseholdAccount[] = [
   { id: HOUSEHOLD_ACCOUNT.chequing, provider: null, ...INCLUDED },
   { id: HOUSEHOLD_ACCOUNT.card, provider: null, ...INCLUDED },
@@ -63,13 +68,13 @@ const SETTINGS: readonly HouseholdAccount[] = [
     id: HOUSEHOLD_ACCOUNT.nestEgg,
     provider: null,
     includeInAnalysis: false,
-    transferTreatment: 'savings',
+    transferTreatment: TRANSFER_TREATMENT.savings,
   },
   {
     id: HOUSEHOLD_ACCOUNT.mortgage,
     provider: null,
     includeInAnalysis: false,
-    transferTreatment: 'spending',
+    transferTreatment: TRANSFER_TREATMENT.spending,
   },
 ];
 
@@ -93,15 +98,21 @@ const pairedWith = (otherAccountId: Id<'Account'>): TransferAnswer => ({
   kind: TRANSFER_ANSWER.paired,
   otherAccountId,
 });
+const toInvestment: TransferAnswer = {
+  kind: TRANSFER_ANSWER.toInvestment,
+  entryId: id<'Entry'>('e7000000-0000-4000-8000-000000000001'),
+};
 const { chequing, card, nestEgg, mortgage } = HOUSEHOLD_ACCOUNT;
 const { salary, groceries, housing } = HOUSEHOLD_CATEGORY;
 const fraud: Treatment = { kind: TREATMENT.excluded, reason: EXCLUDED_REASON.fraud };
 const offBooks: Treatment = { kind: TREATMENT.excluded, reason: EXCLUDED_REASON.account };
+const income: Treatment = { kind: TREATMENT.income };
+const savings: Treatment = { kind: TREATMENT.savings };
 const neutral: Treatment = { kind: TREATMENT.neutralTransfer };
 
 /** Every entry by what it shows, with the treatment AD-3 gives each line. */
 const ENTRIES = {
-  pay: { on: chequing, lines: [{ cents: 300_000, category: salary, answer: { kind: 'income' } }] },
+  pay: { on: chequing, lines: [{ cents: 300_000, category: salary, answer: income }] },
   shopping: {
     on: card,
     lines: [{ cents: -8_250, category: groceries, answer: spending(groceries) }],
@@ -125,6 +136,11 @@ const ENTRIES = {
     fraud: true,
     lines: [{ cents: -700, category: null, answer: fraud, transfer: pairedWith(nestEgg) }],
   },
+  fraudOnAnExcludedAccount: {
+    on: nestEgg,
+    fraud: true,
+    lines: [{ cents: -4_400, category: null, answer: fraud }],
+  },
   cardPaymentOut: {
     on: chequing,
     lines: [{ cents: -9_000, category: null, answer: neutral, transfer: pairedWith(card) }],
@@ -139,8 +155,27 @@ const ENTRIES = {
       {
         cents: -20_000,
         category: null,
-        answer: { kind: 'savings' },
+        answer: savings,
         transfer: pairedWith(nestEgg),
+      },
+    ],
+  },
+  toAnInvestment: {
+    on: chequing,
+    lines: [{ cents: -30_000, category: null, answer: savings, transfer: toInvestment }],
+  },
+  pairedThoughCategorizedAsIncome: {
+    on: chequing,
+    lines: [{ cents: 6_100, category: salary, answer: neutral, transfer: pairedWith(card) }],
+  },
+  markedThoughCategorizedAsIncome: {
+    on: chequing,
+    lines: [
+      {
+        cents: -7_300,
+        category: salary,
+        answer: savings,
+        transfer: { kind: TRANSFER_ANSWER.markedOut, countsAs: TRANSFER_TREATMENT.savings },
       },
     ],
   },
@@ -173,8 +208,8 @@ const ENTRIES = {
       {
         cents: -10_000,
         category: null,
-        answer: { kind: 'savings' },
-        transfer: { kind: TRANSFER_ANSWER.markedOut, countsAs: COUNTS_AS.savings },
+        answer: savings,
+        transfer: { kind: TRANSFER_ANSWER.markedOut, countsAs: TRANSFER_TREATMENT.savings },
       },
     ],
   },
@@ -185,7 +220,7 @@ const ENTRIES = {
         cents: -2_500,
         category: null,
         answer: spending(null),
-        transfer: { kind: TRANSFER_ANSWER.markedOut, countsAs: COUNTS_AS.spending },
+        transfer: { kind: TRANSFER_ANSWER.markedOut, countsAs: TRANSFER_TREATMENT.spending },
       },
     ],
   },
