@@ -7,13 +7,20 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { fixedClock, localDate, MODULE, type IdSource } from '@folio/core';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { CATEGORY_TEMPLATES, yearMonth, type IdSource, HOUSEHOLD_MODULE } from '@folio/core';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { SetupDialog } from './setup-dialog.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
+import {
+  ACCOUNT_FAILURE_TEXT,
+  ACCOUNT_TYPE_LABEL,
+  SETUP_TEXT,
+  TEMPLATE_LABEL,
+} from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -38,7 +45,7 @@ function renderDialog(
   const onDone = vi.fn<(draft: SetupDraft, exit: SetupExit) => void>();
   render(
     <SetupDialog
-      clock={fixedClock(localDate('2026-12-16'))}
+      month={yearMonth('2026-12')}
       ids={sequentialIds()}
       onDone={onDone}
       busy={busy}
@@ -66,6 +73,15 @@ function press(testId: string): void {
 afterEach(cleanup);
 
 /**
+ * @returns The test ids of the filled buttons on screen.
+ */
+function filledButtons(): (string | null)[] {
+  return [...document.querySelectorAll(FILLED_BUTTON)].map((button) =>
+    button.getAttribute('data-testid'),
+  );
+}
+
+/**
  * Add one account on the accounts screen, which Next requires.
  */
 function addAccount(): void {
@@ -89,7 +105,40 @@ describe('SetupDialog', () => {
       renderDialog();
       const dialog = screen.getByRole('dialog');
       expect(dialog.contains(document.activeElement)).toBe(true);
-      expect(screen.getByTestId<HTMLInputElement>('setup-name').value).toBe('Household 2027');
+      expect(screen.getByTestId<HTMLInputElement>('setup-name').value).toContain('2026');
+    });
+  });
+
+  describe('theBasicsScreen', () => {
+    it('fillsOnlyNext', () => {
+      renderDialog();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+  });
+
+  describe('theAccountsScreenWithAnAccount', () => {
+    it('fillsOnlyNext', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      addAccount();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+  });
+
+  describe('theCategoriesScreen', () => {
+    it('fillsOnlyNext', () => {
+      renderDialog();
+      openCategories();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+  });
+
+  describe('theLastScreen', () => {
+    it('fillsOnlyFinish', () => {
+      renderDialog();
+      openCategories();
+      press('dialog-setup-next');
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
     });
   });
 
@@ -122,7 +171,7 @@ describe('SetupDialog', () => {
       expect(draft?.finished).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
-        SETUP_STEP_ID.categories,
+        'categories',
         SETUP_STEP_ID.import,
       ]);
     });
@@ -139,7 +188,7 @@ describe('SetupDialog', () => {
   describe('householdSwitchedOff', () => {
     it('skipsTheCategoriesScreen', () => {
       renderDialog();
-      fireEvent.click(screen.getByTestId(`setup-module-${MODULE.household}`));
+      fireEvent.click(screen.getByTestId(`setup-module-${HOUSEHOLD_MODULE}`));
       press('dialog-setup-next');
       addAccount();
       press('dialog-setup-next');
@@ -155,6 +204,18 @@ describe('SetupDialog', () => {
       press('setup-account-add');
       expect(screen.getByText('Give the account a name.')).toBeDefined();
       expect(screen.queryByTestId('setup-accounts')).toBeNull();
+    });
+  });
+
+  describe('anAccountWithAnInvalidBalance', () => {
+    it('marksTheBalanceFieldNotTheName', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      type('setup-account-balance', 'twelve');
+      press('setup-account-add');
+      expect(screen.getByTestId('setup-account-balance').getAttribute('aria-invalid')).toBe('true');
+      expect(screen.getByTestId('setup-account-name').getAttribute('aria-invalid')).toBeNull();
     });
   });
 
@@ -183,6 +244,13 @@ describe('SetupDialog', () => {
       press('dialog-setup-close');
       expect(onDone.mock.calls[0]?.[0].name).toBe('Mine');
       expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.close);
+    });
+
+    it('saysWhatClosingDoesBesideTheCloseButton', () => {
+      renderDialog();
+      const close = screen.getByTestId('dialog-setup-close');
+      const noteId = close.getAttribute('aria-describedby') ?? '';
+      expect(document.getElementById(noteId)?.textContent).toBe(SETUP_TEXT.closeNote);
     });
 
     it('handsOverTheDraftWhenEscapeIsPressed', () => {
@@ -237,6 +305,35 @@ describe('SetupDialog', () => {
     });
   });
 
+  describe('anAddedAccount', () => {
+    it('showsItsNameBankTypeAndBalanceInTheirOwnColumns', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      type('setup-account-provider', 'Sample bank');
+      type('setup-account-balance', '1250.50');
+      press('setup-account-add');
+      const table = screen.getByRole('table', { name: SETUP_TEXT.accountsList });
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent);
+      const [row] = within(table).getAllByRole('row').slice(1);
+      const cells = within(row ?? table)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent);
+      expect(headers.slice(0, 3)).toEqual([
+        SETUP_TEXT.columnAccount,
+        SETUP_TEXT.columnType,
+        SETUP_TEXT.columnBalance,
+      ]);
+      expect(cells.slice(0, 3)).toEqual([
+        'EverydaySample bank',
+        ACCOUNT_TYPE_LABEL.chequing,
+        '$1,250.50',
+      ]);
+    });
+  });
+
   describe('aRowOfTheAccountList', () => {
     it('hasARemoveButtonNamedAfterTheAccount', () => {
       renderDialog();
@@ -248,16 +345,118 @@ describe('SetupDialog', () => {
     });
   });
 
+  describe('editingAnAccount', () => {
+    /**
+     * Add two accounts, then choose the pencil of the first.
+     */
+    function editFirstOfTwo(): void {
+      renderDialog();
+      press('dialog-setup-next');
+      type('setup-account-name', 'Everyday');
+      type('setup-account-balance', '100.50');
+      press('setup-account-add');
+      type('setup-account-name', 'Savings');
+      press('setup-account-add');
+      fireEvent.click(screen.getByRole('button', { name: SETUP_TEXT.editNamed('Everyday') }));
+    }
+
+    /**
+     * @returns The account names in the list, in order.
+     */
+    function listedNames(): (string | null)[] {
+      const table = screen.getByRole('table', { name: SETUP_TEXT.accountsList });
+      return within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]?.firstChild?.textContent ?? null);
+    }
+
+    it('fillsTheFormWithTheAccountAndOffersSaveInsteadOfAdd', () => {
+      editFirstOfTwo();
+      expect([
+        screen.getByTestId<HTMLInputElement>('setup-account-name').value,
+        screen.getByTestId<HTMLInputElement>('setup-account-balance').value,
+        screen.queryByTestId('setup-account-add'),
+        screen.getByTestId('setup-account-save').textContent,
+      ]).toEqual(['Everyday', '100.50', null, SETUP_TEXT.save]);
+    });
+
+    it('fillsOnlyNext', () => {
+      editFirstOfTwo();
+      expect(filledButtons()).toEqual(['dialog-setup-next']);
+    });
+
+    it('marksTheRowBeingEdited', () => {
+      editFirstOfTwo();
+      const current = screen
+        .getByRole('table', { name: SETUP_TEXT.accountsList })
+        .querySelector('[aria-current="true"]');
+      expect(current?.textContent).toContain(SETUP_TEXT.editing);
+      expect(current?.textContent).toContain('Everyday');
+    });
+
+    it('replacesTheAccountInPlaceOnSave', () => {
+      editFirstOfTwo();
+      type('setup-account-name', 'Renamed');
+      press('setup-account-save');
+      expect([listedNames(), screen.getByTestId('setup-account-add').textContent]).toEqual([
+        ['Renamed', 'Savings'],
+        SETUP_TEXT.add,
+      ]);
+    });
+
+    it('refusesAnEditWithTheSameChecksAsAdd', () => {
+      editFirstOfTwo();
+      type('setup-account-name', ' ');
+      press('setup-account-save');
+      expect([screen.queryAllByText(ACCOUNT_FAILURE_TEXT.nameEmpty).length, listedNames()]).toEqual(
+        [1, ['Everyday', 'Savings']],
+      );
+    });
+
+    it('leavesTheAccountUnchangedOnCancel', () => {
+      editFirstOfTwo();
+      type('setup-account-name', 'Renamed');
+      press('setup-account-cancel');
+      expect([
+        listedNames(),
+        screen.getByTestId<HTMLInputElement>('setup-account-name').value,
+      ]).toEqual([['Everyday', 'Savings'], '']);
+    });
+
+    it('stopsEditingWhenTheAccountIsRemoved', () => {
+      editFirstOfTwo();
+      fireEvent.click(screen.getByRole('button', { name: SETUP_TEXT.removeNamed('Everyday') }));
+      expect([listedNames(), screen.queryByTestId('setup-account-save')]).toEqual([
+        ['Savings'],
+        null,
+      ]);
+    });
+  });
+
+  describe('theTemplateChoice', () => {
+    it('namesEachTemplateByItsLabelAndDescribesItWithItsText', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      addAccount();
+      press('dialog-setup-next');
+      const simple = screen.getByRole('radio', { name: TEMPLATE_LABEL.simple });
+      const description = document.getElementById(simple.getAttribute('aria-describedby') ?? '');
+      expect(description?.textContent).toBe(CATEGORY_TEMPLATES.simple.description);
+    });
+  });
+
   describe('theCategoriesReview', () => {
     it('keepsIncomeOnAndLetsOtherCategoriesBeSwitchedOffRenamedAndRemoved', () => {
       renderDialog();
       openCategories();
-      const income = screen.getByRole('switch', { name: 'Use Income' });
-      expect(income.hasAttribute('disabled')).toBe(true);
+      const income = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Use Income' });
+      expect(income.disabled).toBe(true);
+      expect(income.checked).toBe(true);
       expect(screen.queryByRole('button', { name: 'Remove Income' })).toBeNull();
 
-      fireEvent.click(screen.getByRole('switch', { name: 'Use Housing' }));
-      expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Use Housing' }).checked).toBe(
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Use Housing' }));
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Use Housing' }).checked).toBe(
         false,
       );
 

@@ -12,78 +12,91 @@
  */
 
 import {
-  CATEGORY_COMMAND,
   COMMAND_KIND,
   INCOME_CATEGORY_ID,
-  MODULE,
   err,
+  firstDayOf,
   instantiateTemplate,
   localDateParts,
+  moneyToDecimalString,
   newId,
   ok,
   parseMoney,
   type AccountType,
   type Category,
-  type Clock,
   type Command,
   type Id,
   type IdSource,
+  type ModuleAccountInput,
   type Money,
   type Result,
   type SetupStep,
   type TemplateId,
+  type YearMonth,
 } from '@folio/core';
 
-/** The screens of the setup dialog, in order. */
+/** The setup dialog's own screens, in order; a module adds its screens between them. */
 export const SETUP_STEP_ID = {
   basics: 'basics',
   accounts: 'accounts',
-  categories: 'categories',
   import: 'import',
 } as const;
 
-/** One screen of the setup dialog. */
-export type SetupStepId = (typeof SETUP_STEP_ID)[keyof typeof SETUP_STEP_ID];
+/** One of the dialog's own screens. */
+export type OwnSetupStepId = (typeof SETUP_STEP_ID)[keyof typeof SETUP_STEP_ID];
 
-/** What one screen of the dialog is, so a new screen or module is one more entry in the list. */
-interface SetupStepDefinition {
-  readonly id: SetupStepId;
-  /** The module this screen belongs to: it is shown only while that module is on. Null: always. */
-  readonly module: string | null;
+/** What one screen of the dialog is. */
+export interface SetupStepDefinition {
+  readonly id: string;
   /** The step the model records when the screen is finished; null records nothing. */
   readonly recordedStep: SetupStep | null;
   /** Whether the person may leave the screen with Next. */
   readonly areRequirementsMet: (draft: SetupDraft) => boolean;
 }
 
-const NOTHING_REQUIRED = (): boolean => true;
+/** A screen a module adds, shown only while that module is on. */
+export interface ModuleSetupStep extends SetupStepDefinition {
+  readonly module: string;
+  /** The screen it follows. */
+  readonly after: OwnSetupStepId;
+  /** What the screen's part of the draft does to the new budget. */
+  readonly commandsOf: (draft: SetupDraft) => readonly Command[];
+}
 
-/** Every screen, in the order they are shown when all the modules are on. */
-const SETUP_STEPS: readonly SetupStepDefinition[] = [
+/** What a module asks and keeps about an account. */
+export interface AccountSettingsInput {
+  readonly module: string;
+  /** Whether the person still has to make a choice the module needs. */
+  readonly isChoiceMissing: (input: AccountInput) => boolean;
+  /** What the module is told when the account is added; it says so too when it is off. */
+  readonly inputOf: (account: DraftAccount, isOn: boolean) => ModuleAccountInput;
+}
+
+/** What the modules add to the setup dialog; the app's `UI_REGISTRY` is one. */
+export interface SetupModules {
+  /** Every module a new budget can switch on. */
+  readonly names: readonly string[];
+  readonly steps: readonly ModuleSetupStep[];
+  readonly accounts: readonly AccountSettingsInput[];
+}
+
+/** The dialog's own screens, in the order they are shown. */
+const OWN_STEPS: readonly (SetupStepDefinition & { readonly id: OwnSetupStepId })[] = [
   {
     id: SETUP_STEP_ID.basics,
-    module: null,
     recordedStep: null,
     areRequirementsMet: (draft) => draft.name.trim() !== '',
   },
   {
     id: SETUP_STEP_ID.accounts,
-    module: null,
     recordedStep: 'accounts',
     // A budget with no account has nothing to import into or close.
     areRequirementsMet: (draft) => draft.accounts.length > 0,
   },
   {
-    id: SETUP_STEP_ID.categories,
-    module: MODULE.household,
-    recordedStep: 'categories',
-    areRequirementsMet: NOTHING_REQUIRED,
-  },
-  {
     id: SETUP_STEP_ID.import,
-    module: null,
     recordedStep: 'import',
-    areRequirementsMet: NOTHING_REQUIRED,
+    areRequirementsMet: () => true,
   },
 ];
 
@@ -130,9 +143,9 @@ export interface DraftCategory {
 
 /** Everything the dialog holds until the file is made. */
 export interface SetupDraft {
-  readonly step: SetupStepId;
+  readonly step: string;
   /** The screens the person has finished with Next, in the order they were finished. */
-  readonly finished: readonly SetupStepId[];
+  readonly finished: readonly string[];
   readonly name: string;
   /** The modules to switch on. */
   readonly modules: readonly string[];
@@ -153,15 +166,16 @@ export interface AccountInput {
 
 /**
  * Make the draft the dialog opens with.
- * @param clock - Tells the year, for the default name.
- * @returns A draft on the first screen with both shipped modules on.
+ * @param month - The month the top bar shows; its year names the budget.
+ * @param modules - What the modules add.
+ * @returns A draft on the first screen with every module on.
  */
-export function initialDraft(clock: Clock): SetupDraft {
+export function initialDraft(month: YearMonth, modules: SetupModules): SetupDraft {
   return {
     step: SETUP_STEP_ID.basics,
     finished: [],
-    name: `Household ${String(localDateParts(clock.today()).year + 1)}`,
-    modules: [MODULE.household, MODULE.networth],
+    name: `Household ${String(localDateParts(firstDayOf(month)).year)}`,
+    modules: modules.names,
     accounts: [],
     template: null,
     categories: [],
@@ -169,25 +183,45 @@ export function initialDraft(clock: Clock): SetupDraft {
 }
 
 /**
- * The screens the dialog shows: those that belong to no module and those whose module is on.
  * @param draft - The draft.
- * @returns The screens in order.
+ * @param modules - What the modules add.
+ * @returns The screens the dialog shows, in order: its own, and those of the modules that are on.
  */
-export function stepsOf(draft: SetupDraft): readonly SetupStepId[] {
-  return SETUP_STEPS.filter(
-    (step) => step.module === null || draft.modules.includes(step.module),
-  ).map((step) => step.id);
+function shownSteps(draft: SetupDraft, modules: SetupModules): readonly SetupStepDefinition[] {
+  return OWN_STEPS.flatMap((own) => [
+    own,
+    ...modules.steps.filter((step) => step.after === own.id && draft.modules.includes(step.module)),
+  ]);
+}
+
+/**
+ * The screens the dialog shows: its own and those of the modules that are on.
+ * @param draft - The draft.
+ * @param modules - What the modules add.
+ * @returns The screens' ids in order.
+ */
+export function stepsOf(draft: SetupDraft, modules: SetupModules): readonly string[] {
+  return shownSteps(draft, modules).map((step) => step.id);
+}
+
+/**
+ * @param draft - The draft.
+ * @returns The current screen when it is one of the dialog's own, not a module's.
+ */
+export function ownStepOf(draft: SetupDraft): OwnSetupStepId | undefined {
+  return OWN_STEPS.find((step) => step.id === draft.step)?.id;
 }
 
 /**
  * Whether the person may leave the current screen with Next: its own requirements are met and
  * another screen follows.
  * @param draft - The draft.
+ * @param modules - What the modules add.
  * @returns False on the last screen, and while the current screen's requirements are not met.
  */
-export function canGoNext(draft: SetupDraft): boolean {
-  const current = SETUP_STEPS.find((step) => step.id === draft.step);
-  const steps = stepsOf(draft);
+export function canGoNext(draft: SetupDraft, modules: SetupModules): boolean {
+  const current = shownSteps(draft, modules).find((step) => step.id === draft.step);
+  const steps = stepsOf(draft, modules);
   return (
     current?.areRequirementsMet(draft) === true && steps.indexOf(draft.step) < steps.length - 1
   );
@@ -196,12 +230,13 @@ export function canGoNext(draft: SetupDraft): boolean {
 /**
  * Finish the current screen and show the next.
  * @param draft - The draft.
+ * @param modules - What the modules add.
  * @returns The draft on the next screen; unchanged when there is none or the screen is not ready.
  */
-export function goNext(draft: SetupDraft): SetupDraft {
-  const steps = stepsOf(draft);
+export function goNext(draft: SetupDraft, modules: SetupModules): SetupDraft {
+  const steps = stepsOf(draft, modules);
   const next = steps[steps.indexOf(draft.step) + 1];
-  if (next === undefined || !canGoNext(draft)) {
+  if (next === undefined || !canGoNext(draft, modules)) {
     return draft;
   }
   return {
@@ -216,10 +251,11 @@ export function goNext(draft: SetupDraft): SetupDraft {
 /**
  * Show the previous screen. What was entered stays.
  * @param draft - The draft.
+ * @param modules - What the modules add.
  * @returns The draft on the previous screen; unchanged on the first.
  */
-export function goBack(draft: SetupDraft): SetupDraft {
-  const steps = stepsOf(draft);
+export function goBack(draft: SetupDraft, modules: SetupModules): SetupDraft {
+  const steps = stepsOf(draft, modules);
   const previous = steps[steps.indexOf(draft.step) - 1];
   return previous === undefined ? draft : { ...draft, step: previous };
 }
@@ -263,24 +299,27 @@ export function setModule(draft: SetupDraft, module: string, on: boolean): Setup
 }
 
 /**
- * Add an account to the draft.
- * @param draft - The draft.
+ * Check what the person typed for an account and make the account from it. The setup dialog and
+ * the Accounts page both add accounts through this, so they accept and refuse the same input.
  * @param input - What the person typed.
+ * @param modules - What the modules add; one may need a choice.
+ * @param enabled - The modules the budget has on.
  * @param ids - Supplies the account's id.
- * @returns The new draft, or why the account was refused.
+ * @returns The account, or why it was refused.
  */
-export function addDraftAccount(
-  draft: SetupDraft,
+export function accountFromInput(
   input: AccountInput,
+  modules: SetupModules,
+  enabled: readonly string[],
   ids: IdSource,
-): Result<SetupDraft, AccountInputFailure> {
+): Result<DraftAccount, AccountInputFailure> {
   if (input.name.trim() === '') {
     return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
   }
   if (
-    input.type === 'other' &&
-    input.includeInAnalysis === null &&
-    draft.modules.includes(MODULE.household)
+    modules.accounts.some(
+      (settings) => enabled.includes(settings.module) && settings.isChoiceMissing(input),
+    )
   ) {
     return err(ACCOUNT_INPUT_FAILURE.choiceRequired);
   }
@@ -289,15 +328,80 @@ export function addDraftAccount(
   if (!parsed.ok) {
     return err(ACCOUNT_INPUT_FAILURE.balanceInvalid);
   }
-  const account: DraftAccount = {
+  return ok({
     id: newId<'Account'>(ids),
     name: input.name.trim(),
     type: input.type,
     provider: input.provider.trim(),
     startingBalance: parsed.value,
     includeInAnalysis: input.type === 'other' ? input.includeInAnalysis : null,
+  });
+}
+
+/**
+ * Add an account to the draft.
+ * @param draft - The draft.
+ * @param account - An account made by `accountFromInput`.
+ * @returns The new draft.
+ */
+export function addDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
+  return { ...draft, accounts: [...draft.accounts, account] };
+}
+
+/**
+ * Put an edited account in place of the one with its id, keeping its position in the list.
+ * @param draft - The draft.
+ * @param account - The edited account, carrying the id of the one it replaces.
+ * @returns The new draft; unchanged when no account has that id.
+ */
+export function replaceDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
+  return {
+    ...draft,
+    accounts: draft.accounts.map((existing) => (existing.id === account.id ? account : existing)),
   };
-  return ok({ ...draft, accounts: [...draft.accounts, account] });
+}
+
+/**
+ * What the account form shows to edit an account: the values it was made from.
+ * @param account - The account.
+ * @returns Its values as the form's text, with a blank balance when none was entered.
+ */
+export function accountInputOf(account: DraftAccount): AccountInput {
+  return {
+    name: account.name,
+    type: account.type,
+    provider: account.provider,
+    balanceText:
+      account.startingBalance === null ? '' : moneyToDecimalString(account.startingBalance),
+    includeInAnalysis: account.includeInAnalysis,
+  };
+}
+
+/**
+ * The commands that put an entered account into a budget: the account, then its starting balance.
+ * @param account - The account.
+ * @param modules - What the modules add; each says what it keeps about the account.
+ * @param enabled - The modules the budget has on.
+ * @returns The commands, in the order to run them.
+ */
+export function accountCommands(
+  account: DraftAccount,
+  modules: SetupModules,
+  enabled: readonly string[],
+): readonly Command[] {
+  const settings = modules.accounts.map(({ module, inputOf }) =>
+    inputOf(account, enabled.includes(module)),
+  );
+  return [
+    {
+      ...settings.reduce<ModuleAccountInput>((all, own) => ({ ...all, ...own }), {}),
+      kind: COMMAND_KIND.addAccount,
+      id: account.id,
+      name: account.name,
+      type: account.type,
+    },
+    { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
+  ];
 }
 
 /**
@@ -434,7 +538,7 @@ export function removeDraftCategory(draft: SetupDraft, categoryId: Id<'Category'
  * @param draft - The draft.
  * @returns Them, as the model holds them.
  */
-function chosenCategories(draft: SetupDraft): readonly Category[] {
+export function chosenCategories(draft: SetupDraft): readonly Category[] {
   return draft.categories
     .filter((category) => category.enabled)
     .map(({ id, name, parentId }) => ({ id, name, parentId }));
@@ -445,43 +549,20 @@ function chosenCategories(draft: SetupDraft): readonly Category[] {
  * describes, including the setup steps that were finished, so the ones that were not can be
  * finished later (S1.11).
  * @param draft - The draft.
+ * @param modules - What the modules add.
  * @returns The commands, in the order to run them.
  */
-export function draftToCommands(draft: SetupDraft): readonly Command[] {
-  const household = draft.modules.includes(MODULE.household);
-  const accountCommands = draft.accounts.flatMap((account): readonly Command[] => [
-    {
-      kind: COMMAND_KIND.addAccount,
-      id: account.id,
-      name: account.name,
-      type: account.type,
-      household: household
-        ? {
-            ...(account.provider === '' ? {} : { provider: account.provider }),
-            ...(account.includeInAnalysis === null
-              ? {}
-              : { includeInAnalysis: account.includeInAnalysis }),
-          }
-        : null,
-    },
-    { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
-  ]);
-  const categories = chosenCategories(draft);
-  const shown = stepsOf(draft);
-  const recorded = draft.finished
-    .filter((step) => shown.includes(step))
-    .flatMap((step) => {
-      const recordedStep =
-        SETUP_STEPS.find((definition) => definition.id === step)?.recordedStep ?? null;
-      return recordedStep === null
-        ? []
-        : [{ kind: COMMAND_KIND.completeSetupStep, step: recordedStep } as const];
-    });
+export function draftToCommands(draft: SetupDraft, modules: SetupModules): readonly Command[] {
+  const shown = shownSteps(draft, modules);
+  const recorded = draft.finished.flatMap((finished) => {
+    const step = shown.find((definition) => definition.id === finished)?.recordedStep ?? null;
+    return step === null ? [] : [{ kind: COMMAND_KIND.completeSetupStep, step } as const];
+  });
   return [
-    ...accountCommands,
-    ...(household && categories.length > 0
-      ? [{ kind: CATEGORY_COMMAND.applyTemplate, categories } as const]
-      : []),
+    ...draft.accounts.flatMap((account) => accountCommands(account, modules, draft.modules)),
+    ...modules.steps
+      .filter((step) => draft.modules.includes(step.module))
+      .flatMap((step) => step.commandsOf(draft)),
     ...recorded,
   ];
 }

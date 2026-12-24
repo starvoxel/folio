@@ -26,20 +26,22 @@ import {
   createMockHost,
   FILE_EVENT_KIND,
   OPEN_FAILURE_REASON,
+  SAVE_REFUSAL_REASON,
+  SAVE_TRIGGER,
   type FileRef,
   type FileStore,
 } from '@folio/host-api';
 
 import { createFileSession, type OpenedFile } from './file-session.js';
 import { webDigest } from './web-digest.js';
-import { DECODE_FAILURE_CODE, KNOWN_MODULES } from '@folio/core';
+import { DECODE_FAILURE_CODE } from '@folio/core';
 import { CREATE_FAILURE_KIND, OPEN_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 
 const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
 const other: FileRef = { path: '/data/Other.folio', name: 'Other.folio' };
 const clock = fixedClock(localDate('2026-11-28'));
 const emptyModel = createBudget('x', clock);
-const KNOWN_MODULE_LOGS = Object.entries(KNOWN_MODULES).map(([name, { version }]) => ({
+const KNOWN_MODULE_LOGS = Object.entries(SHIPPED_REGISTRY.support).map(([name, { version }]) => ({
   name,
   version,
 }));
@@ -222,7 +224,7 @@ describe('FileSession.open', () => {
       const { host, session } = setup({ [where.path]: bytes });
 
       const opened = await session.open(where);
-      await session.save(modelOf(opened));
+      await session.save(modelOf(opened), SAVE_TRIGGER.manual);
 
       expect(host.controls.fileEvents).toEqual([
         {
@@ -232,6 +234,7 @@ describe('FileSession.open', () => {
           modules: [{ name: 'garden', version: 3 }, ...KNOWN_MODULE_LOGS],
         },
         { kind: FILE_EVENT_KIND.moduleCarried, name: 'garden', version: 3 },
+        { kind: FILE_EVENT_KIND.saved, trigger: SAVE_TRIGGER.manual },
       ]);
       const reopened = await decodeFolio(host.controls.fileBytes(where.path) ?? new Uint8Array(), {
         digest: webDigest,
@@ -389,7 +392,9 @@ describe('FileSession.openBackup', () => {
         fromBackup: true,
         modules: KNOWN_MODULE_LOGS,
       });
-      expect((await session.save(withAccount(modelOf(recovered)))).ok).toBe(true);
+      expect((await session.save(withAccount(modelOf(recovered)), SAVE_TRIGGER.manual)).ok).toBe(
+        true,
+      );
       expect(host.controls.fileBytes(where.path)).not.toEqual(new Uint8Array([9, 9, 9]));
     });
   });
@@ -438,8 +443,14 @@ describe('FileSession.save', () => {
       host.controls.queueSaveDialog(where);
       const created = await session.create('Household 2027');
       const edited = withAccount(modelOf(created));
-      expect((await session.save(edited)).ok).toBe(true);
-      expect((await session.save(edited)).ok).toBe(true);
+      expect((await session.save(edited, SAVE_TRIGGER.manual)).ok).toBe(true);
+      expect((await session.save(edited, SAVE_TRIGGER.autosave)).ok).toBe(true);
+      expect(
+        host.controls.fileEvents.filter((event) => event.kind === FILE_EVENT_KIND.saved),
+      ).toEqual([
+        { kind: FILE_EVENT_KIND.saved, trigger: SAVE_TRIGGER.manual },
+        { kind: FILE_EVENT_KIND.saved, trigger: SAVE_TRIGGER.autosave },
+      ]);
       await session.close();
       const again = setup({ [where.path]: bytesOf(host, where) });
       const opened = await again.session.open(where);
@@ -455,16 +466,21 @@ describe('FileSession.save', () => {
       host.controls.queueSaveDialog(where);
       const created = await session.create('Household 2027');
       host.controls.putFile(where.path, new Uint8Array([7, 7]));
-      const result = await session.save(modelOf(created));
+      const result = await session.save(modelOf(created), SAVE_TRIGGER.manual);
       expect(result).toEqual({ ok: false, error: { kind: SAVE_FAILURE_KIND.changedOnDisk } });
       expect(host.controls.fileBytes(where.path)).toEqual(new Uint8Array([7, 7]));
+      expect(host.controls.fileEvents.at(-1)).toEqual({
+        kind: FILE_EVENT_KIND.saveRefused,
+        trigger: SAVE_TRIGGER.manual,
+        reason: SAVE_REFUSAL_REASON.changedOnDisk,
+      });
     });
   });
 
   describe('noFileOpen', () => {
     it('failsWithNoFile', async () => {
       const { session } = setup();
-      expect(await session.save(emptyModel)).toEqual({
+      expect(await session.save(emptyModel, SAVE_TRIGGER.manual)).toEqual({
         ok: false,
         error: { kind: SAVE_FAILURE_KIND.noFile },
       });

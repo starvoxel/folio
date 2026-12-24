@@ -14,7 +14,6 @@ import type { YearMonth } from '../domain/local-date.js';
 export const FAILURE = {
   monthLocked: 'monthLocked',
   nameEmpty: 'nameEmpty',
-  choiceRequired: 'choiceRequired',
   duplicateId: 'duplicateId',
   unknownAccount: 'unknownAccount',
   typeLocked: 'typeLocked',
@@ -26,7 +25,6 @@ export const FAILURE = {
   startingBalanceDated: 'startingBalanceDated',
   noStartingBalance: 'noStartingBalance',
   referencedByModule: 'referencedByModule',
-  noHouseholdSettings: 'noHouseholdSettings',
   unknownObservation: 'unknownObservation',
   duplicateOwner: 'duplicateOwner',
   unknownModule: 'unknownModule',

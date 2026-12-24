@@ -10,7 +10,7 @@
  * Every text the setup dialog shows, so wording changes in one place.
  */
 
-import { MODULE, type AccountType, type TemplateId } from '@folio/core';
+import type { AccountType, TemplateId } from '@folio/core';
 
 import {
   ACCOUNT_INPUT_FAILURE,
@@ -18,7 +18,7 @@ import {
   SETUP_STEP_ID,
   type AccountInputFailure,
   type CategoryInputFailure,
-  type SetupStepId,
+  type OwnSetupStepId,
 } from './setup-draft.js';
 
 /** Every text the setup dialog shows, in one place. */
@@ -28,9 +28,13 @@ export const SETUP_TEXT = {
   back: 'Back',
   next: 'Next',
   finish: 'Finish',
-  close: 'Close and keep what I entered',
+  close: 'Close',
+  closeNote: 'You can close at any step. Your budget is made with what you entered.',
   add: 'Add',
-  remove: 'Remove',
+  save: 'Save',
+  cancel: 'Cancel',
+  actions: 'Actions',
+  editing: 'Editing',
   name: 'Budget name',
   modules: 'What do you want to track?',
   accountName: 'Account name',
@@ -39,18 +43,25 @@ export const SETUP_TEXT = {
   accountBalance: 'Starting balance (optional)',
   accountBalanceHint: 'What the account held when you start. Leave empty if you do not know.',
   accountAnalysis: 'Include this account in spending analysis',
-  accountsEmpty: 'No accounts yet. You can add them later.',
+  accountsEmpty: 'No accounts yet. Add at least one to continue.',
   templateLabel: 'Start from',
   noTemplate: 'Choose a set of categories to start from.',
+  addCategoryTitle: 'Add a category',
   categoryName: 'Category name',
   categoryParent: 'Inside',
   noParent: 'A main category',
   accountsList: 'Accounts added',
+  addAccountTitle: 'Add an account',
+  columnAccount: 'Account',
+  columnType: 'Type',
+  columnBalance: 'Starting balance',
+  balanceNotEntered: 'Not entered',
   categoriesList: 'Categories',
   analysisNotChosen: 'Not chosen',
   analysisYes: 'Yes',
   analysisNo: 'No',
   removeNamed: (name: string): string => `Remove ${name}`,
+  editNamed: (name: string): string => `Edit ${name}`,
   useCategory: (name: string): string => `Use ${name}`,
   categoryNameOf: (name: string): string => `Name of ${name}`,
   creating: 'Making your budget file…',
@@ -60,17 +71,10 @@ export const SETUP_TEXT = {
     'Importing a CSV file is not available yet. When it is, you can do it from the menu. Choose Finish to open your budget.',
 } as const;
 
-/** The name shown for each module's switch. */
-export const MODULE_LABEL: Readonly<Record<string, string>> = {
-  [MODULE.household]: 'Household budget',
-  [MODULE.networth]: 'Net worth',
-};
-
-/** The heading of each screen. */
-export const STEP_TITLE: Readonly<Record<SetupStepId, string>> = {
+/** The heading of each of the dialog's own screens. */
+export const STEP_TITLE: Readonly<Record<OwnSetupStepId, string>> = {
   [SETUP_STEP_ID.basics]: 'Name your budget',
   [SETUP_STEP_ID.accounts]: 'Add your accounts',
-  [SETUP_STEP_ID.categories]: 'Choose your categories',
   [SETUP_STEP_ID.import]: SETUP_TEXT.importTitle,
 };
 

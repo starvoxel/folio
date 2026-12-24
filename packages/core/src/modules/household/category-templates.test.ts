@@ -6,11 +6,12 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
+import { checkHousehold } from './model-check.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 import { describe, expect, it } from 'vitest';
 
 import { INCOME_CATEGORY_ID } from './category.js';
-import { createBudget } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { CATEGORY_COMMAND } from './category-commands.js';
 import { fixedClock } from '../../domain/clock.js';
@@ -75,7 +76,7 @@ describe('instantiateTemplate', () => {
           ...createBudget('x', fixedClock(localDate('2026-11-28'))),
           categories,
         };
-        expect([...checkModel(model)]).toEqual([]);
+        expect([...checkModel(model, [checkHousehold])]).toEqual([]);
         expect(categories[0]?.id).toBe(INCOME_CATEGORY_ID);
         expect(new Set(categories.map((category) => category.id)).size).toBe(categories.length);
       }

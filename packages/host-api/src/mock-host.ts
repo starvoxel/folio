@@ -61,6 +61,10 @@ export interface MockHostControls {
   readonly revealed: readonly FileRef[];
   /** How many times the app asked to quit. */
   readonly quitCount: number;
+  /** Whether the page holds the close (H1.6.3), as it last said. */
+  readonly closeGuarded: boolean;
+  /** Try to close the app, as the window's close button would: held while the guard is on. */
+  requestClose(): void;
   /** The machine settings as last written. */
   readonly settings: unknown;
   /** Paths currently locked by this host. */
@@ -105,6 +109,8 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const fileEvents: FileEvent[] = [];
   const menuListeners = new Set<(command: MenuCommand) => void>();
   const dropListeners = new Set<(files: readonly FileRef[]) => void>();
+  const closeListeners = new Set<() => void>();
+  let closeGuarded = false;
   const openAnswers: (FileRef | null)[] = [];
   const saveAnswers: (FileRef | null)[] = [];
   let clock = 0;
@@ -146,6 +152,18 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     revealed,
     get quitCount() {
       return quitCount;
+    },
+    get closeGuarded() {
+      return closeGuarded;
+    },
+    requestClose: () => {
+      if (!closeGuarded) {
+        quitCount += 1;
+        return;
+      }
+      for (const listener of [...closeListeners]) {
+        listener();
+      }
     },
     get settings() {
       return settings;
@@ -226,6 +244,14 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     quit: () => {
       quitCount += 1;
       return Promise.resolve();
+    },
+    setCloseGuard: (active) => {
+      closeGuarded = active;
+      return Promise.resolve();
+    },
+    onCloseRequested: (listener): Unsubscribe => {
+      closeListeners.add(listener);
+      return () => void closeListeners.delete(listener);
     },
   };
 }

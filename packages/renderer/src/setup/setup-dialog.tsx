@@ -7,22 +7,23 @@
 // ------------------------------
 
 /**
- * The setup dialog: one screen each for the name and modules, accounts, categories and the import
- * step, editing a draft that the launcher turns into a file.
+ * The setup dialog: its own screens for the name and modules, accounts and the import, and those
+ * the modules add, editing a draft that the launcher turns into a file.
  */
 
 import { useState, type ReactElement } from 'react';
 
-import type { Clock, IdSource } from '@folio/core';
+import type { IdSource, YearMonth } from '@folio/core';
 
 import { testIds } from '../app/test-ids.js';
-import { SecondaryText, StepDialog } from '../ui/fluent/index.js';
+import { ErrorBanner, SecondaryText, StepDialog } from '../ui/fluent/index.js';
 import {
   canGoNext,
   finishCurrent,
   goBack,
   goNext,
   initialDraft,
+  ownStepOf,
   SETUP_STEP_ID,
   stepsOf,
   type SetupDraft,
@@ -31,12 +32,12 @@ import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
 import { SETUP_TEXT, STEP_TITLE } from './setup-messages.js';
 import { AccountsStep } from './steps/accounts-step.js';
 import { BasicsStep } from './steps/basics-step.js';
-import { CategoriesStep } from './steps/categories-step.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 /** Properties of `SetupDialog`. */
 export interface SetupDialogProps {
-  /** Tells the year, for the default name. */
-  readonly clock: Clock;
+  /** The month the top bar shows; its year names the budget. */
+  readonly month: YearMonth;
   /** Supplies the ids of the accounts and categories entered. */
   readonly ids: IdSource;
   /** Called with everything entered when the person finishes or closes the dialog (S1.11). */
@@ -48,38 +49,43 @@ export interface SetupDialogProps {
 }
 
 /**
- * The dialog that sets up a new budget: name and modules, accounts, categories and the import
- * step. Closing it at any point keeps what was entered so far.
- * @param props - The clock, the id source, the handler and the last error.
+ * The dialog that sets up a new budget: name and modules, accounts, the modules' own
+ * screens and the import step. Closing it at any point keeps what was entered so far.
+ * @param props - The month, the id source, the handler and the last error.
  * @returns The dialog element.
  */
 export function SetupDialog(props: SetupDialogProps): ReactElement {
-  const [draft, setDraft] = useState(() => initialDraft(props.clock));
-  const steps = stepsOf(draft);
+  const [draft, setDraft] = useState(() => initialDraft(props.month, UI_REGISTRY));
+  const steps = stepsOf(draft, UI_REGISTRY);
+  const own = ownStepOf(draft);
+  const added = UI_REGISTRY.steps.find((step) => step.id === draft.step);
+  const AddedScreen = added?.component;
   const position = steps.indexOf(draft.step);
   const last = position === steps.length - 1;
   const first = position === 0;
 
   return (
     <StepDialog
-      title={STEP_TITLE[draft.step]}
+      title={own === undefined ? (added?.title ?? '') : STEP_TITLE[own]}
       progress={SETUP_TEXT.stepOf(position + 1, steps.length)}
       backLabel={SETUP_TEXT.back}
       nextLabel={last ? SETUP_TEXT.finish : SETUP_TEXT.next}
+      lastStep={last}
       closeLabel={SETUP_TEXT.close}
+      closeNote={SETUP_TEXT.closeNote}
       onBack={
         first
           ? null
           : () => {
-              setDraft(goBack);
+              setDraft((before) => goBack(before, UI_REGISTRY));
             }
       }
-      nextDisabled={!canGoNext(draft) && !last}
+      nextDisabled={!canGoNext(draft, UI_REGISTRY) && !last}
       onNext={() => {
         if (last) {
           props.onDone(finishCurrent(draft), SETUP_EXIT.finish);
         } else {
-          setDraft(goNext);
+          setDraft((before) => goNext(before, UI_REGISTRY));
         }
       }}
       onClose={() => {
@@ -92,17 +98,13 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
       {draft.step === SETUP_STEP_ID.accounts && (
         <AccountsStep draft={draft} ids={props.ids} onChange={setDraft} />
       )}
-      {draft.step === SETUP_STEP_ID.categories && (
-        <CategoriesStep draft={draft} ids={props.ids} onChange={setDraft} />
+      {AddedScreen !== undefined && (
+        <AddedScreen draft={draft} ids={props.ids} onChange={setDraft} />
       )}
       {draft.step === SETUP_STEP_ID.import && (
         <SecondaryText>{SETUP_TEXT.importDisabled}</SecondaryText>
       )}
-      {props.error !== null && (
-        <div role="alert" data-testid={testIds.setup.error}>
-          {props.error}
-        </div>
-      )}
+      {props.error !== null && <ErrorBanner message={props.error} testId={testIds.setup.error} />}
     </StepDialog>
   );
 }

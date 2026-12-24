@@ -28,11 +28,14 @@ export const IPC_CHANNELS = {
   latestBackup: 'folio:latest-backup',
   logFileEvent: 'folio:log-file-event',
   quit: 'folio:quit',
+  setCloseGuard: 'folio:set-close-guard',
+  closeRequested: 'folio:close-requested',
   menuCommand: 'folio:menu-command',
   filesDropped: 'folio:files-dropped',
   dropFiles: 'folio:drop-files',
   automationClickMenu: 'folio:automation-click-menu',
   automationDescribeMenu: 'folio:automation-describe-menu',
+  automationCloseWindow: 'folio:automation-close-window',
 } as const;
 
 /** The answer of a main-process handler: a value, or a failure the bridge turns into a HostError. */

@@ -7,142 +7,112 @@
 // ------------------------------
 
 /**
- * The accounts setup screen: the accounts entered so far and a form to add another.
+ * The accounts setup screen: the accounts entered so far, each editable and removable, and the
+ * form that adds another or edits the one chosen.
  */
 
 import { useState, type ReactElement } from 'react';
 
-import { ACCOUNT_TYPES, type IdSource } from '@folio/core';
+import type { Id, IdSource } from '@folio/core';
 
+import { AccountForm } from '../../accounts/account-form.js';
 import { testIds } from '../../app/test-ids.js';
-import {
-  ActionButton,
-  ChoiceGroup,
-  RemovableList,
-  SecondaryText,
-  SelectField,
-  TextField,
-} from '../../ui/fluent/index.js';
-import { addDraftAccount, removeDraftAccount } from '../setup-draft.js';
-import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup-messages.js';
+import { formatMoney } from '../../app/money-label.js';
+import { FieldGroup, ItemTable, SecondaryText, type ItemColumn } from '../../ui/fluent/index.js';
+import { addDraftAccount, removeDraftAccount, replaceDraftAccount } from '../setup-draft.js';
+import { ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup-messages.js';
 import type { StepProps } from './step-props.js';
 
-const ANALYSIS_CHOICE = { unset: 'unset', yes: 'yes', no: 'no' } as const;
-type AnalysisChoice = (typeof ANALYSIS_CHOICE)[keyof typeof ANALYSIS_CHOICE];
-const ANALYSIS_VALUE: Readonly<Record<AnalysisChoice, boolean | null>> = {
-  unset: null,
-  yes: true,
-  no: false,
-};
-const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
-  unset: SETUP_TEXT.analysisNotChosen,
-  yes: SETUP_TEXT.analysisYes,
-  no: SETUP_TEXT.analysisNo,
-};
+const COLUMNS: readonly ItemColumn[] = [
+  { key: 'name', title: SETUP_TEXT.columnAccount },
+  { key: 'type', title: SETUP_TEXT.columnType },
+  { key: 'balance', title: SETUP_TEXT.columnBalance, align: 'end' },
+];
 
 /**
  * @param props - The draft, the id source and the handler.
- * @returns The accounts entered and a form to add another.
+ * @returns The accounts entered and a form to add another or edit one.
  */
 export function AccountsStep(props: StepProps & { readonly ids: IdSource }): ReactElement {
   const { draft, onChange } = props;
-  const [name, setNameText] = useState('');
-  const [provider, setProvider] = useState('');
-  const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number]>('chequing');
-  const [balance, setBalance] = useState('');
-  const [analysis, setAnalysis] = useState<AnalysisChoice>(ANALYSIS_CHOICE.unset);
-  const [error, setError] = useState<string | undefined>(undefined);
-
-  const add = (): void => {
-    const added = addDraftAccount(
-      draft,
-      {
-        name,
-        type,
-        provider,
-        balanceText: balance,
-        includeInAnalysis: ANALYSIS_VALUE[analysis],
-      },
-      props.ids,
-    );
-    if (!added.ok) {
-      setError(ACCOUNT_FAILURE_TEXT[added.error]);
-      return;
-    }
-    onChange(added.value);
-    setError(undefined);
-    setNameText('');
-    setProvider('');
-    setBalance('');
-    setAnalysis(ANALYSIS_CHOICE.unset);
+  const [editingId, setEditingId] = useState<Id<'Account'> | null>(null);
+  // The form takes focus once someone has picked an account to edit, and keeps it after.
+  const [focusForm, setFocusForm] = useState(false);
+  const editing = draft.accounts.find((account) => account.id === editingId);
+  const stopEditing = (): void => {
+    setEditingId(null);
   };
-
   return (
     <>
       {draft.accounts.length === 0 ? (
         <SecondaryText>{SETUP_TEXT.accountsEmpty}</SecondaryText>
       ) : (
-        <RemovableList
+        <ItemTable
           label={SETUP_TEXT.accountsList}
+          columns={COLUMNS}
+          actionsColumnTitle={SETUP_TEXT.actions}
           testId={testIds.setup.accounts}
-          items={draft.accounts.map((account) => ({
+          rows={draft.accounts.map((account) => ({
             id: account.id,
-            text: `${account.name} (${ACCOUNT_TYPE_LABEL[account.type]})`,
-            removeLabel: SETUP_TEXT.removeNamed(account.name),
-            removeTestId: testIds.setup.accountRemove(account.id),
-            onRemove: () => {
-              onChange(removeDraftAccount(draft, account.id));
+            cells: {
+              name: account.name,
+              type: ACCOUNT_TYPE_LABEL[account.type],
+              balance:
+                account.startingBalance === null
+                  ? SETUP_TEXT.balanceNotEntered
+                  : formatMoney(account.startingBalance),
             },
+            notes: account.provider === '' ? {} : { name: account.provider },
+            ...(account.id === editingId ? { marker: SETUP_TEXT.editing } : {}),
+            actions: [
+              {
+                icon: 'edit',
+                label: SETUP_TEXT.editNamed(account.name),
+                testId: testIds.setup.accountEdit(account.id),
+                pressed: account.id === editingId,
+                onClick: () => {
+                  setEditingId(account.id);
+                  setFocusForm(true);
+                },
+              },
+              {
+                icon: 'delete',
+                label: SETUP_TEXT.removeNamed(account.name),
+                testId: testIds.setup.accountRemove(account.id),
+                onClick: () => {
+                  if (account.id === editingId) {
+                    stopEditing();
+                  }
+                  onChange(removeDraftAccount(draft, account.id));
+                },
+              },
+            ],
           }))}
         />
       )}
-      <TextField
-        label={SETUP_TEXT.accountName}
-        value={name}
-        onChange={setNameText}
-        onEnter={add}
-        error={error}
-        testId={testIds.setup.accountName}
-      />
-      <TextField
-        label={SETUP_TEXT.accountProvider}
-        value={provider}
-        onChange={setProvider}
-        onEnter={add}
-        testId={testIds.setup.accountProvider}
-      />
-      <SelectField
-        label={SETUP_TEXT.accountType}
-        options={ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABEL[value] }))}
-        value={type}
-        onChange={setType}
-        testId={testIds.setup.accountType}
-      />
-      <TextField
-        label={SETUP_TEXT.accountBalance}
-        hint={SETUP_TEXT.accountBalanceHint}
-        value={balance}
-        inputMode="decimal"
-        onChange={setBalance}
-        onEnter={add}
-        testId={testIds.setup.accountBalance}
-      />
-      {type === 'other' && (
-        <ChoiceGroup
-          label={SETUP_TEXT.accountAnalysis}
-          choices={(Object.keys(ANALYSIS_CHOICE) as AnalysisChoice[]).map((value) => ({
-            value,
-            label: ANALYSIS_LABEL[value],
-            testId: testIds.setup.accountAnalysisOption(value),
-          }))}
-          value={analysis}
-          onChange={setAnalysis}
-          testId={testIds.setup.accountAnalysis}
+      <FieldGroup
+        label={
+          editing === undefined ? SETUP_TEXT.addAccountTitle : SETUP_TEXT.editNamed(editing.name)
+        }
+      >
+        <AccountForm
+          key={editing?.id ?? 'new'}
+          modules={draft.modules}
+          ids={props.ids}
+          testIds={testIds.setup.accountForm}
+          {...(editing === undefined ? {} : { editing, onCancel: stopEditing })}
+          autoFocus={focusForm}
+          onSubmit={(account) => {
+            if (editing === undefined) {
+              onChange(addDraftAccount(draft, account));
+            } else {
+              onChange(replaceDraftAccount(draft, account));
+              stopEditing();
+            }
+            return true;
+          }}
         />
-      )}
-      <div>
-        <ActionButton label={SETUP_TEXT.add} testId={testIds.setup.accountAdd} onClick={add} />
-      </div>
+      </FieldGroup>
     </>
   );
 }

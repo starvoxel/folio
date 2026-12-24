@@ -65,9 +65,24 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 - **Named constants.** A string that names a kind, code, reason or failure is defined once as a named constant (`typescript_base` says how), and code, messages and tests use it, never the literal.
 - **Maps, not chains.** Dispatch that picks a handler per kind uses a map from kind to function, typed so every kind needs an entry (`{ [K in Kind]: Handler }`), not a `switch` or `if` chain; a new kind is one entry. The same goes for closed lists of fixed outputs such as log lines and messages: one map that the tests read. A plain exhaustive `switch` stays for narrowing a union inside one function (`typescript_base`).
+- **Modules register themselves.** Everything a module adds (parts, commands, change kinds, checks, screens, settings, text) is registered from its own `modules/<name>/register.ts` through the module host. No other file lists modules or imports one, except the startup lists; a new kind of thing to add is a new method on the host. See `knowledge/architecture/09_04_modules.md`.
 - **No catch-all arguments.** Data that only some commands or callers need is not added to a shared context object. What a command needs to know about accounts, categories or other budget content is read from the model; anything else is an explicit argument of the one function that needs it.
 - **Extract on the second use.** The same block appearing twice, not merely a similar one, becomes a helper at once.
 - **Text shown to people** lives in one module per area as fixed sentences with simple parameters, never assembled inside logic, so it can be translated later. It repeats nothing from a file, such as a name, amount or path.
+
+---
+
+## UI design
+
+Rules for what screens under `packages/renderer/` show. The app components named here live in `packages/renderer/src/ui/fluent/`; why they exist, and how buttons and tables are built, is in [AD-15](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components).
+
+- **Every button carries an icon.** Where a well-known icon says it alone, on an action repeated on every row of a list (pencil for edit, trash for delete), the button is icon-only (`IconButton`), and its tooltip is its accessible name and names the item ("Edit Everyday chequing"). Every other button keeps its label with the icon beside it (`ActionButton`, which requires one): an icon alone would misread there, as an arrow or X does for Next or Close, and a confirmation's risky choice keeps its word.
+- **One look per button job.** Add, Save, Cancel, Close, Back, Next, Finish and Delete are `ActionButton` with a `kind`, which fixes the appearance and icon; Delete is the red danger style. No button is styled at its call site; a new shared job is a new `kind`.
+- **One filled button per view.** In setup it is Next, or Finish on the last step; Add and Save are outlined with their icon, as everywhere (_Buttons_ in AD-15).
+- **Lists of entered items** use `ItemTable`: defined columns (detail such as the bank as a smaller second line, amounts aligned to the end) and pencil and trash buttons at the end of each row. Edit refills the form below, swaps Add for Save plus Cancel, and marks the row being edited with a badge and selected background; Save runs the same checks as Add.
+- **Choices that need explaining** are `ChoiceGroup` choices with a `description`, shown as cards: the name in large text, the description smaller beneath.
+- **Errors sit where they apply.** A refusal shows under the field it is about, not as a message for the whole form. A banner carries an icon (`ErrorBanner`).
+- **Things line up.** Labelled-value lists share one label width (`DetailList`), so values start at the same place. Form fields sit in `FieldGrid` columns, and a short value such as an amount gets a short box (`TextField` `width="short"`). Repeated lines keep fixed columns, so boxes on every line have the same width (`EditableCheckList`).
 
 ---
 

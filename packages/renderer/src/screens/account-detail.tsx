@@ -41,8 +41,15 @@ import {
   ErrorBanner,
   SecondaryText,
   TextField,
+  type AppIconName,
   type DetailItem,
 } from '../ui/fluent/index.js';
+
+const ACTION_ICON: Readonly<Record<AccountAction, AppIconName>> = {
+  [ACCOUNT_ACTION.archive]: 'archive',
+  [ACCOUNT_ACTION.unarchive]: 'unarchive',
+  [ACCOUNT_ACTION.delete]: 'delete',
+};
 
 /** Properties of `AccountDetail`. */
 export interface AccountDetailProps {
@@ -93,6 +100,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
   const ids = testIds.accounts.detail;
   const [balance, setBalance] = useState('');
   const [balanceError, setBalanceError] = useState<string | undefined>(undefined);
+  const [correcting, setCorrecting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -123,14 +131,25 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
     setBalanceError(undefined);
     if (run(command.value)) {
       setBalance('');
+      setCorrecting(false);
     }
   };
+  const stopCorrecting = (): void => {
+    setCorrecting(false);
+    setBalance('');
+    setBalanceError(undefined);
+    heading.current?.focus();
+  };
+  const correctable = view.correctableStartingBalance;
+  // Entering a first balance and correcting the starting balance share one field and Save button.
+  const balanceForm = view.canEnterBalance || (correctable !== null && correcting);
 
   const button = (action: AccountAction): ReactElement => (
     <ActionButton
       key={action}
       label={ACTION_LABEL[action]}
       emphasis={ACTION_IS_RISKY[action] ? 'danger' : 'secondary'}
+      icon={ACTION_ICON[action]}
       onClick={() => {
         act(action);
       }}
@@ -145,6 +164,8 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
       <div>
         <ActionButton
           label={ACCOUNTS_TEXT.back}
+          emphasis="subtle"
+          icon="back"
           onClick={props.onBack}
           testId={ids.back}
           autoFocus
@@ -164,26 +185,58 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
         >
           <DetailList items={analysisItems(view)} />
         </CollapsedSection>
-        {view.canEnterBalance && (
+        {balanceForm && (
           <>
             <TextField
-              label={ACCOUNTS_TEXT.enterBalance}
-              hint={ACCOUNTS_TEXT.enterBalanceHint}
+              label={
+                view.canEnterBalance ? ACCOUNTS_TEXT.enterBalance : ACCOUNTS_TEXT.correctBalance
+              }
+              hint={
+                view.canEnterBalance
+                  ? ACCOUNTS_TEXT.enterBalanceHint
+                  : ACCOUNTS_TEXT.correctBalanceHint
+              }
               value={balance}
               inputMode="decimal"
+              width="short"
               onChange={setBalance}
               onEnter={saveBalance}
               error={balanceError}
               testId={ids.balanceInput}
+              autoFocus={correcting}
             />
-            <div>
+            <ButtonRow>
               <ActionButton
                 label={ACCOUNTS_TEXT.saveBalance}
+                kind="save"
                 onClick={saveBalance}
                 testId={ids.balanceSave}
               />
-            </div>
+              {correcting && (
+                <ActionButton
+                  label={ACCOUNTS_TEXT.cancel}
+                  kind="cancel"
+                  onClick={stopCorrecting}
+                  testId={ids.balanceCancel}
+                />
+              )}
+            </ButtonRow>
           </>
+        )}
+        {correctable !== null && !correcting && (
+          <div>
+            <ActionButton
+              label={ACCOUNTS_TEXT.changeBalance}
+              emphasis="subtle"
+              icon="edit"
+              onClick={() => {
+                setBalance(correctable);
+                setBalanceError(undefined);
+                setCorrecting(true);
+              }}
+              testId={ids.balanceChange}
+            />
+          </div>
         )}
         {view.detail.archived && <SecondaryText>{ACCOUNTS_TEXT.archivedNote}</SecondaryText>}
         {safe.length > 0 && <ButtonRow>{safe.map(button)}</ButtonRow>}
@@ -203,6 +256,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
         message={ACCOUNTS_TEXT.deleteMessage}
         confirmLabel={ACCOUNTS_TEXT.deleteConfirm}
         cancelLabel={ACCOUNTS_TEXT.cancel}
+        confirmKind="delete"
         onConfirm={() => {
           setConfirmingDelete(false);
           if (run(actionCommand(ACCOUNT_ACTION.delete, view.account.id, props.today))) {

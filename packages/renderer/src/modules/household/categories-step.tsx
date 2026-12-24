@@ -18,7 +18,9 @@ import { testIds } from '../../app/test-ids.js';
 import {
   ActionButton,
   ChoiceGroup,
-  EditableToggleList,
+  EditableCheckList,
+  FieldGrid,
+  FieldGroup,
   SecondaryText,
   SelectField,
   TextField,
@@ -29,9 +31,9 @@ import {
   removeDraftCategory,
   renameDraftCategory,
   setCategoryEnabled,
-} from '../setup-draft.js';
-import { CATEGORY_FAILURE_TEXT, SETUP_TEXT, TEMPLATE_LABEL } from '../setup-messages.js';
-import type { StepProps } from './step-props.js';
+} from '../../setup/setup-draft.js';
+import { CATEGORY_FAILURE_TEXT, SETUP_TEXT, TEMPLATE_LABEL } from '../../setup/setup-messages.js';
+import type { StepProps } from '../../setup/steps/step-props.js';
 
 /**
  * @param props - The draft, the id source and the handler.
@@ -62,7 +64,8 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
         label={SETUP_TEXT.templateLabel}
         choices={TEMPLATE_IDS.map((template) => ({
           value: template,
-          label: `${TEMPLATE_LABEL[template]}: ${CATEGORY_TEMPLATES[template].description}`,
+          label: TEMPLATE_LABEL[template],
+          description: CATEGORY_TEMPLATES[template].description,
           testId: testIds.setup.templateOption(template),
         }))}
         value={draft.template}
@@ -75,7 +78,7 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
         <SecondaryText>{SETUP_TEXT.noTemplate}</SecondaryText>
       ) : (
         <>
-          <EditableToggleList
+          <EditableCheckList
             label={SETUP_TEXT.categoriesList}
             testId={testIds.setup.categories}
             items={draft.categories.map((category) => ({
@@ -101,31 +104,36 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
               },
             }))}
           />
-          <TextField
-            label={SETUP_TEXT.categoryName}
-            value={name}
-            onChange={setNameText}
-            onEnter={add}
-            error={error}
-            testId={testIds.setup.newCategoryName}
-          />
-          <SelectField
-            label={SETUP_TEXT.categoryParent}
-            options={[
-              { value: '', label: SETUP_TEXT.noParent },
-              ...mains.map((category) => ({ value: category.id, label: category.name })),
-            ]}
-            value={parent}
-            onChange={setParent}
-            testId={testIds.setup.newCategoryParent}
-          />
-          <div>
-            <ActionButton
-              label={SETUP_TEXT.add}
-              testId={testIds.setup.newCategoryAdd}
-              onClick={add}
-            />
-          </div>
+          <FieldGroup label={SETUP_TEXT.addCategoryTitle}>
+            <FieldGrid>
+              <TextField
+                label={SETUP_TEXT.categoryName}
+                value={name}
+                onChange={setNameText}
+                onEnter={add}
+                error={error}
+                testId={testIds.setup.newCategoryName}
+              />
+              <SelectField
+                label={SETUP_TEXT.categoryParent}
+                options={[
+                  { value: '', label: SETUP_TEXT.noParent },
+                  ...mains.map((category) => ({ value: category.id, label: category.name })),
+                ]}
+                value={parent}
+                onChange={setParent}
+                testId={testIds.setup.newCategoryParent}
+              />
+            </FieldGrid>
+            <div>
+              <ActionButton
+                label={SETUP_TEXT.add}
+                kind="add"
+                testId={testIds.setup.newCategoryAdd}
+                onClick={add}
+              />
+            </div>
+          </FieldGroup>
         </>
       )}
     </>

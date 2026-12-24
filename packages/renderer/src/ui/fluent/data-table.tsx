@@ -22,19 +22,14 @@ import {
   TableHeaderCell,
   TableRow,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components';
 import { ChevronRight20Regular } from '@fluentui/react-icons';
 
+import { useTableStyles } from './table-styles.js';
+
 const useStyles = makeStyles({
-  header: {
-    backgroundColor: tokens.colorNeutralBackground3,
-  },
-  headerCell: {
-    fontWeight: tokens.fontWeightSemibold,
-    color: tokens.colorNeutralForeground2,
-    borderBottom: `${tokens.strokeWidthThick} solid ${tokens.colorNeutralStroke1}`,
-  },
   row: {
     cursor: 'pointer',
     ':hover': {
@@ -91,17 +86,18 @@ export interface DataTableProps {
  */
 export function DataTable(props: DataTableProps): ReactElement {
   const styles = useStyles();
+  const table = useTableStyles();
   const [first, ...rest] = props.columns;
   return (
     <Table aria-label={props.label} data-testid={props.testId}>
-      <TableHeader className={styles.header}>
+      <TableHeader className={table.header}>
         <TableRow>
           {props.columns.map((column) => (
-            <TableHeaderCell key={column.key} className={styles.headerCell}>
+            <TableHeaderCell key={column.key} className={table.headerCell}>
               {column.title}
             </TableHeaderCell>
           ))}
-          <TableHeaderCell className={`${styles.headerCell} ${styles.chevronCell}`} />
+          <TableHeaderCell className={mergeClasses(table.headerCell, styles.chevronCell)} />
         </TableRow>
       </TableHeader>
       <TableBody>

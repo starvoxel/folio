@@ -1,0 +1,74 @@
+// ------------------------------
+// ui-module-host.test.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-24
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+import { describe, expect, it } from 'vitest';
+
+import { accountCommands, SETUP_STEP_ID, type DraftAccount } from '../setup/setup-draft.js';
+import { draftToCommands, initialDraft, setModule, stepsOf } from '../setup/setup-draft.js';
+import { id, yearMonth } from '@folio/core';
+import { startUiModules, type UiModule } from './ui-module-host.js';
+
+const ORCHARD = 'orchard';
+const COMMAND = { kind: 'enableModule', module: ORCHARD } as const;
+const orchard: UiModule = {
+  name: ORCHARD,
+  label: 'Orchard',
+  register: (host) => {
+    host.addSetupScreen({
+      id: 'trees',
+      title: 'Add your trees',
+      after: SETUP_STEP_ID.basics,
+      recordedStep: null,
+      areRequirementsMet: () => true,
+      component: () => null,
+      commandsOf: () => [COMMAND],
+    });
+    host.joinAccounts({
+      isChoiceMissing: () => false,
+      inputOf: (_account, isOn) => ({ household: isOn ? { provider: ORCHARD } : null }),
+    });
+  },
+};
+const registry = startUiModules([orchard]);
+const draft = initialDraft(yearMonth('2026-12'), registry);
+const account: DraftAccount = {
+  id: id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
+  name: 'Everyday',
+  type: 'chequing',
+  provider: '',
+  startingBalance: null,
+  includeInAnalysis: null,
+};
+
+describe('startUiModules', () => {
+  describe('aModuleThatIsOn', () => {
+    it('isOfferedAndAddsItsScreenCommandsAndAccountSettings', () => {
+      expect(registry.offered).toEqual([{ name: ORCHARD, label: 'Orchard' }]);
+      expect(stepsOf(draft, registry)).toEqual(['basics', 'trees', 'accounts', 'import']);
+      expect(draftToCommands(draft, registry)).toEqual([COMMAND]);
+      expect(accountCommands(account, registry, [ORCHARD])[0]).toMatchObject({
+        household: { provider: ORCHARD },
+      });
+    });
+  });
+
+  describe('aModuleThatIsOff', () => {
+    it('addsNoScreenOrCommandAndIsToldSoForAnAccount', () => {
+      const without = setModule(draft, ORCHARD, false);
+      expect(stepsOf(without, registry)).not.toContain('trees');
+      expect(draftToCommands(without, registry)).toEqual([]);
+      expect(accountCommands(account, registry, [])[0]).toMatchObject({ household: null });
+    });
+  });
+
+  describe('twoScreensWithTheSameId', () => {
+    it('areRefused', () => {
+      expect(() => startUiModules([orchard, { ...orchard, name: 'grove' }])).toThrow(RangeError);
+    });
+  });
+});
