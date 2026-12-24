@@ -27,7 +27,7 @@ describe('NULL_SEAMS', () => {
     });
 
     it('suggestsNoTransfer', () => {
-      expect(NULL_SEAMS.transfers.suggestTransfer(ROW)).toBeNull();
+      expect(NULL_SEAMS.transfers.suggestTransfers([ROW, ROW])).toEqual([null, null]);
     });
   });
 });

@@ -20,6 +20,7 @@ key_files:
   - packages/core/src/modules/household/household-preferences.ts
   - packages/core/src/modules/household/preference-commands.ts
   - packages/core/src/modules/household/suggest-pairs.ts
+  - packages/core/src/modules/household/match-transfers.ts
   - packages/core/src/modules/household/transfer-decision.ts
   - packages/core/src/modules/household/transfer-commands.ts
   - packages/core/src/modules/household/transfer-answers.ts
@@ -43,7 +44,7 @@ A `Transaction` is the household module's record of a bank row (AD-6): `id`, `ac
 
 ## Transfers
 
-`suggestPairs` (`suggest-pairs.ts`) finds lines of equal and opposite amounts on two accounts within the household's transfer window (`householdPreferences.transferWindowDays`, 5 by default and 0 to 31, changed by `setTransferWindow`). It runs over every undecided line, not one month's, because the closest match of a line may be in the month before. The closest dates win and a tie goes to the earlier-imported line; a match that lost is still returned, marked as an alternative. Suggestions are worked out each time and never stored, so a new window or more imports need no migration. `undecidedLines` leaves out confirmed fraud and whatever the caller says is decided.
+`suggestPairs` (`suggest-pairs.ts`) finds lines of equal and opposite amounts on two accounts within the household's transfer window (`householdPreferences.transferWindowDays`, 5 by default and 0 to 31, changed by `setTransferWindow`). It runs over every undecided line, not one month's, because the closest match of a line may be in the month before. The closest dates win and a tie goes to the earlier-imported line; a match that lost is still returned, marked as an alternative. Suggestions are worked out each time and never stored, so a new window or more imports need no migration. `undecidedLines` leaves out confirmed fraud and whatever the caller says is decided. `findTransfers` (`match-transfers.ts`) is the search over the whole budget; it names the locked month a side is in and leaves out pairs with both sides locked.
 
 Only decisions are stored: `transfers` holds `TransferDecision` records, each with an id, a kind and the lines it names by transaction id and position (`LineRef`). `confirmed` and `dismissed` name both sides of a pair, and `markedOut` one line with its destination: savings, spending or an investment's entry id, which is not checked because another module owns it. The commands are in `transfer-commands.ts`. `confirmPair` takes a suggestion or two lines picked by hand, however far apart, but always equal and opposite, on two accounts, not confirmed fraud and in no other transfer; it replaces an earlier dismissal. `dismissPair` keeps the pair from being suggested again and leaves each line free to match another. `unpair` and `unmarkTransferOut` take a decision back. A command touches the month of every line it names, so a pair with a locked side is refused by the lock guard with the month (T1.11). `transferAnswers` indexes the decisions for the classifier and the search; a pair whose other transaction a damaged file lost answers nothing. When a transaction is later split into lines, that command has to keep these positions true. Nothing calls the commands outside tests until the Transfers view.
 

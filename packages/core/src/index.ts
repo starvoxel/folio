@@ -267,7 +267,17 @@ export {
   type ImportFailure,
   type StagingFailure,
 } from './modules/household/import/import-failures.js';
-export { NULL_SEAMS } from './modules/household/import/import-seams.js';
+export {
+  NULL_SEAMS,
+  type ImportSeams,
+  type TransfersSeam,
+  type TransferSuggestion,
+} from './modules/household/import/import-seams.js';
+export {
+  findTransfers,
+  transfersSeam,
+  type TransferMatch,
+} from './modules/household/match-transfers.js';
 export {
   AMOUNT_KIND,
   copyProfile,

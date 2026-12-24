@@ -17,7 +17,7 @@ import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { STAGING_FAILURE } from './import-failures.js';
-import { NULL_SEAMS, type ImportSeams } from './import-seams.js';
+import { NULL_SEAMS, type ImportSeams, type TransferSuggestion } from './import-seams.js';
 import {
   STATEMENT_ROW_KIND,
   readStatement,
@@ -93,6 +93,15 @@ function posted(date: string, description: string, cents: number): PostedRow {
     currency: null,
   };
 }
+
+const TRANSFER: TransferSuggestion = {
+  counterpart: {
+    transactionId: id<'Transaction'>('00000000-0000-4000-8000-0000000000ff'),
+    line: 0,
+  },
+  date: localDate('2026-12-20'),
+  lockedMonth: null,
+};
 
 describe('stageImport', () => {
   describe('twoMonthFile', () => {
@@ -244,13 +253,26 @@ describe('stageImport', () => {
     it('carriesTheirSuggestions', () => {
       const seams: ImportSeams = {
         rules: { suggestCategory: () => CATEGORY_ID },
-        transfers: { suggestTransfer: () => ({ counterpartId: 'x' }) },
+        transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
       };
       const [row] = unwrapResult(stageImport(input({ seams }))).rows;
-      expect([row?.suggestedCategory, row?.transferSuggestion]).toEqual([
-        CATEGORY_ID,
-        { counterpartId: 'x' },
-      ]);
+      expect([row?.suggestedCategory, row?.transferSuggestion]).toEqual([CATEGORY_ID, TRANSFER]);
+    });
+  });
+
+  describe('rowsThatAreSkipped', () => {
+    it('areNotOfferedAsTransfers', () => {
+      const seams: ImportSeams = {
+        ...NULL_SEAMS,
+        transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
+      };
+      const draft = unwrapResult(
+        stageImport(input({ seams, lockedMonths: [yearMonth('2026-11')] })),
+      );
+      for (const row of draft.rows) {
+        expect(row.transferSuggestion).toEqual(row.isIncluded ? TRANSFER : null);
+      }
+      expect(draft.rows.some((row) => !row.isIncluded)).toBe(true);
     });
   });
 

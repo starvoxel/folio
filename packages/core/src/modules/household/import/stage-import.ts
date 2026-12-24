@@ -22,7 +22,7 @@ import { ZERO_MONEY, addMoney, type Money } from '../../../domain/money.js';
 import { lockedAmong } from '../../../commands/lock-guard.js';
 import { err, ok, type Result } from '../../../support/result.js';
 import { STAGING_FAILURE, type StagingFailure } from './import-failures.js';
-import type { ImportSeams, TransferSuggestion } from './import-seams.js';
+import type { ImportSeams, SeamRow, TransferSuggestion } from './import-seams.js';
 import { merchantKey } from './merchant-key.js';
 import type { ProviderProfile } from './provider-profile.js';
 import { STATEMENT_ROW_KIND, type PostedRow, type StatementRow } from './read-statement.js';
@@ -134,9 +134,16 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     earlier.map((row) => ({ ...row, currency: null })),
     thresholds,
   );
+  // A row that is skipped moves no money, so only the others can be one side of a transfer.
+  const isNew = (row: (typeof checked)[number]): boolean =>
+    !row.isDuplicate && !locked.has(yearMonthOf(row.date));
+  const added = checked.filter(isNew);
+  const suggested = seams.transfers.suggestTransfers(
+    added.map((row) => seamRowOf(row, account.id)),
+  );
+  const transferOf = new Map(added.map((row, index) => [row.line, suggested[index] ?? null]));
   const rows = checked.map((row, index): DraftRow => {
     const { line, raw, date, description, amount, balance, currency, isDuplicate } = row;
-    const seamRow = { accountId: account.id, date, description, amount };
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     return {
       line,
@@ -149,10 +156,10 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
       month: yearMonthOf(date),
       isDuplicate,
       isInLockedMonth,
-      isIncluded: !isDuplicate && !isInLockedMonth,
+      isIncluded: isNew(row),
       suspicious: flags[index] ?? [],
-      suggestedCategory: seams.rules.suggestCategory(seamRow),
-      transferSuggestion: seams.transfers.suggestTransfer(seamRow),
+      suggestedCategory: seams.rules.suggestCategory(seamRowOf(row, account.id)),
+      transferSuggestion: transferOf.get(line) ?? null,
     };
   });
   return ok({
@@ -163,6 +170,16 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     coverage: coverageOf(posted, account.coveredThrough),
     months: months.map((month) => summarise(month, rows)),
   });
+}
+
+/**
+ * @param row - A posted row.
+ * @param accountId - The account it is imported into.
+ * @returns What a seam is told about it.
+ */
+function seamRowOf(row: PostedRow, accountId: Id<'Account'>): SeamRow {
+  const { date, description, amount } = row;
+  return { accountId, date, description, amount };
 }
 
 /**
