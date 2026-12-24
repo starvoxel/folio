@@ -251,6 +251,23 @@ describe('builtRenderer', () => {
         expect(await findUnnamedControls(page)).toEqual([]);
         await press('transfers-pair-1');
         expect(await button('transfers-status').textContent()).toBe('The transfer is confirmed.');
+
+        // Rent is the oldest of the month, so the last of the list.
+        await page.getByRole('button', { name: /^Pair or mark: .*Rent/u }).focus();
+        await page.keyboard.press('Enter');
+        await button('transfers-counts-as-savings').focus();
+        await page.keyboard.press('ArrowDown');
+        await press('transfers-mark');
+        const marked = page.getByTestId('transfers-list').getByText('Counts as spending.');
+        await marked.waitFor();
+        await page.getByRole('button', { name: /^Unmark: / }).focus();
+        await page.keyboard.press('Enter');
+        await marked.waitFor({ state: 'detached' });
+
+        await button('nav-settings').click();
+        await button('settings-transfer-window').fill('1');
+        await page.keyboard.press('Enter');
+        await button('settings-transfer-window-saved').getByText('Saved').waitFor();
         expect(app.problems).toEqual([]);
       } finally {
         await app.close();
