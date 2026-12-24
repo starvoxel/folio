@@ -72,6 +72,16 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 ---
 
+## Architecture docs
+
+How to write the arc42 docs in `knowledge/architecture/`.
+
+- **Diagram first.** Show steps, branches and relationships as a Mermaid diagram that answers one question in about 12 nodes or fewer, and do not repeat it in prose. Dashed lines mark what is planned. A lookup table needs no diagram.
+- **Keep** decisions with their reasons, consequences, rejected alternatives and revisit triggers; traps and limits the code does not make obvious; security and privacy rules; requirement ids; and what is built and what is planned.
+- **Leave out** walk-throughs of functions, fields and constants (`key_files` leads to them), text another doc owns (link to it), and the history of how something was tried.
+
+---
+
 ## UI design
 
 Rules for what screens under `packages/renderer/` show. The app components named here live in `packages/renderer/src/ui/fluent/`; why they exist, and how buttons and tables are built, is in [AD-15](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components).
