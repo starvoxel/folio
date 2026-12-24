@@ -96,6 +96,35 @@ test.describe('packagedAppImport', () => {
     });
   });
 
+  test.describe('aCopiedBankFormat', () => {
+    test('readsTheNextFileForAnAccountThatNamesTheBuiltInOne', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: {
+          FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio'),
+          FOLIO_AUTOMATION_OPEN_PATH: BANK_FILE,
+        },
+      });
+      const { page } = running;
+      await createBudget(page, 'EQ Bank');
+      await page.getByTestId('nav-settings').click();
+      await page.getByTestId('settings-profile-eq-bank').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('settings-profile-back')).toBeFocused();
+      await page.getByTestId('settings-profile-copy').click();
+      await expect(page.getByTestId('settings-profile-field-name')).toBeFocused();
+      await page.getByTestId('settings-profile-field-name').fill('Savings export');
+      await page.getByTestId('settings-profile-save').click();
+      await expect(page.getByTestId('settings-profile-edit')).toBeVisible();
+
+      await page.getByTestId('topbar-import-csv').click();
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-provider')).toHaveText('Savings export');
+      await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
+      await expect(page.getByTestId('dialog-import-next')).toBeEnabled();
+    });
+  });
+
   test.describe('theLastSetupStep', () => {
     test('opensTheSameDialogOverTheNewBudgetWhichTakesDroppedFilesInTurn', async () => {
       running = await launchApp(findPackagedApp(), {
