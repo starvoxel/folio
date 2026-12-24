@@ -18,26 +18,44 @@ key_files:
 
 ## Install hardening
 
-`.npmrc` blocks dependency install scripts unless `allowScripts` in the root `package.json` lists them (`esbuild`'s install script, which only speeds up its launcher, is denied: `tsx` runs without it), refuses releases younger than seven days (`min-release-age`) and rejects unknown keys. CI installs from the lockfile with `npm ci`, verifies registry signatures with `npm audit signatures`, and runs `npm run check:install-policy` (`scripts/check-install-policy.mjs`), which fails unless npm refuses a probe dependency that has an install script. No stable Node bundles npm 12 yet, so CI and `scripts/install-node.sh` install it explicitly.
+| Guard                                                                                                                                                     | Where                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Dependency install scripts are blocked unless `allowScripts` lists them. `esbuild`'s is denied: it only speeds up its launcher, and `tsx` runs without it | root `package.json`                |
+| Releases younger than seven days are refused (`min-release-age`), and so are unknown npm settings                                                         | `.npmrc`                           |
+| CI installs from the lockfile (`npm ci`) and verifies registry signatures                                                                                 | `ci.yml`                           |
+| CI fails unless npm refuses a probe dependency that has an install script                                                                                 | `scripts/check-install-policy.mjs` |
 
-`scripts/install-node.sh` installs the pinned Node release for cloud sessions and verifies its checksum. It takes the newest release of the LTS line without the seven-day wait, because Node ships security fixes as point releases.
+No stable Node bundles npm 12 yet, so CI and `scripts/install-node.sh`, which sets up cloud sessions, install it explicitly. That script verifies Node's checksum and takes the newest LTS release without the seven-day wait, because Node ships security fixes as point releases.
 
 ## Branches age out
 
-Cloud sessions cannot delete remote branches, so [aif-cleanup.yml](../../.github/workflows/aif-cleanup.yml) sorts them on a schedule into Active, Stale and Archive. Its header comment and ai-foundation's `cleanup-branches` action own the rules, schedule and manual-dispatch options. Folio tunes it with repository Actions variables, which need no code change:
+Cloud sessions cannot delete remote branches, so [aif-cleanup.yml](../../.github/workflows/aif-cleanup.yml) sorts them on a schedule into Active, Stale and Archive. Its header and ai-foundation's `cleanup-branches` action own the rules. Folio changes two settings, in repository Actions variables:
 
-| Variable                        | Folio value | Effect                                                                                              |
-| ------------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
-| `CLEANUP_KEEP_EMPTY_BRANCHES`   | `false`     | An empty branch ages out whatever its name; the default keeps one unless it is an AI or test branch |
-| `CLEANUP_PROTECTED_BRANCHES`    | `docs`      | Kept for ever, with the default branch                                                              |
-| every other `CLEANUP_*` setting | unset       | The ai-foundation default                                                                           |
+| Variable                      | Folio value | Effect                                                                                              |
+| ----------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| `CLEANUP_KEEP_EMPTY_BRANCHES` | `false`     | An empty branch ages out whatever its name; the default keeps one unless it is an AI or test branch |
+| `CLEANUP_PROTECTED_BRANCHES`  | `docs`      | Kept for ever, with the default branch                                                              |
 
 ## Pull requests opened by the bot
 
-A pull request created from a cloud session is authored by the person who owns the session, who then cannot review it. [aif-open-pr.yml](../../.github/workflows/aif-open-pr.yml) opens it as the bot instead: on a push to a `claude/**` or `ccr-**` branch whose commit message carries a `PR-Title:` block, ai-foundation's `open-pr` action opens the pull request with the bot's token from Bitwarden and sets its labels, assignee and reviewers. The workflow's header owns the message format and the Actions settings it needs; without them it does nothing and stays green.
+A pull request made from a cloud session belongs to the person who owns the session, who then cannot review it. [aif-open-pr.yml](../../.github/workflows/aif-open-pr.yml) opens it as the bot instead, when a commit message pushed to a `claude/**` or `ccr-**` branch carries a `PR-Title:` block. The workflow's header owns the format and the settings it needs; without them it does nothing and stays green.
 
 ## Dependency updates and security
 
-Dependabot version updates run weekly for npm and daily for GitHub Actions, with a seven-day cooldown that matches `min-release-age`; ai-foundation's own action skips the cooldown, and the daily scan means its releases are proposed within a day. Packages that depend on each other's exact version ranges are grouped so they move in one pull request. An architecture test (`tests/architecture/dependabot-groups.test.ts`) fails when two such packages land in different groups. TypeScript is held back, together with its linter, until the linter supports the next release. Only the `patches` groups are auto-merged, after the required checks pass; `zod`, which validates untrusted input, and every other group are reviewed by a person.
+```mermaid
+flowchart TD
+  release["New npm or action release"] --> age["Seven-day cooldown"]
+  own["New ai-foundation release"] -->|"no cooldown"| pr
+  advisory["Security advisory"] -->|"no cooldown,<br/>minimum patched version"| pr
+  age --> pr["Dependabot pull request,<br/>coupled packages grouped"]
+  pr --> checks["Required checks"]
+  checks --> group{"In a patches<br/>group?"}
+  group -->|yes| auto["Merged automatically"]
+  group -->|no| person["Reviewed by a person"]
+```
 
-Dependabot security updates are on. They bump to the minimum patched version and ignore the cooldown, so a fix is not held back a week. Electron security updates arrive in their own pull request. Advisories exist only for Electron's own issues: Chromium point releases carry no advisory, so they reach the project through the normal weekly Electron update. An urgent Electron or Chromium fix that cannot wait for the cooldown is installed by hand with `npm install --min-release-age=0 electron@<exact version>`, which leaves `.npmrc` untouched, and the reason goes in the commit message. A locked version younger than seven days still installs with `npm ci`; only a fresh resolve is refused.
+- _Schedule._ npm weekly, GitHub Actions daily.
+- _Groups._ Packages that need each other's exact version ranges move in one pull request; an architecture test fails when two of them land in different groups. TypeScript and its linter are held back until the linter supports the next release.
+- _Always a person._ `zod`, which validates untrusted input, is kept out of the `patches` group.
+- _Electron and Chromium._ Electron security updates get their own pull request. Chromium point releases carry no advisory, so they arrive with the weekly Electron update. For an urgent fix, run `npm install --min-release-age=0 electron@<exact version>`, which leaves `.npmrc` untouched, and give the reason in the commit message.
+- _Trap._ `npm ci` still installs a locked version younger than seven days; only a fresh resolve is refused.
