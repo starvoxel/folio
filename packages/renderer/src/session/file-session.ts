@@ -36,7 +36,6 @@ import {
   hostErrorCode,
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
-  TRANSFER_REFUSAL_REASON,
   type FileEvent,
   type FileRef,
   type FileStamp,
@@ -44,7 +43,6 @@ import {
   type OpenFailureReason,
   type SaveRefusalReason,
   type SaveTrigger,
-  type TransferMatchLog,
 } from '@folio/host-api';
 
 import { inlineEncoder, type SaveEncoder } from './save-encoder.js';
@@ -158,10 +156,8 @@ export interface FileSession {
   modulesReferencing(accountId: Id<'Account'>): readonly string[];
   /** Log that a delete was refused because carried modules refer to the account. */
   reportReferenceRefused(accountId: Id<'Account'>, modules: readonly string[]): void;
-  /** Log what a search for transfers found, or that it failed when null. */
-  reportTransferMatch(found: TransferMatchLog | null): void;
-  /** Log that a decision about a transfer was refused because a month is closed. */
-  reportTransferRefused(): void;
+  /** Log something a module did with the open budget, as a closed event. */
+  report(event: FileEvent): void;
   /** Release the lock and forget the file. */
   close(): Promise<void>;
 }
@@ -436,20 +432,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
     },
 
-    reportTransferMatch: (found) => {
-      report(
-        found === null
-          ? { kind: FILE_EVENT_KIND.transferMatchFailed }
-          : { kind: FILE_EVENT_KIND.transfersMatched, ...found },
-      );
-    },
-
-    reportTransferRefused: () => {
-      report({
-        kind: FILE_EVENT_KIND.transferRefused,
-        reason: TRANSFER_REFUSAL_REASON.monthLocked,
-      });
-    },
+    report,
 
     close: closeCurrent,
   };

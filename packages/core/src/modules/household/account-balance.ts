@@ -63,8 +63,6 @@ export type CurrentBalance =
 /** What the account detail view shows (S1.17). */
 export interface AccountDetail {
   readonly type: AccountType;
-  /** The household module's settings for the account; null when it has none. */
-  readonly household: Omit<HouseholdAccount, 'id' | 'importOrder'> | null;
   readonly archived: boolean;
   readonly balance: CurrentBalance;
   /** The date of the latest transaction, or null when there are none. */
@@ -146,25 +144,12 @@ export function coveredThrough(activity: AccountActivity): LocalDate | null {
 /**
  * Collect what the account detail view shows (S1.17).
  * @param account - The account.
- * @param household - Its household settings, or null when it has none.
  * @param activity - Its known balances and transactions.
  * @returns The detail.
  */
-export function accountDetail(
-  account: Account,
-  household: HouseholdAccount | null,
-  activity: AccountActivity,
-): AccountDetail {
+export function accountDetail(account: Account, activity: AccountActivity): AccountDetail {
   return {
     type: account.type,
-    household:
-      household === null
-        ? null
-        : {
-            provider: household.provider,
-            includeInAnalysis: household.includeInAnalysis,
-            transferTreatment: household.transferTreatment,
-          },
     archived: isArchived(account),
     balance: currentBalance(account, activity),
     coveredThrough: coveredThrough(activity),

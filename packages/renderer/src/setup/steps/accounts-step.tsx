@@ -13,13 +13,19 @@
 
 import { useState, type ReactElement } from 'react';
 
-import { MODULE, type Id, type IdSource } from '@folio/core';
+import type { Id, IdSource } from '@folio/core';
 
 import { AccountForm } from '../../accounts/account-form.js';
 import { testIds } from '../../app/test-ids.js';
 import { formatMoney } from '../../app/money-label.js';
 import { FieldGroup, ItemTable, SecondaryText, type ItemColumn } from '../../ui/fluent/index.js';
-import { addDraftAccount, removeDraftAccount, replaceDraftAccount } from '../setup-draft.js';
+import { UI_REGISTRY } from '../../ui-startup.js';
+import {
+  addDraftAccount,
+  removeDraftAccount,
+  replaceDraftAccount,
+  type DraftAccount,
+} from '../setup-draft.js';
 import { ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup-messages.js';
 import type { StepProps } from './step-props.js';
 
@@ -28,6 +34,15 @@ const COLUMNS: readonly ItemColumn[] = [
   { key: 'type', title: SETUP_TEXT.columnType },
   { key: 'balance', title: SETUP_TEXT.columnBalance, align: 'end' },
 ];
+
+/**
+ * @param account - An account entered.
+ * @returns What the modules say under its name.
+ */
+function notesOf(account: DraftAccount): Readonly<Record<string, string>> {
+  const notes = UI_REGISTRY.accounts.flatMap((settings) => settings.noteOf(account) ?? []);
+  return notes.length === 0 ? {} : { name: notes.join(', ') };
+}
 
 /**
  * @param props - The draft, the id source and the handler.
@@ -62,7 +77,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
                   ? SETUP_TEXT.balanceNotEntered
                   : formatMoney(account.startingBalance),
             },
-            notes: account.provider === '' ? {} : { name: account.provider },
+            notes: notesOf(account),
             ...(account.id === editingId ? { marker: SETUP_TEXT.editing } : {}),
             actions: [
               {
@@ -97,7 +112,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
       >
         <AccountForm
           key={editing?.id ?? 'new'}
-          household={draft.modules.includes(MODULE.household)}
+          modules={draft.modules}
           ids={props.ids}
           testIds={testIds.setup.accountForm}
           {...(editing === undefined ? {} : { editing, onCancel: stopEditing })}

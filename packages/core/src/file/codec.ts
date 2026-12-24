@@ -29,8 +29,9 @@ import {
   type Manifest,
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
-import { MODULE, type ModuleSupport } from './modules.js';
-import { partsOf, SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
+import type { ModuleSupport } from './modules.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
+import { moduleFields, partsOf, type ModuleRegistry } from './module-registry.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
 import {
   accountsPartSchema,
@@ -39,16 +40,7 @@ import {
   observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
-import { DEFAULT_HOUSEHOLD_PREFERENCES } from '../modules/household/household-preferences.js';
-import {
-  accountSettingsPartSchema,
-  categoriesPartSchema,
-  preferencesPartSchema,
-  transactionLineSchema,
-  transferLineSchema,
-} from '../modules/household/part-schemas.js';
-import { rulesPartSchema } from '../modules/household/rules/rule-schema.js';
-import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
+import { isTyped, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';
 import { strToU8 } from 'fflate';
@@ -153,19 +145,18 @@ function summaryOf(model: BudgetModel): unknown {
  * @throws {RangeError} When a carried part does not fit the schema its part expects, which is a bug.
  */
 export async function encodeFolio(model: BudgetModel, options: EncodeOptions): Promise<Uint8Array> {
+  const registry = options.registry ?? SHIPPED_REGISTRY;
   const content: Record<string, unknown> = {
     ...model.moduleParts,
+    ...Object.fromEntries(
+      partsOf(registry).flatMap((spec) =>
+        spec.field === undefined ? [] : [[spec.name, model[spec.field]]],
+      ),
+    ),
     settings: model.settings,
     accounts: model.accounts,
-    'account-settings': model.householdAccounts,
-    preferences: model.householdPreferences,
     observations: model.observations,
-    categories: model.categories,
-    transactions: model.transactions,
-    transfers: model.transfers,
-    rules: model.rules,
   };
-  const registry = options.registry ?? SHIPPED_REGISTRY;
   const entries: ZipEntry[] = [];
   const parts: Manifest['parts'] = [];
   const carriedModules = options.carriedModules ?? {};
@@ -811,30 +802,6 @@ function assemble(
   if (!accounts.ok) {
     return accounts;
   }
-  const householdRead =
-    !carriedNames.has(MODULE.household) && Object.hasOwn(manifest.modules, MODULE.household);
-  const accountSettings = householdRead
-    ? validatePart('account-settings', accountSettingsPartSchema, raw['account-settings'])
-    : ok([]);
-  const preferences = householdRead
-    ? validatePart('preferences', preferencesPartSchema, raw['preferences'])
-    : ok(DEFAULT_HOUSEHOLD_PREFERENCES);
-  const categories = householdRead
-    ? validatePart('categories', categoriesPartSchema, raw['categories'])
-    : ok([]);
-  if (!accountSettings.ok) {
-    return accountSettings;
-  }
-  if (!preferences.ok) {
-    return preferences;
-  }
-  if (!categories.ok) {
-    return categories;
-  }
-  const rules = householdRead ? validatePart('rules', rulesPartSchema, raw['rules']) : ok([]);
-  if (!rules.ok) {
-    return rules;
-  }
   const missing = missingEnabledModule(
     manifest,
     carriedNames,
@@ -848,55 +815,67 @@ function assemble(
       issues: [{ path: 'enabledModules', message: 'A module is enabled but the file lacks it' }],
     });
   }
-  const carried: Record<string, readonly unknown[]> = {};
-  const moduleParts: Record<string, unknown> = {};
   const damagedLines: DamagedLine[] = [];
-  const model: BudgetModel = {
-    settings: settings.value,
-    observations: keepValidLines(
-      'observations',
-      observationLineSchema,
-      raw['observations'],
-      damagedLines,
-    ),
-    accounts: accounts.value,
-    householdAccounts: accountSettings.value,
-    householdPreferences: preferences.value,
-    categories: categories.value,
-    transactions: householdRead
-      ? keepValidLines('transactions', transactionLineSchema, raw['transactions'], damagedLines)
-      : [],
-    transfers: householdRead
-      ? keepValidLines('transfers', transferLineSchema, raw['transfers'], damagedLines)
-      : [],
-    rules: rules.value,
-    moduleParts,
-  };
-  for (const spec of partsOf(registry).filter(
-    (part) => Object.hasOwn(raw, part.name) && !TYPED_PARTS.has(part.name),
-  )) {
-    const value = raw[spec.name];
+  const observations = keepValidLines(
+    'observations',
+    observationLineSchema,
+    raw['observations'],
+    damagedLines,
+  );
+  const carried: Record<string, readonly unknown[]> = {};
+  const read: Record<string, unknown> = {};
+  const specs = partsOf(registry).filter((spec) => Object.hasOwn(raw, spec.name));
+  for (const spec of specs.filter((part) => part.field !== undefined || !isTyped(part))) {
     if (spec.carried) {
-      const read = readCarriedPart(spec, value, damagedLines);
-      if (!read.ok) {
-        return read;
+      const kept = readCarriedPart(spec, raw[spec.name], damagedLines);
+      if (!kept.ok) {
+        return kept;
       }
-      carried[spec.name] = read.value;
-    } else if (spec.kind === 'json') {
-      const checked = validatePart(spec.name, spec.schema, value);
+      carried[spec.name] = kept.value;
+    } else {
+      const checked = readPart(spec, raw[spec.name], damagedLines);
       if (!checked.ok) {
         return checked;
       }
-      moduleParts[spec.name] = checked.value;
-    } else {
-      moduleParts[spec.name] = keepValidLines(spec.name, spec.schema, value, damagedLines);
+      read[spec.name] = checked.value;
     }
   }
-  const broken = [...checkModel(model, { household: householdRead }).entries()][0];
+  const model: BudgetModel = {
+    ...moduleFields(registry, (spec) => read[spec.name] ?? spec.empty),
+    settings: settings.value,
+    accounts: accounts.value,
+    observations,
+    moduleParts: Object.fromEntries(
+      specs
+        .filter((spec) => !spec.carried && !isTyped(spec))
+        .map((spec) => [spec.name, read[spec.name]]),
+    ),
+  };
+  const checks = registry.definitions
+    .filter(({ name }) => !carriedNames.has(name) && Object.hasOwn(manifest.modules, name))
+    .flatMap((definition) => definition.checks);
+  const broken = [...checkModel(model, checks).entries()][0];
   if (broken !== undefined) {
     return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: broken[0], issues: broken[1] });
   }
   return ok({ model, carried, damagedLines });
+}
+
+/**
+ * Validate a module's part.
+ * @param spec - The part.
+ * @param value - What was read.
+ * @param damaged - Where the numbers of dropped lines are recorded.
+ * @returns Its content, or the failure.
+ */
+function readPart(
+  spec: PartSpec,
+  value: unknown,
+  damaged: DamagedLine[],
+): Result<unknown, DecodeFailure> {
+  return spec.kind === 'json'
+    ? validatePart(spec.name, spec.schema, value)
+    : ok(keepValidLines(spec.name, spec.schema, value, damaged));
 }
 
 /**

@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 import { describe, expect, it } from 'vitest';
 
 import { fixedClock } from '../../domain/clock.js';
@@ -30,8 +30,8 @@ import {
   type KnownBalance,
   type PostedAmount,
 } from './account-balance.js';
-import type { HouseholdAccount } from './household-account.js';
-import { createBudget, type BudgetModel } from '../../budget/model.js';
+import type { BudgetModel } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { OBSERVATION_SOURCE } from '../../shared/observation.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
@@ -43,13 +43,6 @@ const account: Account = {
   owners: [],
   archivePeriods: [],
   startingBalance: null,
-};
-const household: HouseholdAccount = {
-  id: accountId,
-  provider: 'RBC',
-  includeInAnalysis: true,
-  transferTreatment: 'notApplicable',
-  importOrder: null,
 };
 const day = localDate;
 const posted = (date: string, cents: number): PostedAmount => ({
@@ -214,15 +207,13 @@ describe('accountActivity', () => {
 
 describe('accountDetail', () => {
   describe('anAccountWithActivity', () => {
-    it('showsBalanceCoveredThroughTypeProviderAndAnalysisSetting', () => {
+    it('showsBalanceCoveredThroughAndType', () => {
       const detail = accountDetail(
         account,
-        household,
         activity([known('2026-03-10', 100_00, BALANCE_SOURCE.csv)], [posted('2026-03-12', 1_00)]),
       );
       expect(detail).toEqual({
         type: 'chequing',
-        household: { provider: 'RBC', includeInAnalysis: true, transferTreatment: 'notApplicable' },
         archived: false,
         balance: {
           kind: BALANCE_KIND.known,
@@ -237,7 +228,7 @@ describe('accountDetail', () => {
 
   describe('anAccountWithNoBalanceKnown', () => {
     it('saysSoSoTheScreenCanOfferToEnterOne', () => {
-      expect(accountDetail(account, household, activity([], [])).balance).toEqual({
+      expect(accountDetail(account, activity([], [])).balance).toEqual({
         kind: BALANCE_KIND.unknown,
       });
     });

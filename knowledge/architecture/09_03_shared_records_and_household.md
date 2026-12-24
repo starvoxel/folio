@@ -9,6 +9,9 @@ key_files:
   - packages/core/src/shared/observation.ts
   - packages/core/src/commands/observation-commands.ts
   - packages/core/src/modules/household/household-account.ts
+  - packages/core/src/modules/household/account-settings.ts
+  - packages/core/src/modules/household/changes.ts
+  - packages/core/src/modules/household/model-check.ts
   - packages/core/src/modules/household/account-balance.ts
   - packages/core/src/modules/household/category.ts
   - packages/core/src/modules/household/category-templates.ts
@@ -24,17 +27,17 @@ key_files:
   - packages/core/src/modules/household/transfer-decision.ts
   - packages/core/src/modules/household/transfer-commands.ts
   - packages/core/src/modules/household/transfer-answers.ts
-  - packages/renderer/src/transfers/transfer-view.ts
-  - packages/renderer/src/transfers/transfers-content.tsx
-  - packages/renderer/src/transfers/transfer-list.tsx
-  - packages/renderer/src/transfers/line-detail.tsx
+  - packages/renderer/src/modules/household/transfers/transfer-view.ts
+  - packages/renderer/src/modules/household/transfers/transfers-content.tsx
+  - packages/renderer/src/modules/household/transfers/transfer-list.tsx
+  - packages/renderer/src/modules/household/transfers/line-detail.tsx
 ---
 
 > How the records the shared core and the household module keep are built on the command seam of AD-4. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
 
 ## Accounts and their household settings
 
-An `Account` is the shared core's record: `id`, `name`, `type`, `owners`, `archivePeriods` and the starting balance. Its household settings (`provider`, `includeInAnalysis`, `transferTreatment`, and `importOrder`, the place of its latest import among all imports) are a `HouseholdAccount` keyed by the account's id in the household `account-settings` part, so an account exists and archives with none (`addAccount` with `household: null`; omitted means the type's defaults). `owners` is a list of bare `Id<'Person'>`: empty is the household, two make a joint account, an id nothing explains is kept, and a repeat is refused. Editing household fields of an account with no settings is refused (`noHouseholdSettings`), and deleting an account removes its settings in the same change set. The account types are `chequing`, `savings`, `creditCard` and `other`; investments, mortgages and other loans are net worth entries, so no type or default refers to one. Change parts are applied and inverted through one map per kind.
+An `Account` is the shared core's record: `id`, `name`, `type`, `owners`, `archivePeriods` and the starting balance. Its household settings (`provider`, `includeInAnalysis`, `transferTreatment`, and `importOrder`, the place of its latest import among all imports) are a `HouseholdAccount` keyed by the account's id in the household `account-settings` part, so an account exists and archives with none (`addAccount` with `household: null`; omitted means the type's defaults). `owners` is a list of bare `Id<'Person'>`: empty is the household, two make a joint account, an id nothing explains is kept, and a repeat is refused. Editing household fields of an account with no settings is refused (`noHouseholdSettings`), and deleting an account removes its settings in the same change set. The account types are `chequing`, `savings`, `creditCard` and `other`; investments, mortgages and other loans are net worth entries, so no type or default refers to one. The core applies the change parts of its own records, and `HOUSEHOLD_CHANGES` those of the household's; any part is inverted by swapping its before and after.
 
 An account's archive history is a list of dated periods, and `isIncludedInMonth` reads it (S1.14, S1.15).
 
@@ -52,7 +55,7 @@ A `Transaction` is the household module's record of a bank row (AD-6): `id`, `ac
 
 Only decisions are stored: `transfers` holds `TransferDecision` records, each with an id, a kind and the lines it names by transaction id and position (`LineRef`). `confirmed` and `dismissed` name both sides of a pair, and `markedOut` one line with its destination: savings, spending or an investment's entry id, which is not checked because another module owns it. The commands are in `transfer-commands.ts`. `confirmPair` takes a suggestion or two lines picked by hand, however far apart, but always equal and opposite, on two accounts, not confirmed fraud and in no other transfer; it replaces an earlier dismissal. `dismissPair` keeps the pair from being suggested again and leaves each line free to match another. `unpair` and `unmarkTransferOut` take a decision back. A command touches the month of every line it names, so a pair with a locked side is refused by the lock guard with the month (T1.11). `transferAnswers` indexes the decisions for the classifier and the search; a pair whose other transaction a damaged file lost answers nothing. When a transaction is later split into lines, that command has to keep these positions true.
 
-The Transfers view (`packages/renderer/src/transfers/`) is on the Transactions page until the transactions themselves are, and then beside them. `transfer-view.ts` works out one list of suggestions and decisions, and the chosen month's lines that no decision covers, suggested ones included, since a line can be paired another way. `TransferList` shows it, and the review queue is to reuse it (transfers plan, decision 2). The view searches when it opens and after every change. An investment cannot be chosen as a destination yet, because the budget has no net worth entries.
+The Transfers view (`packages/renderer/src/modules/household/transfers/`) is on the Transactions page until the transactions themselves are, and then beside them. `transfer-view.ts` works out one list of suggestions and decisions, and the chosen month's lines that no decision covers, suggested ones included, since a line can be paired another way. `TransferList` shows it, and the review queue is to reuse it (transfers plan, decision 2). The view searches when it opens and after every change. An investment cannot be chosen as a destination yet, because the budget has no net worth entries.
 
 ## Balances and the starting balance
 

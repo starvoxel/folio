@@ -6,7 +6,14 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { COMMAND_KIND, decodeFolio, fixedClock, id, localDate, MODULE } from '@folio/core';
+import {
+  COMMAND_KIND,
+  decodeFolio,
+  fixedClock,
+  id,
+  localDate,
+  HOUSEHOLD_MODULE,
+} from '@folio/core';
 import { createMockHost, SAVE_TRIGGER, type FileRef, type HostApi } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
@@ -39,6 +46,7 @@ function setup(): {
   const host = createMockHost();
   const controller = createDocumentController(
     createHostSession(host, fixedClock(localDate('2026-12-16'))),
+    [],
   );
   return { host, controller };
 }
@@ -65,7 +73,7 @@ describe('createBudget', () => {
     it('writesTheFileWithTheCommandsAppliedAndOpensIt', async () => {
       const { host, controller } = setup();
       host.controls.queueSaveDialog(where);
-      const made = await controller.createBudget('Plan', [MODULE.household], [addAccount]);
+      const made = await controller.createBudget('Plan', [HOUSEHOLD_MODULE], [addAccount]);
       expect(made.ok && made.value.fileName).toBe('Plan.folio');
       expect(controller.current?.store.getState().dirty).toBe(false);
       const written = host.controls.fileBytes(where.path);
@@ -80,7 +88,7 @@ describe('createBudget', () => {
   describe('aCancelledLocation', () => {
     it('failsWithTheCancelAndOpensNothing', async () => {
       const { controller } = setup();
-      const made = await controller.createBudget('Plan', [MODULE.household], []);
+      const made = await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       expect(!made.ok && made.error).toEqual({
         kind: SETUP_FAILURE_KIND.create,
         failure: { kind: CREATE_FAILURE_KIND.cancelled },
@@ -96,9 +104,10 @@ describe('retrySave', () => {
       const host = createMockHost();
       const controller = createDocumentController(
         createHostSession(withFailingSave(host), fixedClock(localDate('2026-12-16'))),
+        [],
       );
       host.controls.queueSaveDialog(where);
-      const first = await controller.createBudget('Plan', [MODULE.household], [addAccount]);
+      const first = await controller.createBudget('Plan', [HOUSEHOLD_MODULE], [addAccount]);
       expect(!first.ok && first.error.kind).toBe(SETUP_FAILURE_KIND.save);
       const second = await controller.retrySave();
       expect(second.ok && second.value.fileName).toBe('Plan.folio');
@@ -127,7 +136,7 @@ describe('subscribe', () => {
         calls += 1;
       });
       host.controls.queueSaveDialog(where);
-      await controller.createBudget('Plan', [MODULE.household], []);
+      await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       expect(calls).toBe(1);
     });
   });
@@ -141,7 +150,7 @@ describe('subscribe', () => {
       });
       stop();
       host.controls.queueSaveDialog(where);
-      await controller.createBudget('Plan', [MODULE.household], []);
+      await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       expect(calls).toBe(0);
     });
   });
@@ -158,7 +167,7 @@ describe('requestSave', () => {
     it('savesItAtOnceForAManualSave', async () => {
       const { host, controller } = setup();
       host.controls.queueSaveDialog(where);
-      await controller.createBudget('Plan', [MODULE.household], []);
+      await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       controller.current?.dispatch(addAccount);
       expect(await controller.requestSave(SAVE_TRIGGER.manual)).toEqual({ ok: true, value: null });
       expect(controller.current?.store.getState().dirty).toBe(false);
@@ -171,7 +180,7 @@ describe('close', () => {
     it('dropsTheChangesAndReleasesTheLock', async () => {
       const { host, controller } = setup();
       host.controls.queueSaveDialog(where);
-      await controller.createBudget('Plan', [MODULE.household], []);
+      await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       const saved = host.controls.fileBytes(where.path);
       controller.current?.dispatch(addAccount);
       let calls = 0;
@@ -190,7 +199,7 @@ describe('close', () => {
     it('waitsForTheSaveBeforeLettingGoOfTheLock', async () => {
       const { host, controller } = setup();
       host.controls.queueSaveDialog(where);
-      await controller.createBudget('Plan', [MODULE.household], []);
+      await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       controller.current?.dispatch(addAccount);
       const saving = controller.requestSave(SAVE_TRIGGER.manual);
       await controller.close();

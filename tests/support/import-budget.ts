@@ -9,7 +9,8 @@
 /** A budget with three invented accounts and a bank file for one of them, for import tests. */
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
-import { createBudget, type BudgetModel } from '../../packages/core/src/budget/model.js';
+import type { BudgetModel } from '../../packages/core/src/budget/model.js';
+import { createBudget } from '../../packages/core/src/budget/create-budget.js';
 import { COMMAND_KIND } from '../../packages/core/src/commands/command-kind.js';
 import type { Command } from '../../packages/core/src/commands/command.js';
 import { fixedClock } from '../../packages/core/src/domain/clock.js';

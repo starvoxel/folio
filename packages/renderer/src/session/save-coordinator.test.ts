@@ -50,8 +50,7 @@ function setup(timing = { autosaveMs: FIVE_MINUTES, minGapMs: FIVE_MINUTES }) {
   const document: BudgetDocument = {
     store,
     lockedMonths: () => [],
-    importSeams: notUsed,
-    findTransfers: notUsed,
+    report: notUsed,
     dispatch: notUsed,
     save: (trigger) => {
       const saving = store.getState().model;
