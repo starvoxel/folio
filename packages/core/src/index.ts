@@ -200,6 +200,14 @@ export {
   type HouseholdPreferences,
 } from './modules/household/household-preferences.js';
 export {
+  suggestPairs,
+  undecidedLines,
+  type FileLine,
+  type PairableLine,
+  type PairSearch,
+  type PairSuggestion,
+} from './modules/household/suggest-pairs.js';
+export {
   CATEGORY_COMMAND,
   CATEGORY_FAILURE,
   type CategoryCommand,
