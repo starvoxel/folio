@@ -489,16 +489,20 @@ describe('decodeFolio', () => {
   });
 
   describe('aFlippedByteAnywhere', () => {
-    it('neverOpensAsIfNothingHappenedAndNeverThrows', async () => {
-      const bytes = await encodeFolio(household, { digest });
-      const original = await decodeFolio(bytes, { digest });
-      for (let at = 0; at < bytes.length; at += 1) {
-        const damaged = bytes.slice();
-        damaged[at] = (damaged[at] ?? 0) ^ 0xff;
-        const result = await decodeFolio(damaged, { digest });
-        expect(result.ok ? result : null).toEqual(result.ok ? original : null);
-      }
-    }, FLIP_EVERY_BYTE_TIMEOUT_MS);
+    it(
+      'neverOpensAsIfNothingHappenedAndNeverThrows',
+      async () => {
+        const bytes = await encodeFolio(household, { digest });
+        const original = await decodeFolio(bytes, { digest });
+        for (let at = 0; at < bytes.length; at += 1) {
+          const damaged = bytes.slice();
+          damaged[at] = (damaged[at] ?? 0) ^ 0xff;
+          const result = await decodeFolio(damaged, { digest });
+          expect(result.ok ? result : null).toEqual(result.ok ? original : null);
+        }
+      },
+      FLIP_EVERY_BYTE_TIMEOUT_MS,
+    );
   });
 
   describe('aZipWithNoManifest', () => {
