@@ -26,7 +26,7 @@ import {
   type VirtualRow,
 } from '../ui/fluent/index.js';
 import { TRANSFER_ROW, type TransferLine, type TransferRow } from './transfer-view.js';
-import { pairActionName, transferStatus, TRANSFERS_TEXT } from './transfers-messages.js';
+import { lineName, pairActionName, transferStatus, TRANSFERS_TEXT } from './transfers-messages.js';
 
 const COLUMNS: readonly VirtualColumn[] = [
   { key: 'from', title: TRANSFERS_TEXT.from, share: 2.7 },
@@ -145,13 +145,14 @@ function cellsOf(
 ): VirtualRow['cells'] {
   const { from } = row;
   const to = 'to' in row ? row.to : null;
-  const toName = row.kind === TRANSFER_ROW.markedOut ? TRANSFERS_TEXT.notTracked : sideName(to);
+  const toName = row.kind === TRANSFER_ROW.markedOut ? TRANSFERS_TEXT.notTracked : lineName(to);
   const side = from ?? to;
+  // The size of what moved: which way it went is said by the From and To columns.
+  const amount = side === null ? '' : formatMoney(money(Math.abs(side.amount)));
   return {
     from: sideCell(from),
     to: row.kind === TRANSFER_ROW.markedOut ? toName : sideCell(to),
-    // The size of what moved: which way it went is said by the From and To columns.
-    amount: side === null ? '' : formatMoney(money(Math.abs(side.amount))),
+    amount,
     status: <RowMarks marks={[transferStatus(row)]} />,
     actions: (
       <CellActions>
@@ -159,7 +160,7 @@ function cellsOf(
           <ActionButton
             key={action.label}
             label={action.label}
-            accessibleName={pairActionName(action.label, sideName(from), toName)}
+            accessibleName={pairActionName(action.label, amount, lineName(from), toName)}
             icon={action.icon}
             onClick={() => {
               onChoose(action.choice);
@@ -185,14 +186,4 @@ function sideCell(line: TransferLine | null): ReactNode {
       detail={`${formatDayLabel(line.date)}, ${line.description}`}
     />
   );
-}
-
-/**
- * @param line - One side.
- * @returns Its account and day, which tell apart two matches of one line.
- */
-function sideName(line: TransferLine | null): string {
-  return line === null
-    ? TRANSFERS_TEXT.lostLine
-    : `${line.accountName}, ${formatDayLabel(line.date)}`;
 }

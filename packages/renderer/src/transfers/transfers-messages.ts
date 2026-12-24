@@ -16,16 +16,17 @@ import {
   type TransferDestination,
 } from '@folio/core';
 
-import { formatMonthLabel } from '../app/month-label.js';
+import { formatMoney } from '../app/money-label.js';
+import { formatDayLabel, formatMonthLabel } from '../app/month-label.js';
 import type { RowMark } from '../ui/fluent/index.js';
-import { TRANSFER_ROW, type TransferRow } from './transfer-view.js';
+import { TRANSFER_ROW, type TransferLine, type TransferRow } from './transfer-view.js';
 
 /** The texts of the view. */
 export const TRANSFERS_TEXT = {
   noBudget: 'Open a budget, or make a new one, to see its transfers.',
   noHousehold: 'Turn on Household for this budget to see its transfers.',
   title: 'Transfers',
-  note: 'A confirmed transfer between your accounts is not spending or income.',
+  note: 'A confirmed transfer is not spending or income, unless an account it goes into is set to count as spending.',
   empty: (days: number): string =>
     `No transfers yet. Folio suggests one when two of your accounts have opposite amounts ${withinDays(days)}.`,
   from: 'From',
@@ -121,24 +122,35 @@ function withinDays(days: number): string {
 }
 
 /**
- * Name a row's button after its item, for people who hear the buttons without the row.
- * @param label - The button's label.
- * @param from - The account the money left, with the day when it is known.
- * @param to - Where it went, with the day when it is known.
- * @returns The accessible name, which starts with the label.
+ * @param line - A line, or null when a damaged file lost its transaction.
+ * @returns What tells it from the others beside its amount: its account, day and description.
  */
-export function pairActionName(label: string, from: string, to: string): string {
-  return `${label}: from ${from} to ${to}`;
+export function lineName(line: TransferLine | null): string {
+  return line === null
+    ? TRANSFERS_TEXT.lostLine
+    : `${line.accountName}, ${formatDayLabel(line.date)}, ${line.description}`;
 }
 
 /**
+ * Name a row's button after its item, for people who hear the buttons without the row.
  * @param label - The button's label.
- * @param description - The transaction's description.
- * @param date - Its date.
+ * @param amount - What moved.
+ * @param from - Where from, as `lineName` writes it.
+ * @param to - Where to.
  * @returns The accessible name, which starts with the label.
  */
-export function lineActionName(label: string, description: string, date: string): string {
-  return `${label}: ${description}, ${date}`;
+export function pairActionName(label: string, amount: string, from: string, to: string): string {
+  return `${label}: ${amount} from ${from} to ${to}`;
+}
+
+/**
+ * Name the button of a single line after it.
+ * @param label - The button's label.
+ * @param line - The line.
+ * @returns The accessible name, which starts with the label.
+ */
+export function lineActionName(label: string, line: TransferLine): string {
+  return `${label}: ${formatMoney(line.amount)}, ${lineName(line)}`;
 }
 
 const REFUSAL_TEXT: Readonly<Partial<Record<CommandFailure['code'], string>>> = {
@@ -153,7 +165,9 @@ const REFUSAL_TEXT: Readonly<Partial<Record<CommandFailure['code'], string>>> = 
 export function transferRefusalText(failure: CommandFailure): string {
   if (failure.code === FAILURE.monthLocked) {
     const months = failure.months.map(formatMonthLabel).join(' and ');
-    return `${months} is closed, so nothing was changed. Reopen it first.`;
+    return failure.months.length === 1
+      ? `${months} is closed, so nothing was changed. Reopen it first.`
+      : `${months} are closed, so nothing was changed. Reopen them first.`;
   }
   return REFUSAL_TEXT[failure.code] ?? 'That change could not be made. Nothing was changed.';
 }

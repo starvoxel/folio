@@ -66,6 +66,18 @@ const LINE_COLUMNS: readonly VirtualColumn[] = [
   { key: 'actions', title: TRANSFERS_TEXT.actions, share: 2.2 },
 ];
 
+/** Why a decision was refused, and whether to say so beside the open transaction or the list. */
+interface Failure {
+  readonly text: string;
+  readonly isFromDetail: boolean;
+}
+
+/** What was last decided. The count makes the same outcome twice two announcements. */
+interface Outcome {
+  readonly text: string;
+  readonly count: number;
+}
+
 /** What the view says once each decision is made. */
 const DONE_TEXT: Readonly<Record<TransferChoice['kind'], string>> = {
   [TRANSFER_COMMAND.confirmPair]: TRANSFERS_TEXT.confirmed,
@@ -84,18 +96,20 @@ export function TransfersContent(props: TransfersContentProps): ReactElement {
   const { model, matches, month } = props;
   const ids = testIds.transfers;
   const [openRef, setOpenRef] = useState<LineRef | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [done, setDone] = useState('');
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [done, setDone] = useState<Outcome | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const lineOf = useMemo(() => lineLookup(model), [model]);
   const rows = useMemo(() => transferRows(model, matches, lineOf), [model, matches, lineOf]);
   const lines = useMemo(() => openLinesOf(model, month, lineOf), [model, month, lineOf]);
   const open = openRef === null ? null : lineOf(openRef);
 
-  const run = (command: Command, doneText: string): void => {
+  const run = (command: Command, doneText: string, isFromDetail = false): void => {
     const refused = props.onCommand(command);
-    setFailure(refused === null ? null : transferRefusalText(refused));
-    setDone(refused === null ? doneText : '');
+    setFailure(refused === null ? null : { text: transferRefusalText(refused), isFromDetail });
+    setDone((before) =>
+      refused === null ? { text: doneText, count: (before?.count ?? 0) + 1 } : null,
+    );
     if (refused === null) {
       setOpenRef(null);
       heading.current?.focus();
@@ -107,7 +121,11 @@ export function TransfersContent(props: TransfersContentProps): ReactElement {
   };
   const pair = (line: TransferLine, other: FileLine): void => {
     const [from, to] = line.amount < 0 ? [line.ref, other.ref] : [other.ref, line.ref];
-    choose({ kind: TRANSFER_COMMAND.confirmPair, from, to });
+    run(
+      { kind: TRANSFER_COMMAND.confirmPair, id: nextId(), from, to },
+      TRANSFERS_TEXT.confirmed,
+      true,
+    );
   };
   const mark = (line: TransferLine, countsAs: OutDestination): void => {
     run(
@@ -118,6 +136,7 @@ export function TransfersContent(props: TransfersContentProps): ReactElement {
         destination: { kind: countsAs },
       },
       TRANSFERS_TEXT.marked,
+      true,
     );
   };
 
@@ -129,10 +148,12 @@ export function TransfersContent(props: TransfersContentProps): ReactElement {
             ? TRANSFERS_TEXT.empty(model.householdPreferences.transferWindowDays)
             : TRANSFERS_TEXT.note}
         </SecondaryText>
-        {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
+        {failure?.isFromDetail === false && (
+          <ErrorBanner message={failure.text} testId={ids.error} />
+        )}
         {/* Always there, so a screen reader announces the text when it appears. */}
         <div role="status" data-testid={ids.status}>
-          {done !== '' && <SecondaryText>{done}</SecondaryText>}
+          {done !== null && <SecondaryText key={done.count}>{done.text}</SecondaryText>}
         </div>
         {rows.length > 0 && <TransferList rows={rows} onChoose={choose} />}
       </Card>
@@ -147,7 +168,7 @@ export function TransfersContent(props: TransfersContentProps): ReactElement {
               onOpen={(line) => {
                 setOpenRef(line.ref);
                 setFailure(null);
-                setDone('');
+                setDone(null);
               }}
             />
           )}
@@ -156,6 +177,7 @@ export function TransfersContent(props: TransfersContentProps): ReactElement {
         <LineDetail
           key={lineKey(open.ref)}
           line={open}
+          refused={failure?.isFromDetail === true ? failure.text : null}
           candidates={pairCandidates(model, open).flatMap(({ ref }) => lineOf(ref) ?? [])}
           onBack={() => {
             setOpenRef(null);
@@ -206,7 +228,7 @@ function OpenLines(props: {
             actions: (
               <ActionButton
                 label={TRANSFERS_TEXT.open}
-                accessibleName={lineActionName(TRANSFERS_TEXT.open, line.description, date)}
+                accessibleName={lineActionName(TRANSFERS_TEXT.open, line)}
                 icon="pair"
                 onClick={() => {
                   props.onOpen(line);

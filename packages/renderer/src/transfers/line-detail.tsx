@@ -25,6 +25,7 @@ import {
   CellText,
   ChoiceGroup,
   DetailList,
+  ErrorBanner,
   FieldGroup,
   SecondaryText,
   VirtualTable,
@@ -49,6 +50,8 @@ export interface LineDetailProps {
   readonly line: TransferLine;
   /** What it can be paired with, closest date first. */
   readonly candidates: readonly TransferLine[];
+  /** Why pairing or marking it was refused when last tried; null otherwise. */
+  readonly refused: string | null;
   readonly onBack: () => void;
   readonly onPair: (other: FileLine) => void;
   readonly onMark: (countsAs: OutDestination) => void;
@@ -74,6 +77,7 @@ export function LineDetail(props: LineDetailProps): ReactElement {
           autoFocus
         />
       </div>
+      {props.refused !== null && <ErrorBanner message={props.refused} testId={ids.error} />}
       <DetailList
         items={[
           { label: TRANSFERS_TEXT.account, value: line.accountName, testId: ids.fact('account') },
@@ -119,7 +123,7 @@ export function LineDetail(props: LineDetailProps): ReactElement {
                   actions: (
                     <ActionButton
                       label={TRANSFERS_TEXT.pair}
-                      accessibleName={lineActionName(TRANSFERS_TEXT.pair, other.description, day)}
+                      accessibleName={lineActionName(TRANSFERS_TEXT.pair, other)}
                       icon="pair"
                       onClick={() => {
                         props.onPair(other);
