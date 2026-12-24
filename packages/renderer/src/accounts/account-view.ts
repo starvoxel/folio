@@ -22,6 +22,8 @@ import {
   moneyToDecimalString,
   ok,
   parseMoney,
+  profileOfProvider,
+  profilesOf,
   type Account,
   type AccountActivity,
   type AccountDetail,
@@ -29,6 +31,7 @@ import {
   type Command,
   type Id,
   type LocalDate,
+  type ProviderProfile,
   type Result,
 } from '@folio/core';
 
@@ -53,6 +56,8 @@ export const ACTION_IS_RISKY: Readonly<Record<AccountAction, boolean>> = {
 export interface AccountSummary {
   readonly account: Account;
   readonly detail: AccountDetail;
+  /** The profile its provider names, or null when it names none. */
+  readonly profile: ProviderProfile | null;
 }
 
 /** The Accounts page's two lists (S1.14): archived accounts go in their own, collapsed one. */
@@ -102,7 +107,11 @@ function summarise(
   activity: AccountActivity,
 ): AccountSummary {
   const household = model.householdAccounts.find((settings) => settings.id === account.id) ?? null;
-  return { account, detail: accountDetail(account, household, activity) };
+  return {
+    account,
+    detail: accountDetail(account, household, activity),
+    profile: profileOfProvider(household?.provider ?? null, profilesOf(model.householdPreferences)),
+  };
 }
 
 /**

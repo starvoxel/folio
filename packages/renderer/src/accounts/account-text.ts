@@ -10,10 +10,8 @@
 
 import {
   BALANCE_KIND,
-  BUNDLED_PROFILES,
   enteredBalance,
   isLiability,
-  profileOfProvider,
   type AccountType,
   type CurrentBalance,
 } from '@folio/core';
@@ -54,16 +52,6 @@ function balanceText(type: AccountType, balance: CurrentBalance): string {
 }
 
 /**
- * @param provider - An account's provider, which an import sets to a profile's id.
- * @returns The profile's name, or what the person typed when no profile matches.
- */
-function providerText(provider: string | null): string {
-  return (
-    profileOfProvider(provider, BUNDLED_PROFILES)?.name ?? provider ?? ACCOUNTS_TEXT.noProvider
-  );
-}
-
-/**
  * Write what the list and the detail view show about an account. Without household settings, as
  * in a file with only Net worth on, the household facts say they are not tracked.
  * @param summary - The account and its detail.
@@ -83,7 +71,8 @@ export function accountTexts(summary: AccountSummary): AccountTexts {
           treatment: ACCOUNTS_TEXT.notTracked,
         }
       : {
-          provider: providerText(household.provider),
+          // A provider typed by hand that names no profile shows as it was typed.
+          provider: summary.profile?.name ?? household.provider ?? ACCOUNTS_TEXT.noProvider,
           analysis: household.includeInAnalysis ? ACCOUNTS_TEXT.included : ACCOUNTS_TEXT.excluded,
           treatment: TREATMENT_LABEL[household.transferTreatment],
         }),

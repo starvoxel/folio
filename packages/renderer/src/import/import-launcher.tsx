@@ -15,9 +15,9 @@ import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 
 import {
   confirmImportCommand,
-  DEFAULT_SUSPICIOUS_THRESHOLDS,
   importAccounts,
   NULL_SEAMS,
+  profilesOf,
   stageForAccount,
   suggestAccount,
   type Result,
@@ -46,7 +46,7 @@ import {
 } from './import-flow.js';
 import { IMPORT_TEXT } from './import-messages.js';
 import { addFiles, moveFile, nextFile, startQueue } from './import-queue.js';
-import { IMPORT_PROFILES, readChosenFile } from './read-chosen-file.js';
+import { readChosenFile } from './read-chosen-file.js';
 import { useDroppedFiles } from './use-dropped-files.js';
 
 /**
@@ -83,12 +83,14 @@ function OpenImport(props: {
   const { document, state } = props.open;
   const [queue, setQueue] = useState(() => startQueue(props.request.files));
   const { flow } = queue;
-  const accounts = importAccounts(state.model, IMPORT_PROFILES);
+  const preferences = state.model.householdPreferences;
+  const profiles = profilesOf(preferences);
+  const accounts = importAccounts(state.model, profiles);
 
   const stage: StageFile = (file, into) =>
     stageForAccount(state.model, file.contents, into, {
       lockedMonths: document.lockedMonths(),
-      thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
+      thresholds: preferences.suspiciousThresholds,
       seams: NULL_SEAMS,
     });
 
@@ -105,6 +107,9 @@ function OpenImport(props: {
     const suggested = read.ok ? suggestAccount(accounts, read.value.contents) : null;
     move((before) => settleReading(before, read, asked ?? suggested, stage));
   });
+  const readFile = useEffectEvent((file: FileRef) =>
+    readChosenFile(host, webDigest, file, profiles),
+  );
   // Reading follows from the step, so a file is read once however it was added.
   useEffect(() => {
     if (flow.kind !== IMPORT_FLOW_KIND.reading) {
@@ -112,7 +117,7 @@ function OpenImport(props: {
     }
     let isCurrent = true;
     const read = async (file: FileRef): Promise<void> => {
-      const result = await readChosenFile(host, webDigest, file);
+      const result = await readFile(file);
       if (isCurrent) {
         settle(result);
       }
@@ -121,7 +126,7 @@ function OpenImport(props: {
     return () => {
       isCurrent = false;
     };
-  }, [host, flow]);
+  }, [flow]);
 
   const chooseFiles = async (): Promise<void> => {
     take(

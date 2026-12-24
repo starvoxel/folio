@@ -12,7 +12,6 @@
  */
 
 import {
-  BUNDLED_PROFILES,
   err,
   ok,
   readImportFile,
@@ -24,20 +23,19 @@ import { HOST_ERROR_CODE, hostErrorCode, type FileRef, type HostApi } from '@fol
 
 import { FILE_PROBLEM_KIND, type ChosenFile, type FileProblem } from './import-flow.js';
 
-/** The provider profiles files are matched with. */
-export const IMPORT_PROFILES: readonly ProviderProfile[] = BUNDLED_PROFILES;
-
 /**
  * Read a chosen CSV.
  * @param host - Reads the bytes.
  * @param digest - Hashes them, for each row's source fingerprint (AD-8).
  * @param file - The chosen file.
+ * @param profiles - The provider profiles it is matched with.
  * @returns The file with its rows, or why it cannot be imported.
  */
 export async function readChosenFile(
   host: Pick<HostApi, 'readFile'>,
   digest: Digest,
   file: FileRef,
+  profiles: readonly ProviderProfile[],
 ): Promise<Result<ChosenFile, FileProblem>> {
   let bytes: Uint8Array;
   try {
@@ -50,7 +48,7 @@ export async function readChosenFile(
           : FILE_PROBLEM_KIND.unreadable,
     });
   }
-  const contents = readImportFile(bytes, IMPORT_PROFILES);
+  const contents = readImportFile(bytes, profiles);
   return contents.ok
     ? ok({ name: file.name, hash: await digest(bytes), contents: contents.value })
     : err({ kind: FILE_PROBLEM_KIND.invalid, failure: contents.error });
