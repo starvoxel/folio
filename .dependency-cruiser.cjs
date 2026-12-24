@@ -23,6 +23,8 @@ const LAYOUT = '(^|/)packages/renderer/src/layout/';
 const LAYOUT_CONTEXT = '(^|/)packages/renderer/src/app/layout-context';
 const SHARED = '(^|/)packages/core/src/shared/';
 const MODULES = '(^|/)packages/core/src/modules/';
+// The modules' halves in the user interface, each registering itself with the UI module host.
+const UI_MODULES = '(^|/)packages/renderer/src/modules/';
 // A module's one published file, the only part of it another module may import (AD-3).
 const PUBLISHED = '(^|/)packages/core/src/modules/[^/]+/published\\.ts$';
 // A unit test is any test file outside the folders reserved for the other kinds, so it can sit next
@@ -75,6 +77,23 @@ module.exports = {
       severity: 'error',
       from: { path: SHARED },
       to: { path: MODULES },
+    },
+    {
+      name: 'only-startup-imports-modules',
+      comment:
+        'AD-2: modules register themselves, so only a startup list and the public index name one.',
+      severity: 'error',
+      from: {
+        path: [CORE, RENDERER],
+        pathNot: [
+          MODULES,
+          UI_MODULES,
+          UNIT_TEST_FILES,
+          '(^|/)packages/core/src/(startup|index)\\.ts$',
+          '(^|/)packages/renderer/src/ui-startup\\.ts$',
+        ],
+      },
+      to: { path: [MODULES, UI_MODULES] },
     },
     {
       name: 'module-imports-only-published-files-of-others',

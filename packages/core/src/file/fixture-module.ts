@@ -13,11 +13,9 @@
 
 import { z } from 'zod';
 
-import {
-  createModuleRegistry,
-  SHIPPED_REGISTRY,
-  type ModuleDefinition,
-} from './module-registry.js';
+import { createModuleRegistry } from './module-registry.js';
+import { definitionFrom, type CoreModule } from '../module-host/module-host.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { idSchema } from '../support/schema.js';
 
@@ -27,21 +25,30 @@ export const FIXTURE_PART = 'garden-plots';
 const plotsSchema = z.array(z.object({ plot: z.string(), account: idSchema<'Account'>() }));
 
 /** A module that exists for tests only: it ties records to accounts and adds a close item. */
-export const FIXTURE_MODULE: ModuleDefinition = {
+export const fixtureModule: CoreModule = {
   name: 'garden',
   version: 1,
-  migrations: [],
-  parts: [{ name: FIXTURE_PART, kind: 'json', schema: plotsSchema, carried: false, empty: [] }],
-  references: [
-    {
-      kind: REFERENCEABLE_KIND.account,
-      part: FIXTURE_PART,
-      idsIn: (content) => plotsSchema.parse(content).map((plot) => plot.account),
-    },
-  ],
-  close: { items: () => [{ code: 'waterPlots' }], freeze: () => ({}) },
-  published: [{ name: 'plotCount', read: (content: unknown) => plotsSchema.parse(content).length }],
+  register: (host) => {
+    host.addParts([
+      { name: FIXTURE_PART, kind: 'json', schema: plotsSchema, carried: false, empty: [] },
+    ]);
+    host.addReferences([
+      {
+        kind: REFERENCEABLE_KIND.account,
+        part: FIXTURE_PART,
+        idsIn: (content) => plotsSchema.parse(content).map((plot) => plot.account),
+      },
+    ]);
+    host.joinClose({ items: () => [{ code: 'waterPlots' }], freeze: () => ({}) });
+    host.publish({
+      name: 'plotCount',
+      read: (content: unknown) => plotsSchema.parse(content).length,
+    });
+  },
 };
+
+/** What the fixture registers. */
+export const FIXTURE_MODULE = definitionFrom(fixtureModule);
 
 /** The shipped modules and the fixture. */
 export const FIXTURE_REGISTRY = createModuleRegistry([

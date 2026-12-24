@@ -19,7 +19,7 @@ import type { HostApi } from '@folio/host-api';
 
 import { App } from './app.js';
 import { AppServicesProvider } from './app-services.js';
-import { createAppStore } from './app-state.js';
+import { createAppStore, saveTimingMs } from './app-state.js';
 import { installAutomation } from './automation.js';
 import { readCspNonce } from './csp-nonce.js';
 import { createDocumentController } from '../session/document-controller.js';
@@ -53,8 +53,12 @@ export async function mountApp(
   const info = await host.getInfo();
   const clock = options.clock ?? systemClock();
   const store = createAppStore(clock);
+  const documents = createDocumentController(createHostSession(host, clock), {
+    nowMs: () => clock.nowEpochMs(),
+    timing: () => saveTimingMs(store.getState().saveTiming),
+  });
   if (info.automation) {
-    installAutomation(window, store);
+    installAutomation(window, store, documents);
   }
   const root = createRoot(container);
   root.render(
@@ -68,7 +72,7 @@ export async function mountApp(
           input: info.input,
           clock,
           ids: () => crypto.randomUUID(),
-          documents: createDocumentController(createHostSession(host, clock)),
+          documents,
         }}
       >
         <App />

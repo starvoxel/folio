@@ -16,6 +16,7 @@ import type { ReactElement } from 'react';
 import { useAppServices } from '../app/app-services.js';
 import { showOpenFile, updateSetup } from '../app/app-state.js';
 import { useAppState } from '../app/use-app-state.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { SetupDialog } from './setup-dialog.js';
 import { draftToCommands, type SetupDraft } from './setup-draft.js';
 import {
@@ -33,8 +34,8 @@ import { SETUP_TEXT } from './setup-messages.js';
  * @returns The dialog while open, nothing otherwise.
  */
 export function SetupLauncher(): ReactElement | null {
-  const { store, clock, ids, documents } = useAppServices();
-  const { setup } = useAppState(store);
+  const { store, ids, documents } = useAppServices();
+  const { setup, month } = useAppState(store);
 
   if (setup.kind === SETUP_FLOW_KIND.closed) {
     return null;
@@ -49,7 +50,11 @@ export function SetupLauncher(): ReactElement | null {
     try {
       const made = before.fileUnsaved
         ? await documents.retrySave()
-        : await documents.createBudget(draft.name.trim(), draft.modules, draftToCommands(draft));
+        : await documents.createBudget(
+            draft.name.trim(),
+            draft.modules,
+            draftToCommands(draft, UI_REGISTRY),
+          );
       store.setState((state) => {
         const opened = made.ok ? showOpenFile(state, made.value.fileName) : state;
         return updateSetup(opened, (flow) => settleCreating(flow, made, exit));
@@ -67,7 +72,7 @@ export function SetupLauncher(): ReactElement | null {
 
   return (
     <SetupDialog
-      clock={clock}
+      month={month}
       ids={ids}
       onDone={finish}
       busy={setup.kind === SETUP_FLOW_KIND.creating}

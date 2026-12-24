@@ -35,12 +35,17 @@ import {
   LOGGED_RECORD,
   hostErrorCode,
   OPEN_FAILURE_REASON,
+  SAVE_REFUSAL_REASON,
   type FileEvent,
   type FileRef,
   type FileStamp,
   type FileStore,
   type OpenFailureReason,
+  type SaveRefusalReason,
+  type SaveTrigger,
 } from '@folio/host-api';
+
+import { inlineEncoder, type SaveEncoder } from './save-encoder.js';
 
 /** What a session needs from the outside. */
 export interface FileSessionDeps {
@@ -52,6 +57,8 @@ export interface FileSessionDeps {
   readonly chooseSaveLocation: (suggestedName: string) => Promise<FileRef | null>;
   /** Tell the log what happened, as a closed event. It never throws. */
   readonly report: (event: FileEvent) => void;
+  /** Encodes the model for `save`, in a worker where the host has one; on this thread if omitted. */
+  readonly encode?: SaveEncoder;
 }
 
 /** A file that is open: its model, where it lives and what was dropped on the way in. */
@@ -82,9 +89,7 @@ export const CREATE_FAILURE_KIND = {
 /** The kind of every save failure. */
 export const SAVE_FAILURE_KIND = {
   noFile: 'noFile',
-  changedOnDisk: 'changedOnDisk',
-  fileGone: 'fileGone',
-  failed: 'failed',
+  ...SAVE_REFUSAL_REASON,
 } as const;
 
 /** Why a file could not be opened. */
@@ -142,8 +147,11 @@ export interface FileSession {
   open(file: FileRef, options?: OpenOptions): Promise<Result<OpenedFile, OpenFailure>>;
   /** Open the backup of a damaged file, so that saving replaces the damaged one (H1.11). */
   openBackup(original: FileRef, backup: FileRef): Promise<Result<OpenedFile, OpenFailure>>;
-  /** Save the model to the open file, refusing when it changed on disk since it was read. */
-  save(model: BudgetModel): Promise<Result<null, SaveFailure>>;
+  /**
+   * Save the model to the open file, refusing when it changed on disk since it was read. The log
+   * gets the outcome and what started the save.
+   */
+  save(model: BudgetModel, trigger: SaveTrigger): Promise<Result<null, SaveFailure>>;
   /** The carried modules of the open file that mention an account, for the delete rule. */
   modulesReferencing(accountId: Id<'Account'>): readonly string[];
   /** Log that a delete was refused because carried modules refer to the account. */
@@ -194,6 +202,7 @@ function readFailureKind(error: unknown): 'notFound' | 'unreadable' {
  */
 export function createFileSession(deps: FileSessionDeps): FileSession {
   const { store, digest, report } = deps;
+  const encode = deps.encode ?? inlineEncoder(digest);
   let open: Open | null = null;
 
   const release = async (file: FileRef): Promise<void> => {
@@ -381,31 +390,30 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
     },
 
-    save: async (model) => {
+    save: async (model, trigger) => {
       if (open === null) {
         return err({ kind: SAVE_FAILURE_KIND.noFile });
       }
       const { file, stamp, carried, carriedModules } = open;
+      const refuse = (reason: SaveRefusalReason): Result<never, SaveFailure> => {
+        report({ kind: FILE_EVENT_KIND.saveRefused, trigger, reason });
+        return err({ kind: reason });
+      };
       try {
-        const bytes = await encodeFolio(model, {
-          digest,
-          appVersion: deps.appVersion,
-          carried,
-          carriedModules,
-        });
+        const bytes = await encode(model, { appVersion: deps.appVersion, carried, carriedModules });
         const saved = await store.save(file, bytes, stamp);
         if (saved.kind === 'changedOnDisk') {
-          return err({ kind: SAVE_FAILURE_KIND.changedOnDisk });
+          return refuse(SAVE_REFUSAL_REASON.changedOnDisk);
         }
         open = { file, stamp: saved.stamp, carried, carriedModules };
+        report({ kind: FILE_EVENT_KIND.saved, trigger });
         return ok(null);
       } catch (error) {
-        return err({
-          kind:
-            hostErrorCode(error) === HOST_ERROR_CODE.notFound
-              ? SAVE_FAILURE_KIND.fileGone
-              : SAVE_FAILURE_KIND.failed,
-        });
+        return refuse(
+          hostErrorCode(error) === HOST_ERROR_CODE.notFound
+            ? SAVE_REFUSAL_REASON.fileGone
+            : SAVE_REFUSAL_REASON.failed,
+        );
       }
     },
 

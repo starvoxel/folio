@@ -74,6 +74,7 @@ export function SettingsPage(): ReactElement {
         <div>
           <ActionButton
             label="Reset settings"
+            icon="reset"
             testId={testIds.settings.reset}
             onClick={() => {
               setConfirmingReset(true);
@@ -86,6 +87,7 @@ export function SettingsPage(): ReactElement {
         title="Reset settings?"
         message="The theme goes back to following the system. Your budget file is not changed."
         confirmLabel="Reset"
+        confirmIcon="reset"
         cancelLabel="Cancel"
         testId={testIds.dialog.resetSettings}
         onConfirm={() => {

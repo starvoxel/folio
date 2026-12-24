@@ -8,9 +8,13 @@
 
 // @vitest-environment jsdom
 import { fixedClock, localDate } from '@folio/core';
+import { createMockHost } from '@folio/host-api';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { initialAppState, createAppStore } from './app-state.js';
+import { SAVE_STATUS } from '../session/budget-document.js';
+import { createDocumentController } from '../session/document-controller.js';
+import { createHostSession } from '../session/host-session.js';
+import { initialAppState, createAppStore, showOpenFile } from './app-state.js';
 import { buildSnapshot, installAutomation } from './automation.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
@@ -23,13 +27,13 @@ afterEach(() => {
 describe('buildSnapshot', () => {
   describe('noDialogAndNothingFocused', () => {
     it('describesTheShellAndAClosedDialog', () => {
-      const snapshot = buildSnapshot(initialAppState(clock), document);
+      const snapshot = buildSnapshot(initialAppState(clock), document, null);
       expect(snapshot).toMatchObject({
         ready: false,
         page: 'overview',
         title: 'Overview',
         theme: { preference: 'system', effective: 'light' },
-        shell: { fileName: 'Household 2026.folio', unsaved: false },
+        shell: { fileName: null, unsaved: false, saveStatus: null },
         dialog: { open: false, title: null, focusInside: false },
       });
       expect(snapshot.shell.navItems).toEqual([
@@ -44,10 +48,21 @@ describe('buildSnapshot', () => {
     });
   });
 
+  describe('anOpenBudgetWithChanges', () => {
+    it('reportsItsNameTheStatusAndThatItIsUnsaved', () => {
+      const state = showOpenFile(initialAppState(clock), 'Plan.folio');
+      expect(buildSnapshot(state, document, SAVE_STATUS.unsaved).shell).toMatchObject({
+        fileName: 'Plan.folio',
+        unsaved: true,
+        saveStatus: SAVE_STATUS.unsaved,
+      });
+    });
+  });
+
   describe('aDarkRootElement', () => {
     it('reportsTheDarkEffectiveTheme', () => {
       document.documentElement.dataset['theme'] = 'dark';
-      expect(buildSnapshot(initialAppState(clock), document).theme.effective).toBe('dark');
+      expect(buildSnapshot(initialAppState(clock), document, null).theme.effective).toBe('dark');
     });
   });
 
@@ -57,7 +72,7 @@ describe('buildSnapshot', () => {
         <div role="dialog" aria-labelledby="t"><h2 id="t">Reset settings?</h2>
         <button aria-label="Cancel">x</button></div>`;
       document.querySelector('button')?.focus();
-      const snapshot = buildSnapshot(initialAppState(clock), document);
+      const snapshot = buildSnapshot(initialAppState(clock), document, null);
       expect(snapshot.dialog).toEqual({ open: true, title: 'Reset settings?', focusInside: true });
       expect(snapshot.focus).toEqual({ tag: 'button', role: null, label: 'Cancel' });
     });
@@ -67,7 +82,7 @@ describe('buildSnapshot', () => {
     it('reportsFocusNotInside', () => {
       document.body.innerHTML = `<button id="o">Outside</button><div role="dialog"></div>`;
       document.getElementById('o')?.focus();
-      expect(buildSnapshot(initialAppState(clock), document).dialog.focusInside).toBe(false);
+      expect(buildSnapshot(initialAppState(clock), document, null).dialog.focusInside).toBe(false);
     });
   });
 });
@@ -76,7 +91,11 @@ describe('installAutomation', () => {
   describe('aStore', () => {
     it('putsAWorkingHookOnTheWindow', async () => {
       const store = createAppStore(clock);
-      installAutomation(window, store);
+      installAutomation(
+        window,
+        store,
+        createDocumentController(createHostSession(createMockHost())),
+      );
       const hook = window.__folio;
       expect(hook).toBeDefined();
       hook?.navigate('accounts');

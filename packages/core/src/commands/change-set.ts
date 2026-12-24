@@ -12,12 +12,9 @@
  */
 
 import type { YearMonth } from '../domain/local-date.js';
+import type { ModuleChanges } from '../module-host/module-types.js';
 import type { Account } from '../shared/account.js';
 import type { BudgetModel, SetupStep } from '../budget/model.js';
-import type { Category } from '../modules/household/category.js';
-import type { HouseholdAccount } from '../modules/household/household-account.js';
-import type { HouseholdPreferences } from '../modules/household/household-preferences.js';
-import type { Transaction } from '../modules/household/transaction.js';
 import type { Observation } from '../shared/observation.js';
 
 /** An entity and its position in its list, so an undo puts it back where it was. */
@@ -32,46 +29,25 @@ export interface EntityChange<T> {
   readonly after: Placed<T> | null;
 }
 
-/** The kind of every part of a change set. */
+/** The kinds of the shared core's change parts; a module adds its own. */
 export const PART_KIND = {
   account: 'account',
-  householdAccount: 'householdAccount',
-  householdPreferences: 'householdPreferences',
   observation: 'observation',
   enabledModules: 'enabledModules',
   setupProgress: 'setupProgress',
   modulePart: 'modulePart',
-  category: 'category',
-  transaction: 'transaction',
 } as const;
 
 /** What a part belongs to (AD-5): a month, or `global` for records no month owns. */
 export type PartScope = 'global' | YearMonth;
 
-/**
- * One part of a change set. Accounts and categories are global (AD-5); a transaction belongs to its
- * date's month, and an observation may.
- */
-export type ChangePart =
+/** A change part of the shared core. */
+type CoreChangePart =
   | ({ readonly kind: typeof PART_KIND.account; readonly scope: 'global' } & EntityChange<Account>)
-  | ({
-      readonly kind: typeof PART_KIND.householdAccount;
-      readonly scope: 'global';
-    } & EntityChange<HouseholdAccount>)
   | ({
       readonly kind: typeof PART_KIND.observation;
       readonly scope: PartScope;
     } & EntityChange<Observation>)
-  | ({
-      readonly kind: typeof PART_KIND.transaction;
-      readonly scope: YearMonth;
-    } & EntityChange<Transaction>)
-  | {
-      readonly kind: typeof PART_KIND.householdPreferences;
-      readonly scope: 'global';
-      readonly before: HouseholdPreferences;
-      readonly after: HouseholdPreferences;
-    }
   | {
       readonly kind: typeof PART_KIND.enabledModules;
       readonly scope: 'global';
@@ -91,17 +67,37 @@ export type ChangePart =
       readonly name: string;
       readonly before: { readonly value: unknown } | null;
       readonly after: { readonly value: unknown } | null;
-    }
-  | ({
-      readonly kind: typeof PART_KIND.category;
-      readonly scope: 'global';
-    } & EntityChange<Category>);
+    };
+
+/** The kinds of change part the modules add. */
+export type ModuleChangeKind = keyof ModuleChanges;
+
+/** A change part of a module. */
+type ModuleChangePart = {
+  [K in ModuleChangeKind]: { readonly kind: K } & ModuleChanges[K];
+}[ModuleChangeKind];
+
+/**
+ * One part of a change set. Accounts are global (AD-5); a record that belongs to a month says which
+ * in its scope.
+ */
+export type ChangePart = CoreChangePart | ModuleChangePart;
 
 /** The kinds of part. */
 type PartKind = ChangePart['kind'];
 
 /** One part of a given kind. */
-type PartOf<K extends PartKind> = Extract<ChangePart, { readonly kind: K }>;
+export type PartOf<K extends PartKind> = Extract<ChangePart, { readonly kind: K }>;
+
+/** How one kind of part changes the model. */
+export interface ChangeApplier<K extends PartKind> {
+  readonly apply: (model: BudgetModel, part: PartOf<K>) => BudgetModel;
+}
+
+/** Where the modules' appliers are found; a `ModuleRegistry` is one. */
+export interface ChangeAppliers {
+  readonly changes: { readonly [K in ModuleChangeKind]?: ChangeApplier<K> };
+}
 
 /** What one command did: its parts, and the months it touches for the lock guard (AD-4). */
 export interface ChangeSet {
@@ -115,7 +111,7 @@ export interface ChangeSet {
  * @param change - The before and after of one entity.
  * @returns A new list.
  */
-function replaceIn<T extends { readonly id: string }>(
+export function replaceIn<T extends { readonly id: string }>(
   list: readonly T[],
   change: EntityChange<T>,
 ): readonly T[] {
@@ -131,78 +127,75 @@ function replaceIn<T extends { readonly id: string }>(
   ];
 }
 
-/** How each kind of part changes the model: the list it lives in is the only difference. */
-const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) => BudgetModel } = {
-  [PART_KIND.account]: (model, part) => ({ ...model, accounts: replaceIn(model.accounts, part) }),
-  [PART_KIND.householdAccount]: (model, part) => ({
-    ...model,
-    householdAccounts: replaceIn(model.householdAccounts, part),
-  }),
-  [PART_KIND.householdPreferences]: (model, part) => ({
-    ...model,
-    householdPreferences: part.after,
-  }),
-  [PART_KIND.observation]: (model, part) => ({
-    ...model,
-    observations: replaceIn(model.observations, part),
-  }),
-  [PART_KIND.category]: (model, part) => ({
-    ...model,
-    categories: replaceIn(model.categories, part),
-  }),
-  [PART_KIND.transaction]: (model, part) => ({
-    ...model,
-    transactions: replaceIn(model.transactions, part),
-  }),
-  [PART_KIND.enabledModules]: (model, part) => ({
-    ...model,
-    settings: { ...model.settings, enabledModules: part.after },
-  }),
-  [PART_KIND.setupProgress]: (model, part) => ({
-    ...model,
-    settings: { ...model.settings, setup: { completedSteps: part.after } },
-  }),
-  [PART_KIND.modulePart]: (model, part) => {
-    const rest = Object.fromEntries(
-      Object.entries(model.moduleParts).filter(([name]) => name !== part.name),
-    );
-    return {
-      ...model,
-      moduleParts: part.after === null ? rest : { ...rest, [part.name]: part.after.value },
-    };
+/** How each of the shared core's kinds of part changes the model. */
+const CORE_APPLIERS: { readonly [K in CoreChangePart['kind']]: ChangeApplier<K> } = {
+  [PART_KIND.account]: {
+    apply: (model, part) => ({ ...model, accounts: replaceIn(model.accounts, part) }),
   },
-};
-
-/** How each kind of part is swapped for its inverse. */
-const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
-  [PART_KIND.account]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.householdAccount]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.householdPreferences]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.observation]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.category]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.transaction]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.enabledModules]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.setupProgress]: (part) => ({ ...part, before: part.after, after: part.before }),
-  [PART_KIND.modulePart]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.observation]: {
+    apply: (model, part) => ({ ...model, observations: replaceIn(model.observations, part) }),
+  },
+  [PART_KIND.enabledModules]: {
+    apply: (model, part) => ({
+      ...model,
+      settings: { ...model.settings, enabledModules: part.after },
+    }),
+  },
+  [PART_KIND.setupProgress]: {
+    apply: (model, part) => ({
+      ...model,
+      settings: { ...model.settings, setup: { completedSteps: part.after } },
+    }),
+  },
+  [PART_KIND.modulePart]: {
+    apply: (model, part) => {
+      const rest = Object.fromEntries(
+        Object.entries(model.moduleParts).filter(([name]) => name !== part.name),
+      );
+      return {
+        ...model,
+        moduleParts: part.after === null ? rest : { ...rest, [part.name]: part.after.value },
+      };
+    },
+  },
 };
 
 /**
  * Apply a change set to a model. It does not check anything; `applyCommand` does that first.
  * @param model - The model.
  * @param changeSet - The change set.
+ * @param modules - The registered modules, for their own kinds of part.
  * @returns The new model.
  */
-export function applyChangeSet(model: BudgetModel, changeSet: ChangeSet): BudgetModel {
-  return changeSet.parts.reduce<BudgetModel>((next, part) => applyPart(next, part), model);
+export function applyChangeSet(
+  model: BudgetModel,
+  changeSet: ChangeSet,
+  modules: ChangeAppliers,
+): BudgetModel {
+  return changeSet.parts.reduce<BudgetModel>((next, part) => applyPart(next, part, modules), model);
 }
 
 /**
  * @param model - The model.
  * @param part - One part.
+ * @param modules - The registered modules.
  * @returns The model with that part applied.
+ * @throws {RangeError} When no registered module applies the part, which is a bug.
  */
-function applyPart<K extends PartKind>(model: BudgetModel, part: PartOf<K>): BudgetModel {
-  return APPLY[part.kind](model, part);
+function applyPart<K extends PartKind>(
+  model: BudgetModel,
+  part: PartOf<K>,
+  modules: ChangeAppliers,
+): BudgetModel {
+  const appliers: { readonly [P in PartKind]?: ChangeApplier<P> } = {
+    ...modules.changes,
+    ...CORE_APPLIERS,
+  };
+  const applier = appliers[part.kind];
+  if (applier === undefined) {
+    throw new RangeError(`No module applies a ${part.kind} change`);
+  }
+  return applier.apply(model, part);
 }
 
 /**
@@ -219,8 +212,8 @@ export function invertChangeSet(changeSet: ChangeSet): ChangeSet {
  * @param part - One part.
  * @returns The part with its before and after swapped.
  */
-function invertPart<K extends PartKind>(part: PartOf<K>): PartOf<K> {
-  return INVERT[part.kind](part);
+function invertPart<P extends ChangePart>(part: P): P {
+  return { ...part, before: part.after, after: part.before };
 }
 
 /**

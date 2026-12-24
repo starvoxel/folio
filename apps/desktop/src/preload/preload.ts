@@ -105,6 +105,17 @@ const host: HostApi = {
   quit: async () => {
     await call<null>(IPC_CHANNELS.quit);
   },
+  setCloseGuard: async (active) => {
+    await call<null>(IPC_CHANNELS.setCloseGuard, active);
+  },
+  onCloseRequested: (listener) =>
+    listen<true>(
+      IPC_CHANNELS.closeRequested,
+      () => true,
+      () => {
+        listener();
+      },
+    ),
   onMenuCommand: (listener) =>
     listen<MenuCommand>(
       IPC_CHANNELS.menuCommand,
@@ -158,5 +169,6 @@ contextBridge.exposeInMainWorld(
     clickMenuItem: (path: readonly string[]) =>
       call<boolean>(IPC_CHANNELS.automationClickMenu, path),
     describeMenu: () => call<unknown>(IPC_CHANNELS.automationDescribeMenu),
+    closeWindow: () => call<null>(IPC_CHANNELS.automationCloseWindow),
   }),
 );

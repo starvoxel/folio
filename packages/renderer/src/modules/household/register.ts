@@ -1,0 +1,52 @@
+// ------------------------------
+// register.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-24
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+/**
+ * Registers the household module's user interface: the categories screen, its fields in the account
+ * form and its facts on the Accounts page.
+ */
+
+import { CATEGORY_COMMAND, HOUSEHOLD_MODULE } from '@folio/core';
+
+import type { UiModule } from '../../module-host/ui-module-host.js';
+import { SETUP_STEP_ID } from '../../setup/setup-draft.js';
+import { AnalysisField, analysisProblem, ProviderField } from './account-fields.js';
+import { HOUSEHOLD_FACTS, householdInputOf, providerOf } from './account-settings.js';
+import { CategoriesStep } from './categories-step.js';
+import { HOUSEHOLD_TEXT } from './messages.js';
+import { CATEGORIES_STEP, chosenCategories, NO_CATEGORIES } from './setup-categories.js';
+
+/** The household module's user interface. */
+export const householdUi: UiModule = {
+  name: HOUSEHOLD_MODULE,
+  label: HOUSEHOLD_TEXT.label,
+  register: (host) => {
+    host.addSetupScreen({
+      id: CATEGORIES_STEP,
+      title: HOUSEHOLD_TEXT.categoriesTitle,
+      after: SETUP_STEP_ID.accounts,
+      isRecorded: true,
+      areRequirementsMet: () => true,
+      component: CategoriesStep,
+      commandsOf: (draft) => {
+        const categories = chosenCategories(draft.household ?? NO_CATEGORIES);
+        return categories.length === 0
+          ? []
+          : [{ kind: CATEGORY_COMMAND.applyTemplate, categories }];
+      },
+    });
+    host.joinAccounts({
+      Fields: ProviderField,
+      Choices: AnalysisField,
+      problemOf: analysisProblem,
+      noteOf: providerOf,
+      inputOf: householdInputOf,
+    });
+    HOUSEHOLD_FACTS.forEach(host.addAccountFact);
+  },
+};

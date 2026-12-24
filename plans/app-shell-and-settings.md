@@ -1,10 +1,10 @@
 # Plan: App shell and settings
 
-| Field       | Value              |
-| ----------- | ------------------ |
-| Status      | Approved           |
-| Approved by | Jeremy, 2026-12-02 |
-| Created     | 2026-11-28         |
+| Field       | Value                                             |
+| ----------- | ------------------------------------------------- |
+| Status      | Approved; milestone 2 built, the rest not started |
+| Approved by | Jeremy, 2026-12-02                                |
+| Created     | 2026-11-28                                        |
 
 ## Goal
 
@@ -42,10 +42,11 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 - Does: the dirty indicator, the autosave decision, manual save (menu and Ctrl or Cmd+S), the immediate saves, Save, Discard or Cancel on close, the changed-on-disk warning surfaced from AD-12, and the in-use lock warning.
 - Acceptance criteria: saving a 30,000-transaction fixture household never blocks the UI thread for more than a stated time (proposed 50 ms per task, measured with the long-task API in an integration test); typing, scrolling and a command made during a save work and are in the next save, not lost or half-saved; a second request during a save produces one follow-up save; the indicator shows Saving and Saved without moving focus; a failed save shows the message bar and keeps the file dirty; closing the app during a save waits for it and then prompts only if newer changes exist; with a fixed clock, autosave fires exactly at the interval and only when dirty; closing with changes prompts; Discard drops the model; autosave never fires twice within the minimum gap; an import confirmed inside the gap leaves the file dirty and schedules one save for when the gap ends, and three imports inside it produce one save; a scheduled save is cancelled by a manual save and not repeated; a month close or reopen inside the gap saves at once; a refused save never leaves the indicator clean; a changed-on-disk file is not overwritten.
 - Verified by: unit tests and integration tests on real temporary files.
+- Status (2026-12-19): built. The save timing settings (autosave 5 minutes, gap 5 minutes, whole minutes from 1 to 60 and 0 to 60) are machine settings with no Settings control until milestone 4. Saves run through a save coordinator and encode in a module worker; the desktop app holds its close and quit while there are unsaved changes, so the page can save or prompt. The long-task check runs on the largest budget the model holds today, 60 accounts, in the built page (`tests/integration/saving.test.ts`); the 30,000-transaction run moved to [CSV import](csv-import.md) milestone 5, where imported transactions are saved (Jeremy, 2026-12-18). The month close and reopen save and the import save are built as save triggers and tested with a fixed clock; month-end review and CSV import call them when they land. The in-use lock warning is the open flow's, so it moves to milestone 3 with the start screen; nothing opens a file before then.
 
 ### 3. The start screen and the navigation
 
-- Does: the start screen (last file, status tiles, recent files with lock state, Open another, New), the option to open the last file at launch, the navigation pane and command bar wired to every page, the hamburger entries and their non-menu routes (H1.14, H1.15), and the month picker, which opens on the oldest open month.
+- Does: the start screen (last file, status tiles, recent files with lock state, Open another, New, and the in-use lock warning when a file is open elsewhere, moved from milestone 2), the option to open the last file at launch, the navigation pane and command bar wired to every page, the hamburger entries and their non-menu routes (H1.14, H1.15), and the month picker, which opens on the oldest open month.
 - Acceptance criteria: the status tiles match the model (open month, items to review, accounts waiting, last month closed); recent files that no longer exist or are locked say so; a module that is off shows no navigation items and a module that is on shows its own; every page is reachable by keyboard; layouts follow the width classes (AD-21); light and dark screenshots.
 - Verified by: component tests, the integration matrix of profiles and widths, an end-to-end scenario.
 

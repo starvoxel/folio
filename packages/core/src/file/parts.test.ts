@@ -9,13 +9,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { MODULE_NAME_PATTERN, PART_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
-import { KNOWN_MODULES } from './modules.js';
-import { PART_REGISTRY } from './module-registry.js';
+import { PART_REGISTRY } from '../startup.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
 
 describe('PART_REGISTRY', () => {
   describe('everyPart', () => {
     it('belongsToExactlyOneModuleTheAppKnowsOrTheSharedCore', () => {
-      const modules = new Set([SHARED_MODULE, ...Object.keys(KNOWN_MODULES)]);
+      const modules = new Set([SHARED_MODULE, ...Object.keys(SHIPPED_REGISTRY.support)]);
       for (const spec of PART_REGISTRY) {
         expect(modules.has(spec.module)).toBe(true);
       }

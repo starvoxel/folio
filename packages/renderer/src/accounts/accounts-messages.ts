@@ -8,7 +8,7 @@
 
 /** Every text the Accounts page and the account detail view show, so wording changes in one place. */
 
-import { FAILURE, type CommandFailure, type TransferTreatment } from '@folio/core';
+import { FAILURE, type CommandFailure } from '@folio/core';
 
 import {
   ACCOUNT_ACTION,
@@ -22,21 +22,16 @@ export const ACCOUNTS_TEXT = {
   noBudget: 'No budget is open. Choose New from the menu to make one.',
   listTitle: 'Your accounts',
   listLabel: 'Accounts',
-  empty: 'No accounts yet.',
+  empty: 'No accounts yet. Add one to start tracking it.',
+  addAccount: 'Add account',
+  addTitle: 'Add an account',
   archivedTitle: (count: number): string => `Archived (${String(count)})`,
   archivedLabel: 'Archived accounts',
   open: (name: string): string => `Open ${name}`,
   columnName: 'Account',
   columnType: 'Type',
-  columnProvider: 'Provider',
   columnDataThrough: 'Data through',
-  columnAnalysis: 'Month-end analysis',
-  columnTreatment: 'Money moved in counts as',
-  noProvider: 'None',
-  notTracked: 'Not tracked',
   noData: 'No data yet',
-  included: 'Included',
-  excluded: 'Excluded',
   back: 'Back to accounts',
   status: (state: string): string => `Status: ${state}`,
   statusArchived: 'Archived',
@@ -53,6 +48,10 @@ export const ACCOUNTS_TEXT = {
   enterBalance: 'Enter the balance',
   enterBalanceHint: 'What the account holds now, such as 1250.50. For a credit card, what you owe.',
   saveBalance: 'Save balance',
+  changeBalance: 'Change starting balance',
+  correctBalance: 'Starting balance',
+  correctBalanceHint:
+    'Such as 1250.50. For a credit card, what you owed. It can be changed until your first import.',
   transactionsTitle: 'Transactions',
   transactionsEmpty:
     'No transactions yet. Importing a CSV file is not available yet; when it is, this account’s transactions appear here.',
@@ -67,13 +66,6 @@ export const ACTION_LABEL: Readonly<Record<AccountAction, string>> = {
   [ACCOUNT_ACTION.archive]: 'Archive',
   [ACCOUNT_ACTION.unarchive]: 'Unarchive',
   [ACCOUNT_ACTION.delete]: 'Delete',
-};
-
-/** How money moved into an account counts, as the list and detail view say it. */
-export const TREATMENT_LABEL: Readonly<Record<TransferTreatment, string>> = {
-  notApplicable: 'Paired automatically',
-  savings: 'Savings',
-  spending: 'Spending',
 };
 
 /** The message for each reason a typed balance was refused. */

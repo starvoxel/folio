@@ -8,10 +8,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { createBudget } from '../budget/model.js';
+import { createBudget } from '../budget/create-budget.js';
 import { fixedClock } from '../domain/clock.js';
 import { localDate } from '../domain/local-date.js';
-import { SHIPPED_REGISTRY } from '../file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
 import { applyCommand } from './apply-command.js';
 import { applyChangeSet, invertChangeSet } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
@@ -84,7 +84,12 @@ describe('completeSetupStep', () => {
         context,
       );
       expect(
-        result.ok && applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet)),
+        result.ok &&
+          applyChangeSet(
+            result.value.model,
+            invertChangeSet(result.value.changeSet),
+            SHIPPED_REGISTRY,
+          ),
       ).toEqual(empty);
     });
   });

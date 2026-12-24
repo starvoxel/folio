@@ -7,12 +7,12 @@
 // ------------------------------
 
 /**
- * The part registry: each part's kind, owner and file name, and which parts the model has typed
- * fields for.
+ * What the app knows about a part of the file: its kind, owner, file name and field in the model.
  */
 
 import type { z } from 'zod';
 
+import type { ModuleFields } from '../module-host/module-types.js';
 import { SHARED_MODULE } from './manifest.js';
 import {
   accountsPartSchema,
@@ -39,24 +39,46 @@ export interface PartSpec {
   readonly carried: boolean;
   /** The content of a part nobody has written to yet. */
   readonly empty: unknown;
+  /** The model's field the part is read into, when its module gives it one. */
+  readonly field?: keyof ModuleFields;
 }
 
-/** The parts the model has typed fields for; any other part of a registered module is kept in `moduleParts`. */
-export const TYPED_PARTS: ReadonlySet<string> = new Set([
-  'settings',
-  'accounts',
-  'observations',
-  'account-settings',
-  'preferences',
-  'categories',
-  'transactions',
-]);
+/** The shared core's parts the model has typed fields for. */
+const SHARED_FIELDS: ReadonlySet<string> = new Set(['settings', 'accounts', 'observations']);
+
+/**
+ * @param spec - A part.
+ * @returns True when the model has a typed field for it; any other part of a registered module is
+ * kept in `moduleParts`.
+ */
+export function isTyped(spec: PartSpec): boolean {
+  return spec.field !== undefined || SHARED_FIELDS.has(spec.name);
+}
 
 /** The extension of each part kind's file. */
 const EXTENSION: Readonly<Record<PartKind, string>> = { json: 'json', jsonl: 'jsonl' };
 
+/** The type of one record of a list field; a field that is not a list has none. */
+type RecordOf<F> = F extends readonly (infer T)[] ? T : never;
+
+/** A part read into a field of the model, with a schema and an empty content of the field's type. */
+type FieldPart = {
+  [F in keyof ModuleFields]: {
+    readonly name: string;
+    readonly field: F;
+    readonly carried: false;
+    readonly empty: ModuleFields[F];
+  } & (
+    | { readonly kind: 'json'; readonly schema: z.ZodType<ModuleFields[F]> }
+    | { readonly kind: 'jsonl'; readonly schema: z.ZodType<RecordOf<ModuleFields[F]>> }
+  );
+}[keyof ModuleFields];
+
+/** A part with no field of its own in the model. */
+type PlainPart = Omit<PartSpec, 'module' | 'fileName' | 'field'> & { readonly field?: never };
+
 /** What one module says about one of its parts; the rest of the spec follows from it. */
-export type PartDeclaration = Omit<PartSpec, 'module' | 'fileName'>;
+export type PartDeclaration = FieldPart | PlainPart;
 
 /**
  * @param module - The module that owns the parts.

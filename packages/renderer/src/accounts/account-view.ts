@@ -15,8 +15,10 @@ import {
   accountDetail,
   BALANCE_KIND,
   COMMAND_KIND,
+  enteredBalance,
   err,
   isArchived,
+  moneyToDecimalString,
   ok,
   parseMoney,
   type Account,
@@ -28,6 +30,9 @@ import {
   type LocalDate,
   type Result,
 } from '@folio/core';
+
+import type { AccountFact } from '../module-host/ui-module-host.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 /** What a button on the detail view can do to an account. */
 export const ACCOUNT_ACTION = {
@@ -46,10 +51,17 @@ export const ACTION_IS_RISKY: Readonly<Record<AccountAction, boolean>> = {
   [ACCOUNT_ACTION.delete]: true,
 };
 
+/** A module's fact about one account, written out. */
+export interface ShownFact extends Omit<AccountFact, 'valueOf'> {
+  readonly value: string;
+}
+
 /** One account as a row of the list, or as the detail view. */
 export interface AccountSummary {
   readonly account: Account;
   readonly detail: AccountDetail;
+  /** What the modules show about it, in registration order. */
+  readonly facts: readonly ShownFact[];
 }
 
 /** The Accounts page's two lists (S1.14): archived accounts go in their own, collapsed one. */
@@ -68,6 +80,12 @@ export interface AccountView extends AccountSummary {
    * confirmed figure, which the close flow records.
    */
   readonly canEnterBalance: boolean;
+  /**
+   * The starting balance as the person typed it, while it can still be corrected: until the first
+   * import dates it (S1.5), and never on an archived account or one with transactions. Null
+   * otherwise.
+   */
+  readonly correctableStartingBalance: string | null;
 }
 
 /** Why a typed balance was refused. */
@@ -105,7 +123,14 @@ function summarise(
   activity: AccountActivity,
 ): AccountSummary {
   const household = model.householdAccounts.find((settings) => settings.id === account.id) ?? null;
-  return { account, detail: accountDetail(account, household, activity) };
+  return {
+    account,
+    detail: accountDetail(account, household, activity),
+    facts: UI_REGISTRY.accountFacts.map(({ valueOf, ...fact }) => ({
+      ...fact,
+      value: valueOf(model, account.id),
+    })),
+  };
 }
 
 /**
@@ -147,13 +172,16 @@ export function accountView(
     : hasTransactions
       ? [ACCOUNT_ACTION.archive]
       : [ACCOUNT_ACTION.archive, ACCOUNT_ACTION.delete];
+  const editable = !summary.detail.archived && !hasTransactions;
+  const starting = account.startingBalance;
   return {
     ...summary,
     actions,
-    canEnterBalance:
-      !summary.detail.archived &&
-      !hasTransactions &&
-      summary.detail.balance.kind === BALANCE_KIND.unknown,
+    canEnterBalance: editable && summary.detail.balance.kind === BALANCE_KIND.unknown,
+    correctableStartingBalance:
+      editable && starting !== null && starting.on === null
+        ? moneyToDecimalString(enteredBalance(account.type, starting.amount))
+        : null,
   };
 }
 

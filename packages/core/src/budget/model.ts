@@ -7,29 +7,17 @@
 // ------------------------------
 
 /**
- * The in-memory budget (AD-1): household settings, setup progress, accounts, categories,
- * observations and transactions, plus the function that creates an empty one.
+ * The in-memory budget (AD-1): the file's settings, setup progress, accounts and observations, with
+ * the fields each module adds.
  */
 
-import type { Clock } from '../domain/clock.js';
 import type { LocalDate } from '../domain/local-date.js';
-import { MODULE } from '../file/modules.js';
+import type { ModuleFields } from '../module-host/module-types.js';
 import type { Account } from '../shared/account.js';
-import type { HouseholdAccount } from '../modules/household/household-account.js';
-import {
-  DEFAULT_HOUSEHOLD_PREFERENCES,
-  type HouseholdPreferences,
-} from '../modules/household/household-preferences.js';
 import type { Observation } from '../shared/observation.js';
-import type { Transaction } from '../modules/household/transaction.js';
-import {
-  INCOME_CATEGORY_ID,
-  INCOME_CATEGORY_NAME,
-  type Category,
-} from '../modules/household/category.js';
 
-/** The steps of the setup dialog, in order. */
-export type SetupStep = 'accounts' | 'categories' | 'import';
+/** The name of a finished step of the setup dialog; a module names the steps it adds. */
+export type SetupStep = string;
 
 /** Where setup stands, so unfinished steps can be reached from their normal screens (S1.11). */
 export interface SetupState {
@@ -46,44 +34,11 @@ export interface HouseholdSettings {
 }
 
 /** The budget held in memory (AD-1); every edit goes through a command (AD-4). */
-export interface BudgetModel {
+export interface BudgetModel extends ModuleFields {
   readonly settings: HouseholdSettings;
   readonly accounts: readonly Account[];
-  /** Household settings by account id; an account may have none. */
-  readonly householdAccounts: readonly HouseholdAccount[];
-  readonly householdPreferences: HouseholdPreferences;
   /** Dated values for accounts and entries, oldest added first. */
   readonly observations: readonly Observation[];
-  readonly categories: readonly Category[];
-  /** The household module's transactions (AD-6), in the order they were added. */
-  readonly transactions: readonly Transaction[];
   /** The content of each part of a registered module this model has no typed field for, by part name. */
   readonly moduleParts: Readonly<Record<string, unknown>>;
-}
-
-/**
- * Make the model a new file starts with: no accounts, and the Income category when Household is on.
- * @param name - The budget name.
- * @param clock - Supplies the creation date.
- * @param enabledModules - The modules to switch on; both shipped ones unless the caller says.
- * @returns The new model.
- */
-export function createBudget(
-  name: string,
-  clock: Clock,
-  enabledModules: readonly string[] = [MODULE.household, MODULE.networth],
-): BudgetModel {
-  const household = enabledModules.includes(MODULE.household);
-  return {
-    settings: { name, createdOn: clock.today(), setup: { completedSteps: [] }, enabledModules },
-    accounts: [],
-    householdAccounts: [],
-    householdPreferences: DEFAULT_HOUSEHOLD_PREFERENCES,
-    observations: [],
-    categories: household
-      ? [{ id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null }]
-      : [],
-    transactions: [],
-    moduleParts: {},
-  };
 }
