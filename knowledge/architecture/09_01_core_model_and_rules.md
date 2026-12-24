@@ -30,6 +30,8 @@ key_files:
   - packages/renderer/src/modules/household/import/import-flow.ts
   - packages/renderer/src/modules/household/import/import-launcher.tsx
   - packages/renderer/src/modules/household/import/import-queue.ts
+  - packages/renderer/src/modules/household/import/import-step.tsx
+  - packages/renderer/src/modules/household/import/account-transactions.tsx
   - packages/core/src/modules/household/classify.ts
 ---
 
