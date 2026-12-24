@@ -8,12 +8,12 @@
 
 /**
  * One account's detail view (S1.17 to S1.19, S1.22): its settings and balance, the buttons that
- * archive, unarchive or delete it, and its transactions.
+ * archive, unarchive or delete it, and the modules' cards.
  */
 
 import { useRef, useState, type ReactElement } from 'react';
 
-import type { Command, CommandFailure, LocalDate } from '@folio/core';
+import type { BudgetModel, Command, CommandFailure, LocalDate } from '@folio/core';
 
 import { testIds } from '../app/test-ids.js';
 import {
@@ -25,6 +25,7 @@ import {
   type AccountView,
 } from '../accounts/account-view.js';
 import type { AccountFactSection } from '../module-host/ui-module-host.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { accountTexts } from '../accounts/account-text.js';
 import {
   ACCOUNTS_TEXT,
@@ -54,12 +55,11 @@ const ACTION_ICON: Readonly<Record<AccountAction, AppIconName>> = {
 
 /** Properties of `AccountDetail`. */
 export interface AccountDetailProps {
+  readonly model: BudgetModel;
   readonly view: AccountView;
   readonly today: LocalDate;
   /** Runs a command on the open budget; returns why it was refused, or null. */
   readonly onCommand: (command: Command) => CommandFailure | null;
-  /** Opens the import dialog with this account chosen (S1.21). */
-  readonly onImport: () => void;
   readonly onBack: () => void;
   /** Called once the account is deleted, so the list can take focus. */
   readonly onDeleted: () => void;
@@ -260,23 +260,16 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
           </CollapsedSection>
         )}
       </Card>
-      <Card title={ACCOUNTS_TEXT.transactionsTitle}>
-        <SecondaryText>
-          {view.transactionCount === 0
-            ? ACCOUNTS_TEXT.transactionsEmpty
-            : ACCOUNTS_TEXT.transactionsImported(view.transactionCount)}
-        </SecondaryText>
-        {!view.detail.archived && (
-          <ButtonRow>
-            <ActionButton
-              label={ACCOUNTS_TEXT.importCsv}
-              icon="import"
-              onClick={props.onImport}
-              testId={ids.importCsv}
-            />
-          </ButtonRow>
-        )}
-      </Card>
+      {UI_REGISTRY.accountCards
+        .filter((card) => props.model.settings.enabledModules.includes(card.module))
+        .map((card) => (
+          <card.component
+            key={card.key}
+            model={props.model}
+            account={view.account}
+            isArchived={view.detail.archived}
+          />
+        ))}
       <ConfirmDialog
         open={confirmingDelete}
         title={ACCOUNTS_TEXT.deleteTitle}

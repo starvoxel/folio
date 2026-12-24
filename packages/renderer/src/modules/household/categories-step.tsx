@@ -12,7 +12,7 @@
 
 import { useState, type ReactElement } from 'react';
 
-import { CATEGORY_TEMPLATES, INCOME_CATEGORY_ID, TEMPLATE_IDS, type IdSource } from '@folio/core';
+import { CATEGORY_TEMPLATES, INCOME_CATEGORY_ID, TEMPLATE_IDS } from '@folio/core';
 
 import { testIds } from '../../app/test-ids.js';
 import {
@@ -36,13 +36,13 @@ import {
 } from './setup-categories.js';
 import { SETUP_TEXT } from '../../setup/setup-messages.js';
 import { CATEGORY_FAILURE_TEXT, HOUSEHOLD_TEXT, TEMPLATE_LABEL } from './messages.js';
-import type { StepProps } from '../../setup/steps/step-props.js';
+import type { ModuleScreenProps } from '../../setup/steps/step-props.js';
 
 /**
  * @param props - The draft, the id source and the handler.
  * @returns The template choice and the categories to review.
  */
-export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): ReactElement {
+export function CategoriesStep(props: ModuleScreenProps): ReactElement {
   const draft = props.draft.household ?? NO_CATEGORIES;
   const onChange = (household: CategoryDraft): void => {
     props.onChange({ ...props.draft, household });

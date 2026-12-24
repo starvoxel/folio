@@ -7,13 +7,13 @@
 // ------------------------------
 
 /**
- * Starts the modules' user interface: each module registers its label, setup screens, account
- * fields and account facts with a host, which collects them. The host knows no module.
+ * Starts the modules' user interface: each module registers what it adds to the app with
+ * a host, which collects it. The host knows no module.
  */
 
 import type { ComponentType } from 'react';
 
-import type { BudgetModel, Id, IdSource } from '@folio/core';
+import type { Account, BudgetModel, Id } from '@folio/core';
 
 import type { PageId } from '../app/pages.js';
 import type { AccountFormIds } from '../app/test-ids.js';
@@ -25,12 +25,27 @@ import type {
   ModuleSetupStep,
   SetupModules,
 } from '../setup/setup-draft.js';
-import type { StepProps } from '../setup/steps/step-props.js';
+import type { ModuleScreenProps } from '../setup/steps/step-props.js';
 
 /** A setup screen of a module, with its heading and what it shows. */
 export interface ModuleSetupScreen extends Omit<ModuleSetupStep, 'module'> {
   readonly title: string;
-  readonly component: ComponentType<StepProps & { readonly ids: IdSource }>;
+  readonly component: ComponentType<ModuleScreenProps>;
+}
+
+/** What a card on an account's detail view is given. */
+export interface AccountCardProps {
+  readonly model: BudgetModel;
+  readonly account: Account;
+  /** An archived account is read-only. */
+  readonly isArchived: boolean;
+}
+
+/** A card of a module, with a key of its own. */
+export interface ModuleAccountCard {
+  readonly key: string;
+  readonly module: string;
+  readonly component: ComponentType<AccountCardProps>;
 }
 
 /** What a module's part of the account form is given. */
@@ -76,6 +91,8 @@ export interface UiModuleHost {
   readonly joinAccounts: (settings: Omit<ModuleAccountForm, 'module'>) => void;
   /** A fact about each account on the Accounts page. */
   readonly addAccountFact: (fact: AccountFact) => void;
+  /** A card under an account's own on its detail view, shown while the module is on. */
+  readonly addAccountCard: (component: ComponentType<AccountCardProps>) => void;
   /** A dialog the app draws over every page; it shows nothing until the app state opens it. */
   readonly addDialog: (component: ComponentType) => void;
   /** The screen of one of the app's pages, which shows a placeholder until a module has one. */
@@ -107,6 +124,7 @@ export interface UiRegistry extends SetupModules {
   readonly steps: readonly (ModuleSetupScreen & { readonly module: string })[];
   readonly accounts: readonly ModuleAccountForm[];
   readonly accountFacts: readonly AccountFact[];
+  readonly accountCards: readonly ModuleAccountCard[];
   readonly dialogs: readonly ModuleDialog[];
   readonly refusalEvents: readonly RefusalEvent[];
   readonly pages: ReadonlyMap<PageId, ComponentType>;
@@ -123,6 +141,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const steps: UiRegistry['steps'][number][] = [];
   const accounts: ModuleAccountForm[] = [];
   const accountFacts: AccountFact[] = [];
+  const accountCards: ModuleAccountCard[] = [];
   const dialogs: ModuleDialog[] = [];
   const pages = new Map<PageId, ComponentType>();
   const refusalEvents: RefusalEvent[] = [];
@@ -140,6 +159,13 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
       },
       addAccountFact: (fact) => {
         accountFacts.push(fact);
+      },
+      addAccountCard: (component) => {
+        accountCards.push({
+          key: `${name}-${String(accountCards.length)}`,
+          module: name,
+          component,
+        });
       },
       addDialog: (component) => {
         dialogs.push({ key: `${name}-${String(dialogs.length)}`, component });
@@ -164,6 +190,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
     steps,
     accounts,
     accountFacts,
+    accountCards,
     dialogs,
     settingsSections,
     refusalEvents,
