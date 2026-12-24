@@ -11,7 +11,6 @@
 import type { ReactElement } from 'react';
 
 import { useAppServices } from '../app/app-services.js';
-import { openImport } from '../app/app-state.js';
 import { PAGES } from '../app/pages.js';
 import { testIds } from '../app/test-ids.js';
 import { useOpenBudget } from '../app/use-open-budget.js';
@@ -24,7 +23,7 @@ import { AccountsContent } from './accounts-content.js';
  * @returns The page element.
  */
 export function AccountsPage(): ReactElement {
-  const { clock, ids, store } = useAppServices();
+  const { clock, ids } = useAppServices();
   const open = useOpenBudget();
   return (
     <Page title={PAGES.accounts.title} testId={testIds.page('accounts')}>
@@ -40,9 +39,6 @@ export function AccountsPage(): ReactElement {
           onCommand={(command) => {
             const result = open.document.dispatch(command);
             return result.ok ? null : result.error;
-          }}
-          onImport={(accountId) => {
-            store.setState((state) => openImport(state, { files: [], accountId }));
           }}
         />
       )}

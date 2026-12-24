@@ -24,13 +24,19 @@ import {
   HOUSEHOLD_MODULE,
   NETWORTH_MODULE,
 } from '@folio/core';
+import { createMockHost } from '@folio/host-api';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useRef, useState, type ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { ACCOUNT_ACTION, BALANCE_INPUT_FAILURE } from '../accounts/account-view.js';
 import { ACCOUNTS_TEXT, BALANCE_FAILURE_TEXT } from '../accounts/accounts-messages.js';
+import { AppServicesProvider } from '../app/app-services.js';
+import { createAppStore, showOpenFile, type AppStore } from '../app/app-state.js';
 import { testIds } from '../app/test-ids.js';
+import { IMPORT_ENTRY_TEXT } from '../modules/household/import/import-messages.js';
+import { createDocumentController } from '../session/document-controller.js';
+import { createHostSession } from '../session/host-session.js';
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { AccountsContent } from './accounts-content.js';
 
@@ -96,14 +102,12 @@ const archiveCard: Command = { kind: COMMAND_KIND.archiveAccount, id: card, on: 
  * @param props.initial - The model to start from.
  * @param props.context - The locked months and checks.
  * @param props.ids - Supplies the ids of added accounts.
- * @param props.onImport - Receives the account an import is asked for.
  * @returns The content with live state.
  */
 function Harness(props: {
   readonly initial: BudgetModel;
   readonly context: CommandContext;
   readonly ids: IdSource;
-  readonly onImport: (accountId: typeof everyday) => void;
 }): ReactElement {
   const [model, setModel] = useState(props.initial);
   // Read by each command, as the open budget's store is, so commands in one handler build on each other.
@@ -117,31 +121,41 @@ function Harness(props: {
     setModel(applied.value.model);
     return null;
   };
-  return (
-    <AccountsContent
-      model={model}
-      today={today}
-      ids={props.ids}
-      onCommand={onCommand}
-      onImport={props.onImport}
-    />
-  );
+  return <AccountsContent model={model} today={today} ids={props.ids} onCommand={onCommand} />;
 }
 
 /**
  * @param model - The budget to show.
  * @param context - What commands are checked against.
  * @param idSource - Supplies the ids of added accounts.
- * @returns The handler that receives the account an import is asked for.
+ * @returns The app state, which an import is asked for through.
  */
 function show(
   model: BudgetModel,
   context: CommandContext = contextWith(),
   idSource: IdSource = nextIds,
-): Mock<(accountId: typeof everyday) => void> {
-  const onImport = vi.fn<(accountId: typeof everyday) => void>();
-  render(<Harness initial={model} context={context} ids={idSource} onImport={onImport} />);
-  return onImport;
+): AppStore {
+  const clock = fixedClock(today);
+  const host = createMockHost();
+  const store = createAppStore(clock);
+  store.setState((state) => showOpenFile(state, 'Plan.folio'));
+  render(
+    <AppServicesProvider
+      services={{
+        host,
+        store,
+        cspNonce: undefined,
+        formFactor: 'desktop',
+        input: { pointer: 'fine', hover: true },
+        clock,
+        ids: idSource,
+        documents: createDocumentController(createHostSession(host, clock)),
+      }}
+    >
+      <Harness initial={model} context={context} ids={idSource} />
+    </AppServicesProvider>,
+  );
+  return store;
 }
 
 /**
@@ -302,7 +316,7 @@ describe('AccountsContent', () => {
     it('saysWhyThereAreNoTransactions', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
-      expect(screen.getByText(ACCOUNTS_TEXT.transactionsEmpty)).toBeDefined();
+      expect(screen.getByText(IMPORT_ENTRY_TEXT.empty)).toBeDefined();
     });
   });
 
@@ -335,10 +349,16 @@ describe('AccountsContent', () => {
 
   describe('importingFromTheDetail', () => {
     it('asksForAnImportIntoThatAccount', () => {
-      const onImport = show(modelAfter([addEveryday]));
+      const store = show(modelAfter([addEveryday]));
       press(ids.row(everyday));
       press(ids.detail.importCsv);
-      expect(onImport).toHaveBeenCalledExactlyOnceWith(everyday);
+      expect(store.getState().importRequest).toEqual({ files: [], accountId: everyday });
+    });
+
+    it('isLeftOutWhileHouseholdIsOff', () => {
+      show(modelAfter([{ ...addEveryday, household: null }], [NETWORTH_MODULE]));
+      press(ids.row(everyday));
+      expect(screen.queryByTestId(ids.detail.importCsv)).toBeNull();
     });
   });
 
