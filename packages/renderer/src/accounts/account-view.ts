@@ -12,6 +12,7 @@
  */
 
 import {
+  accountActivity,
   accountDetail,
   BALANCE_KIND,
   COMMAND_KIND,
@@ -66,10 +67,11 @@ export interface AccountView extends AccountSummary {
   readonly actions: readonly AccountAction[];
   /**
    * True when no balance is known and there are no transactions, so the balance typed is the
-   * starting balance (S1.18). Once import lands, a balance for an account with history is a
-   * confirmed figure, which the close flow records.
+   * starting balance (S1.18). A balance for an account with history is a confirmed figure, which
+   * the close flow records.
    */
   readonly canEnterBalance: boolean;
+  readonly transactionCount: number;
   /**
    * The starting balance as the person typed it, while it can still be corrected: until the first
    * import dates it (S1.5), and never on an archived account or one with transactions. Null
@@ -87,19 +89,6 @@ export const BALANCE_INPUT_FAILURE = {
 /** One reason a typed balance was refused. */
 export type BalanceInputFailure =
   (typeof BALANCE_INPUT_FAILURE)[keyof typeof BALANCE_INPUT_FAILURE];
-
-const NO_ACTIVITY: AccountActivity = { knownBalances: [], transactions: [] };
-
-/**
- * Read an account's known balances and transactions. The transactions part and the imported
- * balances arrive with CSV import, which fills this in; until then every account has none.
- * @param _model - The model the activity will be read from.
- * @param _accountId - The account.
- * @returns The account's activity.
- */
-export function activityOf(_model: BudgetModel, _accountId: Id<'Account'>): AccountActivity {
-  return NO_ACTIVITY;
-}
 
 /**
  * @param model - The model.
@@ -123,7 +112,7 @@ function summarise(
  */
 export function accountLists(model: BudgetModel): AccountLists {
   const summaries = model.accounts.map((account) =>
-    summarise(model, account, activityOf(model, account.id)),
+    summarise(model, account, accountActivity(model, account.id)),
   );
   return {
     active: summaries.filter((summary) => !summary.detail.archived),
@@ -142,7 +131,7 @@ export function accountLists(model: BudgetModel): AccountLists {
 export function accountView(
   model: BudgetModel,
   accountId: Id<'Account'>,
-  activity: AccountActivity = activityOf(model, accountId),
+  activity: AccountActivity = accountActivity(model, accountId),
 ): AccountView | null {
   const account = model.accounts.find((candidate) => candidate.id === accountId);
   if (account === undefined) {
@@ -160,6 +149,7 @@ export function accountView(
   return {
     ...summary,
     actions,
+    transactionCount: activity.transactions.length,
     canEnterBalance: editable && summary.detail.balance.kind === BALANCE_KIND.unknown,
     correctableStartingBalance:
       editable && starting !== null && starting.on === null

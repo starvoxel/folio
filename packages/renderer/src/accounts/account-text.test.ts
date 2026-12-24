@@ -9,9 +9,11 @@
 import {
   BALANCE_KIND,
   BALANCE_SOURCE,
+  BUNDLED_PROFILES,
   id,
   localDate,
   money,
+  TRANSFER_TREATMENT,
   type Account,
   type AccountDetail,
 } from '@folio/core';
@@ -96,6 +98,19 @@ describe('accountTexts', () => {
         ACCOUNTS_TEXT.notTracked,
         ACCOUNTS_TEXT.notTracked,
       ]);
+    });
+  });
+
+  describe('aProviderSetByAnImport', () => {
+    it('isShownByTheProfilesName', () => {
+      const [profile] = BUNDLED_PROFILES;
+      const household = {
+        provider: profile?.id ?? null,
+        includeInAnalysis: true,
+        transferTreatment: TRANSFER_TREATMENT.notApplicable,
+      };
+      const texts = accountTexts({ account: card, detail: detailWith({ household }) });
+      expect(texts.provider).toBe(profile?.name);
     });
   });
 
