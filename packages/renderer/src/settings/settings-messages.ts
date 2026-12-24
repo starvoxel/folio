@@ -1,0 +1,184 @@
+// ------------------------------
+// settings-messages.ts
+//
+// Author: Starvoxel AI Agent - 2026-12-24
+//
+// Copyright (c) Starvoxel. All rights reserved.
+// ------------------------------
+
+/** Every text the Settings page shows, so wording changes in one place. */
+
+import {
+  AMOUNT_KIND,
+  MAX_THRESHOLD,
+  MONEY_OUT_SIGN,
+  PREFERENCE_FAILURE,
+  type CommandFailure,
+  type ThemePreference,
+  type ThresholdName,
+} from '@folio/core';
+
+import {
+  DATE_KIND,
+  PROFILE_PROBLEM,
+  type AmountKind,
+  type DateKind,
+  type MoneyOutSign,
+  type ProfileProblem,
+} from './profile-form.js';
+
+/** The names of the themes. */
+export const THEME_LABEL: Readonly<Record<ThemePreference, string>> = {
+  light: 'Light',
+  dark: 'Dark',
+  system: 'System',
+};
+
+/** The texts of the settings kept on this computer. */
+export const MACHINE_TEXT = {
+  appearance: 'Appearance',
+  theme: 'Theme',
+  reset: 'Reset',
+  resetNote: 'Put the settings on this computer back to their defaults.',
+  resetSettings: 'Reset settings',
+  confirmTitle: 'Reset settings?',
+  confirmMessage: 'The theme goes back to following the system. Your budget file is not changed.',
+  confirm: 'Reset',
+  cancel: 'Cancel',
+} as const;
+
+/** The texts of the suspicious-check limits (I1.24). */
+export const THRESHOLD_TEXT = {
+  title: 'Transactions to check',
+  note: 'An import marks transactions that look unusual. These limits decide which. They change the next import, never one already made.',
+  newMerchant: 'A large charge from a new merchant',
+  repeated: 'The same merchant charging again and again',
+  aboveNorm: 'A charge far above what a merchant usually takes',
+  foreign: 'A charge in another currency',
+  save: 'Save',
+  reset: 'Reset to defaults',
+  saved: 'Saved. The next import uses these limits.',
+} as const;
+
+/** The label of each limit. */
+export const THRESHOLD_LABEL: Readonly<Record<ThresholdName, string>> = {
+  largeAmount: 'Amount from',
+  largeMultiple: 'And times your usual charge',
+  repeatCount: 'Number of charges',
+  repeatWindowDays: 'Within how many days',
+  normMultiple: 'Times the usual charge',
+  normMinRows: 'After how many earlier charges',
+  homeCurrency: 'Your currency',
+};
+
+const MULTIPLE_PROBLEM = `Enter a number from 1 to ${String(MAX_THRESHOLD.multiple)}.`;
+
+/** What to enter when a limit cannot be used. */
+export const THRESHOLD_PROBLEM: Readonly<Record<ThresholdName, string>> = {
+  largeAmount: 'Enter an amount, such as 500.',
+  largeMultiple: MULTIPLE_PROBLEM,
+  repeatCount: `Enter a whole number from 2 to ${String(MAX_THRESHOLD.count)}.`,
+  repeatWindowDays: `Enter a whole number from 0 to ${String(MAX_THRESHOLD.windowDays)}.`,
+  normMultiple: MULTIPLE_PROBLEM,
+  normMinRows: `Enter a whole number from 1 to ${String(MAX_THRESHOLD.count)}.`,
+  homeCurrency: 'Enter a three-letter code, such as CAD.',
+};
+
+/** The texts of the provider profiles (I1.18). */
+export const PROFILE_TEXT = {
+  title: 'Bank file formats',
+  note: 'Folio reads a CSV file with the format that fits it. To change a built-in format, copy it and edit the copy. The copy is used first when both fit.',
+  columnName: 'Format',
+  columnSource: 'Made by',
+  columnAccounts: 'Accounts that use it',
+  builtIn: 'Built in',
+  own: 'You',
+  open: (name: string): string => `Open the format ${name}`,
+  back: 'Back to formats',
+  copy: 'Copy',
+  copyName: (name: string): string => `${name} (copy)`,
+  nextCopyName: (name: string, count: number): string => `${name} (copy ${String(count)})`,
+  edit: 'Edit',
+  editTitle: 'Edit a format',
+  delete: 'Delete',
+  save: 'Save',
+  cancel: 'Cancel',
+  name: 'Name',
+  columnNames: 'Columns in the file',
+  columnNamesHint: 'The names in order, with commas between. You can paste the line from the file.',
+  hasHeaderRow: 'The file has a line with the column names',
+  firstLineMarker: 'Text above that line (optional)',
+  firstLineMarkerHint: 'Only files with this text above the column names are read.',
+  date: 'Date',
+  dateKind: 'How the file gives the date',
+  dateColumn: 'Date column',
+  dateFormat: 'How the date is written',
+  yearColumn: 'Year column',
+  monthColumn: 'Month column',
+  dayColumn: 'Day column',
+  description: 'Description',
+  descriptionNote: 'Text from the columns you turn on is joined in the order of the file.',
+  noColumns: 'Enter the columns in the file first.',
+  amount: 'Amount',
+  amountKind: 'How the file gives the amount',
+  amountColumn: 'Amount column',
+  moneyOut: 'Money going out is',
+  debitColumn: 'Money out column',
+  creditColumn: 'Money in column',
+  others: 'Other columns',
+  balanceColumn: 'Balance column',
+  currencyColumn: 'Currency column',
+  pendingColumn: 'Column that says a row is pending',
+  pendingValues: 'Words that mean pending',
+  pendingValuesHint: 'With commas between. These rows are never imported.',
+  pending: 'Pending rows',
+  pendingWhen: (column: string, values: string): string => `${column} is ${values}`,
+  notInFile: 'Not in the file',
+  chooseColumn: 'Choose a column',
+  deleteTitle: 'Delete this format?',
+  deleteUnused: 'No account uses it.',
+  deleteUsed: (count: number): string =>
+    `${count === 1 ? '1 account uses' : `${String(count)} accounts use`} it. Transactions already imported stay. The next file you import sets the provider again.`,
+  deleteConfirm: 'Delete format',
+} as const;
+
+/** The ways a file can give a date. */
+export const DATE_KIND_LABEL: Readonly<Record<DateKind, string>> = {
+  [DATE_KIND.single]: 'One column',
+  [DATE_KIND.split]: 'Year, month and day columns',
+};
+
+/** The ways a file can give an amount. */
+export const AMOUNT_KIND_LABEL: Readonly<Record<AmountKind, string>> = {
+  [AMOUNT_KIND.signed]: 'One column',
+  [AMOUNT_KIND.debitCredit]: 'Money out and money in columns',
+};
+
+/** The sign that means money going out. */
+export const MONEY_OUT_LABEL: Readonly<Record<MoneyOutSign, string>> = {
+  [MONEY_OUT_SIGN.negative]: 'Negative',
+  [MONEY_OUT_SIGN.positive]: 'Positive',
+};
+
+/** What to do about each problem of the profile editor. */
+export const PROFILE_PROBLEM_TEXT: Readonly<Record<ProfileProblem, string>> = {
+  [PROFILE_PROBLEM.required]: 'This cannot be empty.',
+  [PROFILE_PROBLEM.chooseColumn]: 'Choose one of the columns in the file.',
+  [PROFILE_PROBLEM.chooseDescription]: 'Turn on at least one column.',
+  [PROFILE_PROBLEM.unnamedColumn]: 'Name every column. Two commas have nothing between them.',
+  [PROFILE_PROBLEM.repeatedColumn]: 'Give each column its own name.',
+  [PROFILE_PROBLEM.nameTaken]: 'You already have a format with this name.',
+};
+
+const REFUSAL_TEXT: Readonly<Partial<Record<CommandFailure['code'], string>>> = {
+  [PREFERENCE_FAILURE.unknownProfile]: 'This format was already deleted.',
+};
+
+/**
+ * Say why a settings change was refused.
+ * @param failure - The refusal.
+ * @returns A message that names nothing from the budget.
+ */
+export function settingsRefusalText(failure: CommandFailure): string {
+  return REFUSAL_TEXT[failure.code] ?? 'That change could not be made. Nothing was changed.';
+}

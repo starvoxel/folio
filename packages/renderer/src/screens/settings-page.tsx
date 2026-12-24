@@ -6,98 +6,46 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The Settings page: the theme choice (H1.9) and a reset that asks for confirmation first. */
+/** The Settings page: every registered section, in order (H1.9). */
 
-import { useState, type ReactElement } from 'react';
-
-import { THEME_PREFERENCES, type ThemePreference } from '@folio/core';
+import type { ReactElement } from 'react';
 
 import { useAppServices } from '../app/app-services.js';
-import { chooseTheme } from '../app/app-state.js';
 import { PAGES } from '../app/pages.js';
 import { testIds } from '../app/test-ids.js';
-import { useAppState } from '../app/use-app-state.js';
-import {
-  ActionButton,
-  Card,
-  ChoiceGroup,
-  ConfirmDialog,
-  Page,
-  SecondaryText,
-} from '../ui/fluent/index.js';
-
-const THEME_LABELS: Readonly<Record<ThemePreference, string>> = {
-  light: 'Light',
-  dark: 'Dark',
-  system: 'System',
-};
+import { useOpenBudget } from '../app/use-open-budget.js';
+import { SETTINGS_SECTIONS } from '../settings/settings-registry.js';
+import { SETTINGS_HOME, type SettingsSection } from '../settings/settings-section.js';
+import { Page } from '../ui/fluent/index.js';
 
 /**
- * The Settings page. It holds the theme choice (H1.9) and a reset with a confirmation dialog;
- * the other settings arrive with their features.
+ * The Settings page. The sections kept in the budget show while one is open that uses them.
  * @returns The page element.
  */
 export function SettingsPage(): ReactElement {
-  const { host, store } = useAppServices();
-  const state = useAppState(store);
-  const [confirmingReset, setConfirmingReset] = useState(false);
-
-  const applyTheme = (theme: ThemePreference): void => {
-    store.setState((current) => chooseTheme(current, theme));
-    const save = async (): Promise<void> => {
-      try {
-        await host.writeSettings({ theme });
-      } catch {
-        // The choice still applies for this session; the next change tries to save again.
-      }
-    };
-    void save();
-  };
-
-  return (
-    <Page title={PAGES.settings.title} testId={testIds.page('settings')}>
-      <Card title="Appearance">
-        <ChoiceGroup
-          label="Theme"
-          choices={THEME_PREFERENCES.map((theme) => ({
-            value: theme,
-            label: THEME_LABELS[theme],
-            testId: testIds.settings.themeOption(theme),
-          }))}
-          value={state.themePreference}
-          onChange={applyTheme}
-          testId={testIds.settings.theme}
-        />
-      </Card>
-      <Card title="Reset">
-        <SecondaryText>Put the settings on this computer back to their defaults.</SecondaryText>
-        <div>
-          <ActionButton
-            label="Reset settings"
-            icon="reset"
-            testId={testIds.settings.reset}
-            onClick={() => {
-              setConfirmingReset(true);
-            }}
-          />
-        </div>
-      </Card>
-      <ConfirmDialog
-        open={confirmingReset}
-        title="Reset settings?"
-        message="The theme goes back to following the system. Your budget file is not changed."
-        confirmLabel="Reset"
-        confirmIcon="reset"
-        cancelLabel="Cancel"
-        testId={testIds.dialog.resetSettings}
-        onConfirm={() => {
-          applyTheme('system');
-          setConfirmingReset(false);
-        }}
-        onCancel={() => {
-          setConfirmingReset(false);
+  const { ids } = useAppServices();
+  const open = useOpenBudget();
+  const render = (section: SettingsSection): ReactElement | null => {
+    if (section.home === SETTINGS_HOME.machine) {
+      const MachineSection = section.component;
+      return <MachineSection key={section.id} />;
+    }
+    const BudgetSection = section.component;
+    return open?.state.model.settings.enabledModules.includes(section.module) === true ? (
+      <BudgetSection
+        key={section.id}
+        model={open.state.model}
+        ids={ids}
+        onCommand={(command) => {
+          const result = open.document.dispatch(command);
+          return result.ok ? null : result.error;
         }}
       />
+    ) : null;
+  };
+  return (
+    <Page title={PAGES.settings.title} testId={testIds.page('settings')}>
+      {SETTINGS_SECTIONS.map(render)}
     </Page>
   );
 }

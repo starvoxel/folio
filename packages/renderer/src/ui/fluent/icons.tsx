@@ -26,6 +26,7 @@ import {
   ArrowUndo24Regular,
   BuildingBank24Regular,
   Checkmark24Regular,
+  Copy24Regular,
   Delete24Regular,
   Dismiss24Regular,
   Edit24Regular,
@@ -58,6 +59,7 @@ export type AppIconName =
   | 'finish'
   | 'dismiss'
   | 'add'
+  | 'copy'
   | 'edit'
   | 'save'
   | 'delete'
@@ -108,6 +110,8 @@ export function AppIcon(props: { readonly name: AppIconName }): ReactElement {
       return <Dismiss24Regular aria-hidden />;
     case 'add':
       return <Add24Regular aria-hidden />;
+    case 'copy':
+      return <Copy24Regular aria-hidden />;
     case 'edit':
       return <Edit24Regular aria-hidden />;
     case 'save':

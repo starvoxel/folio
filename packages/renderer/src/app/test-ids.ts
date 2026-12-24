@@ -47,6 +47,14 @@ function accountFormIds(prefix: string): AccountFormIds {
 }
 
 /**
+ * @param name - A camelCase name, such as a field's.
+ * @returns The name in kebab-case.
+ */
+function kebab(name: string): string {
+  return name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/**
  * The `data-testid` convention: lower-case kebab-case, area first, then the thing, for example
  * `nav-overview`, `topbar-undo`, `settings-theme-dark`, `dialog-reset-settings-confirm`. Ids are
  * stable names for test tooling (AD-15); they never change because a label does. A control that
@@ -71,6 +79,29 @@ export const testIds = {
     theme: 'settings-theme',
     themeOption: (theme: ThemePreference): string => `settings-theme-${theme}`,
     reset: 'settings-reset',
+    thresholds: {
+      field: (name: string): string => `settings-threshold-${kebab(name)}`,
+      save: 'settings-threshold-save',
+      reset: 'settings-threshold-reset',
+      saved: 'settings-threshold-saved',
+      error: 'settings-threshold-error',
+    },
+    profile: {
+      list: 'settings-profiles',
+      row: (id: string): string => `settings-profile-${id}`,
+      back: 'settings-profile-back',
+      source: 'settings-profile-source',
+      fact: (name: string): string => `settings-profile-fact-${name}`,
+      field: (name: string): string => `settings-profile-field-${kebab(name)}`,
+      descriptionColumn: (index: number): string =>
+        `settings-profile-description-column-${String(index)}`,
+      copy: 'settings-profile-copy',
+      edit: 'settings-profile-edit',
+      delete: 'settings-profile-delete',
+      save: 'settings-profile-save',
+      cancel: 'settings-profile-cancel',
+      error: 'settings-profile-error',
+    },
   },
   setup: {
     dialog: 'dialog-setup',
@@ -140,6 +171,7 @@ export const testIds = {
   dialog: {
     resetSettings: 'dialog-reset-settings',
     deleteAccount: 'dialog-delete-account',
+    deleteProfile: 'dialog-delete-profile',
     closePrompt: 'dialog-close-prompt',
   },
 } as const;
