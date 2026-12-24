@@ -10,9 +10,20 @@
 
 import type { ReactElement } from 'react';
 
-import { Button, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+
+import { AppIcon, type AppIconName } from './icons.js';
 
 const useStyles = makeStyles({
+  // Fluent fills a disabled button; in the dark theme that fill is a near-black block on a
+  // dialog, so it is outlined instead, the same in both themes.
+  disabled: {
+    backgroundColor: tokens.colorTransparentBackground,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStrokeDisabled}`,
+    ':hover': {
+      backgroundColor: tokens.colorTransparentBackground,
+    },
+  },
   danger: {
     color: tokens.colorStatusDangerForeground1,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusDangerBorder1}`,
@@ -23,36 +34,112 @@ const useStyles = makeStyles({
   },
 });
 
-/** Properties of `ActionButton`. */
-export interface ActionButtonProps {
+const APPEARANCE = {
+  primary: 'primary',
+  secondary: 'secondary',
+  danger: 'secondary',
+  subtle: 'subtle',
+} as const;
+
+type Emphasis = keyof typeof APPEARANCE;
+
+/** The jobs whose buttons look the same everywhere, so one Add or Delete reads like every other. */
+export const ACTION_KINDS = [
+  'add',
+  'save',
+  'cancel',
+  'close',
+  'back',
+  'next',
+  'finish',
+  'delete',
+] as const;
+
+/** Selects the filled buttons; a view has at most one. */
+export const FILLED_BUTTON = '[data-emphasis="primary"]';
+
+/** A job from `ACTION_KINDS`. */
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+interface Look {
+  readonly emphasis: Emphasis;
+  readonly icon: AppIconName;
+  /** True when the icon follows the label, as the arrow of Next points onward. */
+  readonly iconAfter?: boolean;
+}
+
+// Only Next and Finish are filled: a view has at most one filled button, and in a dialog it
+// moves the flow on (AD-15). Add and Save are outlined; their icon marks them.
+const KIND_LOOK: Readonly<Record<ActionKind, Look>> = {
+  add: { emphasis: 'secondary', icon: 'add' },
+  save: { emphasis: 'secondary', icon: 'save' },
+  cancel: { emphasis: 'secondary', icon: 'dismiss' },
+  close: { emphasis: 'secondary', icon: 'dismiss' },
+  back: { emphasis: 'secondary', icon: 'back' },
+  next: { emphasis: 'primary', icon: 'next', iconAfter: true },
+  finish: { emphasis: 'primary', icon: 'finish' },
+  delete: { emphasis: 'danger', icon: 'delete' },
+};
+
+/** Properties of `ActionButton` other than its look. */
+interface ActionButtonBase {
   readonly label: string;
   readonly onClick: () => void;
   readonly testId: string;
-  /**
-   * The primary action of a page or dialog uses `primary`; an action that hides or removes data,
-   * such as archive or delete, uses `danger`; everything else is `secondary`.
-   */
-  readonly emphasis?: 'primary' | 'secondary' | 'danger';
   readonly disabled?: boolean;
   /** Put focus on the button when it appears, as on a view that replaced the one with focus. */
   readonly autoFocus?: boolean;
+  /** The id of the text that says more about what the button does. */
+  readonly describedBy?: string;
 }
 
+/** Properties of `ActionButton`: a `kind` sets the look, or an emphasis and an icon are chosen. */
+export type ActionButtonProps = ActionButtonBase &
+  (
+    | {
+        /** A button with a shared job takes that job's look from `kind`. */
+        readonly kind: ActionKind;
+        readonly emphasis?: never;
+        readonly icon?: never;
+      }
+    | {
+        readonly kind?: never;
+        /**
+         * The primary action of a page or dialog uses `primary`; an action that hides or removes
+         * data, such as archive, uses `danger`; a way back uses `subtle`; else `secondary`.
+         */
+        readonly emphasis?: Emphasis;
+        /** The icon before the label. Every button carries one, so it reads like the others. */
+        readonly icon: AppIconName;
+      }
+  );
+
 /**
- * A button with text. Icon-only buttons need an accessible name and live in the shell components.
- * @param props - The label, the handler, the test id and the emphasis.
+ * A button with text and an icon beside it. Icon-only buttons are `IconButton`.
+ * @param props - The label, the handler, the test id and the kind or emphasis.
  * @returns The button element.
  */
 export function ActionButton(props: ActionButtonProps): ReactElement {
   const styles = useStyles();
+  const look: Look =
+    props.kind === undefined
+      ? { emphasis: props.emphasis ?? 'secondary', icon: props.icon }
+      : KIND_LOOK[props.kind];
   return (
     <Button
-      appearance={props.emphasis === 'primary' ? 'primary' : 'secondary'}
-      {...(props.emphasis === 'danger' ? { className: styles.danger } : {})}
+      appearance={APPEARANCE[look.emphasis]}
+      icon={<AppIcon name={look.icon} />}
+      iconPosition={look.iconAfter === true ? 'after' : 'before'}
+      className={mergeClasses(
+        look.emphasis === 'danger' && styles.danger,
+        props.disabled === true && styles.disabled,
+      )}
       onClick={props.onClick}
       disabled={props.disabled ?? false}
       autoFocus={props.autoFocus ?? false}
+      aria-describedby={props.describedBy}
       data-testid={props.testId}
+      data-emphasis={look.emphasis}
     >
       {props.label}
     </Button>

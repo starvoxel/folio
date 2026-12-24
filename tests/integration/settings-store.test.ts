@@ -12,6 +12,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { DEFAULT_MACHINE_SETTINGS } from '@folio/core';
+
 import { createSettingsStore } from '../../apps/desktop/src/main/settings-store.js';
 
 let directory = '';
@@ -35,8 +37,9 @@ describe('createSettingsStore', () => {
     it('roundTripsTheSettingsThroughARealFile', async () => {
       const store = createSettingsStore(directory);
       await store.write({ theme: 'dark' });
-      expect(await store.read()).toEqual({ theme: 'dark' });
+      expect(await store.read()).toEqual({ ...DEFAULT_MACHINE_SETTINGS, theme: 'dark' });
       expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual({
+        ...DEFAULT_MACHINE_SETTINGS,
         theme: 'dark',
       });
     });
@@ -46,7 +49,10 @@ describe('createSettingsStore', () => {
     it('isCreatedOnWrite', async () => {
       const nested = join(directory, 'a', 'b');
       await createSettingsStore(nested).write({ theme: 'light' });
-      expect(await createSettingsStore(nested).read()).toEqual({ theme: 'light' });
+      expect(await createSettingsStore(nested).read()).toEqual({
+        ...DEFAULT_MACHINE_SETTINGS,
+        theme: 'light',
+      });
     });
   });
 
@@ -54,9 +60,9 @@ describe('createSettingsStore', () => {
     it('storesOnlyValidSettings', async () => {
       const store = createSettingsStore(directory);
       await store.write({ theme: 'dark', secret: 'x'.repeat(100_000), nested: { a: 1 } });
-      expect(await store.read()).toEqual({ theme: 'dark' });
+      expect(await store.read()).toEqual({ ...DEFAULT_MACHINE_SETTINGS, theme: 'dark' });
       await store.write({ theme: 'neon' });
-      expect(await store.read()).toEqual({ theme: 'system' });
+      expect(await store.read()).toEqual({ ...DEFAULT_MACHINE_SETTINGS, theme: 'system' });
     });
   });
 
@@ -64,7 +70,7 @@ describe('createSettingsStore', () => {
     it('storesTheDefaults', async () => {
       const store = createSettingsStore(directory);
       await store.write('hello');
-      expect(await store.read()).toEqual({ theme: 'system' });
+      expect(await store.read()).toEqual({ ...DEFAULT_MACHINE_SETTINGS, theme: 'system' });
     });
   });
 
