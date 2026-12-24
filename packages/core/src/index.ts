@@ -190,6 +190,16 @@ export {
   type PostedAmount,
 } from './modules/household/account-balance.js';
 export {
+  PREFERENCE_COMMAND,
+  PREFERENCE_FAILURE,
+  type PreferenceCommand,
+} from './modules/household/preference-commands.js';
+export {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  MAX_TRANSFER_WINDOW_DAYS,
+  type HouseholdPreferences,
+} from './modules/household/household-preferences.js';
+export {
   CATEGORY_COMMAND,
   CATEGORY_FAILURE,
   type CategoryCommand,

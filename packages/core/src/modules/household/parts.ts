@@ -10,13 +10,15 @@
 
 import { carriedJsonSchema } from '../../file/part-schemas.js';
 import type { PartDeclaration } from '../../file/parts.js';
+import { DEFAULT_HOUSEHOLD_PREFERENCES } from './household-preferences.js';
 import {
   accountSettingsPartSchema,
   categoriesPartSchema,
+  preferencesPartSchema,
   transactionLineSchema,
 } from './part-schemas.js';
 
-/** The household module: account settings, categories, transactions and rules. */
+/** The household module: account settings, preferences, categories, transactions and rules. */
 export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
   {
     name: 'account-settings',
@@ -24,6 +26,13 @@ export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
     schema: accountSettingsPartSchema,
     carried: false,
     empty: [],
+  },
+  {
+    name: 'preferences',
+    kind: 'json',
+    schema: preferencesPartSchema,
+    carried: false,
+    empty: DEFAULT_HOUSEHOLD_PREFERENCES,
   },
   { name: 'categories', kind: 'json', schema: categoriesPartSchema, carried: false, empty: [] },
   {

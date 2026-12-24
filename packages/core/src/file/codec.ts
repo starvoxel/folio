@@ -39,9 +39,11 @@ import {
   observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
+import { DEFAULT_HOUSEHOLD_PREFERENCES } from '../modules/household/household-preferences.js';
 import {
   accountSettingsPartSchema,
   categoriesPartSchema,
+  preferencesPartSchema,
   transactionLineSchema,
 } from '../modules/household/part-schemas.js';
 import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
@@ -154,6 +156,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     settings: model.settings,
     accounts: model.accounts,
     'account-settings': model.householdAccounts,
+    preferences: model.householdPreferences,
     observations: model.observations,
     categories: model.categories,
     transactions: model.transactions,
@@ -809,11 +812,17 @@ function assemble(
   const accountSettings = householdRead
     ? validatePart('account-settings', accountSettingsPartSchema, raw['account-settings'])
     : ok([]);
+  const preferences = householdRead
+    ? validatePart('preferences', preferencesPartSchema, raw['preferences'])
+    : ok(DEFAULT_HOUSEHOLD_PREFERENCES);
   const categories = householdRead
     ? validatePart('categories', categoriesPartSchema, raw['categories'])
     : ok([]);
   if (!accountSettings.ok) {
     return accountSettings;
+  }
+  if (!preferences.ok) {
+    return preferences;
   }
   if (!categories.ok) {
     return categories;
@@ -844,6 +853,7 @@ function assemble(
     ),
     accounts: accounts.value,
     householdAccounts: accountSettings.value,
+    householdPreferences: preferences.value,
     categories: categories.value,
     transactions: householdRead
       ? keepValidLines('transactions', transactionLineSchema, raw['transactions'], damagedLines)

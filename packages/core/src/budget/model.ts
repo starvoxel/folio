@@ -16,6 +16,10 @@ import type { LocalDate } from '../domain/local-date.js';
 import { MODULE } from '../file/modules.js';
 import type { Account } from '../shared/account.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
+import {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  type HouseholdPreferences,
+} from '../modules/household/household-preferences.js';
 import type { Observation } from '../shared/observation.js';
 import type { Transaction } from '../modules/household/transaction.js';
 import {
@@ -47,6 +51,7 @@ export interface BudgetModel {
   readonly accounts: readonly Account[];
   /** Household settings by account id; an account may have none. */
   readonly householdAccounts: readonly HouseholdAccount[];
+  readonly householdPreferences: HouseholdPreferences;
   /** Dated values for accounts and entries, oldest added first. */
   readonly observations: readonly Observation[];
   readonly categories: readonly Category[];
@@ -73,6 +78,7 @@ export function createBudget(
     settings: { name, createdOn: clock.today(), setup: { completedSteps: [] }, enabledModules },
     accounts: [],
     householdAccounts: [],
+    householdPreferences: DEFAULT_HOUSEHOLD_PREFERENCES,
     observations: [],
     categories: household
       ? [{ id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null }]

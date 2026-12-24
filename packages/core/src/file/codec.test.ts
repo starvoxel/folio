@@ -422,6 +422,25 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('preferences', () => {
+    it('comeBackAsTheyWentIn', async () => {
+      const model = { ...household, householdPreferences: { transferWindowDays: 9 } };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.householdPreferences).toEqual({
+        transferWindowDays: 9,
+      });
+    });
+
+    it('failNamingThePartWhenTheTransferWindowIsOutOfRange', async () => {
+      const model = { ...household, householdPreferences: { transferWindowDays: 32 } };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(!decoded.ok && decoded.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'preferences',
+      });
+    });
+  });
+
   describe('transactions', () => {
     it('comeBackAsTheyWentIn', async () => {
       const model = { ...household, transactions: [inventedTransaction(0, accountId(1))] };
@@ -983,7 +1002,9 @@ describe('decodeFolio', () => {
         registry: registryWith({ household: { version: 2, migrations: [step] } }),
       });
       expect(decoded.ok).toBe(true);
-      expect(seen).toEqual([['account-settings', 'categories', 'transactions', 'rules']]);
+      expect(seen).toEqual([
+        ['account-settings', 'preferences', 'categories', 'transactions', 'rules'],
+      ]);
     });
 
     it('failNamingTheModuleAndVersionThatStopped', async () => {

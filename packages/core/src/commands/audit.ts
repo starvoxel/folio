@@ -94,6 +94,7 @@ const AUDIT: { readonly [K in ChangePart['kind']]: (part: PartOf<K>) => AuditedE
       transferTreatment: settings.transferTreatment,
     })),
   [PART_KIND.category]: (part) => recorded(part, () => null),
+  [PART_KIND.householdPreferences]: unrecorded,
   [PART_KIND.enabledModules]: unrecorded,
   [PART_KIND.setupProgress]: unrecorded,
   [PART_KIND.modulePart]: unrecorded,

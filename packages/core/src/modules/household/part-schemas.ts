@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { sumMoney } from '../../domain/money.js';
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
+import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
 import { SUSPICIOUS_CODE, type SuspiciousCode } from './import/suspicious-checks.js';
 import {
   CATEGORY_SET_BY,
@@ -34,6 +35,11 @@ export const accountSettingsPartSchema = z.array(
     transferTreatment: z.enum(['notApplicable', 'savings', 'spending']),
   }),
 );
+
+/** The `preferences` part: the household-level settings of the module (AD-11). */
+export const preferencesPartSchema: z.ZodType<HouseholdPreferences> = z.object({
+  transferWindowDays: z.number().refine(isTransferWindow, { error: 'Out of range' }),
+});
 
 /** The `categories` part: a flat list, each with its parent or null. */
 export const categoriesPartSchema = z.array(

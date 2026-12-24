@@ -47,6 +47,7 @@ export const TYPED_PARTS: ReadonlySet<string> = new Set([
   'accounts',
   'observations',
   'account-settings',
+  'preferences',
   'categories',
   'transactions',
 ]);

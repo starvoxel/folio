@@ -16,6 +16,7 @@ import type { Account } from '../shared/account.js';
 import type { BudgetModel, SetupStep } from '../budget/model.js';
 import type { Category } from '../modules/household/category.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
+import type { HouseholdPreferences } from '../modules/household/household-preferences.js';
 import type { Transaction } from '../modules/household/transaction.js';
 import type { Observation } from '../shared/observation.js';
 
@@ -35,6 +36,7 @@ export interface EntityChange<T> {
 export const PART_KIND = {
   account: 'account',
   householdAccount: 'householdAccount',
+  householdPreferences: 'householdPreferences',
   observation: 'observation',
   enabledModules: 'enabledModules',
   setupProgress: 'setupProgress',
@@ -64,6 +66,12 @@ export type ChangePart =
       readonly kind: typeof PART_KIND.transaction;
       readonly scope: YearMonth;
     } & EntityChange<Transaction>)
+  | {
+      readonly kind: typeof PART_KIND.householdPreferences;
+      readonly scope: 'global';
+      readonly before: HouseholdPreferences;
+      readonly after: HouseholdPreferences;
+    }
   | {
       readonly kind: typeof PART_KIND.enabledModules;
       readonly scope: 'global';
@@ -130,6 +138,10 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
     ...model,
     householdAccounts: replaceIn(model.householdAccounts, part),
   }),
+  [PART_KIND.householdPreferences]: (model, part) => ({
+    ...model,
+    householdPreferences: part.after,
+  }),
   [PART_KIND.observation]: (model, part) => ({
     ...model,
     observations: replaceIn(model.observations, part),
@@ -165,6 +177,7 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
 const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
   [PART_KIND.account]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.householdAccount]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.householdPreferences]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.observation]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.category]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.transaction]: (part) => ({ ...part, before: part.after, after: part.before }),
