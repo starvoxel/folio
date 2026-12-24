@@ -37,6 +37,7 @@ export const HOUSEHOLD_TEXT = {
   notTracked: 'Not tracked',
   included: 'Included',
   excluded: 'Excluded',
+  analysisTitle: 'Analysis settings',
   analysisMissing: 'Say whether this account counts in spending analysis.',
 } as const;
 

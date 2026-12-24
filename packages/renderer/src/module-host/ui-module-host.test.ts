@@ -40,6 +40,7 @@ const orchard: UiModule = {
       Fields: () => null,
       Choices: () => null,
       problemOf: () => null,
+      settledOf: () => ({}),
       noteOf: () => null,
       inputOf: (_account, isOn) => ({ household: isOn ? { provider: ORCHARD } : null }),
     });

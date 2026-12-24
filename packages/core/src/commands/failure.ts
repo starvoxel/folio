@@ -31,6 +31,7 @@ export const FAILURE = {
   alreadyEnabled: 'alreadyEnabled',
   notEnabled: 'notEnabled',
   setupStepDone: 'setupStepDone',
+  setupStepNotAName: 'setupStepNotAName',
 } as const;
 
 /** The refusal codes that say nothing more than the code. */

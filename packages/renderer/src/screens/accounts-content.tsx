@@ -50,7 +50,7 @@ const COLUMNS: readonly DataColumn[] = [
   { key: 'name', title: ACCOUNTS_TEXT.columnName },
   { key: 'type', title: ACCOUNTS_TEXT.columnType },
   ...UI_REGISTRY.accountFacts
-    .filter((fact) => fact.isListed)
+    .filter((fact) => fact.section === null)
     .map(({ key, title }) => ({ key, title })),
   { key: 'dataThrough', title: ACCOUNTS_TEXT.columnDataThrough },
 ];

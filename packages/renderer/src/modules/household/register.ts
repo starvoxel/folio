@@ -16,7 +16,7 @@ import { CATEGORY_COMMAND, HOUSEHOLD_MODULE } from '@folio/core';
 import type { UiModule } from '../../module-host/ui-module-host.js';
 import { SETUP_STEP_ID } from '../../setup/setup-draft.js';
 import { AnalysisField, analysisProblem, ProviderField } from './account-fields.js';
-import { HOUSEHOLD_FACTS, householdInputOf, providerOf } from './account-settings.js';
+import { HOUSEHOLD_FACTS, settledSettings } from './account-settings.js';
 import { CategoriesStep } from './categories-step.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
 import { CATEGORIES_STEP, chosenCategories, NO_CATEGORIES } from './setup-categories.js';
@@ -44,8 +44,9 @@ export const householdUi: UiModule = {
       Fields: ProviderField,
       Choices: AnalysisField,
       problemOf: analysisProblem,
-      noteOf: providerOf,
-      inputOf: householdInputOf,
+      settledOf: settledSettings,
+      noteOf: (account) => account.household?.provider ?? null,
+      inputOf: (account, isOn) => ({ household: isOn ? (account.household ?? {}) : null }),
     });
     HOUSEHOLD_FACTS.forEach(host.addAccountFact);
   },
