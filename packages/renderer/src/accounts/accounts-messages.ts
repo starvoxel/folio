@@ -8,7 +8,7 @@
 
 /** Every text the Accounts page and the account detail view show, so wording changes in one place. */
 
-import { FAILURE, type CommandFailure, type TransferTreatment } from '@folio/core';
+import { FAILURE, type CommandFailure } from '@folio/core';
 
 import {
   ACCOUNT_ACTION,
@@ -30,22 +30,14 @@ export const ACCOUNTS_TEXT = {
   open: (name: string): string => `Open ${name}`,
   columnName: 'Account',
   columnType: 'Type',
-  columnProvider: 'Provider',
   columnDataThrough: 'Data through',
-  columnAnalysis: 'Month-end analysis',
-  columnTreatment: 'Money moved in counts as',
-  noProvider: 'None',
-  notTracked: 'Not tracked',
   noData: 'No data yet',
-  included: 'Included',
-  excluded: 'Excluded',
   back: 'Back to accounts',
   status: (state: string): string => `Status: ${state}`,
   statusArchived: 'Archived',
   statusActive: 'Active',
   archivedNote: 'Archived accounts are read-only. Unarchive this account to make changes.',
   manageTitle: 'Manage account',
-  analysisTitle: 'Analysis settings',
   manageNote: 'Archiving hides the account from pickers and month-end checks. Deleting removes it.',
   balance: 'Current balance',
   amountOwed: 'Amount owed',
@@ -73,13 +65,6 @@ export const ACTION_LABEL: Readonly<Record<AccountAction, string>> = {
   [ACCOUNT_ACTION.archive]: 'Archive',
   [ACCOUNT_ACTION.unarchive]: 'Unarchive',
   [ACCOUNT_ACTION.delete]: 'Delete',
-};
-
-/** How money moved into an account counts, as the list and detail view say it. */
-export const TREATMENT_LABEL: Readonly<Record<TransferTreatment, string>> = {
-  notApplicable: 'Paired automatically',
-  savings: 'Savings',
-  spending: 'Spending',
 };
 
 /** The message for each reason a typed balance was refused. */

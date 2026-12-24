@@ -14,19 +14,20 @@ import { applyCommand } from '../commands/apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { COMMAND_KIND } from '../commands/command-kind.js';
 import type { Command } from '../commands/command.js';
-import { createBudget, type BudgetModel } from '../budget/model.js';
+import type { BudgetModel } from '../budget/model.js';
+import { createBudget } from '../budget/create-budget.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
 import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
-import { KNOWN_MODULES } from './modules.js';
-import { createModuleRegistry, SHIPPED_REGISTRY, type ModuleRegistry } from './module-registry.js';
+import { createModuleRegistry, type ModuleRegistry } from './module-registry.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
 import type { ModuleSupport } from './modules.js';
 import { MAX_MODULES } from './manifest.js';
 import type { MigrationStep } from './migrations.js';
-import { PART_REGISTRY } from './module-registry.js';
+import { PART_REGISTRY } from '../startup.js';
 import { testDigest } from './test-digest.js';
 import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
 import type { DecodeFailure } from './failures.js';
@@ -292,8 +293,8 @@ describe('encodeFolio', () => {
         parts: { name: string; module: string }[];
       };
       expect(manifest.modules).toEqual({
-        household: { version: KNOWN_MODULES['household']?.version },
-        networth: { version: KNOWN_MODULES['networth']?.version },
+        household: { version: SHIPPED_REGISTRY.support['household']?.version },
+        networth: { version: SHIPPED_REGISTRY.support['networth']?.version },
       });
       expect(manifest.parts.map((part) => [part.name, part.module])).toEqual([
         ['summary', 'shared'],
@@ -815,7 +816,7 @@ describe('decodeFolio', () => {
 
   describe('aFileWithAsManyModulesAsTheLimitAllows', () => {
     it('opensAndSavesAndOpensAgain', async () => {
-      const room = MAX_MODULES - Object.keys(KNOWN_MODULES).length;
+      const room = MAX_MODULES - Object.keys(SHIPPED_REGISTRY.support).length;
       let file = await encodeFolio(household, { digest });
       for (let n = 0; n < room; n += 1) {
         file = await withModule(file, `extra${String(n)}`, 1, {});
@@ -831,7 +832,7 @@ describe('decodeFolio', () => {
     });
 
     it('refusesOneMoreAtOpenAndAtSave', async () => {
-      const over = MAX_MODULES - Object.keys(KNOWN_MODULES).length + 1;
+      const over = MAX_MODULES - Object.keys(SHIPPED_REGISTRY.support).length + 1;
       const carriedModules = Object.fromEntries(
         Array.from({ length: over }, (_, n) => [`extra${String(n)}`, { version: 1, parts: [] }]),
       );

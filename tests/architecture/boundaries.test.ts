@@ -144,6 +144,19 @@ describe('packageImports', () => {
     });
   });
 
+  describe('fileOtherThanAStartupListImportingAModule', () => {
+    it('failsTheArchitectureCheck', async () => {
+      const violations = (await fixtureViolations()).filter((violation) =>
+        violation.startsWith('only-startup-imports-modules'),
+      );
+      expect(violations.toSorted()).toEqual([
+        'only-startup-imports-modules: packages/core/src/file/imports-module.ts',
+        'only-startup-imports-modules: packages/core/src/shared/imports-module.ts',
+        'only-startup-imports-modules: packages/renderer/src/imports-ui-module.ts',
+      ]);
+    });
+  });
+
   describe('moduleImportingAnotherModulesInternals', () => {
     it('failsTheArchitectureCheckExceptForItsOwnOrPublishedFiles', async () => {
       const violations = (await fixtureViolations()).filter((violation) =>

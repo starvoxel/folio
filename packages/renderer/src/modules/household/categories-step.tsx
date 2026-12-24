@@ -31,16 +31,22 @@ import {
   removeDraftCategory,
   renameDraftCategory,
   setCategoryEnabled,
-} from '../setup-draft.js';
-import { CATEGORY_FAILURE_TEXT, SETUP_TEXT, TEMPLATE_LABEL } from '../setup-messages.js';
-import type { StepProps } from './step-props.js';
+  NO_CATEGORIES,
+  type CategoryDraft,
+} from './setup-categories.js';
+import { SETUP_TEXT } from '../../setup/setup-messages.js';
+import { CATEGORY_FAILURE_TEXT, HOUSEHOLD_TEXT, TEMPLATE_LABEL } from './messages.js';
+import type { StepProps } from '../../setup/steps/step-props.js';
 
 /**
  * @param props - The draft, the id source and the handler.
  * @returns The template choice and the categories to review.
  */
 export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): ReactElement {
-  const { draft, onChange } = props;
+  const draft = props.draft.household ?? NO_CATEGORIES;
+  const onChange = (household: CategoryDraft): void => {
+    props.onChange({ ...props.draft, household });
+  };
   const [name, setNameText] = useState('');
   const [parent, setParent] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
@@ -61,7 +67,7 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
   return (
     <>
       <ChoiceGroup
-        label={SETUP_TEXT.templateLabel}
+        label={HOUSEHOLD_TEXT.templateLabel}
         choices={TEMPLATE_IDS.map((template) => ({
           value: template,
           label: TEMPLATE_LABEL[template],
@@ -70,16 +76,16 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
         }))}
         value={draft.template}
         onChange={(template) => {
-          onChange(chooseTemplate(draft, template, props.ids));
+          onChange(chooseTemplate(template, props.ids));
         }}
         testId={testIds.setup.template}
       />
       {draft.template === null ? (
-        <SecondaryText>{SETUP_TEXT.noTemplate}</SecondaryText>
+        <SecondaryText>{HOUSEHOLD_TEXT.noTemplate}</SecondaryText>
       ) : (
         <>
           <EditableCheckList
-            label={SETUP_TEXT.categoriesList}
+            label={HOUSEHOLD_TEXT.categoriesList}
             testId={testIds.setup.categories}
             items={draft.categories.map((category) => ({
               id: category.id,
@@ -87,8 +93,8 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
               on: category.enabled,
               locked: category.id === INCOME_CATEGORY_ID,
               indented: category.parentId !== null,
-              toggleLabel: SETUP_TEXT.useCategory(category.name),
-              nameLabel: SETUP_TEXT.categoryNameOf(category.name),
+              toggleLabel: HOUSEHOLD_TEXT.useCategory(category.name),
+              nameLabel: HOUSEHOLD_TEXT.categoryNameOf(category.name),
               removeLabel: SETUP_TEXT.removeNamed(category.name),
               toggleTestId: testIds.setup.categoryToggle(category.id),
               nameTestId: testIds.setup.categoryName(category.id),
@@ -104,10 +110,10 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
               },
             }))}
           />
-          <FieldGroup label={SETUP_TEXT.addCategoryTitle}>
+          <FieldGroup label={HOUSEHOLD_TEXT.addCategoryTitle}>
             <FieldGrid>
               <TextField
-                label={SETUP_TEXT.categoryName}
+                label={HOUSEHOLD_TEXT.categoryName}
                 value={name}
                 onChange={setNameText}
                 onEnter={add}
@@ -115,9 +121,9 @@ export function CategoriesStep(props: StepProps & { readonly ids: IdSource }): R
                 testId={testIds.setup.newCategoryName}
               />
               <SelectField
-                label={SETUP_TEXT.categoryParent}
+                label={HOUSEHOLD_TEXT.categoryParent}
                 options={[
-                  { value: '', label: SETUP_TEXT.noParent },
+                  { value: '', label: HOUSEHOLD_TEXT.noParent },
                   ...mains.map((category) => ({ value: category.id, label: category.name })),
                 ]}
                 value={parent}

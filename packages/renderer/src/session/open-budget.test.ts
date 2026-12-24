@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { COMMAND_KIND, fixedClock, id, localDate, MODULE } from '@folio/core';
+import { COMMAND_KIND, fixedClock, id, localDate, HOUSEHOLD_MODULE } from '@folio/core';
 import { createMockHost, type FileRef } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
@@ -32,7 +32,7 @@ async function openController(): Promise<DocumentController> {
     createHostSession(host, fixedClock(localDate('2026-12-18'))),
   );
   host.controls.queueSaveDialog(where);
-  await controller.createBudget('Plan', [MODULE.household], []);
+  await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
   return controller;
 }
 
@@ -58,7 +58,7 @@ describe('watchOpenBudget', () => {
         calls += 1;
       });
       host.controls.queueSaveDialog(where);
-      await controller.createBudget('Plan', [MODULE.household], []);
+      await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
       expect(calls).toBeGreaterThan(0);
       expect(source.getSnapshot()?.document).toBe(controller.current);
     });

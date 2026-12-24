@@ -20,9 +20,10 @@ import {
   fixedClock,
   id,
   localDate,
-  MODULE,
   SHIPPED_REGISTRY,
   type BudgetModel,
+  HOUSEHOLD_MODULE,
+  NETWORTH_MODULE,
 } from '@folio/core';
 import {
   FIXTURE_MODULE,
@@ -285,7 +286,7 @@ function emptyOf(): BudgetModel {
       name: 'x',
       createdOn: localDate('2026-11-28'),
       setup: { completedSteps: [] },
-      enabledModules: [MODULE.household, MODULE.networth],
+      enabledModules: [HOUSEHOLD_MODULE, NETWORTH_MODULE],
     },
     accounts: [],
     householdAccounts: [],

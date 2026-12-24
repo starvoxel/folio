@@ -11,15 +11,14 @@
  * (AD-2).
  */
 
-import type { ChangePart } from '../commands/change-set.js';
+import type { AccountParticipant } from '../commands/account-participant.js';
+import type { ModuleChangeHandlers } from '../commands/change-handler.js';
+import { PART_KIND, type ChangePart } from '../commands/change-set.js';
 import { COMMAND_KIND } from '../commands/command-kind.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { ModulePlanners } from '../budget/module-command.js';
 import type { YearMonth } from '../domain/local-date.js';
-import { HOUSEHOLD_PLANNERS } from '../modules/household/commands.js';
-import { enableHousehold } from '../modules/household/enable-household.js';
-import { HOUSEHOLD_DECLARATIONS } from '../modules/household/parts.js';
-import { NETWORTH_DECLARATIONS } from '../modules/networth/parts.js';
+import type { ModuleFields } from '../module-host/module-types.js';
 import type {
   CloseItem,
   CloseParticipant,
@@ -29,11 +28,19 @@ import type {
 } from '../shared/module-contract.js';
 import { MAX_MODULES, MODULE_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
 import type { ModuleSupport } from './modules.js';
-import { MODULE } from './modules.js';
 import { registryOf, SHARED_PARTS, type PartDeclaration, type PartSpec } from './parts.js';
 import type { MigrationStep } from './migrations.js';
 
-/** What one module says about itself; a new module is one of these and nothing else (AD-2). */
+/** The changes that give a model what a module needs when it is switched on. */
+export type EnableChanges = (model: BudgetModel) => readonly ChangePart[];
+
+/** Reports that a part breaks a rule at a position; it never says the value. */
+export type ReportIssue = (part: string, path: string, message: string) => void;
+
+/** Checks an opened model for what a schema cannot, reporting each broken rule. */
+export type ModelCheck = (model: BudgetModel, report: ReportIssue) => void;
+
+/** What one module registered about itself, as the module host collected it (AD-2). */
 export interface ModuleDefinition {
   readonly name: string;
   /** The newest version of the module this app reads and writes. */
@@ -44,9 +51,14 @@ export interface ModuleDefinition {
   readonly close?: CloseParticipant;
   readonly published: readonly PublishedFunction[];
   /** The functions that plan the module's own commands (AD-4). */
-  readonly planners?: Partial<ModulePlanners>;
-  /** The changes that give a model what the module needs when it is switched on. */
-  readonly onEnable?: (model: BudgetModel) => readonly ChangePart[];
+  readonly planners: Partial<ModulePlanners>;
+  /** How its own kinds of change part are applied and audited. */
+  readonly changes: Partial<ModuleChangeHandlers>;
+  /** Its part in the account commands. */
+  readonly accounts?: AccountParticipant;
+  /** What an opened file must satisfy that a schema cannot say. */
+  readonly checks: readonly ModelCheck[];
+  readonly onEnable?: EnableChanges;
 }
 
 /** The modules a build registers, composed. */
@@ -56,25 +68,31 @@ export interface ModuleRegistry {
   readonly support: Readonly<Record<string, ModuleSupport>>;
   /** Every module's command planners. */
   readonly planners: Partial<ModulePlanners>;
+  /** Every module's handlers of its own kinds of change part. */
+  readonly changes: Partial<ModuleChangeHandlers>;
 }
 
 /**
  * Compose a registry, refusing a definition that could not have been written by a person.
  * @param definitions - The modules to register.
  * @returns The registry.
- * @throws {RangeError} When a name is taken or malformed, a part name or a command repeats (the shared
- * core's included), a reference names a part the module does not have, or the modules would not fit the manifest.
+ * @throws {RangeError} When a name is taken or malformed, a part, field, command or change
+ * repeats (the shared core's included), a reference names a part the module does not have, or the modules would not fit the manifest.
  */
 export function createModuleRegistry(definitions: readonly ModuleDefinition[]): ModuleRegistry {
   const names = new Set<string>();
   const commandKinds = new Set<string>(Object.values(COMMAND_KIND));
+  const changeKinds = new Set<string>(Object.values(PART_KIND));
   const partNames = new Set(SHARED_PARTS.map((part) => part.name));
+  const fields = new Set<string>();
   if (definitions.length >= MAX_MODULES) {
     throw new RangeError('Too many modules');
   }
   for (const definition of definitions) {
     const own = definition.parts.map((part) => part.name);
-    const kinds = Object.keys(definition.planners ?? {});
+    const kinds = Object.keys(definition.planners);
+    const changes = Object.keys(definition.changes);
+    const ownFields = definition.parts.flatMap((part) => part.field ?? []);
     const fine =
       MODULE_NAME_PATTERN.test(definition.name) &&
       definition.name !== SHARED_MODULE &&
@@ -83,14 +101,19 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
       definition.version >= 1 &&
       own.every((name) => !partNames.has(name)) &&
       new Set(own).size === own.length &&
+      ownFields.every((field) => !fields.has(field)) &&
+      new Set(ownFields).size === ownFields.length &&
       kinds.every((kind) => !commandKinds.has(kind)) &&
+      changes.every((kind) => !changeKinds.has(kind)) &&
       definition.references.every((ref) => own.includes(ref.part));
     if (!fine) {
       throw new RangeError(`Module ${definition.name} cannot be registered`);
     }
     names.add(definition.name);
     own.forEach((name) => partNames.add(name));
+    ownFields.forEach((field) => fields.add(field));
     kinds.forEach((kind) => commandKinds.add(kind));
+    changes.forEach((kind) => changeKinds.add(kind));
   }
   return {
     definitions,
@@ -99,6 +122,10 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
     ),
     planners: definitions.reduce<Partial<ModulePlanners>>(
       (all, definition) => ({ ...all, ...definition.planners }),
+      {},
+    ),
+    changes: definitions.reduce<Partial<ModuleChangeHandlers>>(
+      (all, definition) => ({ ...all, ...definition.changes }),
       {},
     ),
   };
@@ -115,38 +142,38 @@ export function partsOf(registry: ModuleRegistry): readonly PartSpec[] {
   ];
 }
 
-/** Every shipped module's planners. Its type makes leaving a module or a command out a compile error. */
-const SHIPPED_PLANNERS: ModulePlanners = { ...HOUSEHOLD_PLANNERS };
-
-const SHIPPED_MODULES = createModuleRegistry([
-  {
-    name: MODULE.household,
-    version: 1,
-    migrations: [],
-    parts: HOUSEHOLD_DECLARATIONS,
-    references: [],
-    published: [],
-    planners: HOUSEHOLD_PLANNERS,
-    onEnable: enableHousehold,
-  },
-  {
-    name: MODULE.networth,
-    version: 1,
-    migrations: [],
-    parts: NETWORTH_DECLARATIONS,
-    references: [],
-    published: [],
-  },
-]);
-
-/** The modules this app ships. */
-export const SHIPPED_REGISTRY: ModuleRegistry = { ...SHIPPED_MODULES, planners: SHIPPED_PLANNERS };
+/**
+ * Build the model's module fields, each from the part it is read from.
+ * @param registry - The registered modules.
+ * @param valueOf - Gives a part's content.
+ * @returns The fields.
+ * @throws {RangeError} When a field is missing, which is a bug.
+ */
+export function moduleFields(
+  registry: ModuleRegistry,
+  valueOf: (spec: PartSpec) => unknown,
+): ModuleFields {
+  const specs = partsOf(registry).filter((spec) => spec.field !== undefined);
+  const fields = Object.fromEntries(
+    specs.map((spec) => [String(spec.field), valueOf(spec)] as const),
+  );
+  if (!holdsFields(fields, specs)) {
+    throw new RangeError('A module field has no content');
+  }
+  return fields;
+}
 
 /**
- * The only list of parts (AD-2): the shipped modules' parts in one list, which tests and the fixtures
- * walk, so a part, a module, or a real schema for a carried part lands in that module's own folder.
+ * @param fields - The fields by name; each value passed its part's schema or is its empty content.
+ * @param specs - The parts that have a field.
+ * @returns True when none is missing. `PartDeclaration` ties each part's schema to its field's type.
  */
-export const PART_REGISTRY: readonly PartSpec[] = partsOf(SHIPPED_REGISTRY);
+function holdsFields(
+  fields: Readonly<Record<string, unknown>>,
+  specs: readonly PartSpec[],
+): fields is Readonly<Record<string, unknown>> & ModuleFields {
+  return specs.every((spec) => fields[String(spec.field)] !== undefined);
+}
 
 /**
  * @param registry - The registered modules.
