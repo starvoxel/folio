@@ -94,7 +94,9 @@ function OpenImport(props: {
     });
 
   const move = (step: (flow: ImportFlow) => ImportFlow): void => {
-    setQueue((before) => moveFile(before, step));
+    // Staging searches and logs, so it runs here, once; React may run an updater twice.
+    const next = step(flow);
+    setQueue((before) => moveFile(before, (current) => (current === flow ? next : current)));
   };
   const take = (files: readonly FileRef[]): void => {
     setQueue((before) => addFiles(before, files));
@@ -166,7 +168,7 @@ function OpenImport(props: {
         }
       }}
       onChooseRow={(line, isIncluded) => {
-        move((before) => chooseRow(before, line, isIncluded));
+        move((before) => chooseRow(before, line, isIncluded, document.importSeams().transfers));
       }}
       onBack={() => {
         move(() => IMPORT_START);

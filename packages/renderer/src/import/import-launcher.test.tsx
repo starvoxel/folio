@@ -15,8 +15,15 @@ import {
   STAGING_FAILURE_MESSAGES,
   type Id,
 } from '@folio/core';
-import { createMockHost, SAVE_TRIGGER, type FileRef, type MockHost } from '@folio/host-api';
+import {
+  createMockHost,
+  FILE_EVENT_KIND,
+  SAVE_TRIGGER,
+  type FileRef,
+  type MockHost,
+} from '@folio/host-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
@@ -110,23 +117,26 @@ async function openBudget(): Promise<Opened> {
   );
   expect(made.ok).toBe(true);
   store.setState((state) => showOpenFile(state, BUDGET_FILE.name));
+  // Strict, as the app mounts it, so an updater that is not pure runs twice.
   render(
-    <AppServicesProvider
-      services={{
-        host,
-        store,
-        cspNonce: undefined,
-        formFactor: 'desktop',
-        input: { pointer: 'fine', hover: true },
-        clock,
-        ids: countingIds(),
-        documents,
-      }}
-    >
-      <AppRoot themePreference="light" cspNonce={undefined}>
-        <ImportLauncher />
-      </AppRoot>
-    </AppServicesProvider>,
+    <StrictMode>
+      <AppServicesProvider
+        services={{
+          host,
+          store,
+          cspNonce: undefined,
+          formFactor: 'desktop',
+          input: { pointer: 'fine', hover: true },
+          clock,
+          ids: countingIds(),
+          documents,
+        }}
+      >
+        <AppRoot themePreference="light" cspNonce={undefined}>
+          <ImportLauncher />
+        </AppRoot>
+      </AppServicesProvider>
+    </StrictMode>,
   );
   return { host, store, documents, passTime: timer.pass };
 }
@@ -208,6 +218,18 @@ afterEach(() => {
 });
 
 describe('ImportLauncher', () => {
+  describe('aStagedFile', () => {
+    it('isSearchedForTransfersOnce', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, eqBankCsv);
+      expect(importButton().disabled).toBe(false);
+      const searches = opened.host.controls.fileEvents.filter(
+        ({ kind }) => kind === FILE_EVENT_KIND.transfersMatched,
+      );
+      expect(searches).toHaveLength(1);
+    });
+  });
+
   describe('everyStepBeforeImport', () => {
     it('leavesTheBudgetUnchanged', async () => {
       const opened = await openDialog();
