@@ -81,6 +81,8 @@ export const providerProfileSchema = z
     version: z.literal(PROFILE_FORMAT_VERSION),
     id: z.string().trim().min(1),
     name: z.string().trim().min(1),
+    /** The id of the built-in profile a household's own one started from. */
+    copiedFrom: z.string().trim().min(1).optional(),
     layout: z.discriminatedUnion('kind', [headerLayoutSchema, noHeaderLayoutSchema]),
     columns: z.strictObject({
       date: z.union([singleDateSchema, splitDateSchema]),
@@ -129,7 +131,21 @@ export function copyProfile(
   name: string,
   ids: IdSource,
 ): ProviderProfile {
-  return { ...profile, id: `${OWN_PROFILE_PREFIX}${ids()}`, name };
+  return {
+    ...profile,
+    id: `${OWN_PROFILE_PREFIX}${ids()}`,
+    name,
+    copiedFrom: originOf(profile),
+  };
+}
+
+/**
+ * Name the built-in profile a profile goes back to, so a copy of a copy has the same origin.
+ * @param profile - The profile.
+ * @returns The id of the one it was copied from, or its own.
+ */
+export function originOf(profile: Pick<ProviderProfile, 'id' | 'copiedFrom'>): string {
+  return profile.copiedFrom ?? profile.id;
 }
 
 /** How a profile reads a date: one column in a format, or a column each for year, month and day. */

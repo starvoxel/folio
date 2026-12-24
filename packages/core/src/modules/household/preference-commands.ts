@@ -12,7 +12,9 @@ import type { BudgetModel } from '../../budget/model.js';
 import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
+import type { HouseholdAccount } from './household-account.js';
 import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
+import { profilesOf } from './import/bundled-profiles.js';
 import { foldHeader } from './import/header-matching.js';
 import { accountsUsing } from './import/import-account.js';
 import {
@@ -58,6 +60,8 @@ export type PreferenceCommand =
       readonly kind: typeof PREFERENCE_COMMAND.saveProviderProfile;
       /** A new profile of the household's own, or one it has, changed. */
       readonly profile: ProviderProfile;
+      /** A profile whose accounts change to this one, for a bank that changed its file. */
+      readonly takesAccountsOf?: string;
     }
   | {
       readonly kind: typeof PREFERENCE_COMMAND.deleteProviderProfile;
@@ -132,8 +136,9 @@ function planSetSuspiciousThresholds(
 }
 
 /**
- * Add a profile of the household's own, or replace the one with its id. Two may not share a name,
- * since an account can name its provider by hand.
+ * Add a profile of the household's own, or replace the one with its id. No two profiles may share a
+ * name, since an account can name its provider by hand. Accounts that name the profile that way
+ * follow it when it is renamed.
  * @param model - The model.
  * @param command - The command.
  * @returns The plan.
@@ -149,17 +154,33 @@ function planSaveProviderProfile(
   if (!providerProfileSchema.safeParse(profile).success) {
     return err({ code: PREFERENCE_FAILURE.invalidProfile });
   }
-  const { providerProfiles } = model.householdPreferences;
-  const others = providerProfiles.filter((candidate) => candidate.id !== profile.id);
-  if (others.some((other) => foldHeader(other.name) === foldHeader(profile.name))) {
+  const wanted = foldHeader(profile.name);
+  const known = profilesOf(model.householdPreferences);
+  const isTaken = known.some(
+    ({ id, name }) => id !== profile.id && [id, name].map(foldHeader).includes(wanted),
+  );
+  if (isTaken) {
     return err({ code: PREFERENCE_FAILURE.profileNameTaken });
   }
-  return change(model, {
-    providerProfiles:
-      others.length === providerProfiles.length
-        ? [...providerProfiles, profile]
-        : providerProfiles.map((before) => (before.id === profile.id ? profile : before)),
-  });
+  const { providerProfiles } = model.householdPreferences;
+  const before = providerProfiles.find((candidate) => candidate.id === profile.id);
+  const replaced = known.find((candidate) => candidate.id === command.takesAccountsOf);
+  const moved = [
+    ...(before === undefined || foldHeader(before.name) === wanted
+      ? []
+      : accountsUsing(model, before)),
+    ...(replaced === undefined ? [] : accountsUsing(model, replaced)),
+  ];
+  return change(
+    model,
+    {
+      providerProfiles:
+        before === undefined
+          ? [...providerProfiles, profile]
+          : providerProfiles.map((held) => (held === before ? profile : held)),
+    },
+    withProvider(model, new Set(moved), profile.id),
+  );
 }
 
 /**
@@ -178,18 +199,31 @@ function planDeleteProviderProfile(
   if (deleted === undefined) {
     return err({ code: PREFERENCE_FAILURE.unknownProfile });
   }
-  const accounts = accountsUsing(model, deleted).map((account): ChangePart => {
+  return change(
+    model,
+    { providerProfiles: providerProfiles.filter((profile) => profile !== deleted) },
+    withProvider(model, new Set(accountsUsing(model, deleted)), null),
+  );
+}
+
+/**
+ * @param model - The model.
+ * @param accounts - Accounts of the household.
+ * @param provider - Their new provider, or null for none.
+ * @returns The parts that change them.
+ */
+function withProvider(
+  model: BudgetModel,
+  accounts: ReadonlySet<HouseholdAccount>,
+  provider: string | null,
+): readonly ChangePart[] {
+  return [...accounts].map((account): ChangePart => {
     const index = model.householdAccounts.indexOf(account);
     return {
       kind: PART_KIND.householdAccount,
       scope: 'global',
       before: { index, value: account },
-      after: { index, value: { ...account, provider: null } },
+      after: { index, value: { ...account, provider } },
     };
   });
-  return change(
-    model,
-    { providerProfiles: providerProfiles.filter((profile) => profile !== deleted) },
-    accounts,
-  );
 }

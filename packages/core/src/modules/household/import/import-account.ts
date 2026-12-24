@@ -17,6 +17,7 @@ import type { Account } from '../../../shared/account.js';
 import type { Result } from '../../../support/result.js';
 import { accountActivity, coveredThrough, pickableAccounts } from '../account-balance.js';
 import type { HouseholdAccount } from '../household-account.js';
+import { profilesOf } from './bundled-profiles.js';
 import { foldHeader } from './header-matching.js';
 import type { ImportFile } from './import-file.js';
 import type { StagingFailure } from './import-failures.js';
@@ -76,8 +77,9 @@ export function accountsUsing(
   model: BudgetModel,
   profile: ProviderProfile,
 ): readonly HouseholdAccount[] {
+  const profiles = profilesOf(model.householdPreferences);
   return model.householdAccounts.filter(
-    ({ provider }) => profileOfProvider(provider, [profile]) !== null,
+    ({ provider }) => profileOfProvider(provider, profiles)?.id === profile.id,
   );
 }
 
@@ -109,10 +111,10 @@ export function importAccounts(
 
 /**
  * Tell whether a provider's files are read by the profile chosen for a file. Copying a built-in
- * profile must not stop the accounts that name the original.
+ * profile must not stop the accounts that name the original while it still fits the file.
  * @param file - The file that was read.
  * @param providerId - The id of the account's profile, or what it names instead.
- * @returns True when it is the file's profile, or fits the file as well.
+ * @returns True when it is the file's profile, or one of the alternatives.
  */
 function isProviderOf(file: ImportFile, providerId: string | undefined): boolean {
   return [file.profile, ...file.alternatives].some((profile) => profile.id === providerId);

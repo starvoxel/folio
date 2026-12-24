@@ -55,7 +55,7 @@ export function ThresholdsSection(props: BudgetSectionProps): ReactElement {
   const [typed, setTyped] = useState<Partial<ThresholdFields>>({});
   const [problems, setProblems] = useState<readonly ThresholdName[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
+  const [saved, setSaved] = useState<SuspiciousThresholds | null>(null);
   const { suspiciousThresholds } = props.model.householdPreferences;
   const fields: ThresholdFields = { ...thresholdFields(suspiciousThresholds), ...typed };
 
@@ -65,7 +65,7 @@ export function ThresholdsSection(props: BudgetSectionProps): ReactElement {
       thresholds,
     });
     setFailure(refused === null ? null : settingsRefusalText(refused));
-    setIsSaved(refused === null);
+    setSaved(refused === null ? thresholds : null);
     if (refused === null) {
       setTyped({});
       setProblems([]);
@@ -77,7 +77,7 @@ export function ThresholdsSection(props: BudgetSectionProps): ReactElement {
       apply(read.value);
     } else {
       setProblems(read.error);
-      setIsSaved(false);
+      setSaved(null);
     }
   };
 
@@ -97,7 +97,7 @@ export function ThresholdsSection(props: BudgetSectionProps): ReactElement {
                 width="short"
                 onChange={(text) => {
                   setTyped((before) => ({ ...before, [name]: text }));
-                  setIsSaved(false);
+                  setSaved(null);
                 }}
                 onEnter={save}
                 error={problems.includes(name) ? THRESHOLD_PROBLEM[name] : undefined}
@@ -118,9 +118,9 @@ export function ThresholdsSection(props: BudgetSectionProps): ReactElement {
           testId={ids.reset}
         />
       </ButtonRow>
-      {/* Always there, so a screen reader announces the text when it appears. */}
+      {/* Always there, so a screen reader announces the text. An undo makes it untrue. */}
       <div role="status" data-testid={ids.saved}>
-        {isSaved && <SecondaryText>{THRESHOLD_TEXT.saved}</SecondaryText>}
+        {saved === suspiciousThresholds && <SecondaryText>{THRESHOLD_TEXT.saved}</SecondaryText>}
       </div>
     </Card>
   );

@@ -87,8 +87,8 @@ export type ProfileProblem = (typeof PROFILE_PROBLEM)[keyof typeof PROFILE_PROBL
 /** The problem of each field that has one. */
 export type ProfileProblems = Readonly<Partial<Record<keyof ProfileForm, ProfileProblem>>>;
 
-/** A profile without its identity, which editing never changes. */
-type ProfileContents = Omit<ProviderProfile, 'id' | 'version'>;
+/** A profile without its identity and origin, which editing never changes. */
+type ProfileContents = Omit<ProviderProfile, 'id' | 'version' | 'copiedFrom'>;
 
 /**
  * Open a profile in the editor.

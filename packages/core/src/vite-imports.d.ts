@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The Vite import features core uses: `import.meta.glob`, and CSV fixtures read as text by tests. */
+/** The Vite import features core's tests use: `import.meta.glob`, and CSV fixtures read as text. */
 declare module '*.csv?raw' {
   const text: string;
   // Vite's `?raw` suffix provides the text as the default export; the name is not ours to choose.

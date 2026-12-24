@@ -8,7 +8,13 @@
 
 /** Writes what a provider profile reads, for its row and its detail view. */
 
-import { AMOUNT_KIND, isOwnProfile, layoutColumns, type ProviderProfile } from '@folio/core';
+import {
+  AMOUNT_KIND,
+  isOwnProfile,
+  LAYOUT_KIND,
+  layoutColumns,
+  type ProviderProfile,
+} from '@folio/core';
 
 import { testIds } from '../app/test-ids.js';
 import type { DetailItem } from '../ui/fluent/index.js';
@@ -22,6 +28,19 @@ const SEPARATOR = ', ';
  */
 export function profileSource(profile: ProviderProfile): string {
   return isOwnProfile(profile) ? PROFILE_TEXT.own : PROFILE_TEXT.builtIn;
+}
+
+/**
+ * @param layout - The profile's layout.
+ * @returns What comes before the first transaction, which decides whether a file fits.
+ */
+function startText(layout: ProviderProfile['layout']): string {
+  if (layout.kind === LAYOUT_KIND.noHeader) {
+    return PROFILE_TEXT.noHeaderRow;
+  }
+  return layout.firstLineMarker === undefined
+    ? PROFILE_TEXT.headerRow
+    : PROFILE_TEXT.headerAfter(layout.firstLineMarker);
 }
 
 /**
@@ -71,6 +90,7 @@ export function profileItems(profile: ProviderProfile): readonly DetailItem[] {
       value: layoutColumns(layout).join(SEPARATOR),
       testId: ids.fact('columns'),
     },
+    { label: PROFILE_TEXT.recognised, value: startText(layout), testId: ids.fact('start') },
     { label: PROFILE_TEXT.date, value: dateText(columns), testId: ids.fact('date') },
     {
       label: PROFILE_TEXT.description,

@@ -57,7 +57,10 @@ export type SaveOutcome =
 export interface ProfileEditorProps {
   /** The profile to start from: the household's own, or a copy not saved yet. */
   readonly profile: ProviderProfile;
-  readonly onSave: (profile: ProviderProfile) => SaveOutcome;
+  /** How many accounts use the built-in profile it was copied from. */
+  readonly originalAccountCount: number;
+  /** Saves the profile; `takesAccounts` moves those accounts to it. */
+  readonly onSave: (profile: ProviderProfile, takesAccounts: boolean) => SaveOutcome;
   readonly onCancel: () => void;
 }
 
@@ -362,6 +365,7 @@ export function ProfileEditor(props: ProfileEditorProps): ReactElement {
   const [form, setForm] = useState(() => profileForm(props.profile));
   const [problems, setProblems] = useState<ProfileProblems>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [takesAccounts, setTakesAccounts] = useState(false);
   const save = (): void => {
     const read = readProfileForm(form);
     if (!read.ok) {
@@ -369,8 +373,11 @@ export function ProfileEditor(props: ProfileEditorProps): ReactElement {
       setProblems(read.error);
       return;
     }
-    const { id, version } = props.profile;
-    const outcome = props.onSave({ id, version, ...read.value });
+    const { id, version, copiedFrom } = props.profile;
+    const outcome = props.onSave(
+      { id, version, ...(copiedFrom !== undefined && { copiedFrom }), ...read.value },
+      takesAccounts,
+    );
     if (outcome !== null) {
       setProblems('problems' in outcome ? outcome.problems : {});
       setFailure('message' in outcome ? outcome.message : null);
@@ -392,6 +399,17 @@ export function ProfileEditor(props: ProfileEditorProps): ReactElement {
       <DescriptionFields {...fields} />
       <AmountFields {...fields} />
       <OtherFields {...fields} />
+      {props.originalAccountCount > 0 && (
+        <FieldGroup label={PROFILE_TEXT.accounts}>
+          <SwitchField
+            label={PROFILE_TEXT.takesAccounts(props.originalAccountCount)}
+            checked={takesAccounts}
+            onChange={setTakesAccounts}
+            testId={ids.takesAccounts}
+          />
+          <SecondaryText>{PROFILE_TEXT.takesAccountsNote}</SecondaryText>
+        </FieldGroup>
+      )}
       {/* The fields can be out of view, so the buttons say why nothing was saved. */}
       <div role="status" data-testid={ids.notSaved}>
         {hasProblems && <SecondaryText>{PROFILE_TEXT.notSaved}</SecondaryText>}

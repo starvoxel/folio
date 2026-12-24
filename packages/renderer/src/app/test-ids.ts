@@ -101,6 +101,7 @@ export const testIds = {
       save: 'settings-profile-save',
       cancel: 'settings-profile-cancel',
       notSaved: 'settings-profile-not-saved',
+      takesAccounts: 'settings-profile-takes-accounts',
       error: 'settings-profile-error',
     },
   },

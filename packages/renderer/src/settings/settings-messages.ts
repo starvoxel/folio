@@ -87,7 +87,7 @@ export const THRESHOLD_PROBLEM: Readonly<Record<ThresholdName, string>> = {
 /** The texts of the provider profiles (I1.18). */
 export const PROFILE_TEXT = {
   title: 'Bank file formats',
-  note: 'Folio reads a CSV file with the format that fits it. To change a built-in format, copy it and edit the copy. The copy is used first when both fit.',
+  note: 'Folio reads a CSV file with the format that fits it. To change a built-in format, copy it and edit the copy. The copy is used whenever it fits.',
   columnName: 'Format',
   columnSource: 'Made by',
   columnAccounts: 'Accounts that use it',
@@ -136,6 +136,17 @@ export const PROFILE_TEXT = {
   pendingWhen: (column: string, values: string): string => `${column} is ${values}`,
   notInFile: 'Not in the file',
   chooseColumn: 'Choose a column',
+  accounts: 'Accounts',
+  takesAccounts: (count: number): string =>
+    count === 1
+      ? 'Use it for the account that uses the built-in format'
+      : `Use it for the ${String(count)} accounts that use the built-in format`,
+  takesAccountsNote:
+    'Turn this on when your bank changed its files. Leave it off when the copy is for another bank.',
+  recognised: 'How the file starts',
+  noHeaderRow: 'With the first transaction, not column names',
+  headerRow: 'With the column names',
+  headerAfter: (marker: string): string => `With “${marker}”, then the column names`,
   notSaved: 'Not saved. Correct the fields marked above.',
   deleteTitle: 'Delete this format?',
   deleteUnused: 'No account uses it.',
@@ -169,7 +180,7 @@ export const PROFILE_PROBLEM_TEXT: Readonly<Record<ProfileProblem, string>> = {
   [PROFILE_PROBLEM.chooseDescription]: 'Turn on at least one column.',
   [PROFILE_PROBLEM.unnamedColumn]: 'Name every column. Two commas have nothing between them.',
   [PROFILE_PROBLEM.repeatedColumn]: 'Give each column its own name.',
-  [PROFILE_PROBLEM.nameTaken]: 'You already have a format with this name.',
+  [PROFILE_PROBLEM.nameTaken]: 'There is already a format with this name.',
 };
 
 const REFUSAL_TEXT: Readonly<Partial<Record<CommandFailure['code'], string>>> = {

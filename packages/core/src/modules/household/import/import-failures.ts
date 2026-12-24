@@ -28,6 +28,7 @@ export const IMPORT_FAILURE_CODE = {
   tooManyDecimals: 'tooManyDecimals',
   noAmount: 'noAmount',
   unknownLayout: 'unknownLayout',
+  severalLayouts: 'severalLayouts',
 } as const;
 
 /** One of the codes in `IMPORT_FAILURE_CODE`. */
@@ -58,6 +59,8 @@ export const IMPORT_FAILURE_MESSAGES: Readonly<Record<ImportFailureCode, string>
   tooManyDecimals: 'An amount has more than two decimals, so it would have to be rounded.',
   noAmount: 'A row has neither a debit nor a credit.',
   unknownLayout: 'Folio does not recognise the columns in this file.',
+  severalLayouts:
+    'More than one bank file format fits this file. Delete or change one of them in Settings, then import again.',
 };
 
 /**

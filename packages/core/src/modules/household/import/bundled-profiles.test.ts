@@ -17,8 +17,13 @@ import { readCsv } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider } from './detect-provider.js';
 import { foldHeader } from './header-matching.js';
 import { IMPORT_FAILURE_CODE } from './import-failures.js';
-import { LAYOUT_KIND, isOwnProfile } from './provider-profile.js';
+import { LAYOUT_KIND, isOwnProfile, type ProviderProfile } from './provider-profile.js';
 import { STATEMENT_ROW_KIND, readStatement } from './read-statement.js';
+
+const PROFILE_FILES = import.meta.glob<ProviderProfile>('./profiles/*.json', {
+  eager: true,
+  import: 'default',
+});
 
 // One invented fixture per bundled profile, named after the profile's id.
 const PROVIDER_CSV = import.meta.glob<string>('#tests/fixtures/csv/providers/*.csv', {
@@ -105,6 +110,12 @@ describe('profilesOf', () => {
 });
 
 describe('BUNDLED_PROFILES', () => {
+  describe('aFileInTheProfilesFolder', () => {
+    it('isListed', () => {
+      expect(BUNDLED_PROFILES).toEqual(Object.values(PROFILE_FILES));
+    });
+  });
+
   describe('defaultState', () => {
     it('hasAFixtureForEveryProfile', () => {
       expect(BUNDLED_PROFILES.map((profile) => profile.id).sort()).toEqual(

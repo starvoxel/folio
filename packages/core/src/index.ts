@@ -283,6 +283,7 @@ export {
   copyProfile,
   DATE_FORMAT,
   isOwnProfile,
+  originOf,
   LAYOUT_KIND,
   layoutColumns,
   MONEY_OUT_SIGN,
