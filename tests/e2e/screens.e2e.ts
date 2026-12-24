@@ -30,6 +30,10 @@ const SUSPICIOUS_CSV = `Transfer date,Description,Amount,Balance
 2027-01-07,Example Streaming,-$19.99,$3388.98
 `;
 
+// The first row is the other side of a payment in the EQ Bank fixture.
+const TRANSFER_CSV = `12,5,2026,PAYMENT RECEIVED,,489.31,989.31
+12,6,2026,EXAMPLE STORE,12.00,,977.31`;
+
 const THEMES = ['light', 'dark'] as const;
 
 /**
@@ -445,6 +449,11 @@ test.describe('screens', () => {
       await chooseFile();
       await chooseAccount('Rainy day savings');
       await captureBothThemes(page, 'import-2-provider-mismatch');
+      await page.getByTestId('dialog-import-back').click();
+      await writeFile(bankFile, TRANSFER_CSV);
+      await chooseFile();
+      await chooseAccount('Everyday chequing');
+      await captureBothThemes(page, 'import-2-likely-transfer');
       await page.keyboard.press('Escape');
 
       await page.getByTestId('nav-accounts').click();
