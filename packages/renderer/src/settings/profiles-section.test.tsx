@@ -70,7 +70,7 @@ describe('ProfilesSection', () => {
       click(ids.profile.copy);
       type(ids.profile.field('name'), 'My bank');
       click(ids.profile.save);
-      const copy = { ...builtIn, id: `own-${COPY_ID}`, name: 'My bank' };
+      const copy = { ...builtIn, id: `own-${COPY_ID}`, name: 'My bank', copiedFrom: builtIn.id };
       expect(model().householdPreferences.providerProfiles).toEqual([copy]);
       expect(screen.getByRole('heading', { name: 'My bank' })).toBeDefined();
     });
@@ -86,6 +86,26 @@ describe('ProfilesSection', () => {
       expect(screen.getByText(PROFILE_PROBLEM_TEXT[PROFILE_PROBLEM.required])).toBeDefined();
       expect(screen.getByTestId(ids.profile.notSaved).textContent).toBe(PROFILE_TEXT.notSaved);
       expect(model()).toBe(budget);
+    });
+  });
+
+  describe('aCopyOfAProfileThatAnAccountUses', () => {
+    const using = {
+      ...budget,
+      householdAccounts: budget.householdAccounts.map((account) => ({
+        ...account,
+        provider: builtIn.id,
+      })),
+    };
+
+    it('takesTheAccountOnlyWhenAsked', () => {
+      const model = showSection(ProfilesSection, using, () => COPY_ID);
+      copyBuiltIn();
+      expect(model().householdAccounts[0]?.provider).toBe(builtIn.id);
+      click(ids.profile.edit);
+      click(ids.profile.takesAccounts);
+      click(ids.profile.save);
+      expect(model().householdAccounts[0]?.provider).toBe(`own-${COPY_ID}`);
     });
   });
 

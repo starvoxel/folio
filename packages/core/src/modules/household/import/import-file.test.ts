@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
+import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readImportFile } from './import-file.js';
 import { IMPORT_FAILURE_CODE } from './import-failures.js';
@@ -33,6 +34,14 @@ function failureOf(text: string): unknown {
 }
 
 describe('readImportFile', () => {
+  describe('aFileThatTwoProfilesFitEqually', () => {
+    it('saysSoRatherThanThatNoneDoes', () => {
+      const twins = [SIGNED_PROFILE, { ...SIGNED_PROFILE, id: 'invented-twin' }];
+      const read = readImportFile(bytesOf(SIGNED_CSV), twins);
+      expect(!read.ok && read.error.code).toBe(IMPORT_FAILURE_CODE.severalLayouts);
+    });
+  });
+
   describe('aBundledProvidersFile', () => {
     it('readsItsRowsWithThatProfile', () => {
       const read = readImportFile(bytesOf(eqBankCsv), BUNDLED_PROFILES);

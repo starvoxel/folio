@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
-import { createBudget } from '../../budget/model.js';
+import { createBudget, type BudgetModel } from '../../budget/model.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import { COMMAND_KIND } from '../../commands/command-kind.js';
@@ -24,6 +24,7 @@ import {
   isTransferWindow,
   MAX_TRANSFER_WINDOW_DAYS,
 } from './household-preferences.js';
+import { BUNDLED_PROFILES } from './import/bundled-profiles.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { PREFERENCE_COMMAND, PREFERENCE_FAILURE } from './preference-commands.js';
 
@@ -93,6 +94,22 @@ const save = (profile: typeof OWN_PROFILE): Command => ({
 });
 const withProfile = run(empty, save(OWN_PROFILE));
 
+/**
+ * @param model - A budget.
+ * @param provider - What the new account says its provider is.
+ * @returns The budget with one more account.
+ */
+function accountWith(model: BudgetModel, provider: string): BudgetModel {
+  const index = model.accounts.length;
+  return run(model, {
+    kind: COMMAND_KIND.addAccount,
+    id: id<'Account'>(`aaaaaaaa-0000-4000-8000-00000000000${String(index)}`),
+    name: `Account ${String(index)}`,
+    type: 'savings',
+    household: { provider },
+  });
+}
+
 describe('saveProviderProfile', () => {
   describe('aNewProfile', () => {
     it('isAdded', () => {
@@ -106,6 +123,36 @@ describe('saveProviderProfile', () => {
       const renamed = { ...OWN_PROFILE, name: 'Renamed' };
       const after = run(run(withProfile, save(second)), save(renamed));
       expect(after.householdPreferences.providerProfiles).toEqual([renamed, second]);
+    });
+  });
+
+  describe('aRename', () => {
+    it('keepsTheAccountsThatNameTheProfileByHand', () => {
+      const named = accountWith(withProfile, ` ${OWN_PROFILE.name.toUpperCase()} `);
+      const renamed = run(named, save({ ...OWN_PROFILE, name: 'Renamed bank' }));
+      expect(renamed.householdAccounts.map(({ provider }) => provider)).toEqual([OWN_PROFILE.id]);
+    });
+  });
+
+  describe('takingTheAccountsOfTheOriginal', () => {
+    it('movesThemToTheCopy', () => {
+      const [original] = BUNDLED_PROFILES;
+      const model = accountWith(empty, original?.id ?? '');
+      const command = { ...save(OWN_PROFILE), takesAccountsOf: original?.id ?? '' };
+      expect(run(model, command).householdAccounts[0]?.provider).toBe(OWN_PROFILE.id);
+      expect(run(model, save(OWN_PROFILE)).householdAccounts[0]?.provider).toBe(original?.id);
+    });
+  });
+
+  describe('aBuiltInProfilesNameOrId', () => {
+    it('isTaken', () => {
+      for (const { id: builtInId, name } of BUNDLED_PROFILES) {
+        for (const taken of [builtInId, name.toUpperCase()]) {
+          expect(refusal(empty, save({ ...OWN_PROFILE, name: taken }))).toEqual({
+            code: PREFERENCE_FAILURE.profileNameTaken,
+          });
+        }
+      }
     });
   });
 
@@ -132,17 +179,7 @@ describe('deleteProviderProfile', () => {
     id: profileId,
   });
   const providers = [OWN_PROFILE.id, OWN_PROFILE.name, SIGNED_PROFILE.id];
-  const used = providers.reduce(
-    (model, provider, index) =>
-      run(model, {
-        kind: COMMAND_KIND.addAccount,
-        id: id<'Account'>(`aaaaaaaa-0000-4000-8000-00000000000${String(index)}`),
-        name: `Account ${String(index)}`,
-        type: 'savings',
-        household: { provider },
-      }),
-    withProfile,
-  );
+  const used = providers.reduce(accountWith, withProfile);
 
   describe('aProfileThatAccountsUse', () => {
     it('leavesThoseAccountsWithNoProviderAndTheOthersAlone', () => {

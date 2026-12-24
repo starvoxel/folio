@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   accountsUsing,
   copyProfile,
+  originOf,
   PREFERENCE_COMMAND,
   PREFERENCE_FAILURE,
   profilesOf,
@@ -67,8 +68,12 @@ export function ProfilesSection(props: BudgetSectionProps): ReactElement {
     }
   }, [focusList]);
 
-  const save = (profile: ProviderProfile): SaveOutcome => {
-    const refused = onCommand({ kind: PREFERENCE_COMMAND.saveProviderProfile, profile });
+  const save = (profile: ProviderProfile, takesAccounts: boolean): SaveOutcome => {
+    const refused = onCommand({
+      kind: PREFERENCE_COMMAND.saveProviderProfile,
+      profile,
+      ...(takesAccounts && { takesAccountsOf: originOf(profile) }),
+    });
     if (refused === null) {
       setEditing(null);
       setOpenId(profile.id);
@@ -80,10 +85,12 @@ export function ProfilesSection(props: BudgetSectionProps): ReactElement {
   };
 
   if (editing !== null) {
+    const original = profiles.find((profile) => profile.id === editing.copiedFrom);
     return (
       <ProfileEditor
         key={editing.id}
         profile={editing}
+        originalAccountCount={original === undefined ? 0 : accountsUsing(model, original).length}
         onSave={save}
         onCancel={() => {
           setEditing(null);

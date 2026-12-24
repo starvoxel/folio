@@ -470,6 +470,11 @@ test.describe('screens', () => {
       });
       const { page } = running;
       await createBudget(page, [['Everyday chequing', 'Chequing']]);
+      await page.getByTestId('nav-accounts').click();
+      await page.getByTestId('accounts-add').click();
+      await page.getByTestId('accounts-new-name').fill('Rainy day savings');
+      await page.getByTestId('accounts-new-provider').fill('EQ Bank');
+      await page.getByTestId('accounts-new-add').click();
       await page.getByTestId('nav-settings').click();
       await captureBothThemes(page, 'settings-budget-open');
 
@@ -477,6 +482,8 @@ test.describe('screens', () => {
       await captureBothThemes(page, 'settings-format-built-in');
       await page.getByTestId('settings-profile-copy').click();
       await captureBothThemes(page, 'settings-format-edit');
+      await page.getByTestId('settings-profile-takes-accounts').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'settings-format-edit-end');
       await page.getByTestId('settings-profile-field-column-names').fill('Posted,Details');
       await page.getByTestId('settings-profile-field-name').fill('');
       await page.getByTestId('settings-profile-save').click();

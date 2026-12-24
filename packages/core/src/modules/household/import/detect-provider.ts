@@ -20,6 +20,7 @@ import {
   LAYOUT_KIND,
   dateColumnNames,
   isOwnProfile,
+  originOf,
   type ProviderProfile,
 } from './provider-profile.js';
 
@@ -33,8 +34,8 @@ export const DETECTION_MARGIN = 1;
 export const DATE_SAMPLE_ROWS = 5;
 
 /**
- * The result of detection. `alternatives` are the built-in profiles that fit as well as the chosen
- * one; `candidates` are the profiles that fit, best first, when none won.
+ * The result of detection. `alternatives` are the profiles that also fit and either tie with the
+ * chosen one or share its origin; `candidates` are those that fit, best first, when none won.
  */
 export type Detection =
   | {
@@ -109,9 +110,28 @@ function datesFit(table: CsvTable, profile: ProviderProfile): boolean {
   );
 }
 
+/** A profile that fits a file. */
+interface Fit {
+  readonly profile: ProviderProfile;
+  readonly score: number;
+}
+
 /**
- * Choose the profile for a file. The best fit wins when no other is within the margin; of several
- * that close, the household's own wins, since an edited copy is there to replace what it copied.
+ * @param fits - Profiles that fit, best first.
+ * @returns The first when it beats every other by the margin, or null.
+ */
+function clearWinner(fits: readonly Fit[]): ProviderProfile | null {
+  const [first, second] = fits;
+  return first !== undefined &&
+    (second === undefined || first.score - second.score >= DETECTION_MARGIN)
+    ? first.profile
+    : null;
+}
+
+/**
+ * Choose the profile for a file. The best fit wins when no other is within the margin. The
+ * household's own wins over one that close and over the one it copies, whichever fits better, since
+ * a copy is there to replace it.
  * @param table - The file.
  * @param profiles - The bundled and saved profiles.
  * @returns The chosen profile, or the fitting candidates when the person must map columns.
@@ -119,20 +139,21 @@ function datesFit(table: CsvTable, profile: ProviderProfile): boolean {
 export function detectProvider(table: CsvTable, profiles: readonly ProviderProfile[]): Detection {
   const fitting = profiles
     .map((profile) => ({ profile, score: scoreProfile(table, profile) }))
-    .filter((entry): entry is { profile: ProviderProfile; score: number } => entry.score !== null)
+    .filter((entry): entry is Fit => entry.score !== null)
     .sort((left, right) => right.score - left.score);
   const best = fitting[0]?.score ?? 0;
-  const close = fitting
-    .filter(({ score }) => best - score < DETECTION_MARGIN)
-    .map(({ profile }) => profile);
-  const own = close.filter(isOwnProfile);
-  const [chosen, tied] = own.length > 0 ? own : close;
-  if (chosen !== undefined && tied === undefined) {
-    return {
-      kind: DETECTION_KIND.matched,
-      profile: chosen,
-      alternatives: close.filter((profile) => profile !== chosen),
-    };
+  const close = fitting.filter(({ score }) => best - score < DETECTION_MARGIN);
+  const closeOrigins = new Set(close.map(({ profile }) => originOf(profile)));
+  const own = fitting.filter(
+    (fit) => isOwnProfile(fit.profile) && closeOrigins.has(originOf(fit.profile)),
+  );
+  const chosen = clearWinner(own.length > 0 ? own : close);
+  if (chosen === null) {
+    return { kind: DETECTION_KIND.needsMapping, candidates: fitting.map(({ profile }) => profile) };
   }
-  return { kind: DETECTION_KIND.needsMapping, candidates: fitting.map((entry) => entry.profile) };
+  const alternatives = fitting
+    .filter((fit) => close.includes(fit) || originOf(fit.profile) === originOf(chosen))
+    .map(({ profile }) => profile)
+    .filter((profile) => profile !== chosen);
+  return { kind: DETECTION_KIND.matched, profile: chosen, alternatives };
 }

@@ -64,6 +64,12 @@ describe('detectProvider', () => {
   });
 
   describe('theHouseholdsOwnCopyOfAProfile', () => {
+    const looser: ProviderProfile = {
+      ...OWN_PROFILE,
+      layout: { kind: LAYOUT_KIND.header, headers: ['Posted Date', 'Payee', 'Memo', 'Amount'] },
+      pending: undefined,
+    };
+
     it('winsOverTheOneItCopies', () => {
       expect(detectProvider(signedTable, [...PROFILES, OWN_PROFILE])).toEqual({
         kind: DETECTION_KIND.matched,
@@ -72,16 +78,38 @@ describe('detectProvider', () => {
       });
     });
 
-    it('losesToAProfileThatFitsBetter', () => {
-      const looser = {
-        ...OWN_PROFILE,
-        layout: { kind: LAYOUT_KIND.header, headers: ['Posted Date', 'Payee', 'Memo', 'Amount'] },
-        pending: undefined,
-      };
+    it('winsOverTheOneItCopiesEvenWhenThatFitsBetter', () => {
       expect(detectProvider(signedTable, [looser, ...PROFILES])).toEqual({
+        kind: DETECTION_KIND.matched,
+        profile: looser,
+        alternatives: [SIGNED_PROFILE],
+      });
+    });
+
+    it('losesToAnUnrelatedProfileThatFitsBetter', () => {
+      const unrelated = { ...looser, copiedFrom: DEBIT_CREDIT_PROFILE.id };
+      expect(detectProvider(signedTable, [unrelated, ...PROFILES])).toEqual({
         kind: DETECTION_KIND.matched,
         profile: SIGNED_PROFILE,
         alternatives: [],
+      });
+    });
+
+    it('keepsTheOriginalAsAnAlternativeWhenTheCopyFitsBetter', () => {
+      const closer = {
+        ...OWN_PROFILE,
+        columns: {
+          ...OWN_PROFILE.columns,
+          date: { column: 'Posted Date', format: DATE_FORMAT.slashMonthFirst },
+        },
+      };
+      const table = unwrapResult(
+        readCsv('Posted Date,Payee,Memo,Amount,Status\n01/25/2026,Cafe,,-4.50,Posted'),
+      );
+      expect(detectProvider(table, [closer, ...PROFILES])).toEqual({
+        kind: DETECTION_KIND.matched,
+        profile: closer,
+        alternatives: [SIGNED_PROFILE],
       });
     });
   });

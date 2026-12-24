@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
-import { countingIds } from '#tests/support/import-budget.js';
+import { asciiBytes, countingIds } from '#tests/support/import-budget.js';
 import { run } from '#tests/support/run-command.js';
 import { createBudget, type BudgetModel } from '../../../budget/model.js';
 import { COMMAND_KIND } from '../../../commands/command-kind.js';
@@ -30,6 +30,13 @@ import {
 import { readImportFile, type ImportFile } from './import-file.js';
 import { STAGING_FAILURE } from './import-failures.js';
 import { NULL_SEAMS } from './import-seams.js';
+import {
+  copyProfile,
+  DATE_FORMAT,
+  LAYOUT_KIND,
+  layoutColumns,
+  type ProviderProfile,
+} from './provider-profile.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './suspicious-checks.js';
 
 const EVERYDAY = id<'Account'>('00000000-0000-4000-8000-000000000001');
@@ -38,12 +45,7 @@ const OLD = id<'Account'>('00000000-0000-4000-8000-000000000003');
 const TODAY = localDate('2026-12-24');
 const FILE_HASH = 'f'.repeat(64);
 const PROFILES = [...BUNDLED_PROFILES, SIGNED_PROFILE];
-const file = unwrapResult(
-  readImportFile(
-    Uint8Array.from(eqBankCsv, (char) => char.charCodeAt(0)),
-    PROFILES,
-  ),
-);
+const file = unwrapResult(readImportFile(asciiBytes(eqBankCsv), PROFILES));
 const SETTINGS = {
   lockedMonths: [],
   thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
@@ -179,6 +181,55 @@ describe('stageForAccount', () => {
       expect(suggestAccount(accounts, copied)?.account.id).toBe(SAVINGS);
       const draft = unwrapResult(stageForAccount(model, copied, listed(model, SAVINGS), SETTINGS));
       expect(draft.providerId).toBe(OWN_PROFILE.id);
+    });
+  });
+
+  describe('aCopyThatWasEdited', () => {
+    const copy = copyProfile(file.profile, 'My EQ', () => 'cccccccc-0000-4000-8000-000000000002');
+    const headers = layoutColumns(copy.layout);
+    const { balance, ...withoutBalance } = copy.columns;
+    const edits: Readonly<Record<string, readonly [ProviderProfile, string]>> = {
+      anExtraColumn: [
+        { ...copy, layout: { kind: LAYOUT_KIND.header, headers: [...headers, 'Currency'] } },
+        eqBankCsv.trimEnd().replace(/$/gmu, ',CAD').replace(',CAD', ',Currency'),
+      ],
+      anotherDateFormat: [
+        {
+          ...copy,
+          columns: {
+            ...copy.columns,
+            date: { column: 'Transfer date', format: DATE_FORMAT.slashYearFirst },
+          },
+        },
+        eqBankCsv.replace(/(\d{4})-(\d\d)-(\d\d)/gu, '$1/$2/$3'),
+      ],
+      noBalanceColumn: [
+        {
+          ...copy,
+          layout: {
+            kind: LAYOUT_KIND.header,
+            headers: headers.filter((name) => name !== balance),
+          },
+          columns: withoutBalance,
+        },
+        eqBankCsv,
+      ],
+    };
+
+    it('importsForAccountsOfEither', () => {
+      for (const [edited, csv] of Object.values(edits)) {
+        const profiles = [...BUNDLED_PROFILES, edited];
+        const read = unwrapResult(readImportFile(asciiBytes(csv), profiles));
+        expect(read.profile).toBe(edited);
+        for (const provider of [file.profile.id, edited.id]) {
+          const model = budgetWith(provider, null);
+          const [account] = importAccounts(model, profiles);
+          expect(suggestAccount(importAccounts(model, profiles), read)).toEqual(account);
+          const staged =
+            account === undefined ? null : stageForAccount(model, read, account, SETTINGS);
+          expect(staged?.ok).toBe(true);
+        }
+      }
     });
   });
 
