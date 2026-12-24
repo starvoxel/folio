@@ -12,6 +12,7 @@ import { unwrapResult } from '../../../support/result.js';
 import {
   DEBIT_CREDIT_CSV,
   DEBIT_CREDIT_PROFILE,
+  OWN_PROFILE,
   SIGNED_CSV,
   SIGNED_PROFILE,
 } from '#tests/support/csv-import-profiles.js';
@@ -57,6 +58,36 @@ describe('detectProvider', () => {
         kind: DETECTION_KIND.matched,
         profile: DEBIT_CREDIT_PROFILE,
       });
+    });
+  });
+
+  describe('theHouseholdsOwnCopyOfAProfile', () => {
+    it('winsOverTheOneItCopies', () => {
+      expect(detectProvider(signedTable, [...PROFILES, OWN_PROFILE])).toEqual({
+        kind: DETECTION_KIND.matched,
+        profile: OWN_PROFILE,
+      });
+    });
+
+    it('losesToAProfileThatFitsBetter', () => {
+      const looser = {
+        ...OWN_PROFILE,
+        layout: { kind: LAYOUT_KIND.header, headers: ['Posted Date', 'Payee', 'Memo', 'Amount'] },
+        pending: undefined,
+      };
+      expect(detectProvider(signedTable, [looser, ...PROFILES])).toEqual({
+        kind: DETECTION_KIND.matched,
+        profile: SIGNED_PROFILE,
+      });
+    });
+  });
+
+  describe('twoOwnCopiesOfTheSameLayout', () => {
+    it('needMapping', () => {
+      const second = { ...OWN_PROFILE, id: `${OWN_PROFILE.id}-2` };
+      expect(detectProvider(signedTable, [OWN_PROFILE, second]).kind).toBe(
+        DETECTION_KIND.needsMapping,
+      );
     });
   });
 

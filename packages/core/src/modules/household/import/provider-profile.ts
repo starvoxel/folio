@@ -13,6 +13,7 @@
 
 import { z } from 'zod';
 
+import type { IdSource } from '../../../domain/id.js';
 import { foldHeader } from './header-matching.js';
 
 /** The date formats a profile can name. `M` and `D` also accept one digit. */
@@ -104,6 +105,33 @@ export const providerProfileSchema = z
 /** A validated provider profile. */
 export type ProviderProfile = z.infer<typeof providerProfileSchema>;
 
+/** Starts the id of every profile a household made, so it can never be a built-in one's. */
+export const OWN_PROFILE_PREFIX = 'own-';
+
+/**
+ * Tell a profile the household made from a built-in one.
+ * @param profile - The profile.
+ * @returns True when the household made it.
+ */
+export function isOwnProfile(profile: Pick<ProviderProfile, 'id'>): boolean {
+  return profile.id.startsWith(OWN_PROFILE_PREFIX);
+}
+
+/**
+ * Copy a profile for the household to change.
+ * @param profile - The profile to copy.
+ * @param name - The copy's name.
+ * @param ids - Supplies the copy's id.
+ * @returns The copy, which reads the same files until it is edited.
+ */
+export function copyProfile(
+  profile: ProviderProfile,
+  name: string,
+  ids: IdSource,
+): ProviderProfile {
+  return { ...profile, id: `${OWN_PROFILE_PREFIX}${ids()}`, name };
+}
+
 /** How a profile reads a date: one column in a format, or a column each for year, month and day. */
 export type DateColumns = ProviderProfile['columns']['date'];
 
@@ -112,7 +140,7 @@ export type DateColumns = ProviderProfile['columns']['date'];
  * @param layout - The profile's layout.
  * @returns The names.
  */
-function layoutColumns(layout: ProviderProfile['layout']): readonly string[] {
+export function layoutColumns(layout: ProviderProfile['layout']): readonly string[] {
   return layout.kind === LAYOUT_KIND.header ? layout.headers : layout.columns;
 }
 
