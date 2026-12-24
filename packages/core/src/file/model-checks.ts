@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Checks a decoded model for what a schema cannot: unique ids, valid parents and the Income
- * category.
+ * Checks a decoded model for what a schema cannot: unique ids, valid parents, the Income category
+ * and transactions that belong to accounts.
  */
 
 import type { BudgetModel } from '../budget/model.js';
@@ -17,7 +17,8 @@ import type { ValidationIssue } from '../support/schema.js';
 
 /**
  * Check what a schema cannot: ids are unique, every subcategory has a main parent, Income exists,
- * archive periods are in order and every account setting belongs to an account. A file that breaks them was not written by Folio.
+ * archive periods are in order and every account setting and transaction belongs to an account. A
+ * file that breaks them was not written by Folio.
  * @param model - A model whose parts each passed their schema.
  * @param read - What was read.
  * @param read.household - False when the household module is carried, so its parts are empty.
@@ -84,5 +85,15 @@ export function checkModel(
   if (!mains.has(INCOME_CATEGORY_ID)) {
     add('categories', '', 'Income is missing');
   }
+  const seenTransactions = new Set<string>();
+  model.transactions.forEach((transaction, index) => {
+    if (seenTransactions.has(transaction.id)) {
+      add('transactions', String(index), 'Duplicate id');
+    }
+    seenTransactions.add(transaction.id);
+    if (!seenAccounts.has(transaction.accountId)) {
+      add('transactions', `${index}.accountId`, 'No such account');
+    }
+  });
   return issues;
 }

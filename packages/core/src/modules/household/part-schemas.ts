@@ -6,14 +6,24 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Validation schemas for the household module's parts: account settings and categories. */
+/** Validation schemas for the household module's parts: account settings, categories, transactions. */
 
 import { z } from 'zod';
 
-import { idSchema } from '../../support/schema.js';
+import { sumMoney } from '../../domain/money.js';
+import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
+import { SUSPICIOUS_CODE, type SuspiciousCode } from './import/suspicious-checks.js';
+import {
+  CATEGORY_SET_BY,
+  type CategorySetBy,
+  type Transaction,
+  type TransactionLine,
+} from './transaction.js';
 
 const accountId = idSchema<'Account'>();
 const categoryId = idSchema<'Category'>();
+const setByValues = Object.values(CATEGORY_SET_BY) as [CategorySetBy, ...CategorySetBy[]];
+const suspiciousCodes = Object.values(SUSPICIOUS_CODE) as [SuspiciousCode, ...SuspiciousCode[]];
 
 /** The `account-settings` part: what the household module says about accounts, keyed by account id. */
 export const accountSettingsPartSchema = z.array(
@@ -29,3 +39,47 @@ export const accountSettingsPartSchema = z.array(
 export const categoriesPartSchema = z.array(
   z.object({ id: categoryId, name: z.string(), parentId: categoryId.nullable() }),
 );
+
+const lineSchema = z
+  .object({ amount: moneySchema, categoryId: categoryId.nullable(), setBy: z.enum(setByValues) })
+  .refine((line) => (line.setBy === CATEGORY_SET_BY.none) === (line.categoryId === null), {
+    error: 'A line has a category exactly when it was set',
+  });
+
+/**
+ * One line of the `transactions` part (AD-6). A line that breaks a rule, such as lines that do not
+ * sum to the amount, is dropped on its own like any damaged JSONL line.
+ */
+export const transactionLineSchema: z.ZodType<Transaction> = z
+  .object({
+    id: idSchema<'Transaction'>(),
+    accountId,
+    date: localDateSchema,
+    description: z.string(),
+    amount: moneySchema,
+    source: z.object({
+      fileHash: z.string().regex(/^[0-9a-f]{64}$/u),
+      line: z.number().int().positive(),
+      raw: z.string(),
+    }),
+    lines: z.array(lineSchema).min(1),
+    suspicious: z
+      .object({ codes: z.array(z.enum(suspiciousCodes)).min(1), dismissed: z.boolean() })
+      .nullable(),
+    fraud: z.object({ note: z.string().min(1) }).nullable(),
+  })
+  .refine((transaction) => sumOfLines(transaction.lines) === transaction.amount, {
+    error: 'Lines do not sum to the amount',
+  });
+
+/**
+ * @param lines - A transaction's lines, already valid amounts.
+ * @returns Their total, or null when it is not a safe amount.
+ */
+function sumOfLines(lines: readonly TransactionLine[]): number | null {
+  try {
+    return sumMoney(lines.map((line) => line.amount));
+  } catch {
+    return null;
+  }
+}

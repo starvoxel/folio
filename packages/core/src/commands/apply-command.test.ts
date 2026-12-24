@@ -17,6 +17,7 @@ import { id } from '../domain/id.js';
 import { localDate, yearMonth } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
 import { instantiateTemplate } from '../modules/household/category-templates.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { applyCommand } from './apply-command.js';
 import { applyChangeSet, invertChangeSet } from './change-set.js';
 import {
@@ -388,6 +389,28 @@ describe('applyCommand', () => {
       ).toEqual({
         code: FAILURE.hasTransactions,
       });
+    });
+  });
+
+  describe('deleteAccountWithTransactionsInTheModel', () => {
+    it('isRefusedWithoutAskingTheContext', () => {
+      const model = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
+      expect(refusal(model, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) })).toEqual({
+        code: FAILURE.hasTransactions,
+      });
+    });
+  });
+
+  describe('updateAccountTypeWithTransactionsInTheModel', () => {
+    it('isRefused', () => {
+      const model = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
+      expect(
+        refusal(model, {
+          kind: COMMAND_KIND.updateAccount,
+          id: accountId(1),
+          changes: { type: 'savings' },
+        }),
+      ).toEqual({ code: FAILURE.typeLocked });
     });
   });
 

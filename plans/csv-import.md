@@ -84,6 +84,8 @@ All data is invented; nothing from a household statement enters the repository. 
 
 Milestone 2 needed no new fixture files. The duplicate and covered-through cases reuse the EQ Bank fixture (re-staged against its own rows, and against a covered-through date before its first row), and the pending-row case uses the invented signed profile in `tests/support/csv-import-profiles.ts`, since no bundled provider marks pending rows. The timed staging test builds its 5,000 rows and 30,000 earlier transactions in memory from a seeded generator of its own; the shared household generator is left to the performance initiative.
 
+Milestone 3 needed no new fixture files either. Its unit tests and its integration test confirm the EQ Bank fixture, whose balance column and newest-first order cover the known balances, and invented rows in `tests/support/invented-transactions.ts` build transactions directly.
+
 ## Requirements
 
 - Privacy: files are read locally and never uploaded; no cell content in errors, logs, diagnostics or snapshots outside the invented fixtures; the suspicious checks make no request.
@@ -116,4 +118,4 @@ Answered by Jeremy, 2026-12-18, from his sample exports:
 
 ## Open questions
 
-None.
+1. AD-10 says an audit entry records which computer made the change, but the app has no machine id, so milestone 3's entries leave it out. Adding a machine id is outside milestone 3; Jeremy decides whether and where it is added.

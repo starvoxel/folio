@@ -13,6 +13,7 @@ import { addMoney, sumMoney, type Money } from '../../domain/money.js';
 import { isArchived, type Account, type AccountType } from '../../shared/account.js';
 import type { HouseholdAccount } from './household-account.js';
 import type { BudgetModel } from '../../budget/model.js';
+import { OBSERVATION_SOURCE, type ObservationSource } from '../../shared/observation.js';
 
 /** Where a known balance came from. */
 export const BALANCE_SOURCE = {
@@ -42,10 +43,7 @@ export interface PostedAmount {
   readonly amount: Money;
 }
 
-/**
- * What the balance reads of an account's history. The transactions part and the known-balance
- * records belong to the import plan, which fills this narrow shape; until then it is empty.
- */
+/** What the balance reads of an account's history; `accountActivity` reads it from the model. */
 export interface AccountActivity {
   readonly knownBalances: readonly KnownBalance[];
   readonly transactions: readonly PostedAmount[];
@@ -170,6 +168,35 @@ export function accountDetail(
     archived: isArchived(account),
     balance: currentBalance(account, activity),
     coveredThrough: coveredThrough(activity),
+  };
+}
+
+/** The balance source each observation source counts as: a file's, or the person's word. */
+const BALANCE_SOURCE_OF: Readonly<Record<ObservationSource, KnownBalance['source']>> = {
+  [OBSERVATION_SOURCE.imported]: BALANCE_SOURCE.csv,
+  [OBSERVATION_SOURCE.confirmed]: BALANCE_SOURCE.confirmed,
+  [OBSERVATION_SOURCE.entered]: BALANCE_SOURCE.confirmed,
+};
+
+/**
+ * Read an account's activity from the model: its transactions and its observed balances. The
+ * covered-through date (I1.12) follows from it, so an import or its undo moves it with no stored date.
+ * @param model - The model.
+ * @param accountId - The account.
+ * @returns Its known balances and transactions.
+ */
+export function accountActivity(model: BudgetModel, accountId: Account['id']): AccountActivity {
+  return {
+    knownBalances: model.observations
+      .filter((observation) => observation.subject === accountId)
+      .map(({ date, value, source }) => ({
+        date,
+        amount: value,
+        source: BALANCE_SOURCE_OF[source],
+      })),
+    transactions: model.transactions
+      .filter((transaction) => transaction.accountId === accountId)
+      .map(({ date, amount }) => ({ date, amount })),
   };
 }
 
