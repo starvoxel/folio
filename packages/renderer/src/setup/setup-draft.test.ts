@@ -17,6 +17,7 @@ import {
   type BudgetModel,
   type CommandContext,
   type IdSource,
+  type TemplateId,
   HOUSEHOLD_MODULE,
   NETWORTH_MODULE,
 } from '@folio/core';
@@ -25,25 +26,19 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ACCOUNT_INPUT_FAILURE,
-  CATEGORY_INPUT_FAILURE,
   SETUP_STEP_ID,
   accountCommands,
   accountFromInput,
   accountInputOf,
   addDraftAccount,
-  addDraftCategory,
   canGoNext,
-  chooseTemplate,
   draftToCommands,
   finishCurrent,
   goBack,
   goNext,
   initialDraft,
   removeDraftAccount,
-  removeDraftCategory,
-  renameDraftCategory,
   replaceDraftAccount,
-  setCategoryEnabled,
   setModule,
   setName,
   stepsOf,
@@ -51,6 +46,12 @@ import {
   type DraftAccount,
   type SetupDraft,
 } from './setup-draft.js';
+import { HOUSEHOLD_TEXT } from '../modules/household/messages.js';
+import {
+  CATEGORIES_STEP,
+  chooseTemplate,
+  setCategoryEnabled,
+} from '../modules/household/setup-categories.js';
 import { UI_REGISTRY } from '../ui-startup.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
@@ -76,9 +77,8 @@ function idsFrom(seed: string): IdSource {
 const CHEQUING: AccountInput = {
   name: 'Everyday',
   type: 'chequing',
-  provider: 'RBC',
   balanceText: '1250.50',
-  includeInAnalysis: null,
+  household: { provider: 'RBC' },
 };
 
 /**
@@ -110,8 +110,15 @@ function withAccount(draft: SetupDraft, input: AccountInput = CHEQUING): SetupDr
   return addDraftAccount(draft, account.value);
 }
 
-/** The screen the household module adds. */
-const CATEGORIES = 'categories';
+/**
+ * @param draft - A draft.
+ * @param template - A category set.
+ * @param ids - Supplies the categories' ids.
+ * @returns The draft with the set chosen.
+ */
+function withTemplate(draft: SetupDraft, template: TemplateId, ids: IdSource): SetupDraft {
+  return { ...draft, household: chooseTemplate(template, ids) };
+}
 
 describe('initialDraft', () => {
   describe('defaultState', () => {
@@ -135,7 +142,7 @@ describe('stepsOf', () => {
       expect(stepsOf(initialDraft(MONTH, UI_REGISTRY), UI_REGISTRY)).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
-        CATEGORIES,
+        CATEGORIES_STEP,
         SETUP_STEP_ID.import,
       ]);
     });
@@ -144,7 +151,7 @@ describe('stepsOf', () => {
   describe('householdOff', () => {
     it('leavesOutTheCategoriesScreen', () => {
       const draft = setModule(initialDraft(MONTH, UI_REGISTRY), HOUSEHOLD_MODULE, false);
-      expect(stepsOf(draft, UI_REGISTRY)).not.toContain(CATEGORIES);
+      expect(stepsOf(draft, UI_REGISTRY)).not.toContain(CATEGORIES_STEP);
     });
   });
 });
@@ -176,7 +183,7 @@ describe('goNext', () => {
       expect(
         goNext(withAccount(goNext(initialDraft(MONTH, UI_REGISTRY), UI_REGISTRY)), UI_REGISTRY)
           .step,
-      ).toBe(CATEGORIES);
+      ).toBe(CATEGORIES_STEP);
     });
   });
 
@@ -276,7 +283,10 @@ describe('accountFromInput', () => {
         UI_REGISTRY.names,
         idsFrom('a'),
       );
-      expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.choiceRequired);
+      expect(!result.ok && result.error).toEqual({
+        module: HOUSEHOLD_MODULE,
+        message: HOUSEHOLD_TEXT.analysisMissing,
+      });
     });
   });
 
@@ -288,7 +298,7 @@ describe('accountFromInput', () => {
         [],
         idsFrom('a'),
       );
-      expect(result.ok && result.value.includeInAnalysis).toBeNull();
+      expect(result.ok && result.value.type).toBe('other');
     });
   });
 });
@@ -409,7 +419,7 @@ describe('accountInputOf', () => {
               ...CHEQUING,
               type: accountType,
               balanceText: `${sign}${String(whole)}.${String(cents).padStart(2, '0')}`,
-              includeInAnalysis: analysis,
+              household: { includeInAnalysis: analysis },
             };
             const first = accountFromInput(input, UI_REGISTRY, UI_REGISTRY.names, idsFrom('a'));
             const again =
@@ -436,115 +446,13 @@ describe('accountInputOf', () => {
   });
 });
 
-describe('categoryReview', () => {
-  const start = chooseTemplate(initialDraft(MONTH, UI_REGISTRY), 'detailed', idsFrom('c'));
-  const main = start.categories.find(
-    (category) => category.parentId === null && category.id !== INCOME_CATEGORY_ID,
-  );
-  const child = start.categories.find((category) => category.parentId === main?.id);
-
-  describe('chooseTemplate', () => {
-    it('switchesEveryCategoryOn', () => {
-      expect(start.categories.filter((category) => !category.enabled)).toEqual([]);
-    });
-  });
-
-  describe('setCategoryEnabled', () => {
-    it('switchesOffAMainCategoryAndItsSubcategories', () => {
-      const off = main ? setCategoryEnabled(start, main.id, false) : start;
-      const flagged = off.categories
-        .filter((category) => !category.enabled)
-        .map((category) => category.id);
-      expect(flagged).toContain(child?.id);
-    });
-
-    it('keepsIncomeOn', () => {
-      expect(setCategoryEnabled(start, INCOME_CATEGORY_ID, false)).toBe(start);
-    });
-  });
-
-  describe('setCategoryEnabledOnASubcategory', () => {
-    it('switchesItsMainCategoryOnToo', () => {
-      const off = main ? setCategoryEnabled(start, main.id, false) : start;
-      const on = child ? setCategoryEnabled(off, child.id, true) : off;
-      expect(on.categories.find((category) => category.id === main?.id)?.enabled).toBe(true);
-    });
-
-    it('leavesTheOtherSubcategoriesOff', () => {
-      const off = main ? setCategoryEnabled(start, main.id, false) : start;
-      const on = child ? setCategoryEnabled(off, child.id, true) : off;
-      const siblings = on.categories.filter(
-        (category) => category.parentId === main?.id && category.id !== child?.id,
-      );
-      expect(siblings.filter((category) => category.enabled)).toEqual([]);
-    });
-  });
-
-  describe('anySequenceOfSwitches', () => {
-    it('givesCommandsTheModelAccepts', () => {
-      const ids = start.categories.map((category) => category.id);
-      fc.assert(
-        fc.property(
-          fc.array(fc.tuple(fc.constantFrom(...ids), fc.boolean()), { maxLength: 20 }),
-          (switches) => {
-            const draft = switches.reduce(
-              (current, [id, enabled]) => setCategoryEnabled(current, id, enabled),
-              start,
-            );
-            expect(() => build(draft)).not.toThrow();
-          },
-        ),
-      );
-    });
-  });
-
-  describe('renameDraftCategory', () => {
-    it('changesTheName', () => {
-      const renamed = main ? renameDraftCategory(start, main.id, ' Home ') : start;
-      expect(renamed.categories.find((category) => category.id === main?.id)?.name).toBe('Home');
-    });
-
-    it('ignoresABlankName', () => {
-      expect(main ? renameDraftCategory(start, main.id, ' ') : start).toBe(start);
-    });
-  });
-
-  describe('addDraftCategory', () => {
-    it('addsAMainCategory', () => {
-      const result = addDraftCategory(start, 'Pets', null, idsFrom('d'));
-      expect(result.ok && result.value.categories).toHaveLength(start.categories.length + 1);
-    });
-
-    it('refusesABlankName', () => {
-      const result = addDraftCategory(start, ' ', null, idsFrom('d'));
-      expect(!result.ok && result.error).toBe(CATEGORY_INPUT_FAILURE.nameEmpty);
-    });
-
-    it('refusesAParentThatIsASubcategory', () => {
-      const result = addDraftCategory(start, 'Deeper', child?.id ?? null, idsFrom('d'));
-      expect(!result.ok && result.error).toBe(CATEGORY_INPUT_FAILURE.unknownParent);
-    });
-  });
-
-  describe('removeDraftCategory', () => {
-    it('removesAMainCategoryWithItsSubcategories', () => {
-      const removed = main ? removeDraftCategory(start, main.id) : start;
-      expect(removed.categories.map((category) => category.id)).not.toContain(child?.id);
-    });
-
-    it('keepsIncome', () => {
-      expect(removeDraftCategory(start, INCOME_CATEGORY_ID)).toBe(start);
-    });
-  });
-});
-
 describe('draftToCommands', () => {
   describe('aFinishedSetup', () => {
     it('makesAModelWithTheAccountsCategoriesAndRecordedSteps', () => {
       const draft = finishCurrent(
         goNext(
           goNext(
-            chooseTemplate(
+            withTemplate(
               withAccount(goNext(initialDraft(MONTH, UI_REGISTRY), UI_REGISTRY)),
               'simple',
               idsFrom('c'),
@@ -567,7 +475,7 @@ describe('draftToCommands', () => {
     it('doesNotRecordTheCategoriesStep', () => {
       const finished = finishCurrent(
         goNext(
-          chooseTemplate(
+          withTemplate(
             withAccount(goNext(initialDraft(MONTH, UI_REGISTRY), UI_REGISTRY)),
             'simple',
             idsFrom('c'),
@@ -606,11 +514,12 @@ describe('draftToCommands', () => {
 
   describe('aCategoryScreenWithEverythingSwitchedOff', () => {
     it('stillKeepsIncome', () => {
-      const draft = chooseTemplate(initialDraft(MONTH, UI_REGISTRY), 'simple', idsFrom('c'));
-      const allOff = draft.categories.reduce(
+      const chosen = chooseTemplate('simple', idsFrom('c'));
+      const household = chosen.categories.reduce(
         (current, category) => setCategoryEnabled(current, category.id, false),
-        draft,
+        chosen,
       );
+      const allOff = { ...initialDraft(MONTH, UI_REGISTRY), household };
       expect(build(allOff).categories.map((category) => category.id)).toContain(INCOME_CATEGORY_ID);
     });
   });

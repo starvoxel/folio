@@ -12,7 +12,7 @@ import { createBudget, encodeFolio, fixedClock, localDate } from '@folio/core';
 import { createHostFileStore, createMockHost, type FileRef } from '@folio/host-api';
 
 import { copyCategoriesFromFile, describeCopyFailure } from './copy-from-file.js';
-import { webDigest } from './web-digest.js';
+import { webDigest } from '../../session/web-digest.js';
 import { DECODE_FAILURE_CODE } from '@folio/core';
 import { COPY_FAILURE_KIND } from './copy-from-file.js';
 

@@ -9,6 +9,9 @@ key_files:
   - packages/core/src/shared/observation.ts
   - packages/core/src/commands/observation-commands.ts
   - packages/core/src/modules/household/household-account.ts
+  - packages/core/src/modules/household/account-settings.ts
+  - packages/core/src/modules/household/changes.ts
+  - packages/core/src/modules/household/model-check.ts
   - packages/core/src/modules/household/account-balance.ts
   - packages/core/src/modules/household/category.ts
   - packages/core/src/modules/household/category-templates.ts
@@ -23,7 +26,7 @@ key_files:
 
 ## Accounts and their household settings
 
-An `Account` is the shared core's record: `id`, `name`, `type`, `owners`, `archivePeriods` and the starting balance. Its household settings (`provider`, `includeInAnalysis`, `transferTreatment`) are a `HouseholdAccount` keyed by the account's id in the household `account-settings` part, so an account exists and archives with none (`addAccount` with `household: null`; omitted means the type's defaults). `owners` is a list of bare `Id<'Person'>`: empty is the household, two make a joint account, an id nothing explains is kept, and a repeat is refused. Editing household fields of an account with no settings is refused (`noHouseholdSettings`), and deleting an account removes its settings in the same change set. The account types are `chequing`, `savings`, `creditCard` and `other`; investments, mortgages and other loans are net worth entries, so no type or default refers to one. Change parts are applied and inverted through one map per kind.
+An `Account` is the shared core's record: `id`, `name`, `type`, `owners`, `archivePeriods` and the starting balance. Its household settings (`provider`, `includeInAnalysis`, `transferTreatment`) are a `HouseholdAccount` keyed by the account's id in the household `account-settings` part, so an account exists and archives with none (`addAccount` with `household: null`; omitted means the type's defaults). `owners` is a list of bare `Id<'Person'>`: empty is the household, two make a joint account, an id nothing explains is kept, and a repeat is refused. Editing household fields of an account with no settings is refused (`noHouseholdSettings`), and deleting an account removes its settings in the same change set. The account types are `chequing`, `savings`, `creditCard` and `other`; investments, mortgages and other loans are net worth entries, so no type or default refers to one. The core applies the change parts of its own records, and `HOUSEHOLD_CHANGES` those of the household's; any part is inverted by swapping its before and after.
 
 An account's archive history is a list of dated periods, and `isIncludedInMonth` reads it (S1.14, S1.15).
 

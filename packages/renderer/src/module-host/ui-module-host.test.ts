@@ -8,9 +8,17 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { accountCommands, SETUP_STEP_ID, type DraftAccount } from '../setup/setup-draft.js';
-import { draftToCommands, initialDraft, setModule, stepsOf } from '../setup/setup-draft.js';
 import { id, yearMonth } from '@folio/core';
+
+import {
+  accountCommands,
+  draftToCommands,
+  initialDraft,
+  SETUP_STEP_ID,
+  setModule,
+  stepsOf,
+  type DraftAccount,
+} from '../setup/setup-draft.js';
 import { startUiModules, type UiModule } from './ui-module-host.js';
 
 const ORCHARD = 'orchard';
@@ -23,13 +31,16 @@ const orchard: UiModule = {
       id: 'trees',
       title: 'Add your trees',
       after: SETUP_STEP_ID.basics,
-      recordedStep: null,
+      isRecorded: false,
       areRequirementsMet: () => true,
       component: () => null,
       commandsOf: () => [COMMAND],
     });
     host.joinAccounts({
-      isChoiceMissing: () => false,
+      Fields: () => null,
+      Choices: () => null,
+      problemOf: () => null,
+      noteOf: () => null,
       inputOf: (_account, isOn) => ({ household: isOn ? { provider: ORCHARD } : null }),
     });
   },
@@ -40,9 +51,7 @@ const account: DraftAccount = {
   id: id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
   name: 'Everyday',
   type: 'chequing',
-  provider: '',
   startingBalance: null,
-  includeInAnalysis: null,
 };
 
 describe('startUiModules', () => {

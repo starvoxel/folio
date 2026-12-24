@@ -13,14 +13,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { SetupDialog } from './setup-dialog.js';
+import { TEMPLATE_LABEL } from '../modules/household/messages.js';
+import { CATEGORIES_STEP } from '../modules/household/setup-categories.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
-import {
-  ACCOUNT_FAILURE_TEXT,
-  ACCOUNT_TYPE_LABEL,
-  SETUP_TEXT,
-  TEMPLATE_LABEL,
-} from './setup-messages.js';
+import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -171,7 +168,7 @@ describe('SetupDialog', () => {
       expect(draft?.finished).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
-        'categories',
+        CATEGORIES_STEP,
         SETUP_STEP_ID.import,
       ]);
     });

@@ -13,55 +13,26 @@ import { useState, type ReactElement } from 'react';
 import { ACCOUNT_TYPES, type IdSource } from '@folio/core';
 
 import type { AccountFormIds } from '../app/test-ids.js';
-import {
-  ActionButton,
-  ButtonRow,
-  ChoiceGroup,
-  FieldGrid,
-  SelectField,
-  TextField,
-} from '../ui/fluent/index.js';
+import { ActionButton, ButtonRow, FieldGrid, SelectField, TextField } from '../ui/fluent/index.js';
 import {
   ACCOUNT_INPUT_FAILURE,
   accountFromInput,
   accountInputOf,
+  type AccountInput,
   type AccountInputFailure,
   type DraftAccount,
+  type ModuleAccountProblem,
 } from '../setup/setup-draft.js';
 import { UI_REGISTRY } from '../ui-startup.js';
 import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup/setup-messages.js';
 
-const ANALYSIS_CHOICE = { unset: 'unset', yes: 'yes', no: 'no' } as const;
-type AnalysisChoice = (typeof ANALYSIS_CHOICE)[keyof typeof ANALYSIS_CHOICE];
-const ANALYSIS_VALUE: Readonly<Record<AnalysisChoice, boolean | null>> = {
-  unset: null,
-  yes: true,
-  no: false,
-};
-/**
- * @param value - An account's analysis setting.
- * @returns The choice the form shows for it.
- */
-function analysisChoiceOf(value: boolean | null): AnalysisChoice {
-  if (value === null) {
-    return ANALYSIS_CHOICE.unset;
-  }
-  return value ? ANALYSIS_CHOICE.yes : ANALYSIS_CHOICE.no;
-}
-const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
-  unset: SETUP_TEXT.analysisNotChosen,
-  yes: SETUP_TEXT.analysisYes,
-  no: SETUP_TEXT.analysisNo,
-};
-
-type AccountField = 'name' | 'balance' | 'analysis';
-
-/** The field whose input each refusal is about, so its message shows under that field. */
-const FAILURE_FIELD: Readonly<Record<AccountInputFailure, AccountField>> = {
+/** The field each of the form's own refusals is about, so its message shows under that field. */
+const FAILURE_FIELD: Readonly<Record<AccountInputFailure, 'name' | 'balance'>> = {
   [ACCOUNT_INPUT_FAILURE.nameEmpty]: 'name',
   [ACCOUNT_INPUT_FAILURE.balanceInvalid]: 'balance',
-  [ACCOUNT_INPUT_FAILURE.choiceRequired]: 'analysis',
 };
+
+const EMPTY_INPUT: AccountInput = { name: '', type: 'chequing', balanceText: '' };
 
 /** Properties of `AccountForm`. */
 export interface AccountFormProps {
@@ -91,27 +62,32 @@ export interface AccountFormProps {
 export function AccountForm(props: AccountFormProps): ReactElement {
   const ids = props.testIds;
   const { editing } = props;
-  const start = editing === undefined ? null : accountInputOf(editing);
-  const [name, setNameText] = useState(start?.name ?? '');
-  const [provider, setProvider] = useState(start?.provider ?? '');
-  const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number]>(start?.type ?? 'chequing');
-  const [balance, setBalance] = useState(start?.balanceText ?? '');
-  const [analysis, setAnalysis] = useState<AnalysisChoice>(
-    analysisChoiceOf(start?.includeInAnalysis ?? null),
+  const [input, setInput] = useState<AccountInput>(
+    editing === undefined ? EMPTY_INPUT : accountInputOf(editing),
   );
-  const [failure, setFailure] = useState<AccountInputFailure | null>(null);
-  const errorFor = (field: AccountField): string | undefined =>
-    failure !== null && FAILURE_FIELD[failure] === field
+  const [failure, setFailure] = useState<AccountInputFailure | ModuleAccountProblem | null>(null);
+  const errorFor = (field: 'name' | 'balance'): string | undefined =>
+    typeof failure === 'string' && FAILURE_FIELD[failure] === field
       ? ACCOUNT_FAILURE_TEXT[failure]
       : undefined;
+  const moduleFields = (slot: 'Fields' | 'Choices'): readonly ReactElement[] =>
+    UI_REGISTRY.accounts.map((settings) => {
+      const ModuleSlot = settings[slot];
+      const refused = typeof failure === 'object' && failure?.module === settings.module;
+      return (
+        <ModuleSlot
+          key={settings.module}
+          input={input}
+          onChange={setInput}
+          onEnter={submit}
+          error={refused ? failure.message : undefined}
+          testIds={ids}
+        />
+      );
+    });
 
   const submit = (): void => {
-    const account = accountFromInput(
-      { name, type, provider, balanceText: balance, includeInAnalysis: ANALYSIS_VALUE[analysis] },
-      UI_REGISTRY,
-      props.modules,
-      props.ids,
-    );
+    const account = accountFromInput(input, UI_REGISTRY, props.modules, props.ids);
     if (!account.ok) {
       setFailure(account.error);
       return;
@@ -119,10 +95,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
     setFailure(null);
     const taken = editing === undefined ? account.value : { ...account.value, id: editing.id };
     if (props.onSubmit(taken)) {
-      setNameText('');
-      setProvider('');
-      setBalance('');
-      setAnalysis(ANALYSIS_CHOICE.unset);
+      setInput({ ...EMPTY_INPUT, type: input.type });
     }
   };
 
@@ -131,52 +104,39 @@ export function AccountForm(props: AccountFormProps): ReactElement {
       <FieldGrid>
         <TextField
           label={SETUP_TEXT.accountName}
-          value={name}
-          onChange={setNameText}
+          value={input.name}
+          onChange={(name) => {
+            setInput({ ...input, name });
+          }}
           onEnter={submit}
           error={errorFor('name')}
           testId={ids.name}
           autoFocus={props.autoFocus ?? false}
         />
-        <TextField
-          label={SETUP_TEXT.accountProvider}
-          value={provider}
-          onChange={setProvider}
-          onEnter={submit}
-          testId={ids.provider}
-        />
+        {moduleFields('Fields')}
         <SelectField
           label={SETUP_TEXT.accountType}
           options={ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABEL[value] }))}
-          value={type}
-          onChange={setType}
+          value={input.type}
+          onChange={(type) => {
+            setInput({ ...input, type });
+          }}
           testId={ids.type}
         />
         <TextField
           label={SETUP_TEXT.accountBalance}
           hint={SETUP_TEXT.accountBalanceHint}
-          value={balance}
+          value={input.balanceText}
           inputMode="decimal"
-          onChange={setBalance}
+          onChange={(balanceText) => {
+            setInput({ ...input, balanceText });
+          }}
           onEnter={submit}
           error={errorFor('balance')}
           testId={ids.balance}
         />
       </FieldGrid>
-      {type === 'other' && (
-        <ChoiceGroup
-          label={SETUP_TEXT.accountAnalysis}
-          choices={Object.values(ANALYSIS_CHOICE).map((value) => ({
-            value,
-            label: ANALYSIS_LABEL[value],
-            testId: ids.analysisOption(value),
-          }))}
-          value={analysis}
-          onChange={setAnalysis}
-          error={errorFor('analysis')}
-          testId={ids.analysis}
-        />
-      )}
+      {moduleFields('Choices')}
       <ButtonRow>
         {editing === undefined ? (
           <ActionButton label={SETUP_TEXT.add} kind="add" testId={ids.add} onClick={submit} />

@@ -13,27 +13,24 @@
 
 import {
   COMMAND_KIND,
-  INCOME_CATEGORY_ID,
   err,
   firstDayOf,
-  instantiateTemplate,
   localDateParts,
   moneyToDecimalString,
   newId,
   ok,
   parseMoney,
   type AccountType,
-  type Category,
   type Command,
   type Id,
   type IdSource,
   type ModuleAccountInput,
   type Money,
   type Result,
-  type SetupStep,
-  type TemplateId,
   type YearMonth,
 } from '@folio/core';
+
+import type { ModuleDrafts } from '../module-host/module-types.js';
 
 /** The setup dialog's own screens, in order; a module adds its screens between them. */
 export const SETUP_STEP_ID = {
@@ -48,8 +45,8 @@ export type OwnSetupStepId = (typeof SETUP_STEP_ID)[keyof typeof SETUP_STEP_ID];
 /** What one screen of the dialog is. */
 export interface SetupStepDefinition {
   readonly id: string;
-  /** The step the model records when the screen is finished; null records nothing. */
-  readonly recordedStep: SetupStep | null;
+  /** Whether the model records that the screen was finished, under its id. */
+  readonly isRecorded: boolean;
   /** Whether the person may leave the screen with Next. */
   readonly areRequirementsMet: (draft: SetupDraft) => boolean;
 }
@@ -66,8 +63,10 @@ export interface ModuleSetupStep extends SetupStepDefinition {
 /** What a module asks and keeps about an account. */
 export interface AccountSettingsInput {
   readonly module: string;
-  /** Whether the person still has to make a choice the module needs. */
-  readonly isChoiceMissing: (input: AccountInput) => boolean;
+  /** What to tell the person when a choice the module needs is missing; null when none is. */
+  readonly problemOf: (input: AccountInput) => string | null;
+  /** What the setup dialog's list says under the account's name; null for nothing. */
+  readonly noteOf: (account: DraftAccount) => string | null;
   /** What the module is told when the account is added; it says so too when it is off. */
   readonly inputOf: (account: DraftAccount, isOn: boolean) => ModuleAccountInput;
 }
@@ -84,18 +83,18 @@ export interface SetupModules {
 const OWN_STEPS: readonly (SetupStepDefinition & { readonly id: OwnSetupStepId })[] = [
   {
     id: SETUP_STEP_ID.basics,
-    recordedStep: null,
+    isRecorded: false,
     areRequirementsMet: (draft) => draft.name.trim() !== '',
   },
   {
     id: SETUP_STEP_ID.accounts,
-    recordedStep: 'accounts',
+    isRecorded: true,
     // A budget with no account has nothing to import into or close.
     areRequirementsMet: (draft) => draft.accounts.length > 0,
   },
   {
     id: SETUP_STEP_ID.import,
-    recordedStep: 'import',
+    isRecorded: true,
     areRequirementsMet: () => true,
   },
 ];
@@ -104,45 +103,29 @@ const OWN_STEPS: readonly (SetupStepDefinition & { readonly id: OwnSetupStepId }
 export const ACCOUNT_INPUT_FAILURE = {
   nameEmpty: 'nameEmpty',
   balanceInvalid: 'balanceInvalid',
-  choiceRequired: 'choiceRequired',
 } as const;
 
 /** One reason an account could not be added. */
 export type AccountInputFailure =
   (typeof ACCOUNT_INPUT_FAILURE)[keyof typeof ACCOUNT_INPUT_FAILURE];
 
-/** Why a category could not be added to the draft. */
-export const CATEGORY_INPUT_FAILURE = {
-  nameEmpty: 'nameEmpty',
-  unknownParent: 'unknownParent',
-} as const;
+/** Why a module refuses an account, already in words. */
+export interface ModuleAccountProblem {
+  readonly module: string;
+  readonly message: string;
+}
 
-/** One reason a category could not be added. */
-export type CategoryInputFailure =
-  (typeof CATEGORY_INPUT_FAILURE)[keyof typeof CATEGORY_INPUT_FAILURE];
-
-/** An account the person has entered, not yet in a file. */
-export interface DraftAccount {
+/** An account the person has entered, not yet in a file, with what each module asked. */
+export interface DraftAccount extends ModuleAccountInput {
   readonly id: Id<'Account'>;
   readonly name: string;
   readonly type: AccountType;
-  readonly provider: string;
   /** Null when left blank (S1.5). */
   readonly startingBalance: Money | null;
-  /** Asked only for the `other` type, which has no default (S1.4). */
-  readonly includeInAnalysis: boolean | null;
-}
-
-/** A category in the review screen: it can be switched off, renamed or removed before it is used. */
-export interface DraftCategory {
-  readonly id: Id<'Category'>;
-  readonly name: string;
-  readonly parentId: Id<'Category'> | null;
-  readonly enabled: boolean;
 }
 
 /** Everything the dialog holds until the file is made. */
-export interface SetupDraft {
+export interface SetupDraft extends ModuleDrafts {
   readonly step: string;
   /** The screens the person has finished with Next, in the order they were finished. */
   readonly finished: readonly string[];
@@ -150,18 +133,14 @@ export interface SetupDraft {
   /** The modules to switch on. */
   readonly modules: readonly string[];
   readonly accounts: readonly DraftAccount[];
-  readonly template: TemplateId | null;
-  readonly categories: readonly DraftCategory[];
 }
 
-/** What the person typed for an account. */
-export interface AccountInput {
+/** What the person typed for an account, with what each module asked. */
+export interface AccountInput extends ModuleAccountInput {
   readonly name: string;
   readonly type: AccountType;
-  readonly provider: string;
   /** Plain decimal text; empty skips the starting balance. */
   readonly balanceText: string;
-  readonly includeInAnalysis: boolean | null;
 }
 
 /**
@@ -177,8 +156,6 @@ export function initialDraft(month: YearMonth, modules: SetupModules): SetupDraf
     name: `Household ${String(localDateParts(firstDayOf(month)).year)}`,
     modules: modules.names,
     accounts: [],
-    template: null,
-    categories: [],
   };
 }
 
@@ -312,29 +289,27 @@ export function accountFromInput(
   modules: SetupModules,
   enabled: readonly string[],
   ids: IdSource,
-): Result<DraftAccount, AccountInputFailure> {
+): Result<DraftAccount, AccountInputFailure | ModuleAccountProblem> {
   if (input.name.trim() === '') {
     return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
   }
-  if (
-    modules.accounts.some(
-      (settings) => enabled.includes(settings.module) && settings.isChoiceMissing(input),
-    )
-  ) {
-    return err(ACCOUNT_INPUT_FAILURE.choiceRequired);
+  for (const { module, problemOf } of modules.accounts) {
+    const message = enabled.includes(module) ? problemOf(input) : null;
+    if (message !== null) {
+      return err({ module, message });
+    }
   }
-  const balance = input.balanceText.trim();
+  const { balanceText, ...entered } = input;
+  const balance = balanceText.trim();
   const parsed = balance === '' ? ok(null) : parseMoney(balance);
   if (!parsed.ok) {
     return err(ACCOUNT_INPUT_FAILURE.balanceInvalid);
   }
   return ok({
+    ...entered,
     id: newId<'Account'>(ids),
     name: input.name.trim(),
-    type: input.type,
-    provider: input.provider.trim(),
     startingBalance: parsed.value,
-    includeInAnalysis: input.type === 'other' ? input.includeInAnalysis : null,
   });
 }
 
@@ -367,13 +342,10 @@ export function replaceDraftAccount(draft: SetupDraft, account: DraftAccount): S
  * @returns Its values as the form's text, with a blank balance when none was entered.
  */
 export function accountInputOf(account: DraftAccount): AccountInput {
+  const { startingBalance, ...entered } = account;
   return {
-    name: account.name,
-    type: account.type,
-    provider: account.provider,
-    balanceText:
-      account.startingBalance === null ? '' : moneyToDecimalString(account.startingBalance),
-    includeInAnalysis: account.includeInAnalysis,
+    ...entered,
+    balanceText: startingBalance === null ? '' : moneyToDecimalString(startingBalance),
   };
 }
 
@@ -415,136 +387,6 @@ export function removeDraftAccount(draft: SetupDraft, accountId: Id<'Account'>):
 }
 
 /**
- * Start the review screen from a template; the earlier choice and its edits are replaced.
- * @param draft - The draft.
- * @param template - The template.
- * @param ids - Supplies the categories' ids.
- * @returns The draft with every category of the template switched on.
- */
-export function chooseTemplate(draft: SetupDraft, template: TemplateId, ids: IdSource): SetupDraft {
-  return {
-    ...draft,
-    template,
-    categories: instantiateTemplate(template, ids).map((category) => ({
-      ...category,
-      enabled: true,
-    })),
-  };
-}
-
-/**
- * Switch a category on or off. Income cannot be switched off, a subcategory follows its main
- * category, and switching a subcategory on switches its main category on.
- * @param draft - The draft.
- * @param categoryId - The category.
- * @param enabled - Whether it is wanted.
- * @returns The new draft.
- */
-export function setCategoryEnabled(
-  draft: SetupDraft,
-  categoryId: Id<'Category'>,
-  enabled: boolean,
-): SetupDraft {
-  if (categoryId === INCOME_CATEGORY_ID) {
-    return draft;
-  }
-  const parentId = draft.categories.find((category) => category.id === categoryId)?.parentId;
-  const changes = (category: DraftCategory): boolean =>
-    category.id === categoryId ||
-    category.parentId === categoryId ||
-    // A subcategory needs its main category, so switching one on brings its main category with it.
-    (enabled && category.id === parentId);
-  return {
-    ...draft,
-    categories: draft.categories.map((category) =>
-      changes(category) ? { ...category, enabled } : category,
-    ),
-  };
-}
-
-/**
- * Rename a category.
- * @param draft - The draft.
- * @param categoryId - The category.
- * @param name - The new name; a blank one changes nothing.
- * @returns The new draft.
- */
-export function renameDraftCategory(
-  draft: SetupDraft,
-  categoryId: Id<'Category'>,
-  name: string,
-): SetupDraft {
-  if (name.trim() === '') {
-    return draft;
-  }
-  return {
-    ...draft,
-    categories: draft.categories.map((category) =>
-      category.id === categoryId ? { ...category, name: name.trim() } : category,
-    ),
-  };
-}
-
-/**
- * Add a category of the person's own.
- * @param draft - The draft.
- * @param name - The name.
- * @param parentId - The main category it sits under, or null for a main category.
- * @param ids - Supplies the id.
- * @returns The new draft, or why it was refused.
- */
-export function addDraftCategory(
-  draft: SetupDraft,
-  name: string,
-  parentId: Id<'Category'> | null,
-  ids: IdSource,
-): Result<SetupDraft, CategoryInputFailure> {
-  if (name.trim() === '') {
-    return err(CATEGORY_INPUT_FAILURE.nameEmpty);
-  }
-  const parent = draft.categories.find((category) => category.id === parentId);
-  if (parentId !== null && parent?.parentId !== null) {
-    return err(CATEGORY_INPUT_FAILURE.unknownParent);
-  }
-  const added: DraftCategory = {
-    id: newId<'Category'>(ids),
-    name: name.trim(),
-    parentId,
-    enabled: parent?.enabled ?? true,
-  };
-  return ok({ ...draft, categories: [...draft.categories, added] });
-}
-
-/**
- * Remove a category and its subcategories. Income cannot be removed.
- * @param draft - The draft.
- * @param categoryId - The category.
- * @returns The new draft.
- */
-export function removeDraftCategory(draft: SetupDraft, categoryId: Id<'Category'>): SetupDraft {
-  if (categoryId === INCOME_CATEGORY_ID) {
-    return draft;
-  }
-  return {
-    ...draft,
-    categories: draft.categories.filter(
-      (category) => category.id !== categoryId && category.parentId !== categoryId,
-    ),
-  };
-}
-
-/**
- * The categories the file will get: the ones switched on.
- * @param draft - The draft.
- * @returns Them, as the model holds them.
- */
-export function chosenCategories(draft: SetupDraft): readonly Category[] {
-  return draft.categories
-    .filter((category) => category.enabled)
-    .map(({ id, name, parentId }) => ({ id, name, parentId }));
-}
-
-/**
  * The commands that turn a new budget, created with the draft's modules, into what the draft
  * describes, including the setup steps that were finished, so the ones that were not can be
  * finished later (S1.11).
@@ -554,10 +396,9 @@ export function chosenCategories(draft: SetupDraft): readonly Category[] {
  */
 export function draftToCommands(draft: SetupDraft, modules: SetupModules): readonly Command[] {
   const shown = shownSteps(draft, modules);
-  const recorded = draft.finished.flatMap((finished) => {
-    const step = shown.find((definition) => definition.id === finished)?.recordedStep ?? null;
-    return step === null ? [] : [{ kind: COMMAND_KIND.completeSetupStep, step } as const];
-  });
+  const recorded = shown
+    .filter((step) => step.isRecorded && draft.finished.includes(step.id))
+    .map((step) => ({ kind: COMMAND_KIND.completeSetupStep, step: step.id }) as const);
   return [
     ...draft.accounts.flatMap((account) => accountCommands(account, modules, draft.modules)),
     ...modules.steps
