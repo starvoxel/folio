@@ -6,6 +6,8 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { delimiter } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -84,22 +86,23 @@ describe('isAutomationEnabled', () => {
 
 describe('automationDialogAnswers', () => {
   const save = { FOLIO_AUTOMATION_DIALOG_PATH: '/x.folio' };
-  const open = { FOLIO_AUTOMATION_OPEN_PATH: '/bank.csv' };
+  const chosen = ['/bank.csv', '/card.csv'];
+  const open = { FOLIO_AUTOMATION_OPEN_PATH: chosen.join(delimiter) };
   const none = { open: null, save: null };
 
   describe('automationOnWithOnePath', () => {
     it('answersBothDialogs', () => {
       expect(automationDialogAnswers({ FOLIO_AUTOMATION: '1', ...save })).toEqual({
-        open: save.FOLIO_AUTOMATION_DIALOG_PATH,
+        open: [save.FOLIO_AUTOMATION_DIALOG_PATH],
         save: save.FOLIO_AUTOMATION_DIALOG_PATH,
       });
     });
   });
 
-  describe('automationOnWithAPathForTheOpenDialog', () => {
+  describe('automationOnWithPathsForTheOpenDialog', () => {
     it('answersEachWithItsOwn', () => {
       expect(automationDialogAnswers({ FOLIO_AUTOMATION: '1', ...save, ...open })).toEqual({
-        open: open.FOLIO_AUTOMATION_OPEN_PATH,
+        open: chosen,
         save: save.FOLIO_AUTOMATION_DIALOG_PATH,
       });
     });

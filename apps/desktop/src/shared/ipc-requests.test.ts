@@ -157,6 +157,19 @@ describe('parseDialogOptions', () => {
     });
   });
 
+  describe('severalFilesOnTheOpenDialog', () => {
+    it('isKept', () => {
+      expect(parseDialogOptions({ multiple: true }, false)).toEqual({ multiple: true });
+    });
+  });
+
+  describe('severalFilesOnTheSaveDialogOrNotABoolean', () => {
+    it('isRejected', () => {
+      expect(parseDialogOptions({ multiple: true }, true)).toBeNull();
+      expect(parseDialogOptions({ multiple: 'yes' }, false)).toBeNull();
+    });
+  });
+
   describe('aSuggestedNameOnTheOpenDialog', () => {
     it('isRejected', () => {
       expect(parseDialogOptions({ suggestedName: 'a' }, false)).toBeNull();

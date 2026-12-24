@@ -22,7 +22,7 @@ import type { PathGrants } from './path-grants.js';
 
 /** The native open and save dialogs. Whatever they return becomes a path the page may use. */
 export interface FileDialogs {
-  open(sender: WebContents, options: OpenDialogOptions): Promise<FileRef | null>;
+  open(sender: WebContents, options: OpenDialogOptions): Promise<readonly FileRef[]>;
   save(sender: WebContents, options: SaveDialogOptions): Promise<FileRef | null>;
 }
 
@@ -43,10 +43,7 @@ function refFor(path: string): FileRef {
  * @returns The dialogs.
  */
 export function createFileDialogs(grants: PathGrants, automation: DialogAnswers): FileDialogs {
-  const answer = (chosen: string | undefined): FileRef | null => {
-    if (chosen === undefined) {
-      return null;
-    }
+  const answer = (chosen: string): FileRef => {
     grants.grant(chosen);
     return refFor(chosen);
   };
@@ -64,19 +61,22 @@ export function createFileDialogs(grants: PathGrants, automation: DialogAnswers)
   return {
     open: async (sender, options) => {
       if (automation.open !== null) {
-        return answer(automation.open);
+        return automation.open.map(answer);
       }
       const request = {
         ...(options.title === undefined ? {} : { title: options.title }),
         ...filtersOf(options),
-        properties: ['openFile' as const],
+        properties:
+          options.multiple === true
+            ? ['openFile' as const, 'multiSelections' as const]
+            : ['openFile' as const],
       };
       const window = BrowserWindow.fromWebContents(sender);
       const result =
         window === null
           ? await dialog.showOpenDialog(request)
           : await dialog.showOpenDialog(window, request);
-      return result.canceled ? null : answer(result.filePaths[0]);
+      return result.canceled ? [] : result.filePaths.map(answer);
     },
     save: async (sender, options) => {
       if (automation.save !== null) {

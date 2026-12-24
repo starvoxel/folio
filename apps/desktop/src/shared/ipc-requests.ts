@@ -212,12 +212,12 @@ function parseFilters(value: unknown): readonly FileFilter[] | null {
 /**
  * Check the options of a native dialog. A missing argument means no options.
  * @param value - Untrusted input.
- * @param withSuggestedName - Whether a suggested file name is accepted (the save dialog).
+ * @param isSave - Whether this is the save dialog, which takes a suggested name but only one file.
  * @returns Clean options, or null when malformed. A suggested name loses any folder part.
  */
 export function parseDialogOptions(
   value: unknown,
-  withSuggestedName: boolean,
+  isSave: boolean,
 ): (OpenDialogOptions & SaveDialogOptions) | null {
   if (value === undefined || value === null) {
     return {};
@@ -225,12 +225,13 @@ export function parseDialogOptions(
   if (!isRecord(value)) {
     return null;
   }
-  const { title, suggestedName } = value;
+  const { title, suggestedName, multiple } = value;
   const filters = parseFilters(value['filters']);
   if (
     filters === null ||
     (title !== undefined && (typeof title !== 'string' || title.length > 200)) ||
-    (suggestedName !== undefined && (!withSuggestedName || typeof suggestedName !== 'string'))
+    (suggestedName !== undefined && (!isSave || typeof suggestedName !== 'string')) ||
+    (multiple !== undefined && (isSave || typeof multiple !== 'boolean'))
   ) {
     return null;
   }
@@ -242,6 +243,7 @@ export function parseDialogOptions(
       ? { suggestedName: justTheName }
       : {}),
     ...(filters.length > 0 ? { filters } : {}),
+    ...(typeof multiple === 'boolean' ? { multiple } : {}),
   };
 }
 

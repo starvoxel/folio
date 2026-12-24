@@ -34,8 +34,8 @@ export interface MockHostOptions {
 
 /** What tests use to steer and inspect a mock host, which the real interface does not offer. */
 export interface MockHostControls {
-  /** Answer the next open dialog with this file, or null for cancel. */
-  queueOpenDialog(result: FileRef | null): void;
+  /** Answer the next open dialog with these files, or none for cancel. */
+  queueOpenDialog(result: readonly FileRef[]): void;
   /** Answer the next save dialog with this file, or null for cancel. */
   queueSaveDialog(result: FileRef | null): void;
   /** Send a menu command to listeners. */
@@ -111,7 +111,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const dropListeners = new Set<(files: readonly FileRef[]) => void>();
   const closeListeners = new Set<() => void>();
   let closeGuarded = false;
-  const openAnswers: (FileRef | null)[] = [];
+  const openAnswers: (readonly FileRef[])[] = [];
   const saveAnswers: (FileRef | null)[] = [];
   let clock = 0;
   let quitCount = 0;
@@ -176,7 +176,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   return {
     controls,
     getInfo: () => Promise.resolve(info),
-    showOpenDialog: () => Promise.resolve(openAnswers.shift() ?? null),
+    showOpenDialog: () => Promise.resolve(openAnswers.shift() ?? []),
     showSaveDialog: () => Promise.resolve(saveAnswers.shift() ?? null),
     readFile: (file): Promise<FileContents> => {
       const found = files.get(file.path);
