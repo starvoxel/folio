@@ -117,9 +117,4 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 
 - Based on #219, the tip of the stack, not #220: the pull requests between them edit the same docs, and each would have had conflicts to resolve (Jeremy, 2026-12-24). If the stack grows before milestone 1 starts, ask again.
 - The rule in `project-standards.md` is in scope (Jeremy, 2026-12-24).
-
-## Open questions
-
-For Jeremy:
-
-- AD-4 states a second check, in the domain types, as if it existed. It is not built; it is an acceptance criterion of the month-end plan's milestone 1. The sample says it is planned. Keep it planned, or drop it from both places?
+- AD-4's second check stays planned; it is described in the [month-end plan](month-end-review-and-locking.md), milestone 1 (Jeremy, 2026-12-24).
