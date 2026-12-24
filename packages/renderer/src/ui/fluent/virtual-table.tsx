@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * A read-only table that draws only the rows in view, for lists of thousands of rows such as the
- * import preview (AD-15). Rows may differ in height.
+ * A table that draws only the rows in view, for lists of thousands of rows such as the import
+ * preview (AD-15). Rows may differ in height.
  */
 
 import { useRef, type ReactElement, type ReactNode } from 'react';
@@ -74,6 +74,11 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     alignItems: 'flex-start',
     rowGap: tokens.spacingVerticalXXS,
+  },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalXS,
   },
   detail: {
     display: 'block',
@@ -193,6 +198,33 @@ export function VirtualTable(props: VirtualTableProps): ReactElement {
       </Table>
     </div>
   );
+}
+
+/**
+ * A cell's text with smaller text under it, such as an account and what moved in it.
+ * @param props - The texts.
+ * @param props.text - The main text.
+ * @param props.detail - The smaller text.
+ * @returns The cell's content.
+ */
+export function CellText(props: { readonly text: string; readonly detail: string }): ReactElement {
+  const styles = useStyles();
+  return (
+    <>
+      {props.text}
+      <span className={styles.detail}>{props.detail}</span>
+    </>
+  );
+}
+
+/**
+ * The buttons of one row, side by side while they fit.
+ * @param props - The buttons.
+ * @param props.children - The buttons.
+ * @returns The cell's content.
+ */
+export function CellActions(props: { readonly children: ReactNode }): ReactElement {
+  return <div className={useStyles().actions}>{props.children}</div>;
 }
 
 /** How much attention a mark asks for; its label carries the meaning. */

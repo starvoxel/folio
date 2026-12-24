@@ -15,10 +15,11 @@ import { PAGES } from '../app/pages.js';
 import { AccountsPage } from './accounts-page.js';
 import { PlaceholderPage } from './placeholder-page.js';
 import { SettingsPage } from './settings-page.js';
+import { TransactionsPage } from './transactions-page.js';
 
 const SCREENS: Readonly<Record<PageId, () => ReactElement>> = {
   overview: () => <PlaceholderPage page={PAGES.overview} />,
-  transactions: () => <PlaceholderPage page={PAGES.transactions} />,
+  transactions: () => <TransactionsPage />,
   reporting: () => <PlaceholderPage page={PAGES.reporting} />,
   'net-worth': () => <PlaceholderPage page={PAGES['net-worth']} />,
   accounts: () => <AccountsPage />,

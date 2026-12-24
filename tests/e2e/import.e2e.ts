@@ -6,12 +6,14 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { decodeFolio, TRANSFER_DECISION } from '@folio/core';
 import { expect, test, type Page } from '@playwright/test';
 
+import { nodeDigest } from '../support/build-folio-file.js';
 import { findPackagedApp } from './support/app-path.js';
 import { dropFiles } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
@@ -57,6 +59,34 @@ test.describe('packagedAppImport', () => {
     await rm(userDataDirectory, { recursive: true, force: true });
   });
 
+  /**
+   * Import one side of a transfer, then stage the file of a second account that has the other.
+   * @returns The app page, with the second file in the preview.
+   */
+  async function stageSecondAccount(): Promise<Page> {
+    running = await launchApp(findPackagedApp(), {
+      userDataDirectory,
+      environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
+    });
+    const { page } = running;
+    await createBudget(page, 'EQ Bank');
+    await page.getByTestId('nav-accounts').click();
+    await page.getByTestId('accounts-add').click();
+    await page.getByTestId('accounts-new-name').fill('Everyday');
+    await page.getByTestId('accounts-new-provider').fill('TD Canada Trust');
+    await page.getByTestId('accounts-new-add').click();
+    await dropFiles(page, [BANK_FILE]);
+    await expect(page.getByTestId('import-row-2')).not.toContainText('Likely transfer');
+    await page.getByTestId('dialog-import-next').click();
+    await page.getByTestId('dialog-import-next').click();
+
+    const cardFile = join(folder, 'card.csv');
+    await writeFile(cardFile, TRANSFER_CSV);
+    await dropFiles(page, [cardFile]);
+    await expect(page.getByTestId('import-account')).toHaveText('Everyday');
+    return page;
+  }
+
   test.describe('aBankFile', () => {
     test('isPreviewedThenImportedAndItsRowsAreDuplicatesTheSecondTime', async () => {
       running = await launchApp(findPackagedApp(), {
@@ -101,28 +131,28 @@ test.describe('packagedAppImport', () => {
 
   test.describe('theFileOfASecondAccount', () => {
     test('marksTheOtherSideOfATransferAsLikely', async () => {
-      running = await launchApp(findPackagedApp(), {
-        userDataDirectory,
-        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
-      });
-      const { page } = running;
-      await createBudget(page, 'EQ Bank');
-      await page.getByTestId('nav-accounts').click();
-      await page.getByTestId('accounts-add').click();
-      await page.getByTestId('accounts-new-name').fill('Everyday');
-      await page.getByTestId('accounts-new-provider').fill('TD Canada Trust');
-      await page.getByTestId('accounts-new-add').click();
-      await dropFiles(page, [BANK_FILE]);
-      await expect(page.getByTestId('import-row-2')).not.toContainText('Likely transfer');
-      await page.getByTestId('dialog-import-next').click();
-      await page.getByTestId('dialog-import-next').click();
-
-      const cardFile = join(folder, 'card.csv');
-      await writeFile(cardFile, TRANSFER_CSV);
-      await dropFiles(page, [cardFile]);
-      await expect(page.getByTestId('import-account')).toHaveText('Everyday');
+      const page = await stageSecondAccount();
       await expect(page.getByTestId('import-row-1')).toContainText('Likely transfer');
       await expect(page.getByTestId('import-row-2')).not.toContainText('Likely transfer');
+    });
+
+    test('isPairedWithTheKeyboardAndSaved', async () => {
+      const page = await stageSecondAccount();
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('nav-transactions').click();
+      await page.getByTestId('transfers-confirm-1').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('transfers-list')).toContainText('Confirmed');
+      await page.keyboard.press('Control+s');
+      await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
+
+      const saved = await readFile(join(folder, 'Household.folio'));
+      const opened = await decodeFolio(saved, { digest: nodeDigest });
+      expect(opened.ok && opened.value.model.transfers.map(({ kind }) => kind)).toEqual([
+        TRANSFER_DECISION.confirmed,
+      ]);
+      expect(running?.pageProblems()).toEqual([]);
     });
   });
 
