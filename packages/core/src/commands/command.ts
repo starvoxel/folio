@@ -17,26 +17,11 @@ import type { ModuleCommand, ModuleFailureCode } from '../budget/module-command.
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
 import type { AccountType } from '../shared/account.js';
+import type { COMMAND_KIND } from './command-kind.js';
 import type { SharedFailure } from './failure.js';
 import type { TransferTreatment } from '../modules/household/household-account.js';
 import type { ModuleRegistry } from '../file/module-registry.js';
 import type { ObservationSource, ObservationSubject } from '../shared/observation.js';
-
-/** The kinds of the shared core's commands; each module lists its own beside their planners. */
-export const COMMAND_KIND = {
-  addAccount: 'addAccount',
-  updateAccount: 'updateAccount',
-  archiveAccount: 'archiveAccount',
-  unarchiveAccount: 'unarchiveAccount',
-  deleteAccount: 'deleteAccount',
-  setStartingBalance: 'setStartingBalance',
-  dateStartingBalance: 'dateStartingBalance',
-  enableModule: 'enableModule',
-  disableModule: 'disableModule',
-  completeSetupStep: 'completeSetupStep',
-  addObservation: 'addObservation',
-  removeObservation: 'removeObservation',
-} as const;
 
 /** What the household module is told about an account; omitted fields take the type's defaults. */
 export interface HouseholdAccountInput {

@@ -21,7 +21,8 @@ import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { applyCommand } from './apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { applyChangeSet, invertChangeSet } from './change-set.js';
-import { COMMAND_KIND, type Command, type CommandContext } from './command.js';
+import { COMMAND_KIND } from './command-kind.js';
+import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
 
 const clock = fixedClock(localDate('2026-11-27'));

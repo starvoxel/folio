@@ -22,7 +22,8 @@ import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { TRANSACTION_COMMAND } from '../modules/household/transaction-commands.js';
 import { AUDIT_CHANGE, auditEntryFor } from './audit.js';
 import { invertChangeSet, PART_KIND } from './change-set.js';
-import { COMMAND_KIND, type Command, type CommandContext } from './command.js';
+import { COMMAND_KIND } from './command-kind.js';
+import type { Command, CommandContext } from './command.js';
 
 const AT = 1_798_000_000_000;
 const clock = fixedClock(localDate('2026-12-19'), AT);

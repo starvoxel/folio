@@ -12,7 +12,7 @@
  */
 
 import type { ChangePart } from '../commands/change-set.js';
-import { COMMAND_KIND } from '../commands/command.js';
+import { COMMAND_KIND } from '../commands/command-kind.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { ModulePlanners } from '../budget/module-command.js';
 import type { YearMonth } from '../domain/local-date.js';

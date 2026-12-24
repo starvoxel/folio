@@ -19,7 +19,8 @@ import {
 } from '../../packages/core/src/commands/apply-command.js';
 import { auditEntryFor, type AuditEntry } from '../../packages/core/src/commands/audit.js';
 import { applyChangeSet, invertChangeSet } from '../../packages/core/src/commands/change-set.js';
-import { COMMAND_KIND, type CommandContext } from '../../packages/core/src/commands/command.js';
+import { COMMAND_KIND } from '../../packages/core/src/commands/command-kind.js';
+import type { CommandContext } from '../../packages/core/src/commands/command.js';
 import { fixedClock } from '../../packages/core/src/domain/clock.js';
 import { id } from '../../packages/core/src/domain/id.js';
 import { localDate } from '../../packages/core/src/domain/local-date.js';

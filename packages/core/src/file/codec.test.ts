@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../commands/apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
-import { COMMAND_KIND, type Command } from '../commands/command.js';
+import { COMMAND_KIND } from '../commands/command-kind.js';
+import type { Command } from '../commands/command.js';
 import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';

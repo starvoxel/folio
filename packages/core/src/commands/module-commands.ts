@@ -16,7 +16,8 @@ import { definitionOf, partsOf } from '../file/module-registry.js';
 import { TYPED_PARTS } from '../file/parts.js';
 import { err, ok } from '../support/result.js';
 import { PART_KIND, type ChangePart } from './change-set.js';
-import type { COMMAND_KIND, Command, CommandContext } from './command.js';
+import type { COMMAND_KIND } from './command-kind.js';
+import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
 import type { Planned } from './planner.js';
 

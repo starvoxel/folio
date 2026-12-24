@@ -119,8 +119,8 @@ export {
   type EntityChange,
   type Placed,
 } from './commands/change-set.js';
+export { COMMAND_KIND } from './commands/command-kind.js';
 export {
-  COMMAND_KIND,
   type AccountChanges,
   type HouseholdAccountInput,
   type Command,

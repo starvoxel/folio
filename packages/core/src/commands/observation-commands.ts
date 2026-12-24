@@ -16,7 +16,8 @@ import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok } from '../support/result.js';
 import { PART_KIND, type ChangePart } from './change-set.js';
-import type { COMMAND_KIND, Command } from './command.js';
+import type { COMMAND_KIND } from './command-kind.js';
+import type { Command } from './command.js';
 import { FAILURE } from './failure.js';
 import type { Planned } from './planner.js';
 

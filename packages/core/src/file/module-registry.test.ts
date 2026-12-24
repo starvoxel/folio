@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../commands/apply-command.js';
 import { invertChangeSet, applyChangeSet } from '../commands/change-set.js';
-import { COMMAND_KIND, type Command, type CommandContext } from '../commands/command.js';
+import { COMMAND_KIND } from '../commands/command-kind.js';
+import type { Command, CommandContext } from '../commands/command.js';
 import { FAILURE } from '../commands/failure.js';
 import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';

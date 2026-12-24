@@ -24,13 +24,13 @@ import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
 import { applyChangeSet, PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
-import {
-  COMMAND_KIND,
-  type Command,
-  type CommandContext,
-  type CommandFailure,
-  type CommandKind,
-  type CoreCommand,
+import { COMMAND_KIND } from './command-kind.js';
+import type {
+  Command,
+  CommandContext,
+  CommandFailure,
+  CommandKind,
+  CoreCommand,
 } from './command.js';
 import { FAILURE, type SharedFailure } from './failure.js';
 import type { Planned } from './planner.js';
