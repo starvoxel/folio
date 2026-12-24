@@ -12,6 +12,7 @@ key_files:
   - apps/desktop/src/main/log-file.ts
   - apps/desktop/src/main/error-handlers.ts
   - packages/core/src/commands/audit.ts
+  - packages/core/src/commands/audited-entity.ts
 ---
 
 > Decisions AD-10. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).

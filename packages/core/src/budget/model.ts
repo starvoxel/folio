@@ -16,8 +16,8 @@ import type { ModuleFields } from '../module-host/module-types.js';
 import type { Account } from '../shared/account.js';
 import type { Observation } from '../shared/observation.js';
 
-/** The steps of the setup dialog, in order. */
-export type SetupStep = 'accounts' | 'categories' | 'import';
+/** The name of a finished step of the setup dialog; a module names the steps it adds. */
+export type SetupStep = string;
 
 /** Where setup stands, so unfinished steps can be reached from their normal screens (S1.11). */
 export interface SetupState {

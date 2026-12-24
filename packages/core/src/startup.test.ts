@@ -9,6 +9,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { FORMAT_VERSION, MODULE_NAME_PATTERN } from './file/manifest.js';
+import { HOUSEHOLD_CHANGE } from './modules/household/changes.js';
+import { HOUSEHOLD_PLANNERS } from './modules/household/commands.js';
 import { HOUSEHOLD_MODULE } from './modules/household/module-name.js';
 import { NETWORTH_MODULE } from './modules/networth/module-name.js';
 import { SHIPPED_REGISTRY } from './startup.js';
@@ -26,6 +28,16 @@ describe('SHIPPED_REGISTRY', () => {
       for (const name of Object.keys(SHIPPED_REGISTRY.support)) {
         expect(MODULE_NAME_PATTERN.test(name)).toBe(true);
       }
+    });
+  });
+
+  describe('theHouseholdModule', () => {
+    it('registersEveryCommandAndChangeItDeclares', () => {
+      const household = SHIPPED_REGISTRY.definitions.find(({ name }) => name === HOUSEHOLD_MODULE);
+      expect(Object.keys(household?.planners ?? {})).toEqual(Object.keys(HOUSEHOLD_PLANNERS));
+      expect(Object.keys(household?.changes ?? {}).toSorted()).toEqual(
+        Object.values(HOUSEHOLD_CHANGE).toSorted(),
+      );
     });
   });
 

@@ -38,7 +38,7 @@ import { UI_REGISTRY } from '../ui-startup.js';
 export interface SetupDialogProps {
   /** The month the top bar shows; its year names the budget. */
   readonly month: YearMonth;
-  /** Supplies the ids of the accounts and categories entered. */
+  /** Supplies the ids of what is entered. */
   readonly ids: IdSource;
   /** Called with everything entered when the person finishes or closes the dialog (S1.11). */
   readonly onDone: (draft: SetupDraft, exit: SetupExit) => void;

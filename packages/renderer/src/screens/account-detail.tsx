@@ -64,6 +64,17 @@ export interface AccountDetailProps {
 
 /**
  * @param view - The account.
+ * @param isListed - Whether to give the facts the list shows too, or those kept collapsed.
+ * @returns The modules' facts.
+ */
+function factItems(view: AccountView, isListed: boolean): readonly DetailItem[] {
+  return view.facts
+    .filter((fact) => fact.isListed === isListed)
+    .map(({ title, value, testId }) => ({ label: title, value, testId }));
+}
+
+/**
+ * @param view - The account.
  * @returns The labelled values the detail view lists.
  */
 function detailItems(view: AccountView): readonly DetailItem[] {
@@ -73,20 +84,7 @@ function detailItems(view: AccountView): readonly DetailItem[] {
     { label: ACCOUNTS_TEXT.columnType, value: texts.type, testId: ids.type },
     { label: texts.balanceLabel, value: texts.balance, testId: ids.balance },
     { label: ACCOUNTS_TEXT.columnDataThrough, value: texts.dataThrough, testId: ids.dataThrough },
-    { label: ACCOUNTS_TEXT.columnProvider, value: texts.provider, testId: ids.provider },
-  ];
-}
-
-/**
- * @param view - The account.
- * @returns The settings that matter only when setting up analysis, kept collapsed.
- */
-function analysisItems(view: AccountView): readonly DetailItem[] {
-  const texts = accountTexts(view);
-  const ids = testIds.accounts.detail;
-  return [
-    { label: ACCOUNTS_TEXT.columnAnalysis, value: texts.analysis, testId: ids.analysis },
-    { label: ACCOUNTS_TEXT.columnTreatment, value: texts.treatment, testId: ids.treatment },
+    ...factItems(view, true),
   ];
 }
 
@@ -183,7 +181,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
           testId={ids.analysisSettings}
           headingLevel="h3"
         >
-          <DetailList items={analysisItems(view)} />
+          <DetailList items={factItems(view, false)} />
         </CollapsedSection>
         {balanceForm && (
           <>

@@ -7,15 +7,21 @@
 // ------------------------------
 
 /**
- * Starts the modules' user interface: each module registers its label, setup screens and account
- * settings with a host, which collects them. The host knows no module.
+ * Starts the modules' user interface: each module registers its label, setup screens, account
+ * fields and account facts with a host, which collects them. The host knows no module.
  */
 
 import type { ComponentType } from 'react';
 
-import type { IdSource } from '@folio/core';
+import type { BudgetModel, Id, IdSource } from '@folio/core';
 
-import type { AccountSettingsInput, ModuleSetupStep, SetupModules } from '../setup/setup-draft.js';
+import type { AccountFormIds } from '../app/test-ids.js';
+import type {
+  AccountInput,
+  AccountSettingsInput,
+  ModuleSetupStep,
+  SetupModules,
+} from '../setup/setup-draft.js';
 import type { StepProps } from '../setup/steps/step-props.js';
 
 /** A setup screen of a module, with its heading and what it shows. */
@@ -24,12 +30,43 @@ export interface ModuleSetupScreen extends Omit<ModuleSetupStep, 'module'> {
   readonly component: ComponentType<StepProps & { readonly ids: IdSource }>;
 }
 
+/** What a module's part of the account form is given. */
+export interface AccountFieldsProps {
+  readonly input: AccountInput;
+  readonly onChange: (next: AccountInput) => void;
+  /** Submits the form, as Enter does in its own fields. */
+  readonly onEnter: () => void;
+  /** Why the module refused the account; undefined when it did not. */
+  readonly error: string | undefined;
+  readonly testIds: AccountFormIds;
+}
+
+/** What a module asks and keeps about an account, with its fields in the account form. */
+export interface ModuleAccountForm extends AccountSettingsInput {
+  /** The text fields, shown beside the account's name. */
+  readonly Fields: ComponentType<AccountFieldsProps>;
+  /** The choices, shown under the form's fields. */
+  readonly Choices: ComponentType<AccountFieldsProps>;
+}
+
+/** A fact a module shows about an account on the Accounts page. */
+export interface AccountFact {
+  readonly key: string;
+  readonly title: string;
+  readonly testId: string;
+  /** Whether the accounts list has a column for it; otherwise only the collapsed settings do. */
+  readonly isListed: boolean;
+  readonly valueOf: (model: BudgetModel, accountId: Id<'Account'>) => string;
+}
+
 /** The places in the user interface a module can add itself to. */
 export interface UiModuleHost {
   /** A screen of the setup dialog, shown while the module is on. */
   readonly addSetupScreen: (screen: ModuleSetupScreen) => void;
   /** What the module asks and keeps about an account. */
-  readonly joinAccounts: (settings: Omit<AccountSettingsInput, 'module'>) => void;
+  readonly joinAccounts: (settings: Omit<ModuleAccountForm, 'module'>) => void;
+  /** A fact about each account on the Accounts page. */
+  readonly addAccountFact: (fact: AccountFact) => void;
 }
 
 /** A module's user interface: the name its core half has, its label, and how it registers. */
@@ -45,6 +82,8 @@ export interface UiRegistry extends SetupModules {
   /** The modules a new budget can switch on, in order. */
   readonly offered: readonly { readonly name: string; readonly label: string }[];
   readonly steps: readonly (ModuleSetupScreen & { readonly module: string })[];
+  readonly accounts: readonly ModuleAccountForm[];
+  readonly accountFacts: readonly AccountFact[];
 }
 
 /**
@@ -55,7 +94,8 @@ export interface UiRegistry extends SetupModules {
  */
 export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const steps: UiRegistry['steps'][number][] = [];
-  const accounts: AccountSettingsInput[] = [];
+  const accounts: ModuleAccountForm[] = [];
+  const accountFacts: AccountFact[] = [];
   for (const { name, register } of modules) {
     register({
       addSetupScreen: (screen) => {
@@ -67,6 +107,9 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
       joinAccounts: (settings) => {
         accounts.push({ ...settings, module: name });
       },
+      addAccountFact: (fact) => {
+        accountFacts.push(fact);
+      },
     });
   }
   return {
@@ -74,5 +117,6 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
     names: modules.map(({ name }) => name),
     steps,
     accounts,
+    accountFacts,
   };
 }

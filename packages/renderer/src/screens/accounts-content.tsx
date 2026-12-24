@@ -45,11 +45,13 @@ export interface AccountsContentProps {
   readonly onCommand: (command: Command) => CommandFailure | null;
 }
 
-// The analysis settings are left to the detail view: they are not needed day to day.
+// The modules' other facts are left to the detail view: they are not needed day to day.
 const COLUMNS: readonly DataColumn[] = [
   { key: 'name', title: ACCOUNTS_TEXT.columnName },
   { key: 'type', title: ACCOUNTS_TEXT.columnType },
-  { key: 'provider', title: ACCOUNTS_TEXT.columnProvider },
+  ...UI_REGISTRY.accountFacts
+    .filter((fact) => fact.isListed)
+    .map(({ key, title }) => ({ key, title })),
   { key: 'dataThrough', title: ACCOUNTS_TEXT.columnDataThrough },
 ];
 
@@ -62,7 +64,7 @@ function cellsOf(summary: AccountSummary): Readonly<Record<string, string>> {
   return {
     name: summary.account.name,
     type: texts.type,
-    provider: texts.provider,
+    ...Object.fromEntries(summary.facts.map(({ key, value }) => [key, value])),
     dataThrough: texts.dataThrough,
   };
 }
