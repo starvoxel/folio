@@ -7,7 +7,7 @@
 // ------------------------------
 
 import { createBudget, decodeFolio, fixedClock, id, localDate, type Account } from '@folio/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import {
@@ -82,6 +82,10 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
   };
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('workerEncoder', () => {
   describe('aModel', () => {
     it('comesBackAsBytesThatDecodeToTheSameModel', async () => {
@@ -106,6 +110,13 @@ describe('workerEncoder', () => {
       const bytes = await workerEncoder(worker, fallback)(large, encoding);
       expect(messagesSent()).toBe(2);
       expect(bytes).toEqual(await fallback(large, encoding));
+    });
+
+    it('areSentWithoutWaitingOnTimersWhichAHiddenWindowHoldsBack', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout'] });
+      const { worker, messagesSent } = fakeWorker();
+      await workerEncoder(worker, fallback)(large, encoding);
+      expect(messagesSent()).toBe(2);
     });
 
     it('stopWhenTheWorkerDoes', async () => {
@@ -142,6 +153,22 @@ describe('workerEncoder', () => {
         fallback,
       );
       await expect(encode(model, encoding)).rejects.toThrow();
+    });
+  });
+
+  describe('aMessageThatCannotBeSent', () => {
+    it('rejectsThatSaveAtOnceAndKeepsTheWorker', async () => {
+      const { worker, terminations } = fakeWorker();
+      const { postMessage } = worker;
+      worker.postMessage = () => {
+        throw new Error('cannot be copied');
+      };
+      const encode = workerEncoder(worker, fallback);
+      await expect(encode(model, encoding)).rejects.toThrow();
+      worker.postMessage = postMessage;
+      const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
+      expect(decoded.ok).toBe(true);
+      expect(terminations()).toBe(0);
     });
   });
 
