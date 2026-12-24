@@ -14,12 +14,11 @@
 import type { BudgetModel } from '../budget/model.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
 import { TYPED_PARTS } from '../file/parts.js';
-import { err, ok, type Result } from '../support/result.js';
-import { PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
-import type { COMMAND_KIND, Command, CommandContext, CommandFailure } from './command.js';
+import { err, ok } from '../support/result.js';
+import { PART_KIND, type ChangePart } from './change-set.js';
+import type { COMMAND_KIND, Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
-
-type Planned = Result<ChangeSet, CommandFailure>;
+import type { Planned } from './planner.js';
 
 /**
  * Switch a module on: it joins the enabled list, and the model gets what the module needs and an

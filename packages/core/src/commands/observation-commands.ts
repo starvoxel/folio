@@ -14,12 +14,11 @@
 import type { BudgetModel } from '../budget/model.js';
 import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
-import { err, ok, type Result } from '../support/result.js';
-import { PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
-import type { COMMAND_KIND, Command, CommandFailure } from './command.js';
+import { err, ok } from '../support/result.js';
+import { PART_KIND, type ChangePart } from './change-set.js';
+import type { COMMAND_KIND, Command } from './command.js';
 import { FAILURE } from './failure.js';
-
-type Planned = Result<ChangeSet, CommandFailure>;
+import type { Planned } from './planner.js';
 
 /**
  * Add an observation. Its month is the month of its date, so a locked month refuses it. The subject
