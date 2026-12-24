@@ -63,6 +63,6 @@ export function automationDialogAnswers(
     return { open: null, save: null };
   }
   const save = env['FOLIO_AUTOMATION_DIALOG_PATH'] ?? null;
-  const open = env['FOLIO_AUTOMATION_OPEN_PATH'] ?? save;
-  return { open: open?.split(delimiter) ?? null, save };
+  const open = env['FOLIO_AUTOMATION_OPEN_PATH']?.split(delimiter);
+  return { open: open ?? (save === null ? null : [save]), save };
 }
