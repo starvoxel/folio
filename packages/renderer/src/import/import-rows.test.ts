@@ -232,7 +232,9 @@ describe('dataThroughAfter', () => {
     it('staysWhereItWas', () => {
       const [first] = again.rows;
       expect(dataThroughAfter(again, null)).toBeNull();
-      expect(dataThroughAfter(includeRow(again, first?.line ?? 0, true), null)).toBe(first?.date);
+      expect(
+        dataThroughAfter(includeRow(again, first?.line ?? 0, true, NULL_SEAMS.transfers), null),
+      ).toBe(first?.date);
     });
   });
 });

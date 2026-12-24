@@ -21,6 +21,7 @@ import {
   type ImportFile,
   type Result,
   type StagingFailure,
+  type TransfersSeam,
 } from '@folio/core';
 import type { FileRef } from '@folio/host-api';
 
@@ -133,13 +134,19 @@ export function chooseAccount(flow: ImportFlow, into: ImportAccount, stage: Stag
  * @param flow - The current step.
  * @param line - The row's line in the file.
  * @param isIncluded - True to add the row.
+ * @param transfers - Suggests transfers for the rows as now chosen.
  * @returns The preview with the choice; the same step when there is no draft.
  */
-export function chooseRow(flow: ImportFlow, line: number, isIncluded: boolean): ImportFlow {
+export function chooseRow(
+  flow: ImportFlow,
+  line: number,
+  isIncluded: boolean,
+  transfers: TransfersSeam,
+): ImportFlow {
   const draft = draftOf(flow);
   return flow.kind !== IMPORT_FLOW_KIND.preview || draft === null
     ? flow
-    : { ...flow, staged: { ok: true, value: includeRow(draft, line, isIncluded) } };
+    : { ...flow, staged: { ok: true, value: includeRow(draft, line, isIncluded, transfers) } };
 }
 
 /**

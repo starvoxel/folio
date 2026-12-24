@@ -294,7 +294,7 @@ describe('includeRow', () => {
   describe('aDuplicateThePersonKeeps', () => {
     const draft = unwrapResult(stageImport(input({ existing: asExisting(eqRows) })));
     const first = draft.rows[0];
-    const kept = includeRow(draft, first?.line ?? 0, true);
+    const kept = includeRow(draft, first?.line ?? 0, true, NULL_SEAMS.transfers);
 
     it('isAdded', () => {
       expect(kept.rows.filter((row) => row.isIncluded).map((row) => row.line)).toEqual([
@@ -309,7 +309,7 @@ describe('includeRow', () => {
     });
 
     it('returnsToTheFirstDraftWhenSkippedAgain', () => {
-      expect(includeRow(kept, first?.line ?? 0, false)).toEqual(draft);
+      expect(includeRow(kept, first?.line ?? 0, false, NULL_SEAMS.transfers)).toEqual(draft);
     });
   });
 
@@ -318,7 +318,7 @@ describe('includeRow', () => {
       const draft = unwrapResult(stageImport(input({ lockedMonths: [NOVEMBER] })));
       const locked = draft.rows.find((row) => row.isInLockedMonth);
       expect(locked).toBeDefined();
-      expect(includeRow(draft, locked?.line ?? 0, true)).toBe(draft);
+      expect(includeRow(draft, locked?.line ?? 0, true, NULL_SEAMS.transfers)).toBe(draft);
     });
   });
 });

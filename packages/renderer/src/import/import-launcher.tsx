@@ -166,7 +166,7 @@ function OpenImport(props: {
         }
       }}
       onChooseRow={(line, isIncluded) => {
-        move((before) => chooseRow(before, line, isIncluded));
+        move((before) => chooseRow(before, line, isIncluded, document.importSeams().transfers));
       }}
       onBack={() => {
         move(() => IMPORT_START);

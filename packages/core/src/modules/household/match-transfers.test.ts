@@ -8,14 +8,19 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { run } from '#tests/support/run-command.js';
+import { unwrapResult } from '../../support/result.js';
 import { createBudget, type BudgetModel } from '../../budget/model.js';
 import { fixedClock } from '../../domain/clock.js';
 import { id, type Id } from '../../domain/id.js';
-import { localDate, yearMonth } from '../../domain/local-date.js';
+import { localDate, yearMonth, type YearMonth } from '../../domain/local-date.js';
 import { money } from '../../domain/money.js';
-import type { SeamRow } from './import/import-seams.js';
+import { NULL_SEAMS, type SeamRow } from './import/import-seams.js';
+import { STATEMENT_ROW_KIND, type PostedRow } from './import/read-statement.js';
+import { includeRow, stageImport, type DraftRow } from './import/stage-import.js';
+import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { findTransfers, transfersSeam } from './match-transfers.js';
 import type { Transaction } from './transaction.js';
 import { TRANSFER_COMMAND } from './transfer-commands.js';
@@ -57,6 +62,25 @@ function row(day: string, cents: number): SeamRow {
     date: localDate(day),
     description: 'Moved in',
     amount: money(cents),
+  };
+}
+
+/**
+ * @param line - Its line in the file.
+ * @param day - Its date.
+ * @param description - Its description.
+ * @returns A row of a file for the savings account that brings in the amount of one payment.
+ */
+function fileRow(line: number, day: string, description: string): PostedRow {
+  return {
+    kind: STATEMENT_ROW_KIND.posted,
+    line,
+    raw: '',
+    date: localDate(day),
+    description,
+    amount: money(5_000),
+    balance: null,
+    currency: null,
   };
 }
 
@@ -112,8 +136,56 @@ describe('findTransfers', () => {
   });
 });
 
+// Two payments out of chequing; savings already holds the first one's other side.
+const paid = [
+  transaction(3, CHEQUING, '2026-10-31', -5_000),
+  transaction(4, CHEQUING, '2026-10-31', -5_000),
+];
+const kept = transaction(5, SAVINGS, '2026-11-01', 5_000);
+const budget = budgetOf(...paid, kept);
+
+/**
+ * @param lockedMonths - The locked months.
+ * @param others - Rows of the file besides the one the budget already has.
+ * @returns The draft before and after that duplicate is kept.
+ */
+function keepDuplicate(lockedMonths: readonly YearMonth[], ...others: readonly PostedRow[]) {
+  const transfers = transfersSeam(budget, lockedMonths);
+  const draft = unwrapResult(
+    stageImport({
+      account: { id: SAVINGS, provider: SIGNED_PROFILE.id, coveredThrough: null },
+      profile: SIGNED_PROFILE,
+      rows: [fileRow(1, '2026-11-01', kept.description), ...others],
+      existing: budget.transactions,
+      lockedMonths,
+      thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
+      seams: { ...NULL_SEAMS, transfers },
+    }),
+  );
+  return { draft, after: includeRow(draft, 1, true, transfers), transfers };
+}
+
 describe('transfersSeam', () => {
   const held = budgetOf(sent);
+
+  describe('aKeptDuplicate', () => {
+    it('takesTheMatchFromARowFurtherAwayAndGivesItBackWhenSkipped', () => {
+      const { draft, after, transfers } = keepDuplicate([], fileRow(2, '2026-11-03', 'Other'));
+      const isMatched = (rows: readonly DraftRow[]): readonly boolean[] =>
+        rows.map((row) => row.transferSuggestion !== null);
+      expect(isMatched(draft.rows)).toEqual([false, true]);
+      expect(isMatched(after.rows)).toEqual([true, false]);
+      expect(includeRow(after, 1, false, transfers)).toEqual(draft);
+    });
+  });
+
+  describe('aKeptDuplicateWhoseOtherSideIsInALockedMonth', () => {
+    it('namesTheMonth', () => {
+      const { draft, after } = keepDuplicate([OCTOBER]);
+      expect(draft.rows[0]?.transferSuggestion).toBeNull();
+      expect(after.rows[0]?.transferSuggestion?.lockedMonth).toBe(OCTOBER);
+    });
+  });
 
   describe('theOtherSideOfATransferInTheBudget', () => {
     it('isSuggestedAndTheBudgetIsUnchanged', () => {
