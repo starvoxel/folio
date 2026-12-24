@@ -30,6 +30,14 @@ const useStyles = makeStyles({
     paddingTop: tokens.spacingVerticalL,
     paddingLeft: tokens.spacingHorizontalM,
   },
+  // Fluent's footer padding is one value too many, so its items sat further left than the body's
+  // and the selection mark was cut off. These match NavDrawerBody's horizontal padding.
+  footer: {
+    paddingTop: tokens.spacingVerticalS,
+    paddingBottom: tokens.spacingVerticalL,
+    paddingLeft: tokens.spacingHorizontalMNudge,
+    paddingRight: tokens.spacingHorizontalXS,
+  },
   largeTarget: {
     minHeight: `${String(TARGET_SIZE_PX.large)}px`,
   },
@@ -110,7 +118,7 @@ export function AppNavigation(props: AppNavigationProps): ReactElement {
         </Text>
       </NavDrawerHeader>
       <NavDrawerBody>{items.map(renderItem)}</NavDrawerBody>
-      <NavDrawerFooter>{footerItems.map(renderItem)}</NavDrawerFooter>
+      <NavDrawerFooter className={styles.footer}>{footerItems.map(renderItem)}</NavDrawerFooter>
     </NavDrawer>
   );
 }

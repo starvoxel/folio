@@ -23,7 +23,7 @@ import { AccountsContent } from './accounts-content.js';
  * @returns The page element.
  */
 export function AccountsPage(): ReactElement {
-  const { clock } = useAppServices();
+  const { clock, ids } = useAppServices();
   const open = useOpenBudget();
   return (
     <Page title={PAGES.accounts.title} testId={testIds.page('accounts')}>
@@ -35,6 +35,7 @@ export function AccountsPage(): ReactElement {
         <AccountsContent
           model={open.state.model}
           today={clock.today()}
+          ids={ids}
           onCommand={(command) => {
             const result = open.document.dispatch(command);
             return result.ok ? null : result.error;

@@ -73,6 +73,11 @@ const useStyles = makeStyles({
   monthOwnRow: {
     flexBasis: '100%',
   },
+  // Fluent's popup border is transparent, and in the dark theme the shadow alone barely sets the
+  // menu and the month list apart from the page behind them.
+  popup: {
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+  },
   largeTarget: {
     minHeight: LARGE_TARGET,
     minWidth: LARGE_TARGET,
@@ -84,6 +89,8 @@ export interface TopBarMenuItem {
   readonly id: string;
   readonly label: string;
   readonly testId: string;
+  /** Shown but not choosable, as for a feature not built yet. */
+  readonly disabled: boolean;
   readonly onSelect: () => void;
 }
 
@@ -93,6 +100,8 @@ export interface TopBarCommand {
   readonly label: string;
   readonly icon: AppIconName;
   readonly testId: string;
+  /** Shown but not clickable, as for a feature not built yet. */
+  readonly disabled: boolean;
   readonly onClick: () => void;
 }
 
@@ -114,9 +123,13 @@ export interface NavigationToggle {
 
 /** Properties of `TopBar`. */
 export interface TopBarProps {
+  /** The open file's name, or what the bar says when none is open. */
   readonly fileName: string;
-  /** The save status next to the file name, such as "Saved automatically". */
-  readonly statusText: string;
+  /**
+   * The save status next to the file name, such as "Unsaved changes", announced politely when it
+   * changes; null shows none.
+   */
+  readonly statusText: string | null;
   readonly menuLabel: string;
   readonly menuTestId: string;
   readonly menuItems: readonly TopBarMenuItem[];
@@ -161,12 +174,13 @@ export function TopBar(props: TopBarProps): ReactElement {
           data-testid={props.menuTestId}
         />
       </MenuTrigger>
-      <MenuPopover>
+      <MenuPopover className={styles.popup}>
         <MenuList>
           {props.menuItems.map((item) => (
             <MenuItem
               key={item.id}
               className={mergeClasses(large)}
+              disabled={item.disabled}
               onClick={item.onSelect}
               data-testid={item.testId}
             >
@@ -202,9 +216,11 @@ export function TopBar(props: TopBarProps): ReactElement {
         <Text truncate wrap={false} weight="semibold" data-testid={props.fileNameTestId}>
           {props.fileName}
         </Text>
-        <Text size={200} className={styles.status} data-testid={props.statusTestId}>
-          {props.statusText}
-        </Text>
+        {props.statusText !== null && (
+          <Text size={200} className={styles.status} role="status" data-testid={props.statusTestId}>
+            {props.statusText}
+          </Text>
+        )}
       </div>
       <div className={styles.spacer} />
       {overflow ? menu : null}
@@ -216,6 +232,7 @@ export function TopBar(props: TopBarProps): ReactElement {
               appearance="subtle"
               className={mergeClasses(large)}
               icon={<AppIcon name={command.icon} />}
+              disabled={command.disabled}
               onClick={command.onClick}
               data-testid={command.testId}
             >
@@ -225,6 +242,7 @@ export function TopBar(props: TopBarProps): ReactElement {
       <Dropdown
         className={mergeClasses(styles.month, overflow ? styles.monthOwnRow : undefined, large)}
         aria-label={props.monthLabel}
+        listbox={{ className: styles.popup }}
         value={selected?.label ?? ''}
         selectedOptions={[props.selectedMonth]}
         onOptionSelect={(_event, data) => {

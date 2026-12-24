@@ -9,12 +9,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
-import { createBudget } from '../budget/model.js';
+import { createBudget } from '../budget/create-budget.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate, yearMonth } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
-import { SHIPPED_REGISTRY } from '../file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
 import { OBSERVATION_SOURCE } from '../shared/observation.js';
 import { unwrapResult } from '../support/result.js';
 import { applyCommand } from './apply-command.js';
@@ -22,10 +22,12 @@ import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { TRANSACTION_COMMAND } from '../modules/household/transaction-commands.js';
 import { TRANSFER_COMMAND } from '../modules/household/transfer-commands.js';
 import { TRANSFER_DECISION, TRANSFER_DESTINATION } from '../modules/household/transfer-decision.js';
-import { AUDIT_CHANGE, auditEntryFor } from './audit.js';
+import { auditEntryFor } from './audit.js';
+import { AUDIT_CHANGE } from './audited-entity.js';
 import { invertChangeSet, PART_KIND } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
 import type { Command, CommandContext } from './command.js';
+import { HOUSEHOLD_CHANGE } from '../modules/household/changes.js';
 
 const AT = 1_798_000_000_000;
 const clock = fixedClock(localDate('2026-12-19'), AT);
@@ -58,7 +60,7 @@ const confirm: Command = {
   knownBalances: [balance],
 };
 const confirmed = unwrapResult(applyCommand(withAccount, confirm, context));
-const entry = auditEntryFor(confirm.kind, confirmed.changeSet, clock);
+const entry = auditEntryFor(confirm.kind, confirmed.changeSet, clock, SHIPPED_REGISTRY);
 
 describe('auditEntryFor', () => {
   describe('aConfirmedImport', () => {
@@ -74,7 +76,7 @@ describe('auditEntryFor', () => {
     it('recordsEachRecordAddedWithItsMoneyFields', () => {
       expect(entry.entities).toEqual([
         {
-          kind: PART_KIND.transaction,
+          kind: HOUSEHOLD_CHANGE.transaction,
           id: transaction.id,
           change: AUDIT_CHANGE.added,
           before: null,
@@ -114,18 +116,19 @@ describe('auditEntryFor', () => {
       spread.kind,
       unwrapResult(applyCommand(withAccount, spread, context)).changeSet,
       clock,
+      SHIPPED_REGISTRY,
     ).summary;
 
     it('summarisesTheRowsAddedPerMonth', () => {
       expect(summary).toEqual([
         {
-          kind: PART_KIND.transaction,
+          kind: HOUSEHOLD_CHANGE.transaction,
           scope: yearMonth('2026-10'),
           change: AUDIT_CHANGE.added,
           count: 1,
         },
         {
-          kind: PART_KIND.transaction,
+          kind: HOUSEHOLD_CHANGE.transaction,
           scope: yearMonth('2026-11'),
           change: AUDIT_CHANGE.added,
           count: 2,
@@ -146,7 +149,13 @@ describe('auditEntryFor', () => {
 
   describe('anUndoneImport', () => {
     it('recordsEachRecordRemoved', () => {
-      const undo = auditEntryFor(confirm.kind, invertChangeSet(confirmed.changeSet), clock, true);
+      const undo = auditEntryFor(
+        confirm.kind,
+        invertChangeSet(confirmed.changeSet),
+        clock,
+        SHIPPED_REGISTRY,
+        true,
+      );
       expect([undo.undo, undo.entities.map((entity) => entity.change)]).toEqual([
         true,
         [AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
@@ -162,7 +171,7 @@ describe('auditEntryFor', () => {
         note: NOTE,
       };
       const marked = unwrapResult(applyCommand(confirmed.model, fraud, context));
-      const recorded = auditEntryFor(fraud.kind, marked.changeSet, clock);
+      const recorded = auditEntryFor(fraud.kind, marked.changeSet, clock, SHIPPED_REGISTRY);
       expect(recorded.entities[0]).toMatchObject({
         change: AUDIT_CHANGE.changed,
         before: { fraud: false },
@@ -178,11 +187,11 @@ describe('auditEntryFor', () => {
         note: NOTE,
       };
       const marked = unwrapResult(applyCommand(confirmed.model, fraud, context));
-      const { summary } = auditEntryFor(fraud.kind, marked.changeSet, clock);
+      const { summary } = auditEntryFor(fraud.kind, marked.changeSet, clock, SHIPPED_REGISTRY);
       expect([summary, JSON.stringify(summary).includes(NOTE)]).toEqual([
         [
           {
-            kind: PART_KIND.transaction,
+            kind: HOUSEHOLD_CHANGE.transaction,
             scope: yearMonth('2026-11'),
             change: AUDIT_CHANGE.changed,
             count: 1,
@@ -202,9 +211,9 @@ describe('auditEntryFor', () => {
         destination: { kind: TRANSFER_DESTINATION.savings },
       };
       const { changeSet } = unwrapResult(applyCommand(confirmed.model, mark, context));
-      expect(auditEntryFor(mark.kind, changeSet, clock).entities).toEqual([
+      expect(auditEntryFor(mark.kind, changeSet, clock, SHIPPED_REGISTRY).entities).toEqual([
         {
-          kind: PART_KIND.transferDecision,
+          kind: HOUSEHOLD_CHANGE.transferDecision,
           id: mark.id,
           change: AUDIT_CHANGE.added,
           before: null,
@@ -226,8 +235,8 @@ describe('auditEntryFor', () => {
       };
       const changed = unwrapResult(applyCommand(withAccount, update, context));
       expect(
-        auditEntryFor(update.kind, changed.changeSet, clock).entities.find(
-          (entity) => entity.kind === PART_KIND.householdAccount,
+        auditEntryFor(update.kind, changed.changeSet, clock, SHIPPED_REGISTRY).entities.find(
+          (entity) => entity.kind === HOUSEHOLD_CHANGE.householdAccount,
         ),
       ).toMatchObject({
         change: AUDIT_CHANGE.changed,
@@ -241,7 +250,9 @@ describe('auditEntryFor', () => {
     it('isRecordedByItsKindAlone', () => {
       const disable: Command = { kind: COMMAND_KIND.disableModule, module: 'networth' };
       const changed = unwrapResult(applyCommand(withAccount, disable, context));
-      expect(auditEntryFor(disable.kind, changed.changeSet, clock).entities).toEqual([
+      expect(
+        auditEntryFor(disable.kind, changed.changeSet, clock, SHIPPED_REGISTRY).entities,
+      ).toEqual([
         {
           kind: PART_KIND.enabledModules,
           id: null,
@@ -259,6 +270,7 @@ describe('auditEntryFor', () => {
         CATEGORY_COMMAND.applyTemplate,
         { parts: [], touchedMonths: [] },
         clock,
+        SHIPPED_REGISTRY,
       );
       expect([empty.entities, empty.summary]).toEqual([[], []]);
     });

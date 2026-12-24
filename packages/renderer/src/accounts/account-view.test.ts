@@ -72,6 +72,11 @@ const addCard: Command = {
   type: 'creditCard',
 };
 const archiveCard: Command = { kind: COMMAND_KIND.archiveAccount, id: card, on: today };
+const setEveryday: Command = {
+  kind: COMMAND_KIND.setStartingBalance,
+  id: everyday,
+  entered: money(12_550),
+};
 
 describe('activityOf', () => {
   describe('beforeImportExists', () => {
@@ -100,9 +105,9 @@ describe('accountLists', () => {
   });
 
   describe('anAccountWithHouseholdSettings', () => {
-    it('carriesTheSettingsForTheRow', () => {
+    it('carriesTheModulesFactsForTheRow', () => {
       const [row] = accountLists(modelAfter(addEveryday)).active;
-      expect(row?.detail.household?.includeInAnalysis).toBe(true);
+      expect(row?.facts.map((fact) => fact.key)).toEqual(['provider', 'analysis', 'treatment']);
     });
   });
 });
@@ -162,6 +167,71 @@ describe('accountView', () => {
       );
       expect(view?.detail.balance).toMatchObject({ kind: BALANCE_KIND.known, amount: 12_550 });
       expect(view?.canEnterBalance).toBe(false);
+    });
+  });
+
+  describe('anUndatedStartingBalance', () => {
+    it('offersItForCorrectionAsTyped', () => {
+      const view = accountView(modelAfter(addEveryday, setEveryday), everyday);
+      expect(view?.correctableStartingBalance).toBe('125.50');
+    });
+  });
+
+  describe('aCreditCardsAmountOwed', () => {
+    it('offersItForCorrectionPositive', () => {
+      const view = accountView(
+        modelAfter(addCard, {
+          kind: COMMAND_KIND.setStartingBalance,
+          id: card,
+          entered: money(300),
+        }),
+        card,
+      );
+      expect(view?.correctableStartingBalance).toBe('3.00');
+    });
+  });
+
+  describe('aDatedStartingBalance', () => {
+    it('offersNoCorrection', () => {
+      const view = accountView(
+        modelAfter(addEveryday, setEveryday, {
+          kind: COMMAND_KIND.dateStartingBalance,
+          id: everyday,
+          on: today,
+        }),
+        everyday,
+      );
+      expect(view?.correctableStartingBalance).toBeNull();
+    });
+  });
+
+  describe('anArchivedAccountWithAStartingBalance', () => {
+    it('offersNoCorrection', () => {
+      const view = accountView(
+        modelAfter(
+          addCard,
+          { kind: COMMAND_KIND.setStartingBalance, id: card, entered: money(300) },
+          archiveCard,
+        ),
+        card,
+      );
+      expect(view?.correctableStartingBalance).toBeNull();
+    });
+  });
+
+  describe('aStartingBalanceAndTransactions', () => {
+    it('offersNoCorrection', () => {
+      const view = accountView(modelAfter(addEveryday, setEveryday), everyday, {
+        knownBalances: [],
+        transactions: [{ date: today, amount: money(-500) }],
+      });
+      expect(view?.correctableStartingBalance).toBeNull();
+    });
+  });
+
+  describe('noStartingBalance', () => {
+    it('offersNoCorrection', () => {
+      expect(accountView(modelAfter(addEveryday), everyday)?.correctableStartingBalance).toBeNull();
     });
   });
 });

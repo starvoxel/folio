@@ -10,7 +10,8 @@
     "tools/privacy-capture",
     "vitest.config.ts",
     "playwright.config.ts",
-    "playwright.capture.config.ts"
+    "playwright.capture.config.ts",
+    "playwright.screens.config.ts"
   ],
   "exclude": ["tests/architecture/fixtures"]
 }

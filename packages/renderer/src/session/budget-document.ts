@@ -24,6 +24,7 @@ import {
   type Result,
   type Store,
 } from '@folio/core';
+import type { SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
 
@@ -32,6 +33,37 @@ export interface BudgetDocumentState {
   readonly model: BudgetModel;
   /** True when the model has changes the file does not have. */
   readonly dirty: boolean;
+  /** True while a save runs. */
+  readonly saving: boolean;
+  /** Why the last save wrote nothing; null once a save succeeds. */
+  readonly saveFailure: SaveFailure | null;
+}
+
+/** What the save indicator shows (H1.6.1, H1.6.5). */
+export const SAVE_STATUS = {
+  saved: 'saved',
+  unsaved: 'unsaved',
+  saving: 'saving',
+  failed: 'failed',
+} as const;
+
+/** What the save indicator shows. */
+export type SaveStatus = (typeof SAVE_STATUS)[keyof typeof SAVE_STATUS];
+
+/**
+ * Say what the save indicator shows. A failed save keeps saying so until a save succeeds, so a
+ * refused save never looks clean.
+ * @param state - The document's state.
+ * @returns Saving, failed, unsaved or saved, in that order of precedence.
+ */
+export function saveStatusOf(state: BudgetDocumentState): SaveStatus {
+  if (state.saving) {
+    return SAVE_STATUS.saving;
+  }
+  if (state.saveFailure !== null) {
+    return SAVE_STATUS.failed;
+  }
+  return state.dirty ? SAVE_STATUS.unsaved : SAVE_STATUS.saved;
 }
 
 /**
@@ -43,8 +75,11 @@ export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
-  /** Write the model to the file; the document stays dirty if it changed meanwhile or the save failed. */
-  save(): Promise<Result<null, SaveFailure>>;
+  /**
+   * Write the model to the file; the document stays dirty if it changed meanwhile or the save
+   * failed. Callers go through the save coordinator, which runs one save at a time.
+   */
+  save(trigger: SaveTrigger): Promise<Result<null, SaveFailure>>;
 }
 
 /**
@@ -59,13 +94,18 @@ export function createBudgetDocument(
   opened: OpenedFile,
   context: () => CommandContext,
 ): BudgetDocument {
-  const store = createStore<BudgetDocumentState>({ model: opened.model, dirty: false });
+  const store = createStore<BudgetDocumentState>({
+    model: opened.model,
+    dirty: false,
+    saving: false,
+    saveFailure: null,
+  });
   return {
     store,
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {
-        store.setState(() => ({ model: result.value.model, dirty: true }));
+        store.setState((state) => ({ ...state, model: result.value.model, dirty: true }));
       } else if (
         result.error.code === FAILURE.referencedByModule &&
         command.kind === COMMAND_KIND.deleteAccount
@@ -74,12 +114,16 @@ export function createBudgetDocument(
       }
       return result;
     },
-    save: async () => {
+    save: async (trigger) => {
       const saving = store.getState().model;
-      const saved = await session.save(saving);
-      if (saved.ok && store.getState().model === saving) {
-        store.setState((state) => ({ ...state, dirty: false }));
-      }
+      store.setState((state) => ({ ...state, saving: true }));
+      const saved = await session.save(saving, trigger);
+      store.setState((state) => ({
+        ...state,
+        saving: false,
+        dirty: state.dirty && !(saved.ok && state.model === saving),
+        saveFailure: saved.ok ? null : saved.error,
+      }));
       return saved;
     },
   };

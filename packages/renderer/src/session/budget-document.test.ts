@@ -25,11 +25,12 @@ import {
   createMockHost,
   FILE_EVENT_KIND,
   LOGGED_RECORD,
+  SAVE_TRIGGER,
   type FileEvent,
   type FileRef,
 } from '@folio/host-api';
 
-import { createBudgetDocument } from './budget-document.js';
+import { createBudgetDocument, SAVE_STATUS, saveStatusOf } from './budget-document.js';
 import { createFileSession } from './file-session.js';
 import { webDigest } from './web-digest.js';
 
@@ -175,7 +176,7 @@ describe('BudgetDocument', () => {
         id: accountId,
         entered: money(100_00),
       });
-      expect((await document.save()).ok).toBe(true);
+      expect((await document.save(SAVE_TRIGGER.manual)).ok).toBe(true);
       expect(document.store.getState().dirty).toBe(false);
       expect(host.controls.fileBytes(where.path)).toBeDefined();
     });
@@ -189,8 +190,27 @@ describe('BudgetDocument', () => {
         type: 'chequing',
       });
       host.controls.putFile(where.path, new Uint8Array([1]));
-      expect(await document.save()).toEqual({ ok: false, error: { kind: 'changedOnDisk' } });
+      expect(await document.save(SAVE_TRIGGER.manual)).toEqual({
+        ok: false,
+        error: { kind: 'changedOnDisk' },
+      });
       expect(document.store.getState().dirty).toBe(true);
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.failed);
+    });
+
+    it('showsSavingWhileItRunsThenSaved', async () => {
+      const { document } = await setup();
+      document.dispatch({
+        kind: COMMAND_KIND.addAccount,
+        id: accountId,
+        name: 'Everyday',
+        type: 'chequing',
+      });
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.unsaved);
+      const saving = document.save(SAVE_TRIGGER.manual);
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.saving);
+      await saving;
+      expect(saveStatusOf(document.store.getState())).toBe(SAVE_STATUS.saved);
     });
   });
 
@@ -203,7 +223,7 @@ describe('BudgetDocument', () => {
         name: 'Everyday',
         type: 'chequing',
       });
-      const saving = document.save();
+      const saving = document.save(SAVE_TRIGGER.manual);
       document.dispatch({
         kind: COMMAND_KIND.updateAccount,
         id: accountId,

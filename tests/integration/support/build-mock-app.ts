@@ -23,6 +23,7 @@ export async function buildMockApp(outDir: string): Promise<void> {
     logLevel: 'error',
     base: './',
     plugins: [react()],
+    worker: { format: 'es' },
     build: {
       outDir,
       emptyOutDir: true,

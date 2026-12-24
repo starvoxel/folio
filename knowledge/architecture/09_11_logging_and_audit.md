@@ -12,6 +12,7 @@ key_files:
   - apps/desktop/src/main/log-file.ts
   - apps/desktop/src/main/error-handlers.ts
   - packages/core/src/commands/audit.ts
+  - packages/core/src/commands/audited-entity.ts
 ---
 
 > Decisions AD-10. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -22,7 +23,7 @@ _Context._ Event sourcing stores every change as a permanent event and rebuilds 
 
 _Decision._ Store current state. Keep a permanent, append-only audit log in the file, written from each command's change set: when, which computer, the command and a summary, the months and entities touched, and before/after values for money-relevant fields (amount, category, treatment, balance). It is never replayed. Month history (M1.13) is a filtered view of it. Undo change sets stay in memory only.
 
-_Built so far._ `auditEntryFor` in `packages/core/src/commands/audit.ts` builds one entry from a command's kind and the change set that was applied (the inverse for an undo, marked `undo`): the clock's instant, the months touched, and each entity with its id, whether it was added, removed or changed, and its money-relevant fields before and after (a transaction's amount, line categories and fraud flag; an observation's value; an account's starting balance; an account's household analysis flag and transfer treatment; what was decided about a transfer; other kinds by kind and id only), plus a summary that counts the entities by kind, month (or `global`) and change, such as the rows an import added to each month. It never records a description, a note or a row's raw text. Entries are written as lines of the shared `audit` part, which the codec still carries as generic records; the computer that made the change, which the Decision lists, is not recorded yet because the app has no machine id, pending Jeremy's decision on adding one. Nothing calls `auditEntryFor` outside tests until the import dialog does.
+_Built so far._ `auditEntryFor` in `packages/core/src/commands/audit.ts` builds one entry from a command's kind and the change set that was applied, asking the handler each module registered for its own kinds of change (the inverse for an undo, marked `undo`): the clock's instant, the months touched, and each entity with its id, whether it was added, removed or changed, and its money-relevant fields before and after (a transaction's amount, line categories and fraud flag; an observation's value; an account's starting balance; an account's household analysis flag and transfer treatment; what was decided about a transfer; other kinds by kind and id only), plus a summary that counts the entities by kind, month (or `global`) and change, such as the rows an import added to each month. It never records a description, a note or a row's raw text. Entries are written as lines of the shared `audit` part, which the codec still carries as generic records; the computer that made the change, which the Decision lists, is not recorded yet because the app has no machine id, pending Jeremy's decision on adding one. Nothing calls `auditEntryFor` outside tests until the import dialog does.
 
 _Open, settled at implementation:_ retention or compaction rules; exactly which fields are recorded. The audit log never feeds diagnostic logging, which must stay free of financial data.
 

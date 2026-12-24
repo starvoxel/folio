@@ -17,6 +17,7 @@ import { join } from 'node:path';
 
 import { app, BrowserWindow, dialog, Menu } from 'electron';
 
+import { createCloseGuard, guardWindow, holdForPage, type CloseGuard } from './close-guard.js';
 import { automationDialogAnswer, findRefusedSwitches } from './debug-guard.js';
 import { createDesktopFileHost } from './desktop-file-host.js';
 import { applyDevEnvFile } from './dev-env.js';
@@ -99,13 +100,20 @@ installErrorHandlers({
 });
 
 /**
- * Release the file locks before the app exits, once, so a normal quit leaves no stale lock.
+ * Release the file locks before the app exits, once, so a normal quit leaves no stale lock. A quit
+ * the close guard holds goes to the page first, and the locks stay until the page lets it through.
  * @param files - The file host that holds the locks.
+ * @param closeGuard - Holds the quit while the page has unsaved work (H1.6.3).
  */
-function releaseLocksBeforeQuit(files: FileHost): void {
+function releaseLocksBeforeQuit(files: FileHost, closeGuard: CloseGuard): void {
   let released = false;
   app.on('before-quit', (event) => {
     if (released) {
+      return;
+    }
+    if (
+      holdForPage(closeGuard, event, BrowserWindow.getAllWindows()[0], IPC_CHANNELS.closeRequested)
+    ) {
       return;
     }
     event.preventDefault();
@@ -129,6 +137,7 @@ async function openWhenReady(): Promise<void> {
     registerAppProtocol(join(app.getAppPath(), 'dist', 'renderer'));
     const grants = createPathGrants();
     const files = createDesktopFileHost(app.getPath('userData'), grants, logger);
+    const closeGuard = createCloseGuard();
     registerIpcHandlers({
       logger,
       settings: createSettingsStore(app.getPath('userData')),
@@ -136,8 +145,9 @@ async function openWhenReady(): Promise<void> {
       dialogs: createFileDialogs(grants, automationDialogAnswer(devEnv.env)),
       grants,
       env: devEnv.env,
+      closeGuard,
     });
-    releaseLocksBeforeQuit(files);
+    releaseLocksBeforeQuit(files, closeGuard);
     // Windows and Linux have no menu bar (H1.14 is the hamburger menu in the page); macOS has the
     // native menu of H1.16, whose commands go to the focused window.
     Menu.setApplicationMenu(
@@ -151,10 +161,13 @@ async function openWhenReady(): Promise<void> {
           )
         : null,
     );
-    createMainWindow();
+    const openWindow = (): void => {
+      guardWindow(createMainWindow(), closeGuard, IPC_CHANNELS.closeRequested);
+    };
+    openWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
-        createMainWindow();
+        openWindow();
       }
     });
     logger.info('started', {

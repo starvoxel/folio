@@ -11,7 +11,8 @@ import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
-import { createBudget, type BudgetModel } from '../../packages/core/src/budget/model.js';
+import type { BudgetModel } from '../../packages/core/src/budget/model.js';
+import { createBudget } from '../../packages/core/src/budget/create-budget.js';
 import { fixedClock } from '../../packages/core/src/domain/clock.js';
 import { id } from '../../packages/core/src/domain/id.js';
 import { localDate, type LocalDate } from '../../packages/core/src/domain/local-date.js';
