@@ -102,9 +102,12 @@ export function monthTexts(
   };
 }
 
+/** The warnings a preview can carry. */
+export const IMPORT_WARNING = { gap: 'gap', locked: 'locked', pending: 'pending' } as const;
+
 /** A warning above the preview. None of them stops the import. */
 export interface ImportWarning {
-  readonly id: 'gap' | 'locked' | 'pending';
+  readonly id: (typeof IMPORT_WARNING)[keyof typeof IMPORT_WARNING];
   readonly text: string;
 }
 
@@ -123,13 +126,13 @@ export function warningsOf(draft: ImportDraft): readonly ImportWarning[] {
       formatDayLabel(coverage.coveredThrough),
       formatDayLabel(coverage.firstDate),
     );
-    warnings.push({ id: 'gap', text });
+    warnings.push({ id: IMPORT_WARNING.gap, text });
   }
   if (locked > 0) {
-    warnings.push({ id: 'locked', text: IMPORT_TEXT.lockedRows(locked) });
+    warnings.push({ id: IMPORT_WARNING.locked, text: IMPORT_TEXT.lockedRows(locked) });
   }
   if (pendingDropped > 0) {
-    warnings.push({ id: 'pending', text: IMPORT_TEXT.pendingRows(pendingDropped) });
+    warnings.push({ id: IMPORT_WARNING.pending, text: IMPORT_TEXT.pendingRows(pendingDropped) });
   }
   return warnings;
 }

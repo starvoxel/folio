@@ -156,7 +156,7 @@ function AccountField(props: {
         onChange={onChooseAccount}
         error={staged?.ok === false ? STAGING_FAILURE_MESSAGES[staged.error] : undefined}
         hint={
-          chosen?.profile === null
+          chosen?.provider === null
             ? IMPORT_TEXT.takesProvider(file.contents.profile.name)
             : IMPORT_TEXT.accountHint
         }
@@ -323,8 +323,6 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
   const checking = flow.kind === IMPORT_FLOW_KIND.preview;
   const choosing = !done && !checking;
   const finished = done && props.waiting === 0;
-  const nameOf = (accountId: Id<'Account'>): string =>
-    props.accounts.find(({ account }) => account.id === accountId)?.account.name ?? '';
   return (
     // Reading keeps Close and the file button on: neither harms it, and a dialog that opens with
     // nothing to focus would leave the keyboard on the page behind it.
@@ -344,7 +342,7 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
         <p role="status" data-testid={testIds.importCsv.added}>
-          {IMPORT_TEXT.added(flow.added, nameOf(flow.accountId))}
+          {IMPORT_TEXT.added(flow.added)}
         </p>
       )}
       {choosing && <ChooseStep {...props} />}

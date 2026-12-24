@@ -12,7 +12,7 @@
  */
 
 import type { BudgetModel } from '../../../budget/model.js';
-import { dayNumber, type LocalDate, type YearMonth } from '../../../domain/local-date.js';
+import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Account } from '../../../shared/account.js';
 import type { Result } from '../../../support/result.js';
 import { accountActivity, coveredThrough, pickableAccounts } from '../account-balance.js';
@@ -27,8 +27,12 @@ import type { SuspiciousThresholds } from './suspicious-checks.js';
 /** An account a file can be imported into. */
 export interface ImportAccount {
   readonly account: Account;
-  /** The profile the account's provider names; null when it has none or names no known profile. */
+  /** What the account says its provider is; null when it says nothing. */
+  readonly provider: string | null;
+  /** The profile the provider names; null when it has none or names no known profile. */
   readonly profile: ProviderProfile | null;
+  /** Its place among the budget's imports, higher being later; null before its first. */
+  readonly importOrder: number | null;
   readonly coveredThrough: LocalDate | null;
 }
 
@@ -78,7 +82,9 @@ export function importAccounts(
       : [
           {
             account,
+            provider: settings.provider,
             profile: profileOfProvider(settings.provider, profiles),
+            importOrder: settings.importOrder,
             coveredThrough: coveredThrough(accountActivity(model, account.id)),
           },
         ];
@@ -86,15 +92,7 @@ export function importAccounts(
 }
 
 /**
- * @param date - An account's covered-through date.
- * @returns A number that sorts by it, with no date before every date.
- */
-function latestDay(date: LocalDate | null): number {
-  return date === null ? 0 : dayNumber(date);
-}
-
-/**
- * Suggest the account last used with a provider (I1.6): the one whose data runs latest.
+ * Suggest the account last used with a provider (I1.6), or its first one before any import.
  * @param accounts - The accounts to choose from.
  * @param profile - The file's profile.
  * @returns The account, or null when none uses the provider.
@@ -103,15 +101,15 @@ export function suggestAccount(
   accounts: readonly ImportAccount[],
   profile: ProviderProfile,
 ): ImportAccount | null {
-  const [latest] = accounts
+  const [last] = accounts
     .filter((candidate) => candidate.profile?.id === profile.id)
-    .sort((left, right) => latestDay(right.coveredThrough) - latestDay(left.coveredThrough));
-  return latest ?? null;
+    .sort((left, right) => (right.importOrder ?? 0) - (left.importOrder ?? 0));
+  return last ?? null;
 }
 
 /**
- * Stage a file against an account of the budget. An account whose provider no profile matches has
- * nothing to disagree with, so it takes the file's provider when the import is confirmed.
+ * Stage a file against an account of the budget. An account with no provider takes the file's when
+ * the import is confirmed; one that names another provider is refused, known to Folio or not (I1.25).
  * @param model - The model.
  * @param file - The file that was read.
  * @param into - The chosen account.
@@ -124,11 +122,12 @@ export function stageForAccount(
   into: ImportAccount,
   settings: StagingSettings,
 ): Result<ImportDraft, StagingFailure> {
+  const provider = into.profile?.id ?? into.provider ?? file.profile.id;
   return stageImport({
     ...settings,
     account: {
       id: into.account.id,
-      provider: (into.profile ?? file.profile).id,
+      provider,
       coveredThrough: into.coveredThrough,
     },
     profile: file.profile,

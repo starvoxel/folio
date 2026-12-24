@@ -42,6 +42,8 @@ export const accountSettingsPartSchema = z.array(
     provider: z.string().nullable(),
     includeInAnalysis: z.boolean(),
     transferTreatment: z.enum(TRANSFER_TREATMENT),
+    // A file from before imports could be suggested has none.
+    importOrder: z.number().int().positive().nullable().default(null),
   }),
 );
 

@@ -60,6 +60,7 @@ export const HOUSEHOLD_CATEGORY = {
 const INCLUDED = {
   includeInAnalysis: true,
   transferTreatment: TRANSFER_TREATMENT.notApplicable,
+  importOrder: null,
 } as const;
 const SETTINGS: readonly HouseholdAccount[] = [
   { id: HOUSEHOLD_ACCOUNT.chequing, provider: null, ...INCLUDED },
@@ -69,12 +70,14 @@ const SETTINGS: readonly HouseholdAccount[] = [
     provider: null,
     includeInAnalysis: false,
     transferTreatment: TRANSFER_TREATMENT.savings,
+    importOrder: null,
   },
   {
     id: HOUSEHOLD_ACCOUNT.mortgage,
     provider: null,
     includeInAnalysis: false,
     transferTreatment: TRANSFER_TREATMENT.spending,
+    importOrder: null,
   },
 ];
 

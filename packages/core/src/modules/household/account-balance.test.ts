@@ -49,6 +49,7 @@ const household: HouseholdAccount = {
   provider: 'RBC',
   includeInAnalysis: true,
   transferTreatment: 'notApplicable',
+  importOrder: null,
 };
 const day = localDate;
 const posted = (date: string, cents: number): PostedAmount => ({

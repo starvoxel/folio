@@ -290,9 +290,9 @@ describe('applyCommand', () => {
       expect(confirmed.model.observations).toEqual(command.knownBalances);
     });
 
-    it('tagsEachPartWithItsMonth', () => {
+    it('tagsEachRecordWithItsMonthAndTheAccountWithNone', () => {
       expect(new Set(confirmed.changeSet.parts.map((part) => part.scope))).toEqual(
-        new Set([NOVEMBER, DECEMBER]),
+        new Set([NOVEMBER, DECEMBER, 'global']),
       );
     });
 
@@ -340,7 +340,7 @@ describe('applyCommand', () => {
         })),
       };
       const after = run(bare, command);
-      expect(after.householdAccounts).toEqual(withAccount.householdAccounts);
+      expect(after.householdAccounts).toEqual(confirmed.model.householdAccounts);
     });
   });
 

@@ -31,6 +31,8 @@ const AT = 1_798_000_000_000;
 const clock = fixedClock(localDate('2026-12-19'), AT);
 const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const PROVIDER_ID = 'maple-bank';
+/** What the audit log keeps of a chequing account's settings; an import changes neither. */
+const ANALYSIS_SETTINGS = { includeInAnalysis: true, transferTreatment: 'notApplicable' };
 const NOTE = 'Not my purchase';
 const context: CommandContext = {
   lockedMonths: [],
@@ -95,6 +97,13 @@ describe('auditEntryFor', () => {
           before: null,
           after: { value: balance.value },
         },
+        {
+          kind: PART_KIND.householdAccount,
+          id: ACCOUNT_ID,
+          change: AUDIT_CHANGE.changed,
+          before: ANALYSIS_SETTINGS,
+          after: ANALYSIS_SETTINGS,
+        },
       ]);
     });
 
@@ -139,6 +148,12 @@ describe('auditEntryFor', () => {
           change: AUDIT_CHANGE.added,
           count: 2,
         },
+        {
+          kind: PART_KIND.householdAccount,
+          scope: 'global',
+          change: AUDIT_CHANGE.changed,
+          count: 1,
+        },
       ]);
     });
 
@@ -154,11 +169,11 @@ describe('auditEntryFor', () => {
   });
 
   describe('anUndoneImport', () => {
-    it('recordsEachRecordRemoved', () => {
+    it('recordsEachRecordRemovedAndTheAccountPutBack', () => {
       const undo = auditEntryFor(confirm.kind, invertChangeSet(confirmed.changeSet), clock, true);
       expect([undo.undo, undo.entities.map((entity) => entity.change)]).toEqual([
         true,
-        [AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
+        [AUDIT_CHANGE.changed, AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
       ]);
     });
   });

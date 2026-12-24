@@ -120,12 +120,13 @@ function planConfirmImport(
 }
 
 /**
- * What an import changes on its account: the provider, for the next file's suggestion (I1.6), and
- * the date of a starting balance that has none, the day before the first row (S1.5).
+ * What an import changes on its account: the provider and the account's place among the imports, for
+ * the next file's suggestion (I1.6), and the date of a starting balance that has none: the day
+ * before the first row (S1.5).
  * @param model - The model.
  * @param account - The account.
  * @param command - The confirm command.
- * @returns The parts that differ. The date belongs to the first row's month, so undo after that
+ * @returns The parts. The date belongs to the first row's month, so undo after that
  *   month closed keeps both.
  */
 function accountParts(
@@ -138,12 +139,17 @@ function accountParts(
     (candidate) => candidate.id === account.id,
   );
   const settings = model.householdAccounts[settingsIndex];
-  if (settings !== undefined && settings.provider !== command.providerId) {
+  if (settings !== undefined) {
+    const imports = model.householdAccounts.map((candidate) => candidate.importOrder ?? 0);
+    const importOrder = Math.max(...imports) + 1;
     parts.push({
       kind: PART_KIND.householdAccount,
       scope: 'global',
       before: { index: settingsIndex, value: settings },
-      after: { index: settingsIndex, value: { ...settings, provider: command.providerId } },
+      after: {
+        index: settingsIndex,
+        value: { ...settings, provider: command.providerId, importOrder },
+      },
     });
   }
   const firstDate = command.transactions.map((row) => row.date).sort()[0];
