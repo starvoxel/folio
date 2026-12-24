@@ -28,6 +28,7 @@ import {
   type AccountInputFailure,
   type DraftAccount,
 } from '../setup/setup-draft.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup/setup-messages.js';
 
 const ANALYSIS_CHOICE = { unset: 'unset', yes: 'yes', no: 'no' } as const;
@@ -64,8 +65,8 @@ const FAILURE_FIELD: Readonly<Record<AccountInputFailure, AccountField>> = {
 
 /** Properties of `AccountForm`. */
 export interface AccountFormProps {
-  /** Whether the budget has Household on, which asks an Other account's analysis choice. */
-  readonly household: boolean;
+  /** The modules the budget has on; one may ask for a choice about the account. */
+  readonly modules: readonly string[];
   readonly ids: IdSource;
   readonly testIds: AccountFormIds;
   /**
@@ -107,7 +108,8 @@ export function AccountForm(props: AccountFormProps): ReactElement {
   const submit = (): void => {
     const account = accountFromInput(
       { name, type, provider, balanceText: balance, includeInAnalysis: ANALYSIS_VALUE[analysis] },
-      props.household,
+      UI_REGISTRY,
+      props.modules,
       props.ids,
     );
     if (!account.ok) {

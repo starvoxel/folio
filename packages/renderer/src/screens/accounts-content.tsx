@@ -13,21 +13,14 @@
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 
-import {
-  type BudgetModel,
-  type Command,
-  type CommandFailure,
-  type Id,
-  type IdSource,
-  type LocalDate,
-  HOUSEHOLD_MODULE,
-} from '@folio/core';
+import type { BudgetModel, Command, CommandFailure, Id, IdSource, LocalDate } from '@folio/core';
 
 import { AccountForm } from '../accounts/account-form.js';
 import { testIds } from '../app/test-ids.js';
 import { accountLists, accountView, type AccountSummary } from '../accounts/account-view.js';
 import { accountTexts } from '../accounts/account-text.js';
 import { ACCOUNTS_TEXT, commandFailureText } from '../accounts/accounts-messages.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { accountCommands, type DraftAccount } from '../setup/setup-draft.js';
 import {
   ActionButton,
@@ -116,9 +109,9 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   }
 
   // The account and its starting balance are two commands; a refusal stops at the one refused.
-  const household = props.model.settings.enabledModules.includes(HOUSEHOLD_MODULE);
+  const { enabledModules } = props.model.settings;
   const add = (account: DraftAccount): boolean => {
-    for (const command of accountCommands(account, household)) {
+    for (const command of accountCommands(account, UI_REGISTRY, enabledModules)) {
       const refused = props.onCommand(command);
       if (refused !== null) {
         setAddFailure(commandFailureText(refused));
@@ -176,7 +169,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
             <ErrorBanner message={addFailure} testId={testIds.accounts.addError} />
           )}
           <AccountForm
-            household={household}
+            modules={enabledModules}
             ids={props.ids}
             testIds={testIds.accounts.addForm}
             onSubmit={add}

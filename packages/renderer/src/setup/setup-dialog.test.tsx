@@ -171,7 +171,7 @@ describe('SetupDialog', () => {
       expect(draft?.finished).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
-        SETUP_STEP_ID.categories,
+        'categories',
         SETUP_STEP_ID.import,
       ]);
     });

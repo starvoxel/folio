@@ -12,16 +12,12 @@
 
 import type { ReactElement } from 'react';
 
-import { HOUSEHOLD_MODULE, NETWORTH_MODULE } from '@folio/core';
-
 import { testIds } from '../../app/test-ids.js';
 import { FieldGroup, SwitchField, TextField } from '../../ui/fluent/index.js';
 import { setModule, setName } from '../setup-draft.js';
-import { MODULE_LABEL, SETUP_TEXT } from '../setup-messages.js';
+import { UI_REGISTRY } from '../../ui-startup.js';
+import { SETUP_TEXT } from '../setup-messages.js';
 import type { StepProps } from './step-props.js';
-
-/** The modules the dialog offers, in order. */
-const OFFERED_MODULES: readonly string[] = [HOUSEHOLD_MODULE, NETWORTH_MODULE];
 
 /**
  * @param props - The draft and the handler.
@@ -40,15 +36,15 @@ export function BasicsStep(props: StepProps): ReactElement {
         testId={testIds.setup.name}
       />
       <FieldGroup label={SETUP_TEXT.modules}>
-        {OFFERED_MODULES.map((module) => (
+        {UI_REGISTRY.offered.map(({ name, label }) => (
           <SwitchField
-            key={module}
-            label={MODULE_LABEL[module] ?? module}
-            checked={draft.modules.includes(module)}
+            key={name}
+            label={label}
+            checked={draft.modules.includes(name)}
             onChange={(on) => {
-              onChange(setModule(draft, module, on));
+              onChange(setModule(draft, name, on));
             }}
-            testId={testIds.setup.module(module)}
+            testId={testIds.setup.module(name)}
           />
         ))}
       </FieldGroup>

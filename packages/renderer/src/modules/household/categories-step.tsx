@@ -31,9 +31,9 @@ import {
   removeDraftCategory,
   renameDraftCategory,
   setCategoryEnabled,
-} from '../setup-draft.js';
-import { CATEGORY_FAILURE_TEXT, SETUP_TEXT, TEMPLATE_LABEL } from '../setup-messages.js';
-import type { StepProps } from './step-props.js';
+} from '../../setup/setup-draft.js';
+import { CATEGORY_FAILURE_TEXT, SETUP_TEXT, TEMPLATE_LABEL } from '../../setup/setup-messages.js';
+import type { StepProps } from '../../setup/steps/step-props.js';
 
 /**
  * @param props - The draft, the id source and the handler.

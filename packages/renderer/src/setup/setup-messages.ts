@@ -10,7 +10,7 @@
  * Every text the setup dialog shows, so wording changes in one place.
  */
 
-import { type AccountType, type TemplateId, HOUSEHOLD_MODULE, NETWORTH_MODULE } from '@folio/core';
+import type { AccountType, TemplateId } from '@folio/core';
 
 import {
   ACCOUNT_INPUT_FAILURE,
@@ -18,7 +18,7 @@ import {
   SETUP_STEP_ID,
   type AccountInputFailure,
   type CategoryInputFailure,
-  type SetupStepId,
+  type OwnSetupStepId,
 } from './setup-draft.js';
 
 /** Every text the setup dialog shows, in one place. */
@@ -71,17 +71,10 @@ export const SETUP_TEXT = {
     'Importing a CSV file is not available yet. When it is, you can do it from the menu. Choose Finish to open your budget.',
 } as const;
 
-/** The name shown for each module's switch. */
-export const MODULE_LABEL: Readonly<Record<string, string>> = {
-  [HOUSEHOLD_MODULE]: 'Household budget',
-  [NETWORTH_MODULE]: 'Net worth',
-};
-
-/** The heading of each screen. */
-export const STEP_TITLE: Readonly<Record<SetupStepId, string>> = {
+/** The heading of each of the dialog's own screens. */
+export const STEP_TITLE: Readonly<Record<OwnSetupStepId, string>> = {
   [SETUP_STEP_ID.basics]: 'Name your budget',
   [SETUP_STEP_ID.accounts]: 'Add your accounts',
-  [SETUP_STEP_ID.categories]: 'Choose your categories',
   [SETUP_STEP_ID.import]: SETUP_TEXT.importTitle,
 };
 
