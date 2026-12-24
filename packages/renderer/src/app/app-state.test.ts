@@ -29,8 +29,7 @@ describe('initialAppState', () => {
       expect(initialAppState(clock)).toEqual({
         page: 'overview',
         themePreference: 'system',
-        fileName: 'Household 2026.folio',
-        hasUnsavedChanges: false,
+        fileName: null,
         month: '2026-11',
         ready: false,
         setup: SETUP_CLOSED,
@@ -119,13 +118,8 @@ describe('updateSetup', () => {
 
 describe('showOpenFile', () => {
   describe('anyFile', () => {
-    it('showsItsNameWithNothingUnsaved', () => {
-      const state = showOpenFile(
-        { ...initialAppState(clock), hasUnsavedChanges: true },
-        'Plan.folio',
-      );
-      expect(state.fileName).toBe('Plan.folio');
-      expect(state.hasUnsavedChanges).toBe(false);
+    it('showsItsName', () => {
+      expect(showOpenFile(initialAppState(clock), 'Plan.folio').fileName).toBe('Plan.folio');
     });
   });
 });

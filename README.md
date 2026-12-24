@@ -26,6 +26,7 @@ npm run package           # build the desktop app and package it (unsigned) into
 npm run test:e2e          # drive the packaged app; run "npm run package" first
 npm run fixtures          # write the .folio test files (valid and damaged) to tests/fixtures/generated, which git ignores
 npm run test:capture      # the privacy capture (AD-18): minutes long; on Linux use sudo bash tools/privacy-capture/run-linux.sh
+npm run screens           # PR review screenshots of every reachable screen, light and dark, to test-results/screens; package first; on Linux run under xvfb-run -s "-screen 0 1920x1080x24"
 npm test                  # everything, in CI order
 npm run format            # fix formatting
 npm run depcruise         # the boundary rules from the command line, for readable output while debugging

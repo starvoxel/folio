@@ -17,14 +17,15 @@ import {
   INCOME_CATEGORY_ID,
   MODULE,
   err,
+  firstDayOf,
   instantiateTemplate,
   localDateParts,
+  moneyToDecimalString,
   newId,
   ok,
   parseMoney,
   type AccountType,
   type Category,
-  type Clock,
   type Command,
   type Id,
   type IdSource,
@@ -32,6 +33,7 @@ import {
   type Result,
   type SetupStep,
   type TemplateId,
+  type YearMonth,
 } from '@folio/core';
 
 /** The screens of the setup dialog, in order. */
@@ -153,14 +155,14 @@ export interface AccountInput {
 
 /**
  * Make the draft the dialog opens with.
- * @param clock - Tells the year, for the default name.
+ * @param month - The month the top bar shows; its year names the budget.
  * @returns A draft on the first screen with both shipped modules on.
  */
-export function initialDraft(clock: Clock): SetupDraft {
+export function initialDraft(month: YearMonth): SetupDraft {
   return {
     step: SETUP_STEP_ID.basics,
     finished: [],
-    name: `Household ${String(localDateParts(clock.today()).year + 1)}`,
+    name: `Household ${String(localDateParts(firstDayOf(month)).year)}`,
     modules: [MODULE.household, MODULE.networth],
     accounts: [],
     template: null,
@@ -263,25 +265,22 @@ export function setModule(draft: SetupDraft, module: string, on: boolean): Setup
 }
 
 /**
- * Add an account to the draft.
- * @param draft - The draft.
+ * Check what the person typed for an account and make the account from it. The setup dialog and
+ * the Accounts page both add accounts through this, so they accept and refuse the same input.
  * @param input - What the person typed.
+ * @param household - Whether the budget has the Household module on, which asks the S1.4 choice.
  * @param ids - Supplies the account's id.
- * @returns The new draft, or why the account was refused.
+ * @returns The account, or why it was refused.
  */
-export function addDraftAccount(
-  draft: SetupDraft,
+export function accountFromInput(
   input: AccountInput,
+  household: boolean,
   ids: IdSource,
-): Result<SetupDraft, AccountInputFailure> {
+): Result<DraftAccount, AccountInputFailure> {
   if (input.name.trim() === '') {
     return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
   }
-  if (
-    input.type === 'other' &&
-    input.includeInAnalysis === null &&
-    draft.modules.includes(MODULE.household)
-  ) {
+  if (input.type === 'other' && input.includeInAnalysis === null && household) {
     return err(ACCOUNT_INPUT_FAILURE.choiceRequired);
   }
   const balance = input.balanceText.trim();
@@ -289,15 +288,80 @@ export function addDraftAccount(
   if (!parsed.ok) {
     return err(ACCOUNT_INPUT_FAILURE.balanceInvalid);
   }
-  const account: DraftAccount = {
+  return ok({
     id: newId<'Account'>(ids),
     name: input.name.trim(),
     type: input.type,
     provider: input.provider.trim(),
     startingBalance: parsed.value,
     includeInAnalysis: input.type === 'other' ? input.includeInAnalysis : null,
+  });
+}
+
+/**
+ * Add an account to the draft.
+ * @param draft - The draft.
+ * @param account - An account made by `accountFromInput`.
+ * @returns The new draft.
+ */
+export function addDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
+  return { ...draft, accounts: [...draft.accounts, account] };
+}
+
+/**
+ * Put an edited account in place of the one with its id, keeping its position in the list.
+ * @param draft - The draft.
+ * @param account - The edited account, carrying the id of the one it replaces.
+ * @returns The new draft; unchanged when no account has that id.
+ */
+export function replaceDraftAccount(draft: SetupDraft, account: DraftAccount): SetupDraft {
+  return {
+    ...draft,
+    accounts: draft.accounts.map((existing) => (existing.id === account.id ? account : existing)),
   };
-  return ok({ ...draft, accounts: [...draft.accounts, account] });
+}
+
+/**
+ * What the account form shows to edit an account: the values it was made from.
+ * @param account - The account.
+ * @returns Its values as the form's text, with a blank balance when none was entered.
+ */
+export function accountInputOf(account: DraftAccount): AccountInput {
+  return {
+    name: account.name,
+    type: account.type,
+    provider: account.provider,
+    balanceText:
+      account.startingBalance === null ? '' : moneyToDecimalString(account.startingBalance),
+    includeInAnalysis: account.includeInAnalysis,
+  };
+}
+
+/**
+ * The commands that put an entered account into a budget: the account, then its starting balance.
+ * @param account - The account.
+ * @param household - Whether the budget has the Household module on; without it the account gets
+ *   no household settings.
+ * @returns The commands, in the order to run them.
+ */
+export function accountCommands(account: DraftAccount, household: boolean): readonly Command[] {
+  return [
+    {
+      kind: COMMAND_KIND.addAccount,
+      id: account.id,
+      name: account.name,
+      type: account.type,
+      household: household
+        ? {
+            ...(account.provider === '' ? {} : { provider: account.provider }),
+            ...(account.includeInAnalysis === null
+              ? {}
+              : { includeInAnalysis: account.includeInAnalysis }),
+          }
+        : null,
+    },
+    { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
+  ];
 }
 
 /**
@@ -449,23 +513,9 @@ function chosenCategories(draft: SetupDraft): readonly Category[] {
  */
 export function draftToCommands(draft: SetupDraft): readonly Command[] {
   const household = draft.modules.includes(MODULE.household);
-  const accountCommands = draft.accounts.flatMap((account): readonly Command[] => [
-    {
-      kind: COMMAND_KIND.addAccount,
-      id: account.id,
-      name: account.name,
-      type: account.type,
-      household: household
-        ? {
-            ...(account.provider === '' ? {} : { provider: account.provider }),
-            ...(account.includeInAnalysis === null
-              ? {}
-              : { includeInAnalysis: account.includeInAnalysis }),
-          }
-        : null,
-    },
-    { kind: COMMAND_KIND.setStartingBalance, id: account.id, entered: account.startingBalance },
-  ]);
+  const accountCommandList = draft.accounts.flatMap((account) =>
+    accountCommands(account, household),
+  );
   const categories = chosenCategories(draft);
   const shown = stepsOf(draft);
   const recorded = draft.finished
@@ -478,7 +528,7 @@ export function draftToCommands(draft: SetupDraft): readonly Command[] {
         : [{ kind: COMMAND_KIND.completeSetupStep, step: recordedStep } as const];
     });
   return [
-    ...accountCommands,
+    ...accountCommandList,
     ...(household && categories.length > 0
       ? [{ kind: CATEGORY_COMMAND.applyTemplate, categories } as const]
       : []),
