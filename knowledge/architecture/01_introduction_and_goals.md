@@ -24,7 +24,7 @@ flowchart LR
   locked -.->|"guarded reopen,<br/>with a reason"| review
 ```
 
-Only the import step is built so far; the dashed ones are planned. Most of the difficulty is in the lock. Rules, category merges, account settings, transfer pairing, undo, imports and fraud marking can all move numbers, and none of them may move a locked month's.
+Import is built, and so is confirming transfers; the dashed steps are planned. Most of the difficulty is in the lock. Rules, category merges, account settings, transfer pairing, undo, imports and fraud marking can all move numbers, and none of them may move a locked month's.
 
 ## Quality goals
 
