@@ -256,6 +256,7 @@ export {
   suggestAccount,
   type ImportAccount,
 } from './modules/household/import/import-account.js';
+export { sameColumn } from './modules/household/import/header-matching.js';
 export { formatNameList, parseNameList } from './modules/household/import/name-list.js';
 export { readImportFile, type ImportFile } from './modules/household/import/import-file.js';
 export {
