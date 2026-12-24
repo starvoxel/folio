@@ -15,7 +15,11 @@ import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import { fixedClock } from '../../domain/clock.js';
 import { localDate } from '../../domain/local-date.js';
 import { unwrapResult } from '../../support/result.js';
-import { MAX_TRANSFER_WINDOW_DAYS } from './household-preferences.js';
+import {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  isTransferWindow,
+  MAX_TRANSFER_WINDOW_DAYS,
+} from './household-preferences.js';
 import { PREFERENCE_COMMAND, PREFERENCE_FAILURE } from './preference-commands.js';
 
 const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-01')));
@@ -26,8 +30,9 @@ const setWindow = (days: number): Parameters<typeof run>[1] => ({
 
 describe('setTransferWindow', () => {
   describe('aNewBudget', () => {
-    it('startsAtFiveDays', () => {
-      expect(empty.householdPreferences.transferWindowDays).toBe(5);
+    it('startsWithTheDefaultsWhichTheCommandWouldAccept', () => {
+      expect(empty.householdPreferences).toEqual(DEFAULT_HOUSEHOLD_PREFERENCES);
+      expect(isTransferWindow(DEFAULT_HOUSEHOLD_PREFERENCES.transferWindowDays)).toBe(true);
     });
   });
 
