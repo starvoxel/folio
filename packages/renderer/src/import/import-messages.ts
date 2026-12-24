@@ -52,7 +52,7 @@ export const IMPORT_TEXT = {
     `${transactions(count)} in a closed month will be skipped. The rest can still be imported.`,
   pendingRows: (count: number): string => `${transactions(count)} still pending were left out.`,
   signHint: 'Purchases and withdrawals should be negative. If they are not, do not import.',
-  nothingToAdd: 'Nothing in this file is new, so there is nothing to import.',
+  nothingToAdd: 'This file has no transaction to add.',
   dataThrough: (date: string): string => `After this import the account has data through ${date}.`,
   months: 'What each month gets',
   columnMonth: 'Month',
@@ -71,7 +71,7 @@ export const IMPORT_TEXT = {
   uncategorized: 'Uncategorized',
   keepRow: (date: string, description: string): string =>
     `Keep the duplicate of ${date}, ${description}`,
-  added: (count: number, account: string): string => `${transactions(count)} added to ${account}.`,
+  added: (count: number): string => `${transactions(count)} added.`,
 } as const;
 
 /** What each row's badge says. */

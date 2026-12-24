@@ -275,6 +275,7 @@ export {
 } from './modules/household/import/stage-import.js';
 export {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
+  SUSPICIOUS_CODE,
   type SuspiciousCode,
 } from './modules/household/import/suspicious-checks.js';
 export {

@@ -8,12 +8,14 @@
 
 import {
   confirmImportCommand,
+  COVERAGE_KIND,
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   importAccounts,
   includeRow,
   localDate,
   NULL_SEAMS,
   stageForAccount,
+  SUSPICIOUS_CODE,
   SUSPICIOUS_MESSAGES,
   yearMonth,
   type BudgetModel,
@@ -99,7 +101,9 @@ describe('rowMarks', () => {
   describe('aSuspiciousRow', () => {
     it('saysWhyForEachCheckThatTripped', () => {
       const marks = rowMarks(
-        firstRow(fresh, { suspicious: ['foreignCurrency', 'newMerchantLarge'] }),
+        firstRow(fresh, {
+          suspicious: [SUSPICIOUS_CODE.foreignCurrency, SUSPICIOUS_CODE.newMerchantLarge],
+        }),
       );
       expect(marks.slice(1).map((mark) => mark.detail)).toEqual([
         SUSPICIOUS_MESSAGES.foreignCurrency,
@@ -165,7 +169,7 @@ describe('warningsOf', () => {
       const warnings = warningsOf({
         ...closed,
         pendingDropped: 1,
-        coverage: { kind: 'gap', coveredThrough, firstDate },
+        coverage: { kind: COVERAGE_KIND.gap, coveredThrough, firstDate },
       });
       const skipped = closed.rows.filter((row) => row.isInLockedMonth).length;
       expect(warnings.map((warning) => warning.text)).toEqual([

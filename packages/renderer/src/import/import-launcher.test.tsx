@@ -161,9 +161,7 @@ describe('ImportLauncher', () => {
       const opened = await openDialog();
       await chooseFile(opened, eqBankCsv);
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(
-        IMPORT_TEXT.added(ROW_COUNT, IMPORT_ACCOUNT.matching.name),
-      );
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(ROW_COUNT));
       const model = opened.documents.current?.store.getState().model;
       expect(model?.transactions).toHaveLength(ROW_COUNT);
       fireEvent.click(screen.getByTestId(NEXT));
@@ -187,12 +185,12 @@ describe('ImportLauncher', () => {
       expect(screen.getByText(IMPORT_TEXT.nothingToAdd)).toBeDefined();
       const [box] = within(screen.getByTestId(ids.rows)).getAllByRole('checkbox');
       expect(box?.getAttribute('aria-label')).toContain(formatDayLabel(localDate('2026-12-23')));
+      const model = opened.documents.current?.store.getState().model;
       fireEvent.click(box ?? document.body);
       expect(screen.getByText(ROW_MARK_TEXT.duplicateKept)).toBeDefined();
+      expect(opened.documents.current?.store.getState().model).toBe(model);
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(
-        IMPORT_TEXT.added(1, IMPORT_ACCOUNT.matching.name),
-      );
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(1));
     });
   });
 
