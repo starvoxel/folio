@@ -101,7 +101,7 @@ _As built._ The code is in `modules/household/rules/`. `compilePattern` is the o
 
 To keep a large rule set manageable, the Rules screen will group rules by category and provider profile, have search, show each rule's match count and last match, flag rules with no matches in 12 months, and show shadowed rules (rules that can never win).
 
-_Consequences._ Performance is not a concern at household scale (thousands of rules against thousands of rows is well under a second).
+_Consequences._ Performance is not a concern at household scale. Rules that compare text run 2,000 rules on 2,000 lines in about 0.2 seconds; when all 2,000 are patterns and none matches, the worst case, it takes one to three seconds, so a run that large does not belong on the UI thread.
 
 ## AD-3. One classification entry point, frozen at close
 
