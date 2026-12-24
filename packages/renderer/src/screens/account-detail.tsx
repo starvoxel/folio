@@ -57,6 +57,8 @@ export interface AccountDetailProps {
   readonly today: LocalDate;
   /** Runs a command on the open budget; returns why it was refused, or null. */
   readonly onCommand: (command: Command) => CommandFailure | null;
+  /** Opens the import dialog with this account chosen (S1.21). */
+  readonly onImport: () => void;
   readonly onBack: () => void;
   /** Called once the account is deleted, so the list can take focus. */
   readonly onDeleted: () => void;
@@ -253,6 +255,16 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
             ? ACCOUNTS_TEXT.transactionsEmpty
             : ACCOUNTS_TEXT.transactionsImported(view.transactionCount)}
         </SecondaryText>
+        {!view.detail.archived && (
+          <ButtonRow>
+            <ActionButton
+              label={ACCOUNTS_TEXT.importCsv}
+              icon="import"
+              onClick={props.onImport}
+              testId={ids.importCsv}
+            />
+          </ButtonRow>
+        )}
       </Card>
       <ConfirmDialog
         open={confirmingDelete}

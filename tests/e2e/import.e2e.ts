@@ -13,9 +13,13 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { findPackagedApp } from './support/app-path.js';
+import { dropFiles } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
 
-const BANK_FILE = join(import.meta.dirname, '..', 'fixtures', 'csv', 'providers', 'eq-bank.csv');
+const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
+const BANK_FILE = join(FIXTURES, 'providers', 'eq-bank.csv');
+const CARD_FILE = join(FIXTURES, 'providers', 'td.csv');
+const MALFORMED_FILE = join(FIXTURES, 'malformed-date.csv');
 
 /**
  * Make a budget with one account through the setup dialog, as a person would.
@@ -89,6 +93,57 @@ test.describe('packagedAppImport', () => {
       await expect(page.getByTestId('dialog-import-next')).toBeEnabled();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('dialog-import')).toHaveCount(0);
+    });
+  });
+
+  test.describe('theLastSetupStep', () => {
+    test('opensTheSameDialogOverTheNewBudgetWhichTakesDroppedFilesInTurn', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
+      });
+      const { page } = running;
+      const isFocusInDialog = (): Promise<boolean | undefined> =>
+        page.evaluate(() => window.__folio?.getState().dialog.focusInside);
+      await page.getByTestId('topbar-menu').click();
+      await page.getByTestId('topbar-menu-new').click();
+      await page.getByTestId('dialog-setup-next').click();
+      await page.getByTestId('setup-account-name').fill('Rainy day');
+      await page.getByTestId('setup-account-add').click();
+      await page.getByTestId('dialog-setup-next').click();
+      await page.getByTestId('setup-template-simple').click();
+      await page.getByTestId('dialog-setup-next').click();
+      await page.getByTestId('setup-import-now').click();
+      await expect(page.getByTestId('import-choose-file')).toBeFocused();
+
+      await dropFiles(page, [MALFORMED_FILE, BANK_FILE, CARD_FILE]);
+      await expect(page.getByTestId('import-file-problem')).toContainText('malformed-date.csv');
+      expect(await isFocusInDialog()).toBe(true);
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-provider')).toHaveText('EQ Bank');
+      await expect(page.getByTestId('import-waiting')).toHaveText('1 more file to check.');
+      await page.getByTestId('import-account').click();
+      await page.getByRole('option', { name: 'Rainy day' }).click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-added')).toBeVisible();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-provider')).toHaveText('TD Canada Trust');
+      expect(await isFocusInDialog()).toBe(true);
+    });
+  });
+
+  test.describe('aFileDroppedWithNoDialogOpen', () => {
+    test('opensTheDialogWithFocusInIt', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
+      });
+      const { page } = running;
+      await createBudget(page, 'EQ Bank');
+      await dropFiles(page, [BANK_FILE]);
+      await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => window.__folio?.getState().dialog.focusInside)).toBe(true);
     });
   });
 });

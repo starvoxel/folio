@@ -14,11 +14,12 @@
 import type { ReactElement } from 'react';
 
 import { useAppServices } from '../app/app-services.js';
-import { showOpenFile, updateSetup } from '../app/app-state.js';
+import { openImport, showOpenFile, updateSetup } from '../app/app-state.js';
 import { useAppState } from '../app/use-app-state.js';
 import { SetupDialog } from './setup-dialog.js';
 import { draftToCommands, type SetupDraft } from './setup-draft.js';
 import {
+  SETUP_EXIT,
   SETUP_FLOW_KIND,
   settleCreating,
   settleThrown,
@@ -52,7 +53,8 @@ export function SetupLauncher(): ReactElement | null {
         : await documents.createBudget(draft.name.trim(), draft.modules, draftToCommands(draft));
       store.setState((state) => {
         const opened = made.ok ? showOpenFile(state, made.value.fileName) : state;
-        return updateSetup(opened, (flow) => settleCreating(flow, made, exit));
+        const settled = updateSetup(opened, (flow) => settleCreating(flow, made, exit));
+        return made.ok && exit === SETUP_EXIT.import ? openImport(settled) : settled;
       });
     } catch {
       store.setState((state) =>

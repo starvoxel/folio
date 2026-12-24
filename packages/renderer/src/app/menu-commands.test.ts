@@ -65,13 +65,13 @@ describe('handleMenuCommand', () => {
       const store = createAppStore(clock);
       store.setState((state) => showOpenFile(state, FILE_NAME));
       handleMenuCommand(store, 'importCsv', noActions);
-      expect(store.getState().importOpen).toBe(true);
+      expect(store.getState().importRequest).toEqual({ files: [], accountId: null });
     });
 
     it('doesNothingWithNoFileOpen', () => {
       const store = createAppStore(clock);
       handleMenuCommand(store, 'importCsv', noActions);
-      expect(store.getState().importOpen).toBe(false);
+      expect(store.getState().importRequest).toBeNull();
     });
   });
 
@@ -84,7 +84,7 @@ describe('handleMenuCommand', () => {
       expect(store.getState().setup.kind).toBe(SETUP_FLOW_KIND.closed);
       store.setState((state) => updateSetup(closeImport(state), openSetup));
       handleMenuCommand(store, 'importCsv', noActions);
-      expect(store.getState().importOpen).toBe(false);
+      expect(store.getState().importRequest).toBeNull();
     });
   });
 

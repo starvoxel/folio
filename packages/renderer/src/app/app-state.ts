@@ -16,11 +16,13 @@ import {
   currentMonth,
   DEFAULT_MACHINE_SETTINGS,
   type Clock,
+  type Id,
   type MachineSettings,
   type Store,
   type ThemePreference,
   type YearMonth,
 } from '@folio/core';
+import type { FileRef } from '@folio/host-api';
 
 import type { SaveTimingSettings } from '../session/save-coordinator.js';
 import { minutesToMs } from '../session/save-timing.js';
@@ -43,9 +45,23 @@ export interface AppState {
   readonly ready: boolean;
   /** Where the dialog that sets up a new budget is: closed, being filled in, or making the file. */
   readonly setup: SetupFlow;
-  /** Whether the import dialog is open. What it shows is household data, so it is not kept here. */
-  readonly importOpen: boolean;
+  /**
+   * What the import dialog was opened with; null while it is closed. What it shows is household
+   * data, so it is not kept here.
+   */
+  readonly importRequest: ImportRequest | null;
 }
+
+/** What the import dialog opens with. */
+export interface ImportRequest {
+  /** Files chosen already, such as dropped ones; none asks the person to choose. */
+  readonly files: readonly FileRef[];
+  /** The account to start with (S1.21); null suggests one from the file's provider. */
+  readonly accountId: Id<'Account'> | null;
+}
+
+/** Opens the import dialog with nothing chosen. */
+const EMPTY_IMPORT: ImportRequest = { files: [], accountId: null };
 
 /** The save timing settings, in whole minutes. */
 export type SaveTimingMinutes = Pick<MachineSettings, 'autosaveMinutes' | 'saveGapMinutes'>;
@@ -89,7 +105,7 @@ export function initialAppState(clock: Clock): AppState {
     month: currentMonth(clock),
     ready: false,
     setup: SETUP_CLOSED,
-    importOpen: false,
+    importRequest: null,
   };
 }
 
@@ -162,10 +178,11 @@ export function updateSetup(state: AppState, move: (flow: SetupFlow) => SetupFlo
 /**
  * Open the import dialog over the open budget.
  * @param state - The current state.
+ * @param importRequest - The files and account to start with; nothing chosen when omitted.
  * @returns The new state; the same object when no budget is open or another dialog is.
  */
-export function openImport(state: AppState): AppState {
-  return state.fileName === null || isDialogOpen(state) ? state : { ...state, importOpen: true };
+export function openImport(state: AppState, importRequest: ImportRequest = EMPTY_IMPORT): AppState {
+  return state.fileName === null || isDialogOpen(state) ? state : { ...state, importRequest };
 }
 
 /**
@@ -174,7 +191,7 @@ export function openImport(state: AppState): AppState {
  * @returns The new state; the same object when it is closed already.
  */
 export function closeImport(state: AppState): AppState {
-  return state.importOpen ? { ...state, importOpen: false } : state;
+  return state.importRequest === null ? state : { ...state, importRequest: null };
 }
 
 /**
@@ -183,7 +200,7 @@ export function closeImport(state: AppState): AppState {
  * @returns True while the setup or import dialog is open.
  */
 export function isDialogOpen(state: AppState): boolean {
-  return state.importOpen || state.setup.kind !== SETUP_FLOW_KIND.closed;
+  return state.importRequest !== null || state.setup.kind !== SETUP_FLOW_KIND.closed;
 }
 
 /**
@@ -202,7 +219,7 @@ export function showOpenFile(state: AppState, fileName: string): AppState {
  * @returns The new state, with no file name.
  */
 export function showNoFile(state: AppState): AppState {
-  return { ...state, fileName: null, importOpen: false };
+  return { ...state, fileName: null, importRequest: null };
 }
 
 /**

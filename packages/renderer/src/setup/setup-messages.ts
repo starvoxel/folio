@@ -67,8 +67,9 @@ export const SETUP_TEXT = {
   creating: 'Making your budget file…',
   failed: 'Your budget file could not be made. Nothing was changed. Try again.',
   importTitle: 'Import transactions',
-  importDisabled:
-    'Choose Finish to open your budget. Then choose Import CSV to add your transactions.',
+  importNote:
+    'Add your transactions from the CSV files your bank gives you. Your budget is made first, and you can also import later.',
+  importNow: 'Finish and import CSV files',
 } as const;
 
 /** The name shown for each module's switch. */

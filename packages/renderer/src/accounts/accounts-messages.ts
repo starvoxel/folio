@@ -60,6 +60,7 @@ export const ACCOUNTS_TEXT = {
   correctBalanceHint:
     'Such as 1250.50. For a credit card, what you owed. It can be changed until your first import.',
   transactionsTitle: 'Transactions',
+  importCsv: 'Import CSV files',
   transactionsEmpty: 'No transactions yet. Import a CSV file to add them.',
   transactionsImported: (count: number): string =>
     `Transactions in this account: ${String(count)}. A list of them is not available yet.`,

@@ -60,7 +60,7 @@ describe('initialAppState', () => {
         month: '2026-11',
         ready: false,
         setup: SETUP_CLOSED,
-        importOpen: false,
+        importRequest: null,
       });
     });
   });

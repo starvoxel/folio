@@ -25,7 +25,7 @@ import {
 } from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useRef, useState, type ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { ACCOUNT_ACTION, BALANCE_INPUT_FAILURE } from '../accounts/account-view.js';
 import { ACCOUNTS_TEXT, BALANCE_FAILURE_TEXT } from '../accounts/accounts-messages.js';
@@ -95,12 +95,14 @@ const archiveCard: Command = { kind: COMMAND_KIND.archiveAccount, id: card, on: 
  * @param props.initial - The model to start from.
  * @param props.context - The locked months and checks.
  * @param props.ids - Supplies the ids of added accounts.
+ * @param props.onImport - Receives the account an import is asked for.
  * @returns The content with live state.
  */
 function Harness(props: {
   readonly initial: BudgetModel;
   readonly context: CommandContext;
   readonly ids: IdSource;
+  readonly onImport: (accountId: typeof everyday) => void;
 }): ReactElement {
   const [model, setModel] = useState(props.initial);
   // Read by each command, as the open budget's store is, so commands in one handler build on each other.
@@ -114,20 +116,31 @@ function Harness(props: {
     setModel(applied.value.model);
     return null;
   };
-  return <AccountsContent model={model} today={today} ids={props.ids} onCommand={onCommand} />;
+  return (
+    <AccountsContent
+      model={model}
+      today={today}
+      ids={props.ids}
+      onCommand={onCommand}
+      onImport={props.onImport}
+    />
+  );
 }
 
 /**
  * @param model - The budget to show.
  * @param context - What commands are checked against.
  * @param idSource - Supplies the ids of added accounts.
+ * @returns The handler that receives the account an import is asked for.
  */
 function show(
   model: BudgetModel,
   context: CommandContext = contextWith(),
   idSource: IdSource = nextIds,
-): void {
-  render(<Harness initial={model} context={context} ids={idSource} />);
+): Mock<(accountId: typeof everyday) => void> {
+  const onImport = vi.fn<(accountId: typeof everyday) => void>();
+  render(<Harness initial={model} context={context} ids={idSource} onImport={onImport} />);
+  return onImport;
 }
 
 /**
@@ -319,6 +332,15 @@ describe('AccountsContent', () => {
     });
   });
 
+  describe('importingFromTheDetail', () => {
+    it('asksForAnImportIntoThatAccount', () => {
+      const onImport = show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.importCsv);
+      expect(onImport).toHaveBeenCalledExactlyOnceWith(everyday);
+    });
+  });
+
   describe('anArchivedAccountsDetail', () => {
     it('offersOnlyUnarchive', () => {
       show(modelAfter([addCard, archiveCard]));
@@ -328,6 +350,7 @@ describe('AccountsContent', () => {
         .getAllByRole('button')
         .map((button) => button.getAttribute('data-testid'));
       expect(buttons).toContain(ids.detail.action(ACCOUNT_ACTION.unarchive));
+      expect(buttons).not.toContain(ids.detail.importCsv);
       expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.archive));
       expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.delete));
       expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();

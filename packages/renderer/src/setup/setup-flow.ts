@@ -21,9 +21,11 @@ import {
 import { CREATE_FAILURE_KIND } from '../session/file-session.js';
 import { describeCreateFailure, describeSaveFailure } from '../session/session-messages.js';
 
-/** How the person left the dialog: with Finish on the last screen, or by closing it earlier. */
+/** How the person left the dialog: Finish or Import on the last screen, or closing it earlier. */
 export const SETUP_EXIT = {
   finish: 'finish',
+  /** Finish, then open the import dialog over the new budget (S1.8). */
+  import: 'import',
   close: 'close',
 } as const;
 
@@ -92,7 +94,7 @@ function failureText(failure: SetupFailure): string | null {
 /**
  * Settle an attempt to make the file. Success closes the dialog. A cancelled location closes it
  * after a close, since with nowhere to keep what was entered the person is leaving, and keeps it
- * open after Finish. Any other failure keeps it open with the reason.
+ * open after Finish or Import. Any other failure keeps it open with the reason.
  * @param flow - The current state; anything but creating is returned unchanged.
  * @param made - The result of the attempt.
  * @param exit - How the person left the dialog.
