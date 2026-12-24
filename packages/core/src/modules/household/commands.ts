@@ -9,6 +9,7 @@
 /** Every command the household module adds, composed from its areas for the registry (AD-4). */
 
 import type { Planners } from '../../commands/planner.js';
+import type { AccountSettingsFailureCode } from './account-settings.js';
 import {
   CATEGORY_PLANNERS,
   type CategoryCommand,
@@ -34,9 +35,13 @@ import {
 export type HouseholdCommand =
   CategoryCommand | PreferenceCommand | TransactionCommand | TransferCommand;
 
-/** Every refusal code only a household command gives. */
+/** Every refusal code only the household module gives. */
 export type HouseholdFailureCode =
-  CategoryFailureCode | PreferenceFailureCode | TransactionFailureCode | TransferFailureCode;
+  | AccountSettingsFailureCode
+  | CategoryFailureCode
+  | PreferenceFailureCode
+  | TransactionFailureCode
+  | TransferFailureCode;
 
 /** The planning functions the module registers. */
 export const HOUSEHOLD_PLANNERS: Planners<HouseholdCommand, HouseholdFailureCode> = {

@@ -84,14 +84,6 @@ export {
   type StartingBalance,
 } from './shared/account.js';
 export {
-  TRANSFER_TREATMENT,
-  accountDefaults,
-  type CountsAs,
-  type AccountDefaults,
-  type HouseholdAccount,
-  type TransferTreatment,
-} from './modules/household/household-account.js';
-export {
   latestAtOrBefore,
   OBSERVATION_SOURCE,
   observationsFor,
@@ -101,12 +93,6 @@ export {
 } from './shared/observation.js';
 export { isIncludedInMonth } from './shared/account-rules.js';
 export {
-  INCOME_CATEGORY_ID,
-  INCOME_CATEGORY_NAME,
-  type Category,
-} from './modules/household/category.js';
-export {
-  createBudget,
   type BudgetModel,
   type HouseholdSettings,
   type SetupState,
@@ -125,7 +111,6 @@ export {
 export { COMMAND_KIND } from './commands/command-kind.js';
 export {
   type AccountChanges,
-  type HouseholdAccountInput,
   type Command,
   type CommandContext,
   type CommandFailure,
@@ -154,16 +139,14 @@ export {
   SHARED_MODULE,
 } from './file/manifest.js';
 export { modulesMentioning } from './file/carried-references.js';
-export { KNOWN_MODULES, MODULE, type ModuleSupport } from './file/modules.js';
+export type { ModuleSupport } from './file/modules.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export {
   closeItemsFor,
   createModuleRegistry,
   definitionOf,
   modulesReferencing,
-  PART_REGISTRY,
   publishedFunction,
-  SHIPPED_REGISTRY,
   type ModuleDefinition,
   type ModuleRegistry,
 } from './file/module-registry.js';
@@ -176,84 +159,9 @@ export {
   type ReferenceDeclaration,
 } from './shared/module-contract.js';
 export { type PartKind, type PartSpec } from './file/parts.js';
-export {
-  BALANCE_KIND,
-  BALANCE_SOURCE,
-  accountDetail,
-  coveredThrough,
-  currentBalance,
-  pickableAccounts,
-  snapshotAccountSettings,
-  type AccountActivity,
-  type AccountDetail,
-  type AccountSettingsSnapshot,
-  type BalanceSource,
-  type CurrentBalance,
-  type KnownBalance,
-  type PostedAmount,
-} from './modules/household/account-balance.js';
-export {
-  PREFERENCE_COMMAND,
-  PREFERENCE_FAILURE,
-  type PreferenceCommand,
-} from './modules/household/preference-commands.js';
-export {
-  DEFAULT_HOUSEHOLD_PREFERENCES,
-  MAX_TRANSFER_WINDOW_DAYS,
-  type HouseholdPreferences,
-} from './modules/household/household-preferences.js';
-export {
-  TRANSFER_COMMAND,
-  TRANSFER_FAILURE,
-  type TransferCommand,
-  type TransferFailureCode,
-} from './modules/household/transfer-commands.js';
-export {
-  TRANSFER_DECISION,
-  TRANSFER_DESTINATION,
-  type PairDecision,
-  type TransferDecision,
-  type TransferDestination,
-  type TransferOut,
-} from './modules/household/transfer-decision.js';
-export { transferAnswers, type TransferAnswers } from './modules/household/transfer-answers.js';
-export {
-  suggestPairs,
-  undecidedLines,
-  type FileLine,
-  type PairableLine,
-  type PairSearch,
-  type PairSuggestion,
-} from './modules/household/suggest-pairs.js';
-export {
-  CATEGORY_COMMAND,
-  CATEGORY_FAILURE,
-  type CategoryCommand,
-} from './modules/household/category-commands.js';
-export {
-  TRANSACTION_COMMAND,
-  TRANSACTION_FAILURE,
-  type TransactionCommand,
-} from './modules/household/transaction-commands.js';
-export {
-  EXCLUDED_REASON,
-  TREATMENT,
-  classifyMonth,
-  type ClassifiedLine,
-  type ExcludedReason,
-  type Treatment,
-} from './modules/household/classify.js';
-export type { LineRef } from './modules/household/transaction.js';
-export {
-  CATEGORY_TEMPLATES,
-  TEMPLATE_IDS,
-  instantiateTemplate,
-  type CategoryTemplate,
-  type TemplateCategory,
-  type TemplateId,
-} from './modules/household/category-templates.js';
-export {
-  COPY_FROM_FILE_COPIES_RULES,
-  categoriesFromFile,
-  type CopyOptions,
-} from './modules/household/copy-categories.js';
+export { createBudget } from './budget/create-budget.js';
+export type { ModuleAccountInput } from './module-host/module-types.js';
+export { startModules, type CoreModule, type ModuleHost } from './module-host/module-host.js';
+export { PART_REGISTRY, SHIPPED_REGISTRY } from './startup.js';
+export * from './modules/household/exports.js';
+export * from './modules/networth/exports.js';

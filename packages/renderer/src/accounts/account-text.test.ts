@@ -36,7 +36,6 @@ const card: Account = {
 function detailWith(changes: Partial<AccountDetail>): AccountDetail {
   return {
     type: 'creditCard',
-    household: { provider: null, includeInAnalysis: true, transferTreatment: 'notApplicable' },
     archived: false,
     balance: { kind: BALANCE_KIND.unknown },
     coveredThrough: null,
@@ -48,6 +47,7 @@ describe('accountTexts', () => {
   describe('aCreditCardOwingMoney', () => {
     it('labelsItAmountOwedAndShowsItPositive', () => {
       const texts = accountTexts({
+        facts: [],
         account: card,
         detail: detailWith({
           balance: {
@@ -66,6 +66,7 @@ describe('accountTexts', () => {
   describe('anUndatedStartingBalance', () => {
     it('saysItIsDatedAtTheFirstImport', () => {
       const texts = accountTexts({
+        facts: [],
         account: { ...card, type: 'chequing' },
         detail: detailWith({
           balance: {
@@ -82,36 +83,24 @@ describe('accountTexts', () => {
 
   describe('noBalanceKnown', () => {
     it('saysSo', () => {
-      expect(accountTexts({ account: card, detail: detailWith({}) }).balance).toBe(
+      expect(accountTexts({ facts: [], account: card, detail: detailWith({}) }).balance).toBe(
         ACCOUNTS_TEXT.balanceUnknown,
       );
     });
   });
 
-  describe('noHouseholdSettings', () => {
-    it('saysTheHouseholdFactsAreNotTracked', () => {
-      const texts = accountTexts({ account: card, detail: detailWith({ household: null }) });
-      expect([texts.provider, texts.analysis, texts.treatment]).toEqual([
-        ACCOUNTS_TEXT.notTracked,
-        ACCOUNTS_TEXT.notTracked,
-        ACCOUNTS_TEXT.notTracked,
-      ]);
-    });
-  });
-
-  describe('noProviderAndNoTransactions', () => {
-    it('saysNoneAndNoData', () => {
-      const texts = accountTexts({ account: card, detail: detailWith({}) });
-      expect(texts.provider).toBe(ACCOUNTS_TEXT.noProvider);
+  describe('noTransactions', () => {
+    it('saysNoData', () => {
+      const texts = accountTexts({ facts: [], account: card, detail: detailWith({}) });
       expect(texts.dataThrough).toBe(ACCOUNTS_TEXT.noData);
     });
   });
 
   describe('anArchivedAccount', () => {
     it('saysItIsArchived', () => {
-      expect(accountTexts({ account: card, detail: detailWith({ archived: true }) }).status).toBe(
-        ACCOUNTS_TEXT.status(ACCOUNTS_TEXT.statusArchived),
-      );
+      expect(
+        accountTexts({ facts: [], account: card, detail: detailWith({ archived: true }) }).status,
+      ).toBe(ACCOUNTS_TEXT.status(ACCOUNTS_TEXT.statusArchived));
     });
   });
 });

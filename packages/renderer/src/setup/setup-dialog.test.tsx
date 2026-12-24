@@ -7,20 +7,17 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { CATEGORY_TEMPLATES, MODULE, yearMonth, type IdSource } from '@folio/core';
+import { CATEGORY_TEMPLATES, yearMonth, type IdSource, HOUSEHOLD_MODULE } from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { SetupDialog } from './setup-dialog.js';
+import { TEMPLATE_LABEL } from '../modules/household/messages.js';
+import { CATEGORIES_STEP } from '../modules/household/setup-categories.js';
 import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
 import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
-import {
-  ACCOUNT_FAILURE_TEXT,
-  ACCOUNT_TYPE_LABEL,
-  SETUP_TEXT,
-  TEMPLATE_LABEL,
-} from './setup-messages.js';
+import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -171,7 +168,7 @@ describe('SetupDialog', () => {
       expect(draft?.finished).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
-        SETUP_STEP_ID.categories,
+        CATEGORIES_STEP,
         SETUP_STEP_ID.import,
       ]);
     });
@@ -188,7 +185,7 @@ describe('SetupDialog', () => {
   describe('householdSwitchedOff', () => {
     it('skipsTheCategoriesScreen', () => {
       renderDialog();
-      fireEvent.click(screen.getByTestId(`setup-module-${MODULE.household}`));
+      fireEvent.click(screen.getByTestId(`setup-module-${HOUSEHOLD_MODULE}`));
       press('dialog-setup-next');
       addAccount();
       press('dialog-setup-next');
