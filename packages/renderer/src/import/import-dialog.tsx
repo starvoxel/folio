@@ -339,18 +339,18 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
       onClose={props.onClose}
       testId={testIds.importCsv.dialog}
     >
+      {props.waiting > 0 && (
+        <div role="status" data-testid={testIds.importCsv.waiting}>
+          {IMPORT_TEXT.waiting(props.waiting)}
+        </div>
+      )}
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
-        <p role="status" data-testid={testIds.importCsv.added}>
+        <div role="status" data-testid={testIds.importCsv.added}>
           {IMPORT_TEXT.added(flow.added)}
-        </p>
+        </div>
       )}
       {choosing && <ChooseStep {...props} />}
-      {props.waiting > 0 && (
-        <p role="status" data-testid={testIds.importCsv.waiting}>
-          {IMPORT_TEXT.waiting(props.waiting)}
-        </p>
-      )}
     </StepDialog>
   );
 }

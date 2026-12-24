@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { findPackagedApp } from './support/app-path.js';
+import { dropFiles } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
 import { PAGES } from './support/pages.js';
 
@@ -449,6 +450,15 @@ test.describe('screens', () => {
       await page.getByTestId('nav-accounts').click();
       await openAccount(page, 'Rainy day savings');
       await captureBothThemes(page, 'accounts-detail-after-import');
+
+      await dropFiles(page, [
+        join(CSV_FIXTURES, 'providers', 'eq-bank.csv'),
+        join(CSV_FIXTURES, 'providers', 'td.csv'),
+      ]);
+      await page.getByTestId('import-keep-2').click();
+      await captureBothThemes(page, 'import-2-another-file-waiting');
+      await page.getByTestId('dialog-import-next').click();
+      await captureBothThemes(page, 'import-3-next-file');
     });
   });
 });
