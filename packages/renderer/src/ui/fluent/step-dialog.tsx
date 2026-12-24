@@ -10,7 +10,7 @@
  * A modal dialog for one step of several, with Back, Next and Close, over the design system.
  */
 
-import { useId, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
 
 import {
   Dialog,
@@ -20,6 +20,7 @@ import {
   DialogSurface,
   DialogTitle,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components';
 
@@ -32,6 +33,10 @@ const WINDOW_MARGIN = tokens.spacingVerticalXXXL;
 const useStyles = makeStyles({
   surface: {
     maxHeight: `calc(100vh - 2 * ${WINDOW_MARGIN})`,
+  },
+  // Room for a table, but never wider than the window.
+  wide: {
+    maxWidth: `min(64rem, calc(100vw - 2 * ${tokens.spacingHorizontalXXXL}))`,
   },
   body: {
     maxHeight: `calc(100vh - 2 * ${WINDOW_MARGIN} - 2 * ${tokens.spacingVerticalXXL})`,
@@ -60,11 +65,14 @@ export interface StepDialogProps {
   readonly children: ReactNode;
   readonly backLabel: string;
   readonly nextLabel: string;
+  /** `wide` for a step that shows a table; `normal` when omitted. */
+  readonly width?: 'normal' | 'wide';
   /** True on the last step, whose Next finishes the dialog and so shows a checkmark. */
   readonly lastStep: boolean;
-  readonly closeLabel: string;
+  /** Null hides the close button, on a last step whose own button closes the dialog. */
+  readonly closeLabel: string | null;
   /** Beside the buttons: what closing does, which the close button's short label cannot say. */
-  readonly closeNote: string;
+  readonly closeNote: string | null;
   /** Null on the first step, which has nothing to go back to. */
   readonly onBack: (() => void) | null;
   readonly nextDisabled: boolean;
@@ -86,6 +94,14 @@ export interface StepDialogProps {
 export function StepDialog(props: StepDialogProps): ReactElement {
   const styles = useStyles();
   const closeNoteId = useId();
+  const progress = useRef<HTMLSpanElement>(null);
+  // A new step can remove the control that had focus; the progress line then takes it, so the
+  // keyboard and a screen reader stay in the dialog.
+  useEffect(() => {
+    if (document.activeElement === null || document.activeElement === document.body) {
+      progress.current?.focus();
+    }
+  }, [props.progress]);
   return (
     <Dialog
       open
@@ -96,27 +112,36 @@ export function StepDialog(props: StepDialogProps): ReactElement {
         }
       }}
     >
-      <DialogSurface className={styles.surface} data-testid={props.testId}>
+      <DialogSurface
+        className={mergeClasses(styles.surface, props.width === 'wide' && styles.wide)}
+        data-testid={props.testId}
+      >
         <DialogBody className={styles.body}>
           <DialogTitle>{props.title}</DialogTitle>
           <DialogContent className={styles.content} aria-busy={props.busy}>
-            <span className={styles.progress}>{props.progress}</span>
+            <span ref={progress} tabIndex={-1} className={styles.progress}>
+              {props.progress}
+            </span>
             {props.children}
           </DialogContent>
-          <DialogActions position="start">
-            <span id={closeNoteId} className={styles.closeNote}>
-              {props.closeNote}
-            </span>
-          </DialogActions>
+          {props.closeNote !== null && (
+            <DialogActions position="start">
+              <span id={closeNoteId} className={styles.closeNote}>
+                {props.closeNote}
+              </span>
+            </DialogActions>
+          )}
           <DialogActions>
-            <ActionButton
-              label={props.closeLabel}
-              kind="close"
-              testId={`${props.testId}-close`}
-              onClick={props.onClose}
-              disabled={props.busy}
-              describedBy={closeNoteId}
-            />
+            {props.closeLabel !== null && (
+              <ActionButton
+                label={props.closeLabel}
+                kind="close"
+                testId={`${props.testId}-close`}
+                onClick={props.onClose}
+                disabled={props.busy}
+                {...(props.closeNote === null ? {} : { describedBy: closeNoteId })}
+              />
+            )}
             {props.onBack !== null && (
               <ActionButton
                 label={props.backLabel}

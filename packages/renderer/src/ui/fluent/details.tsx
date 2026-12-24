@@ -8,7 +8,7 @@
 
 /**
  * App-owned pieces for detail views: a list of labelled values, a section that starts collapsed,
- * and an error banner that is announced.
+ * and the error and warning banners.
  */
 
 import type { ReactElement, ReactNode } from 'react';
@@ -22,7 +22,7 @@ import {
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import { ErrorCircle20Regular } from '@fluentui/react-icons';
+import { ErrorCircle20Regular, Warning20Regular } from '@fluentui/react-icons';
 
 // One label width for every detail list, wide enough for the longest label, so values start at
 // the same place in every list and on every account.
@@ -55,6 +55,11 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorStatusDangerBackground1,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusDangerBorder1}`,
     borderRadius: tokens.borderRadiusMedium,
+  },
+  warning: {
+    color: tokens.colorNeutralForeground1,
+    backgroundColor: tokens.colorStatusWarningBackground1,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusWarningBorder1}`,
   },
   errorIcon: {
     flexShrink: 0,
@@ -186,6 +191,31 @@ export function ErrorBanner(props: {
   return (
     <p className={styles.error} role="alert" data-testid={props.testId}>
       <ErrorCircle20Regular aria-hidden className={styles.errorIcon} />
+      <span>{props.message}</span>
+    </p>
+  );
+}
+
+/**
+ * A banner for something the person should weigh before going on, which does not stop them. A
+ * screen reader reads it after what it is already saying.
+ * @param props - The message.
+ * @param props.message - What to weigh.
+ * @param props.testId - The banner's `data-testid`.
+ * @returns The banner element.
+ */
+export function WarningBanner(props: {
+  readonly message: string;
+  readonly testId: string;
+}): ReactElement {
+  const styles = useStyles();
+  return (
+    <p
+      className={mergeClasses(styles.error, styles.warning)}
+      role="status"
+      data-testid={props.testId}
+    >
+      <Warning20Regular aria-hidden className={styles.errorIcon} />
       <span>{props.message}</span>
     </p>
   );
