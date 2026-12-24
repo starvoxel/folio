@@ -295,6 +295,14 @@ function parseModuleLogs(value: unknown): readonly ModuleLog[] | null {
 }
 
 /**
+ * @param value - Untrusted input.
+ * @returns True for a whole number from zero.
+ */
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
  * Check a file event from the page against the closed list the log accepts.
  * @param value - Untrusted input.
  * @returns The event, or null when it is not one of the known events.
@@ -309,11 +317,7 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     case FILE_EVENT_KIND.opened: {
       const { damagedLines, fromBackup } = value;
       const modules = parseModuleLogs(value['modules']);
-      return typeof damagedLines === 'number' &&
-        Number.isSafeInteger(damagedLines) &&
-        damagedLines >= 0 &&
-        typeof fromBackup === 'boolean' &&
-        modules !== null
+      return isCount(damagedLines) && typeof fromBackup === 'boolean' && modules !== null
         ? { kind: FILE_EVENT_KIND.opened, damagedLines, fromBackup, modules }
         : null;
     }
@@ -346,6 +350,14 @@ export function parseFileEvent(value: unknown): FileEvent | null {
         ? null
         : { kind: FILE_EVENT_KIND.saveRefused, trigger, reason };
     }
+    case FILE_EVENT_KIND.transfersMatched: {
+      const { suggested, locked, milliseconds } = value;
+      return isCount(suggested) && isCount(locked) && isCount(milliseconds)
+        ? { kind: FILE_EVENT_KIND.transfersMatched, suggested, locked, milliseconds }
+        : null;
+    }
+    case FILE_EVENT_KIND.transferMatchFailed:
+      return { kind: FILE_EVENT_KIND.transferMatchFailed };
     default:
       return null;
   }

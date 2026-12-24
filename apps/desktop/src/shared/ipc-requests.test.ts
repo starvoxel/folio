@@ -272,6 +272,16 @@ describe('parseFileEvent', () => {
         reason: SAVE_REFUSAL_REASON.failed,
       };
       expect(parseFileEvent(refusedSave)).toEqual(refusedSave);
+      const matched = {
+        kind: FILE_EVENT_KIND.transfersMatched,
+        suggested: 2,
+        locked: 0,
+        milliseconds: 12,
+      };
+      expect(parseFileEvent({ ...matched, note: 'my secret note' })).toEqual(matched);
+      expect(parseFileEvent({ ...matched, suggested: '$20.00' })).toBeNull();
+      const failed = { kind: FILE_EVENT_KIND.transferMatchFailed };
+      expect(parseFileEvent(failed)).toEqual(failed);
     });
   });
 
