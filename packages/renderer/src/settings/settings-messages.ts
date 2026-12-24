@@ -63,7 +63,7 @@ export const THRESHOLD_TEXT = {
 /** The label of each limit. */
 export const THRESHOLD_LABEL: Readonly<Record<ThresholdName, string>> = {
   largeAmount: 'At least this amount',
-  largeMultiple: 'And this many times your usual charge',
+  largeMultiple: 'And this many times your usual',
   repeatCount: 'At least this many charges',
   repeatWindowDays: 'Within this many days',
   normMultiple: 'This many times the usual charge',
