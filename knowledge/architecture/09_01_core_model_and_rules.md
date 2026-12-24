@@ -44,84 +44,179 @@ key_files:
 
 ## AD-1. The whole file lives in memory
 
-_Context._ The PRD wants document behaviour: Save, Discard, an unsaved-changes indicator, autosave on an interval, and undo that survives saving (H1.6 to H1.7). Ten years of one household is roughly 30k transactions, a few MB.
+_Context._ The PRD wants document behaviour: Save, Discard, an unsaved-changes indicator, autosave, and undo that survives saving (H1.6 to H1.7). Ten years of one household is roughly 30k transactions, a few MB.
 
-_Decision._ Opening a file loads everything into an immutable in-memory model. Edits change the model; saving serializes all of it. File size and open time get a budget: two thresholds kept in one constants file, where crossing the first warns and crossing the second fails. They are measured against a synthetic heavy household (for example 10 years at 6,000 transactions a year with splits, rules, notes and audit entries). How and where that measurement runs belongs to the separate performance-testing initiative, which may not use the regular test setup. The same thresholds can drive an in-app warning later.
+_Decision._ Opening a file loads everything into an immutable in-memory model. Edits produce a new model; saving serializes all of it. File size and open time get a budget: two thresholds in one constants file, the first warning and the second failing, measured on a synthetic heavy household (for example 10 years at 6,000 transactions a year). The performance-testing initiative owns how and where that runs, and may not use the regular test setup. An in-app warning can use the same thresholds later.
 
-_Consequences._ No database session to keep consistent with the UI; Discard is "drop the model". Memory and open time grow with history, which the size and open-time budget watches.
+_Consequences._ No database session has to stay consistent with the UI, and Discard is "drop the model". Memory and open time grow with history, which the budget watches.
 
 ## AD-7. Money, dates and ids have their own types
 
 _Decision._
 
-- `Money` is a branded `number` holding a whole count of cents. All arithmetic goes through checked helpers that throw when a result is not a safe integer, so precision is never silently lost. The range is about ±$90 trillion (2^53 cents), far beyond any household. `bigint` was rejected: it is slower, has no JSON form without a custom codec, and the extra range is not needed. A lint rule and review forbid floating-point arithmetic on money, and amounts are parsed from decimal strings into cents without going through a float.
-- Transaction dates are a branded `LocalDate` string (`YYYY-MM-DD`); months are a branded `YearMonth` string (`YYYY-MM`). JavaScript's `Date` is not used in the domain, because of time-zone and daylight-saving pitfalls.
-- Time comes from an injected `Clock`, so coverage and "current month" logic is testable.
-- Every entity has a UUID id from `crypto.randomUUID()`, so copying from another file and merging never collide.
+| Value       | Type                              | Rule                                                                                                                                                                        |
+| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Money`     | Branded `number`, whole cents     | Helpers throw when a result is not a safe integer (about ±$90 trillion). No floating-point arithmetic, by lint rule and review; decimal text becomes cents without a float. |
+| `LocalDate` | Branded string, `YYYY-MM-DD`      | The domain never uses JavaScript's `Date`, because of its time-zone and daylight-saving pitfalls.                                                                           |
+| `YearMonth` | Branded string, `YYYY-MM`         | As above.                                                                                                                                                                   |
+| Ids         | Branded UUID, `crypto.randomUUID` | Copying from another file and merging never collide.                                                                                                                        |
+| Now         | An injected `Clock`               | Coverage and "current month" logic can be tested.                                                                                                                           |
 
-_What "branded" means._ TypeScript checks types only at compile time, and a plain `number` carries no meaning, so a count of cents, a dollar amount and a row index look identical to the compiler. A brand is a label that exists only at compile time, attached to an ordinary value: `type Cents = number & { readonly __brand: 'Cents' }`. At runtime a `Cents` is just a number and costs nothing extra, but the compiler treats it as a different type from `number` and from every other brand, so it refuses to pass a bare `number` where `Cents` is expected, or to add `Cents` to a `Dollars`. The only way to create one is through a function that checks its input (for example `cents(250)`, which rejects fractions and unsafe integers), so every `Money` in the program has been validated. The nearest idea in C# is a small `readonly struct Money`, except a brand has no runtime cost. `LocalDate`, `YearMonth` and ids are branded strings in the same way.
+A brand is a label only the compiler sees: `type Cents = number & { readonly __brand: 'Cents' }`. The value stays a plain number at runtime, but the compiler refuses a bare `number` in its place, and the only way to make one is a function that checks its input. The nearest idea in C# is a small `readonly struct`, without the runtime cost.
 
-_Consequences._ If fractions of a cent are ever needed, only the `Money` helpers change. CSV amounts with more than two decimals need a defined rule at import (open; settled in the import plan).
+`bigint` was rejected: it is slower, has no JSON form without a custom codec, and the extra range is not needed.
+
+_Consequences._ If fractions of a cent are ever needed, only the `Money` helpers change. An import refuses an amount with more than two decimals.
 
 ## AD-6. Transactions have lines
 
-_Decision._ A transaction is the bank's row: date, description, amount, account and source fingerprint. It has one or more lines, each with an amount, a category and how that category was set (rule id, manual or none). Lines always sum to the transaction amount. An unsplit transaction has one line; in the UI it is a normal row, and a split transaction is a row that expands. Categories, treatments and reporting work on lines only.
+_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (a rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only. [Records](09_03_shared_records_and_household.md#records) draws them.
 
 _Consequences._ Splits need no special handling in rules, classification or reporting (C1.13, A1.11).
 
 ## AD-8. Import is a pipeline of pure stages
 
-_Decision._ Import runs these stages in order:
+_Decision._ A file goes through pure stages to an `ImportDraft`. The preview shows the draft, and confirming applies that same draft as one command, so the two cannot disagree.
 
-1. Read the CSV.
-2. Detect the provider from the headers.
-3. Map columns and the sign of amounts.
-4. Drop pending rows.
-5. Check that the account's provider matches the file's (I1.25).
-6. Stage the rows: duplicates, locked-month rows, coverage gap, rules, suspicious flags, transfer suggestions.
-7. Produce an `ImportDraft`.
+```mermaid
+flowchart TD
+  bytes["CSV bytes"] --> decode["Decode and<br/>split into rows"]
+  decode --> detect{"One provider<br/>profile clearly fits?"}
+  detect -->|yes| read["Read dates and amounts,<br/>mark pending rows"]
+  read --> account{"Is the file from the<br/>account's provider?"}
+  account -->|"yes, or it has none"| drop["Drop pending rows"]
+  drop --> flag["Flag duplicates,<br/>locked months, gaps<br/>and suspicious rows"]
+  flag --> suggest["Suggest transfers<br/>and categories"]
+  suggest --> draft["ImportDraft"]
+  decode -->|"too large, or not a CSV"| refused["Refused,<br/>nothing added"]
+  detect -->|"none, or several"| refused
+  read -->|"any unreadable row"| refused
+  account -->|"no (I1.25)"| refused
+```
 
-The preview shows the draft; confirming applies it as one command and saves under the minimum-gap rule (H1.6.4). Provider profiles are data, and the built-in ones ship as bundled data files. Each imported row keeps a source fingerprint (file hash, row number, raw text) for duplicate detection and auditing.
+Suggesting categories is planned: the rules seam still returns nothing.
 
-Stages 1 to 3 live in `packages/core/src/modules/household/import/`. `decodeCsvBytes` refuses a file over 20 MB and decodes UTF-8 (with or without a byte-order mark), falling back to Windows-1252. `readCsv` splits the text without regular expressions (delimiter, quoting, a preamble before the header, at most 50,000 data rows). `providerProfileSchema` validates bundled and saved profiles alike. The bundled ones are every JSON file in `import/profiles/`, listed in `bundled-profiles.ts` as plain imports (so core also loads under `tsx`, as `npm run fixtures` needs; a test fails when a file is not listed) and checked by `loadProfileFiles` (which skips and reports a bad or duplicate file, for the folder of user profiles planned later), and that folder's README describes the format, so a new provider is a data file and its line. A profile's layout either names the headers to find or, for a file with no header row, names the columns itself (`profileTable`); a date is one cell in a format or a cell each for year, month and day. `profileFromMapping` turns a person's column mapping into one (I1.4). `detectProvider` scores each profile on its headers, their order, whether the first dates read and its marker (a profile without a header needs the exact column count and readable dates), and picks the best only by a margin. The household's own profile wins over others that close, and over the built-in one it copies whichever fits better, since a copy is there to replace it; two of its own that close still need a mapping, and the failure says that more than one fits. `profilesOf` lists the built-in profiles and the household's, whose ids start with `own-`. `readStatement` reads dates and amounts with money in positive, refuses an amount with more than two decimals, keeps each row's line and raw text and marks pending rows. Any unreadable row fails the whole file with an `ImportFailure` naming the row and column, never the cell.
+_Reading._
 
-Stages 4 to 7 are `stageImport`, one pure function from the read rows, the chosen account, the account's earlier transactions, the locked months and the thresholds to an `ImportDraft` or a refusal. It refuses a file whose profile is not the account's provider, then drops pending rows and counts them. A row is a duplicate when an earlier transaction of the same account has its date, amount and `merchantKey` (description case-folded, whitespace collapsed); identical rows within the file are kept. Rows in a month `lockedAmong` reports locked are listed and not included. The coverage is a gap when the file's first date is more than a day after the account's covered-through date. `flagSuspicious` runs the four checks (new merchant with a large charge, repeated charges, far above the merchant's median, foreign currency) against the account's earlier transactions and gives each row its codes; a staged duplicate never adds to a run of repeated charges, since its earlier copy already counts. The two checks that measure against history trip only when it exists: a new merchant's large charge needs earlier charges on the account, and the merchant norm needs `normMinRows` earlier charges from that merchant; repeated charges and foreign currency need none. It compares with `bigint`, counting a threshold multiple in hundredths, so a fraction such as 2.5 compares exactly and a multiple too large to count never trips. `thresholdProblems` names the thresholds out of range, for the command, the file's schema and the form alike. Rules and transfers join through `ImportSeams`; rules still use the empty `NULL_SEAMS`. `transfersSeam` (`match-transfers.ts`) searches the rows that will be added together with the budget's undecided lines, as they would be once imported, so a row's `transferSuggestion` is the pair the budget will suggest. It names the locked month when the other side is in one, and the preview then warns and recommends reopening it (T1.12). Nothing about a suggestion is stored. The draft also sums each month's added money in and out, and `includeRow` keeps or skips one row, counts its month again and repeats the transfer search over the rows now chosen, so the suggestions and that warning always follow the selection.
+- A file may be at most 20 MB and 50,000 rows. Text is UTF-8, else Windows-1252.
+- Provider profiles are data: bundled JSON files, whose format and how to add one are in the [profiles README](../../packages/core/src/modules/household/import/profiles/README.md), and the household's own, whose ids start with `own-`.
+- A profile must win by a margin. The household's own copy beats the built-in one it came from. Building a profile from columns the person maps (I1.4) exists in the core, with no screen yet.
+- One unreadable row fails the whole file. The failure names the row and column, never the cell.
 
-`readImportFile` runs stages 1 to 3 on a file's bytes and `stageForAccount` runs 4 to 7 against an account of the budget, so a caller needs no other stage. `importAccounts` lists the household's accounts that are not archived, each with the profile its provider names. A provider can be typed by hand, so it matches a profile by id or name, whatever the case and spacing. `suggestAccount` picks the account with the file's provider that was last imported into (I1.6): each import gives its account the next `importOrder`, a count kept with its household settings. An account with no provider takes the file's when the import is confirmed; one that names another provider is refused, also when no profile matches that name (I1.25). Naming a profile that ties with the chosen one, or that shares its origin (`copiedFrom`) and still fits the file, is not a mismatch: accounts of a built-in profile keep importing after the household copies and edits it, and take the copy. Once a bank changes its file so that the built-in profile no longer fits, `saveProviderProfile` moves its accounts to the copy when asked (`takesAccountsOf`), since a copy may as well be the start of another bank's profile. A renamed profile keeps the accounts that name it by hand, and no profile may take another's name or id.
+_Staging._
 
-Confirming is `confirmImportCommand`, a pure function from the draft, the file's SHA-256 and an id source to one `confirmImport` command: a `Transaction` (AD-6) for each row the draft includes, in file order, with one uncategorized line (or the rules seam's category, set by `rule`), its suspicious codes undismissed and its source fingerprint, plus the file's balance column as `imported` observations (I1.17). `knownBalancesOf` keeps one balance per month outside the locked ones: the closing balance of the month's latest day that has one. The closing row is the day's last row in an oldest-first file and its first in a newest-first one; when the file's first and last rows share a date, it is the one row no other row of the day follows by its balance, and a day where that cannot be told keeps none. The command's records are month-tagged parts, so undo after a month closes removes only the open months' rows (AD-5), and the lock guard refuses a row forced into a locked month. A balance the file already gave (same account, day and value) is not added again. The same command keeps the file's provider on the account and dates a starting balance that has no date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)). That date is tagged with the first row's month, so it leaves only with that row.
+- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). Identical rows within one file are kept.
+- **Locked month:** the row is listed and can never be included (I1.11).
+- **Coverage gap:** the file starts more than a day after the account's last transaction.
+- **Suspicious:** a new merchant with a large charge, repeated charges, a charge far above the merchant's median, or a foreign currency. The first and third compare with history, so they stay silent until there is some.
+- **Transfers:** the search covers the rows that will be added together with the budget's undecided lines, and runs again when a row is kept or skipped. When the other side is in a locked month, the preview names it and recommends reopening (T1.12).
 
-_The dialog._ `import-flow.ts` in the renderer is its state machine (choose a file, read it, check the preview, done), as pure moves; `ImportLauncher` runs it over the open budget. The step it is on stays in the dialog and never in the app state, because the rows are household data. Only its last move dispatches a command, so closing at any step before Import leaves the budget as it was. It tells the person when an account will take the file's provider, blocks a provider mismatch under the account field (I1.25), and lets a duplicate be kept but never a row in a closed month. `import-queue.ts` holds the files still waiting: several can be chosen or dropped, also while one is open, and each is checked and imported on its own. The dialog is the same from every entry: Import CSV, a drop on the window, an account's Import button (which preselects the account, S1.21) and setup's last step, which makes the budget first and then opens it (S1.8). Each import asks for a save, timed by the minimum gap (H1.6.4).
+_Accounts._ The dialog suggests the account last imported into with the file's provider (I1.6). An account with no provider takes the file's on confirm. Copying and editing a built-in profile does not cut off its accounts: they keep importing while the original still fits, and saving the copy can move them to it.
 
-_Consequences._ The preview is the real import run as a dry run, so they cannot disagree. Each stage is testable with CSV fixtures.
+_Confirming._
+
+```mermaid
+sequenceDiagram
+  actor person as Person
+  participant dialog as Import dialog
+  participant core as Import stages
+  participant document as Budget document
+  participant saves as Save coordinator
+  person->>dialog: Choose or drop files
+  dialog->>core: Read the file
+  core-->>dialog: Profile and rows
+  dialog->>core: Stage against the account
+  core-->>dialog: ImportDraft
+  person->>dialog: Check the preview, press Import
+  dialog->>core: Build confirmImport from the draft
+  core-->>dialog: Command
+  dialog->>document: Dispatch the command
+  alt refused
+    document-->>dialog: Failure, preview stays
+  else applied
+    document-->>dialog: New model
+    dialog->>saves: Request a save (H1.6.4)
+  end
+```
+
+The one command adds:
+
+- a transaction for each included row, uncategorized until rules are connected, with its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
+- one known balance per open month from the file's balance column (I1.17): the closing one of the latest day that has any. A day whose closing row cannot be told gives none;
+- the account's provider and, when its starting balance has no date, that date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)).
+
+Transactions and balances are tagged with their months, so undo can leave out a closed one (AD-5).
+
+_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). Files wait in a queue and are checked one at a time. The current step stays in the dialog, never in the app state, because the rows are household data; closing it before Import changes nothing.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Choosing
+  Choosing --> Reading: file chosen
+  Reading --> Choosing: could not be read
+  Reading --> Preview: read
+  Preview --> Preview: change account or rows, or import refused
+  Preview --> Choosing: back
+  Preview --> Done: imported
+  Done --> Reading: next file
+  Done --> [*]
+```
+
+_Consequences._ Each stage is testable with CSV fixtures.
 
 ## AD-9. Rules run in a computed order
 
-_Decision._ The engine builds its evaluation order in memory from the rules and the C1.7 precedence: more conditions first, then provider rules before shared rules, then manual priority for remaining ties only. Nobody maintains the ordered list. Patterns are regular expressions. JavaScript's built-in `RegExp` has no match timeout and can backtrack catastrophically, so user-written patterns run on re2js, a linear-time RE2 written in plain JavaScript (Jeremy, 2026-12-24). It was chosen over RE2 compiled to WebAssembly, which needs a content security policy exception and loads asynchronously, and over a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern using one is refused as invalid. Rule-impact previews (C1.8, C1.9) are the same engine run as a dry run over open months.
+_Decision._ The engine sorts the rules itself, so nobody maintains an ordered list (C1.7): more conditions first, then provider rules before shared ones, then manual priority for the ties left. The rule id settles any last tie, so the order never depends on how rules are listed.
 
-_As built._ The code is in `modules/household/rules/`. `compilePattern` is the only caller of re2js. A pattern is refused when it is empty, over 200 characters, not valid RE2 or over 500 compiled steps, and it does not run on a description over 500 characters; steps times characters bounds the work of a match, so no timer is needed. `createRuleEngine` orders the enabled rules, compiles each pattern once and evaluates lines without I/O, a clock or the model. The rule id settles a tie that priority leaves, so the order never depends on how rules are listed. A line categorized by hand is skipped (C1.11). A rule read from a file with a pattern the engine refuses never matches and is reported by id and code, so it cannot stop the budget opening; a rule passed over because the description is too long is reported by id. Core does not log: the caller logs those ids at Warn and the counts and timings at Debug, never the pattern or the description. `shadowedRules` compares conditions two rules at a time, so it can miss a shadowed rule but never names one that can win. Nothing calls the engine yet; commands, the import seam and the Rules screen are later milestones of the [categorization plan](../../plans/categorization.md).
+```mermaid
+flowchart LR
+  line["Line"] --> manual{"Categorized<br/>by hand?"}
+  manual -->|"yes (C1.11)"| keep["Keep its category"]
+  manual -->|no| next["Try the rules<br/>in order"]
+  next -->|first that fits| set["That rule's category"]
+  next -->|none fits| none["No category"]
+```
 
-To keep a large rule set manageable, the Rules screen will group rules by category and provider profile, have search, show each rule's match count and last match, flag rules with no matches in 12 months, and show shadowed rules (rules that can never win).
+_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
 
-_Consequences._ Performance is not a concern at household scale. Rules that compare text run 2,000 rules on 2,000 lines in about 0.2 seconds; when all 2,000 are patterns and none matches, the worst case, it takes one to three seconds, so a run that large does not belong on the UI thread.
+Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
+
+_Logging._ The core does not log. The caller logs rule ids at Warn and counts and timings at Debug, never a pattern or a description.
+
+_Status._ The engine is built and nothing calls it. Commands, the import seam and the Rules screen come with the [categorization plan](../../plans/categorization.md), as do impact previews (C1.8, C1.9), which are a dry run of the same engine over open months. The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
+
+_Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all 2,000 are patterns and none matches, it takes one to three seconds, so a run that large does not belong on the UI thread.
 
 ## AD-3. One classification entry point, frozen at close
 
-_Context._ Many PRD requirements answer "how does this line count?" (T1.3 to T1.8, A1.7, A1.9, A1.12, I1.22, S1.14). If each view filters on its own, views will disagree, which is the untrustworthy-totals problem the product exists to fix.
+_Context._ Many requirements ask "how does this line count?" (T1.3 to T1.8, A1.7, A1.9, A1.12, I1.22, S1.14). Views that each filter on their own will disagree, which is the untrustworthy-totals problem the product exists to fix.
 
-_Decision._ A single classifier returns each line's treatment: `Income`, `Spending(category)`, `Savings`, `NeutralTransfer`, or `Excluded(reason)`. It asks each owning area a question, in a fixed order, without those areas knowing about each other:
+_Decision._ One classifier gives each line its treatment. It asks each owning area one question in a fixed order, and no area knows about another.
 
-1. Confirmed fraud? → `Excluded(fraud)` (FraudDetection)
-2. The account's own line, and the account is excluded from analysis? → `Excluded(account)` (Accounts)
-3. Confirmed transfer pair? → into an excluded account: savings or spending per that account's setting; into an investment (a net worth entry): always savings (T1.6); otherwise `NeutralTransfer` (TransferPairing)
-4. Transfer out with no tracked destination? → savings or spending as marked (TransferPairing; PRD T1.13)
-5. Category under Income? → `Income` (Categories)
-6. Otherwise → `Spending(category)`; refunds are negative spending
+```mermaid
+flowchart TD
+  line["Line"] --> fraud{"Confirmed fraud?"}
+  fraud -->|yes| excluded["Excluded"]
+  fraud -->|no| own{"In an account excluded<br/>from analysis?"}
+  own -->|yes| excluded
+  own -->|no| pair{"Confirmed pair, or<br/>into an investment?"}
+  pair -->|"pair, into an excluded account"| setting["Savings or spending,<br/>by that account's setting"]
+  pair -->|"investment (T1.6)"| savings["Savings"]
+  pair -->|"any other pair"| neutral["Neutral transfer"]
+  pair -->|no| marked{"Marked as a<br/>transfer out? (T1.13)"}
+  marked -->|yes| mark["Savings or spending,<br/>as marked"]
+  marked -->|no| income{"Category<br/>under Income?"}
+  income -->|yes| in["Income"]
+  income -->|no| spending["Spending in its category;<br/>a refund is negative"]
+```
 
-Closing a month stores every line's treatment plus the month's totals and net-worth values. Locked months are reported from stored data; open months are classified live.
+Money coming back out of an excluded account is a neutral transfer; only money going in takes the account's setting.
 
-_Implementation._ `classify` in `packages/core/src/modules/household/classify.ts` runs the first five steps from one ordered list; a line none of them decides is spending. The owning areas answer through `ClassifierAreas`, so no area imports another. `classifyMonth` classifies every line dated in a month. Only money going into an excluded account takes that account's setting; money coming back out of one is a neutral transfer. Callers pass transfer pairing's answers in, which `transferAnswers` reads from the stored decisions. Closing does not exist yet.
+Closing a month will store every line's treatment with the month's totals and net-worth values. Locked months are then reported from stored data and open months classified live.
 
-_Modules._ The classifier is the household module's. Between modules the same rule holds one level up: a module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings by period), and another module uses them only as optional dependencies, falling back to manual entry when the module is off. No module imports another's other files; an architecture check enforces it (AD-14).
+_Modules._ The classifier belongs to the household module. Between modules the same rule holds one level up: a module publishes read-only functions in one file, and another uses them only as optional dependencies, falling back to manual entry when the module is off. An architecture check refuses any other import between modules (AD-14).
 
-_Consequences._ Every view agrees, because every view gets its numbers from the one classifier. Locked months are protected even against fixes to the classifier in later app versions, because their stored results no longer depend on code. Changing account flags or merging categories after a close needs no special handling. Every money feature touches the classifier. If its order grows past a handful of steps, revisit how it scales.
+_Status._ The classifier is built, but no view reads it yet. Closing is planned.
+
+_Consequences._ Every view agrees because every number comes from one place. Locked months are safe even from classifier fixes in later versions, and changing account flags or merging categories after a close needs no special handling. Every money feature touches the classifier; if its order grows past a handful of steps, revisit how it scales.
