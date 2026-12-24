@@ -1,5 +1,5 @@
 // ------------------------------
-// transfer-refusal.ts
+// transfer-refusal.test.ts
 //
 // Author: Starvoxel AI Agent - 2026-12-24
 //
