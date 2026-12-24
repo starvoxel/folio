@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The shared modal confirmation: a title, a message, and confirm and cancel buttons. Escape cancels. */
+/**
+ * The shared modal confirmation: a title, a message, confirm and cancel buttons and an optional
+ * third choice between them. Escape cancels.
+ */
 
 import type { ReactElement } from 'react';
 
@@ -47,8 +50,10 @@ interface ConfirmDialogBase {
   readonly onConfirm: () => void;
   /** Called by the cancel button, by Escape and by a click outside the dialog. */
   readonly onCancel: () => void;
-  /** The `data-testid` of the dialog; its buttons add `-confirm` and `-cancel`. */
+  /** The `data-testid` of the dialog; its buttons add `-confirm`, `-cancel` and `-alternative`. */
   readonly testId: string;
+  /** A third choice that loses something, such as Discard changes beside Save and Cancel. */
+  readonly alternative?: { readonly label: string; readonly onSelect: () => void };
 }
 
 /**
@@ -79,6 +84,15 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
               onClick={props.onCancel}
               testId={`${props.testId}-cancel`}
             />
+            {props.alternative === undefined ? null : (
+              <ActionButton
+                label={props.alternative.label}
+                emphasis="danger"
+                icon="delete"
+                onClick={props.alternative.onSelect}
+                testId={`${props.testId}-alternative`}
+              />
+            )}
             {props.confirmKind === undefined ? (
               <ActionButton
                 label={props.confirmLabel}

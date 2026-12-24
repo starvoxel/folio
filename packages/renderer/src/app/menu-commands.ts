@@ -14,7 +14,7 @@
 import type { MenuCommand } from '@folio/host-api';
 
 import { openSetup } from '../setup/setup-flow.js';
-import { navigateTo, updateSetup, type AppStore } from './app-state.js';
+import { CLOSE_TARGET, navigateTo, requestClose, updateSetup, type AppStore } from './app-state.js';
 
 /** The entries of the hamburger menu, in order (H1.14). */
 export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly label: string }[] = [
@@ -29,7 +29,13 @@ export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly la
   { command: 'about', label: 'About' },
 ];
 
-type MenuHandler = (store: AppStore) => void;
+/** What a menu command does beyond the app state: the open budget's save. */
+export interface MenuActions {
+  /** Save the open budget now (H1.6.1). */
+  readonly save: () => void;
+}
+
+type MenuHandler = (store: AppStore, actions: MenuActions) => void;
 
 // Null marks a command whose feature is not built yet; its menu entry and button show disabled.
 const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
@@ -37,9 +43,14 @@ const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
     store.setState((state) => updateSetup(state, openSetup));
   },
   open: null,
-  save: null,
+  save: (_store, actions) => {
+    actions.save();
+  },
   saveAs: null,
-  closeFile: null,
+  // Close file only asks: the close prompt carries it out.
+  closeFile: (store) => {
+    store.setState((state) => requestClose(state, CLOSE_TARGET.file));
+  },
   undo: null,
   redo: null,
   importCsv: null,
@@ -63,7 +74,12 @@ export function isMenuCommandAvailable(command: MenuCommand): boolean {
  * feature is not built yet is ignored.
  * @param store - The app state.
  * @param command - The command to carry out.
+ * @param actions - What the commands do to the open budget.
  */
-export function handleMenuCommand(store: AppStore, command: MenuCommand): void {
-  MENU_HANDLERS[command]?.(store);
+export function handleMenuCommand(
+  store: AppStore,
+  command: MenuCommand,
+  actions: MenuActions,
+): void {
+  MENU_HANDLERS[command]?.(store, actions);
 }
