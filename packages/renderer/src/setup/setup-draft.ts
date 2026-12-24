@@ -65,6 +65,8 @@ export interface AccountSettingsInput {
   readonly module: string;
   /** What to tell the person when a choice the module needs is missing; null when none is. */
   readonly problemOf: (input: AccountInput) => string | null;
+  /** What the entered account keeps of what the person typed for the module. */
+  readonly settledOf: (input: AccountInput) => ModuleAccountInput;
   /** What the setup dialog's list says under the account's name; null for nothing. */
   readonly noteOf: (account: DraftAccount) => string | null;
   /** What the module is told when the account is added; it says so too when it is off. */
@@ -299,14 +301,14 @@ export function accountFromInput(
       return err({ module, message });
     }
   }
-  const { balanceText, ...entered } = input;
-  const balance = balanceText.trim();
+  const balance = input.balanceText.trim();
   const parsed = balance === '' ? ok(null) : parseMoney(balance);
   if (!parsed.ok) {
     return err(ACCOUNT_INPUT_FAILURE.balanceInvalid);
   }
   return ok({
-    ...entered,
+    ...modules.accounts.reduce((all, { settledOf }) => ({ ...all, ...settledOf(input) }), {}),
+    type: input.type,
     id: newId<'Account'>(ids),
     name: input.name.trim(),
     startingBalance: parsed.value,

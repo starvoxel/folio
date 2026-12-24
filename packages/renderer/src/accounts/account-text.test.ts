@@ -36,7 +36,6 @@ const card: Account = {
 function detailWith(changes: Partial<AccountDetail>): AccountDetail {
   return {
     type: 'creditCard',
-    household: { provider: null, includeInAnalysis: true, transferTreatment: 'notApplicable' },
     archived: false,
     balance: { kind: BALANCE_KIND.unknown },
     coveredThrough: null,
