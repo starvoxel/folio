@@ -64,7 +64,7 @@ export type CurrentBalance =
 export interface AccountDetail {
   readonly type: AccountType;
   /** The household module's settings for the account; null when it has none. */
-  readonly household: Omit<HouseholdAccount, 'id'> | null;
+  readonly household: Omit<HouseholdAccount, 'id' | 'importOrder'> | null;
   readonly archived: boolean;
   readonly balance: CurrentBalance;
   /** The date of the latest transaction, or null when there are none. */
@@ -210,7 +210,7 @@ export function pickableAccounts(model: BudgetModel): readonly Account[] {
 }
 
 /** The analysis settings of every account at one moment, which a month freezes when it closes. */
-export type AccountSettingsSnapshot = readonly Omit<HouseholdAccount, 'provider'>[];
+export type AccountSettingsSnapshot = readonly Omit<HouseholdAccount, 'provider' | 'importOrder'>[];
 
 /**
  * Copy every account's analysis settings, so a closed month keeps what applied when it closed and

@@ -212,6 +212,7 @@ function planAddAccount(
       id: command.id,
       provider: command.household?.provider ?? null,
       ...settled.value,
+      importOrder: null,
     };
     parts.push({
       kind: PART_KIND.householdAccount,

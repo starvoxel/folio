@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { countingIds } from '#tests/support/import-budget.js';
 import { run } from '#tests/support/run-command.js';
 import { createBudget, type BudgetModel } from '../../../budget/model.js';
 import { COMMAND_KIND } from '../../../commands/command-kind.js';
@@ -26,7 +27,7 @@ import {
   suggestAccount,
   type ImportAccount,
 } from './import-account.js';
-import { readImportFile } from './import-file.js';
+import { readImportFile, type ImportFile } from './import-file.js';
 import { STAGING_FAILURE } from './import-failures.js';
 import { NULL_SEAMS } from './import-seams.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './suspicious-checks.js';
@@ -137,37 +138,44 @@ describe('suggestAccount', () => {
       expect(suggested?.account.id).toBe(EVERYDAY);
     });
 
-    it('suggestsTheOneWithTheLatestData', () => {
-      const draft = unwrapResult(stageForAccount(model, file, listed(model, SAVINGS), SETTINGS));
-      let next = 0;
-      const command = confirmImportCommand(draft, FILE_HASH, () => {
-        next += 1;
-        return `dddddddd-0000-4000-8000-${String(next).padStart(12, '0')}`;
-      });
-      const suggested = suggestAccount(importAccounts(run(model, command), PROFILES), file.profile);
-      expect(suggested?.account.id).toBe(SAVINGS);
+    it('suggestsTheOneLastImportedIntoEvenWithOlderData', () => {
+      const ids = countingIds();
+      const older = { ...file, rows: file.rows.slice(-1) };
+      const importInto = (
+        before: BudgetModel,
+        accountId: typeof EVERYDAY,
+        from: ImportFile,
+      ): BudgetModel => {
+        const draft = unwrapResult(
+          stageForAccount(before, from, listed(before, accountId), SETTINGS),
+        );
+        return run(before, confirmImportCommand(draft, FILE_HASH, ids));
+      };
+      const suggestedIn = (after: BudgetModel): string | undefined =>
+        suggestAccount(importAccounts(after, PROFILES), file.profile)?.account.id;
+      const first = importInto(model, EVERYDAY, file);
+      expect(suggestedIn(first)).toBe(EVERYDAY);
+      expect(suggestedIn(importInto(first, SAVINGS, older))).toBe(SAVINGS);
     });
   });
 });
 
 describe('stageForAccount', () => {
   describe('anAccountWithAnotherProvider', () => {
-    it('isRefused', () => {
-      const model = budgetWith(SIGNED_PROFILE.id, null);
-      const staged = stageForAccount(model, file, listed(model, EVERYDAY), SETTINGS);
-      expect(!staged.ok && staged.error).toBe(STAGING_FAILURE.providerMismatch);
+    it('isRefusedWhetherOrNotAProfileMatchesIt', () => {
+      for (const provider of [SIGNED_PROFILE.id, 'Maple Bank']) {
+        const model = budgetWith(provider, null);
+        const staged = stageForAccount(model, file, listed(model, EVERYDAY), SETTINGS);
+        expect(!staged.ok && staged.error).toBe(STAGING_FAILURE.providerMismatch);
+      }
     });
   });
 
-  describe('anAccountWhoseProviderNoProfileMatches', () => {
+  describe('anAccountWithNoProvider', () => {
     it('isStagedWithTheFilesProvider', () => {
-      const model = budgetWith('Maple Bank', null);
-      for (const accountId of [EVERYDAY, SAVINGS]) {
-        const draft = unwrapResult(
-          stageForAccount(model, file, listed(model, accountId), SETTINGS),
-        );
-        expect(draft.providerId).toBe(file.profile.id);
-      }
+      const model = budgetWith(null, null);
+      const draft = unwrapResult(stageForAccount(model, file, listed(model, EVERYDAY), SETTINGS));
+      expect(draft.providerId).toBe(file.profile.id);
     });
   });
 });
