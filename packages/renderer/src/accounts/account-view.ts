@@ -122,10 +122,9 @@ function summarise(
   account: Account,
   activity: AccountActivity,
 ): AccountSummary {
-  const household = model.householdAccounts.find((settings) => settings.id === account.id) ?? null;
   return {
     account,
-    detail: accountDetail(account, household, activity),
+    detail: accountDetail(account, activity),
     facts: UI_REGISTRY.accountFacts.map(({ valueOf, ...fact }) => ({
       ...fact,
       value: valueOf(model, account.id),

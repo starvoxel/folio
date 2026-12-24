@@ -8,38 +8,28 @@
 
 /** What the household module makes of an account: the settings it sends and the facts it shows. */
 
-import type { HouseholdAccount, HouseholdAccountInput, ModuleAccountInput } from '@folio/core';
+import type { HouseholdAccount, ModuleAccountInput } from '@folio/core';
 
 import { testIds } from '../../app/test-ids.js';
 import type { AccountFact } from '../../module-host/ui-module-host.js';
-import type { DraftAccount } from '../../setup/setup-draft.js';
+import type { AccountInput } from '../../setup/setup-draft.js';
 import { HOUSEHOLD_TEXT, TREATMENT_LABEL } from './messages.js';
 
 /**
- * @param account - An account the person entered.
- * @returns Its provider; null when left blank.
+ * Keep what counts of what the person typed: a trimmed provider, and the analysis choice only for
+ * the type that asks it (S1.4).
+ * @param input - What the person typed.
+ * @returns The settings the entered account holds.
  */
-export function providerOf(account: DraftAccount): string | null {
-  const provider = account.household?.provider?.trim() ?? '';
-  return provider === '' ? null : provider;
-}
-
-/**
- * @param account - An account the person entered.
- * @param isOn - Whether the budget has the module on; without it the account gets no settings.
- * @returns What the module is told when the account is added.
- */
-export function householdInputOf(account: DraftAccount, isOn: boolean): ModuleAccountInput {
-  if (!isOn) {
-    return { household: null };
-  }
-  const provider = providerOf(account);
-  const included = account.household?.includeInAnalysis;
-  const household: HouseholdAccountInput = {
-    ...(provider === null ? {} : { provider }),
-    ...(account.type !== 'other' || included === undefined ? {} : { includeInAnalysis: included }),
+export function settledSettings(input: AccountInput): ModuleAccountInput {
+  const provider = input.household?.provider?.trim() ?? '';
+  const included = input.type === 'other' ? input.household?.includeInAnalysis : undefined;
+  return {
+    household: {
+      ...(provider === '' ? {} : { provider }),
+      ...(included === undefined ? {} : { includeInAnalysis: included }),
+    },
   };
-  return { household };
 }
 
 /**
@@ -54,20 +44,25 @@ function tracked(textOf: (settings: HouseholdAccount) => string): AccountFact['v
   };
 }
 
+const ANALYSIS_SECTION = {
+  testId: testIds.accounts.detail.analysisSettings,
+  title: HOUSEHOLD_TEXT.analysisTitle,
+};
+
 /** What the Accounts page shows of the household settings. */
 export const HOUSEHOLD_FACTS: readonly AccountFact[] = [
   {
     key: 'provider',
     title: HOUSEHOLD_TEXT.columnProvider,
     testId: testIds.accounts.detail.provider,
-    isListed: true,
+    section: null,
     valueOf: tracked((settings) => settings.provider ?? HOUSEHOLD_TEXT.noProvider),
   },
   {
     key: 'analysis',
     title: HOUSEHOLD_TEXT.columnAnalysis,
     testId: testIds.accounts.detail.analysis,
-    isListed: false,
+    section: ANALYSIS_SECTION,
     valueOf: tracked((settings) =>
       settings.includeInAnalysis ? HOUSEHOLD_TEXT.included : HOUSEHOLD_TEXT.excluded,
     ),
@@ -76,7 +71,7 @@ export const HOUSEHOLD_FACTS: readonly AccountFact[] = [
     key: 'treatment',
     title: HOUSEHOLD_TEXT.columnTreatment,
     testId: testIds.accounts.detail.treatment,
-    isListed: false,
+    section: ANALYSIS_SECTION,
     valueOf: tracked((settings) => TREATMENT_LABEL[settings.transferTreatment]),
   },
 ];

@@ -76,6 +76,14 @@ describe('completeSetupStep', () => {
     });
   });
 
+  describe('aStepWhoseNameAFileCouldNotHold', () => {
+    it('isRefused', () => {
+      const step = { kind: COMMAND_KIND.completeSetupStep, step: 'addTrees' };
+      const result = applyCommand(empty, step, context);
+      expect(!result.ok && result.error.code).toBe(FAILURE.setupStepNotAName);
+    });
+  });
+
   describe('itsChangeSetInverted', () => {
     it('restoresTheModel', () => {
       const result = applyCommand(

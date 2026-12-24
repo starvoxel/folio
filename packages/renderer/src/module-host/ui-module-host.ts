@@ -49,13 +49,19 @@ export interface ModuleAccountForm extends AccountSettingsInput {
   readonly Choices: ComponentType<AccountFieldsProps>;
 }
 
+/** A collapsed section of the account detail view; facts with the same id share one. */
+export interface AccountFactSection {
+  readonly testId: string;
+  readonly title: string;
+}
+
 /** A fact a module shows about an account on the Accounts page. */
 export interface AccountFact {
   readonly key: string;
   readonly title: string;
   readonly testId: string;
-  /** Whether the accounts list has a column for it; otherwise only the collapsed settings do. */
-  readonly isListed: boolean;
+  /** The collapsed section it goes in; null puts it in the list and the detail view's own facts. */
+  readonly section: AccountFactSection | null;
   readonly valueOf: (model: BudgetModel, accountId: Id<'Account'>) => string;
 }
 

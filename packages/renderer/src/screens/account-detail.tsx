@@ -24,6 +24,7 @@ import {
   type AccountAction,
   type AccountView,
 } from '../accounts/account-view.js';
+import type { AccountFactSection } from '../module-host/ui-module-host.js';
 import { accountTexts } from '../accounts/account-text.js';
 import {
   ACCOUNTS_TEXT,
@@ -64,13 +65,22 @@ export interface AccountDetailProps {
 
 /**
  * @param view - The account.
- * @param isListed - Whether to give the facts the list shows too, or those kept collapsed.
- * @returns The modules' facts.
+ * @param section - A collapsed section, or null for the facts always shown.
+ * @returns The modules' facts there.
  */
-function factItems(view: AccountView, isListed: boolean): readonly DetailItem[] {
+function factItems(view: AccountView, section: AccountFactSection | null): readonly DetailItem[] {
   return view.facts
-    .filter((fact) => fact.isListed === isListed)
+    .filter((fact) => fact.section?.testId === section?.testId)
     .map(({ title, value, testId }) => ({ label: title, value, testId }));
+}
+
+/**
+ * @param view - The account.
+ * @returns The collapsed sections the modules put facts in, each once.
+ */
+function sectionsOf(view: AccountView): readonly AccountFactSection[] {
+  const sections = view.facts.flatMap(({ section }) => (section === null ? [] : [section]));
+  return [...new Map(sections.map((section) => [section.testId, section])).values()];
 }
 
 /**
@@ -84,7 +94,7 @@ function detailItems(view: AccountView): readonly DetailItem[] {
     { label: ACCOUNTS_TEXT.columnType, value: texts.type, testId: ids.type },
     { label: texts.balanceLabel, value: texts.balance, testId: ids.balance },
     { label: ACCOUNTS_TEXT.columnDataThrough, value: texts.dataThrough, testId: ids.dataThrough },
-    ...factItems(view, true),
+    ...factItems(view, null),
   ];
 }
 
@@ -176,13 +186,16 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
       >
         {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
         <DetailList items={detailItems(view)} />
-        <CollapsedSection
-          title={ACCOUNTS_TEXT.analysisTitle}
-          testId={ids.analysisSettings}
-          headingLevel="h3"
-        >
-          <DetailList items={factItems(view, false)} />
-        </CollapsedSection>
+        {sectionsOf(view).map((section) => (
+          <CollapsedSection
+            key={section.testId}
+            title={section.title}
+            testId={section.testId}
+            headingLevel="h3"
+          >
+            <DetailList items={factItems(view, section)} />
+          </CollapsedSection>
+        ))}
         {balanceForm && (
           <>
             <TextField
