@@ -7,7 +7,8 @@
 // ------------------------------
 
 /**
- * App-owned form controls (text field, switch, select, field group) over the design system.
+ * App-owned form controls (text field, switch, select, field group, two-column grid) over the
+ * design system.
  */
 
 import type { ReactElement, ReactNode } from 'react';
@@ -31,6 +32,17 @@ const useStyles = makeStyles({
     padding: 0,
     border: 'none',
   },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    columnGap: tokens.spacingHorizontalL,
+    rowGap: tokens.spacingVerticalM,
+    alignItems: 'start',
+  },
+  // About twenty characters: room for any amount without a box running across a whole card.
+  short: {
+    maxWidth: '16rem',
+  },
   legend: {
     padding: 0,
     marginBottom: tokens.spacingVerticalS,
@@ -53,6 +65,10 @@ export interface TextFieldProps {
   readonly onEnter?: () => void;
   /** `decimal` brings up a numeric keyboard on touch devices. */
   readonly inputMode?: 'text' | 'decimal';
+  /** `short` for a short value such as an amount; the full width of its container otherwise. */
+  readonly width?: 'full' | 'short';
+  /** Put focus in the box when it appears, as when a button opened the form it belongs to. */
+  readonly autoFocus?: boolean;
 }
 
 /**
@@ -61,8 +77,10 @@ export interface TextFieldProps {
  * @returns The field element.
  */
 export function TextField(props: TextFieldProps): ReactElement {
+  const styles = useStyles();
   return (
     <Field
+      className={props.width === 'short' ? styles.short : undefined}
       label={props.label}
       {...(props.hint === undefined || props.error !== undefined ? {} : { hint: props.hint })}
       {...(props.error === undefined
@@ -72,6 +90,7 @@ export function TextField(props: TextFieldProps): ReactElement {
       <Input
         value={props.value}
         inputMode={props.inputMode ?? 'text'}
+        autoFocus={props.autoFocus ?? false}
         onChange={(_event, data) => {
           props.onChange(data.value);
         }}
@@ -180,4 +199,15 @@ export function FieldGroup(props: FieldGroupProps): ReactElement {
       {props.children}
     </fieldset>
   );
+}
+
+/**
+ * Lay out fields in two columns of equal width, row by row.
+ * @param props - The fields.
+ * @param props.children - The fields, in reading order.
+ * @returns The grid element.
+ */
+export function FieldGrid(props: { readonly children: ReactNode }): ReactElement {
+  const styles = useStyles();
+  return <div className={styles.grid}>{props.children}</div>;
 }

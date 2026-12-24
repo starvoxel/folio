@@ -13,6 +13,8 @@ import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
   OPEN_FAILURE_REASON,
+  SAVE_REFUSAL_REASON,
+  SAVE_TRIGGER,
   type FileEvent,
 } from '@folio/host-api';
 
@@ -94,6 +96,30 @@ describe('logFileEvent', () => {
       ).toEqual([
         `${level} ${message} {"record":"account","id":"aaaaaaaa-0000-4000-8000-000000000001","module":"garden"}`,
       ]);
+    });
+  });
+
+  describe('aSave', () => {
+    it('logsWhatStartedItAtInfo', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.saved];
+      expect(level).toBe('info');
+      expect(linesFor({ kind: FILE_EVENT_KIND.saved, trigger: SAVE_TRIGGER.autosave })).toEqual([
+        `${level} ${message} {"trigger":"autosave"}`,
+      ]);
+    });
+  });
+
+  describe('aRefusedSave', () => {
+    it('logsTheTriggerAndTheReasonCodeAtWarn', () => {
+      const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.saveRefused];
+      expect(level).toBe('warn');
+      expect(
+        linesFor({
+          kind: FILE_EVENT_KIND.saveRefused,
+          trigger: SAVE_TRIGGER.manual,
+          reason: SAVE_REFUSAL_REASON.changedOnDisk,
+        }),
+      ).toEqual([`${level} ${message} {"trigger":"manual","reason":"changedOnDisk"}`]);
     });
   });
 

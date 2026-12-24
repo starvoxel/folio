@@ -14,7 +14,7 @@
 import type { MenuCommand } from '@folio/host-api';
 
 import { openSetup } from '../setup/setup-flow.js';
-import { navigateTo, updateSetup, type AppStore } from './app-state.js';
+import { CLOSE_TARGET, navigateTo, requestClose, updateSetup, type AppStore } from './app-state.js';
 
 /** The entries of the hamburger menu, in order (H1.14). */
 export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly label: string }[] = [
@@ -29,16 +29,57 @@ export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly la
   { command: 'about', label: 'About' },
 ];
 
+/** What a menu command does beyond the app state: the open budget's save. */
+export interface MenuActions {
+  /** Save the open budget now (H1.6.1). */
+  readonly save: () => void;
+}
+
+type MenuHandler = (store: AppStore, actions: MenuActions) => void;
+
+// Null marks a command whose feature is not built yet; its menu entry and button show disabled.
+const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
+  new: (store) => {
+    store.setState((state) => updateSetup(state, openSetup));
+  },
+  open: null,
+  save: (_store, actions) => {
+    actions.save();
+  },
+  saveAs: null,
+  // Close file only asks: the close prompt carries it out.
+  closeFile: (store) => {
+    store.setState((state) => requestClose(state, CLOSE_TARGET.file));
+  },
+  undo: null,
+  redo: null,
+  importCsv: null,
+  settings: (store) => {
+    store.setState((state) => navigateTo(state, 'settings'));
+  },
+  about: null,
+};
+
 /**
- * Carry out a menu command, from the hamburger menu or the host's native menu. Settings and New do
- * something so far; the rest arrive with their features and are ignored until then.
+ * Tell whether a menu command does anything yet.
+ * @param command - The command.
+ * @returns True when its feature is built.
+ */
+export function isMenuCommandAvailable(command: MenuCommand): boolean {
+  return MENU_HANDLERS[command] !== null;
+}
+
+/**
+ * Carry out a menu command, from the hamburger menu or the host's native menu. A command whose
+ * feature is not built yet is ignored.
  * @param store - The app state.
  * @param command - The command to carry out.
+ * @param actions - What the commands do to the open budget.
  */
-export function handleMenuCommand(store: AppStore, command: MenuCommand): void {
-  if (command === 'settings') {
-    store.setState((state) => navigateTo(state, 'settings'));
-  } else if (command === 'new') {
-    store.setState((state) => updateSetup(state, openSetup));
-  }
+export function handleMenuCommand(
+  store: AppStore,
+  command: MenuCommand,
+  actions: MenuActions,
+): void {
+  MENU_HANDLERS[command]?.(store, actions);
 }

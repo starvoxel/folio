@@ -54,6 +54,8 @@ export interface AppShellProps {
   readonly drawerToggleTestId: string;
   /** The current page. */
   readonly children: ReactNode;
+  /** A bar between the top bar and the page, such as a failed save's notice; null for none. */
+  readonly notice?: ReactNode;
 }
 
 /**
@@ -122,6 +124,7 @@ export function AppShell(props: AppShellProps): ReactElement {
               : null
           }
         />
+        {props.notice ?? null}
         <ShellContent rules={layout.content}>{children}</ShellContent>
       </div>
     </div>

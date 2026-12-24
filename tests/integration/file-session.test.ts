@@ -29,7 +29,7 @@ import {
   FIXTURE_PART,
   FIXTURE_REGISTRY,
 } from '../../packages/core/src/file/fixture-module.js';
-import type { FileRef, FileStore } from '@folio/host-api';
+import { SAVE_TRIGGER, type FileRef, type FileStore } from '@folio/host-api';
 import { webDigest } from '../../packages/renderer/src/session/web-digest.js';
 import {
   createFileSession,
@@ -163,7 +163,7 @@ describe('FileSession', () => {
       if (!opened.ok) {
         return;
       }
-      expect((await app.save(opened.value.model)).ok).toBe(true);
+      expect((await app.save(opened.value.model, SAVE_TRIGGER.manual)).ok).toBe(true);
       await app.close();
       expect(new Uint8Array(await readFile(location.path))).toEqual(written);
     });
@@ -197,7 +197,7 @@ describe('FileSession', () => {
       if (!added.ok) {
         throw new Error('Could not add the account');
       }
-      expect((await app.save(added.value.model)).ok).toBe(true);
+      expect((await app.save(added.value.model, SAVE_TRIGGER.manual)).ok).toBe(true);
       await app.close();
       const reopened = await makeApp('b').open(location);
       expect(reopened.ok && reopened.value.model).toEqual(added.value.model);
@@ -223,7 +223,9 @@ describe('FileSession', () => {
 
       const recovered = await app.openBackup(location, backup ?? location);
       expect(recovered.ok).toBe(true);
-      const saved = recovered.ok ? await app.save(recovered.value.model) : null;
+      const saved = recovered.ok
+        ? await app.save(recovered.value.model, SAVE_TRIGGER.manual)
+        : null;
       expect(saved?.ok).toBe(true);
       await app.close();
       const reopened = await makeApp('c').open(location);
@@ -251,7 +253,10 @@ describe('FileSession', () => {
       const app = makeApp('a');
       const created = await app.create('Household 2027');
       await writeFile(location.path, 'changed by another program');
-      const result = await app.save(created.ok ? created.value.model : emptyOf());
+      const result = await app.save(
+        created.ok ? created.value.model : emptyOf(),
+        SAVE_TRIGGER.manual,
+      );
       expect(result).toEqual({ ok: false, error: { kind: SAVE_FAILURE_KIND.changedOnDisk } });
       expect(await readFile(location.path, 'utf8')).toBe('changed by another program');
     });
@@ -262,7 +267,10 @@ describe('FileSession', () => {
       const app = makeApp('a');
       const created = await app.create('Household 2027');
       await unlink(location.path);
-      const result = await app.save(created.ok ? created.value.model : emptyOf());
+      const result = await app.save(
+        created.ok ? created.value.model : emptyOf(),
+        SAVE_TRIGGER.manual,
+      );
       expect(result).toEqual({ ok: false, error: { kind: SAVE_FAILURE_KIND.fileGone } });
     });
   });

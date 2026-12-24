@@ -20,19 +20,29 @@ describe('readMachineSettings', () => {
 
   describe('validSettings', () => {
     it('returnsThem', () => {
-      expect(readMachineSettings({ theme: 'dark' })).toEqual({ theme: 'dark' });
+      expect(
+        readMachineSettings({ theme: 'dark', autosaveMinutes: 10, saveGapMinutes: 0 }),
+      ).toEqual({ theme: 'dark', autosaveMinutes: 10, saveGapMinutes: 0 });
     });
   });
 
   describe('missingTheme', () => {
     it('fillsInTheDefault', () => {
-      expect(readMachineSettings({})).toEqual({ theme: 'system' });
+      expect(readMachineSettings({})).toEqual(DEFAULT_MACHINE_SETTINGS);
     });
   });
 
   describe('anUnknownTheme', () => {
     it('returnsTheDefaults', () => {
       expect(readMachineSettings({ theme: 'neon' })).toEqual(DEFAULT_MACHINE_SETTINGS);
+    });
+  });
+
+  describe('aSaveTimingOutOfRange', () => {
+    it('defaultsThatFieldAlone', () => {
+      expect(
+        readMachineSettings({ theme: 'dark', autosaveMinutes: 0, saveGapMinutes: 2.5 }),
+      ).toEqual({ ...DEFAULT_MACHINE_SETTINGS, theme: 'dark' });
     });
   });
 
