@@ -36,6 +36,7 @@ import {
   hostErrorCode,
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
+  TRANSFER_REFUSAL_REASON,
   type FileEvent,
   type FileRef,
   type FileStamp,
@@ -159,6 +160,8 @@ export interface FileSession {
   reportReferenceRefused(accountId: Id<'Account'>, modules: readonly string[]): void;
   /** Log what a search for transfers found, or that it failed when null. */
   reportTransferMatch(found: TransferMatchLog | null): void;
+  /** Log that a decision about a transfer was refused because a month is closed. */
+  reportTransferRefused(): void;
   /** Release the lock and forget the file. */
   close(): Promise<void>;
 }
@@ -439,6 +442,13 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           ? { kind: FILE_EVENT_KIND.transferMatchFailed }
           : { kind: FILE_EVENT_KIND.transfersMatched, ...found },
       );
+    },
+
+    reportTransferRefused: () => {
+      report({
+        kind: FILE_EVENT_KIND.transferRefused,
+        reason: TRANSFER_REFUSAL_REASON.monthLocked,
+      });
     },
 
     close: closeCurrent,

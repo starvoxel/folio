@@ -17,6 +17,7 @@ import {
   createStore,
   FAILURE,
   NULL_SEAMS,
+  TRANSFER_COMMAND,
   type BudgetModel,
   type Command,
   type CommandContext,
@@ -93,6 +94,16 @@ export interface BudgetDocument {
   save(trigger: SaveTrigger): Promise<Result<null, SaveFailure>>;
 }
 
+const TRANSFER_KINDS: ReadonlySet<string> = new Set(Object.values(TRANSFER_COMMAND));
+
+/**
+ * @param command - A command.
+ * @returns True when it decides something about a transfer.
+ */
+function isTransferCommand(command: Command): boolean {
+  return TRANSFER_KINDS.has(command.kind);
+}
+
 /**
  * Make the document for a file that was just opened or created.
  * @param session - The file session that holds the file.
@@ -129,6 +140,8 @@ export function createBudgetDocument(
         command.kind === COMMAND_KIND.deleteAccount
       ) {
         session.reportReferenceRefused(command.id, result.error.modules);
+      } else if (result.error.code === FAILURE.monthLocked && isTransferCommand(command)) {
+        session.reportTransferRefused();
       }
       return result;
     },

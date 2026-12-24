@@ -84,6 +84,11 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     message: 'could not search for transfers',
     fields: () => ({}),
   },
+  [FILE_EVENT_KIND.transferRefused]: {
+    level: 'info',
+    message: 'refused a decision about a transfer',
+    fields: (event) => ({ reason: event.reason }),
+  },
 };
 
 /**

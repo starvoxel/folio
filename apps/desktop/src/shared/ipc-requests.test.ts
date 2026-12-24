@@ -15,6 +15,7 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  TRANSFER_REFUSAL_REASON,
 } from '@folio/host-api';
 
 import {
@@ -282,6 +283,12 @@ describe('parseFileEvent', () => {
       expect(parseFileEvent({ ...matched, suggested: '$20.00' })).toBeNull();
       const failed = { kind: FILE_EVENT_KIND.transferMatchFailed };
       expect(parseFileEvent(failed)).toEqual(failed);
+      const refusedPair = {
+        kind: FILE_EVENT_KIND.transferRefused,
+        reason: TRANSFER_REFUSAL_REASON.monthLocked,
+      };
+      expect(parseFileEvent(refusedPair)).toEqual(refusedPair);
+      expect(parseFileEvent({ ...refusedPair, reason: 'my secret note' })).toBeNull();
     });
   });
 

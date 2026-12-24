@@ -24,6 +24,8 @@ import {
   money,
   SHIPPED_REGISTRY,
   stageForAccount,
+  TRANSFER_COMMAND,
+  yearMonth,
 } from '@folio/core';
 import {
   createHostFileStore,
@@ -31,6 +33,7 @@ import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
   SAVE_TRIGGER,
+  TRANSFER_REFUSAL_REASON,
   type FileEvent,
   type FileRef,
 } from '@folio/host-api';
@@ -59,9 +62,10 @@ const context = {
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 
 /**
+ * @param report - Takes each event the session logs.
  * @returns A document on a newly created file in a mock host, with the host and session.
  */
-async function setup() {
+async function setup(report: (event: FileEvent) => void = () => undefined) {
   const host = createMockHost();
   const session = createFileSession({
     store: createHostFileStore(host),
@@ -69,7 +73,7 @@ async function setup() {
     clock: fixedClock(localDate('2026-11-28')),
     appVersion: '0.0.0-test',
     chooseSaveLocation: () => Promise.resolve(where),
-    report: () => undefined,
+    report,
   });
   const created = await session.create('Household 2027');
   if (!created.ok) {
@@ -173,6 +177,36 @@ describe('BudgetDocument', () => {
       document.dispatch(confirmImportCommand(draft, CHOSEN_FILE.hash, countingIds()));
       expect(document.findTransfers()).toHaveLength(1);
       expect(document.store.getState().model.transfers).toEqual([]);
+    });
+  });
+
+  describe('aPairAcrossAClosedMonth', () => {
+    it('isRefusedAndLogsOnlyTheReason', async () => {
+      const events: FileEvent[] = [];
+      const { session, opened } = await setup((event) => events.push(event));
+      const model = importBudget();
+      const [from, to] = [
+        inventedTransaction(1, IMPORT_ACCOUNT.other.id, localDate('2026-11-30')),
+        inventedTransaction(2, IMPORT_ACCOUNT.matching.id, localDate('2026-12-01')),
+      ];
+      const amount = money(from.amount * -1);
+      const received = { ...to, amount, lines: to.lines.map((line) => ({ ...line, amount })) };
+      const document = createBudgetDocument(
+        session,
+        { ...opened, model: { ...model, transactions: [from, received] } },
+        () => ({ ...context, lockedMonths: [yearMonth('2026-11')] }),
+      );
+      const refused = document.dispatch({
+        kind: TRANSFER_COMMAND.confirmPair,
+        id: id<'TransferDecision'>('dddddddd-0000-4000-8000-000000000009'),
+        from: { transactionId: from.id, line: 0 },
+        to: { transactionId: received.id, line: 0 },
+      });
+      expect(!refused.ok && refused.error.code).toBe(FAILURE.monthLocked);
+      expect(events.at(-1)).toEqual({
+        kind: FILE_EVENT_KIND.transferRefused,
+        reason: TRANSFER_REFUSAL_REASON.monthLocked,
+      });
     });
   });
 

@@ -17,6 +17,7 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  TRANSFER_REFUSAL_REASON,
   type FileEvent,
   type FileFilter,
   type FileRef,
@@ -358,6 +359,10 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     }
     case FILE_EVENT_KIND.transferMatchFailed:
       return { kind: FILE_EVENT_KIND.transferMatchFailed };
+    case FILE_EVENT_KIND.transferRefused: {
+      const reason = knownValue(TRANSFER_REFUSAL_REASON, value['reason']);
+      return reason === undefined ? null : { kind: FILE_EVENT_KIND.transferRefused, reason };
+    }
     default:
       return null;
   }
