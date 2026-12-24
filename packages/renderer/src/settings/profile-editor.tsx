@@ -376,6 +376,7 @@ export function ProfileEditor(props: ProfileEditorProps): ReactElement {
       setFailure('message' in outcome ? outcome.message : null);
     }
   };
+  const hasProblems = Object.keys(problems).length > 0;
   const fields: FieldsProps = {
     form,
     problems,
@@ -391,6 +392,10 @@ export function ProfileEditor(props: ProfileEditorProps): ReactElement {
       <DescriptionFields {...fields} />
       <AmountFields {...fields} />
       <OtherFields {...fields} />
+      {/* The fields can be out of view, so the buttons say why nothing was saved. */}
+      <div role="status" data-testid={ids.notSaved}>
+        {hasProblems && <SecondaryText>{PROFILE_TEXT.notSaved}</SecondaryText>}
+      </div>
       <ButtonRow>
         <ActionButton label={PROFILE_TEXT.save} kind="save" onClick={save} testId={ids.save} />
         <ActionButton

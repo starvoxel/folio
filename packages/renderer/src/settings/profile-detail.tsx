@@ -21,7 +21,7 @@ import {
   DetailList,
   ErrorBanner,
 } from '../ui/fluent/index.js';
-import { profileItems, profileSource } from './profile-text.js';
+import { profileItems } from './profile-text.js';
 import { PROFILE_TEXT } from './settings-messages.js';
 
 /** Properties of `ProfileDetail`. */
@@ -47,7 +47,13 @@ export function ProfileDetail(props: ProfileDetailProps): ReactElement {
   const [failure, setFailure] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   return (
-    <Card title={profile.name} aside={{ text: profileSource(profile), testId: ids.source }}>
+    <Card
+      title={profile.name}
+      aside={{
+        text: isOwnProfile(profile) ? PROFILE_TEXT.sourceOwn : PROFILE_TEXT.builtIn,
+        testId: ids.source,
+      }}
+    >
       <div>
         <ActionButton
           label={PROFILE_TEXT.back}

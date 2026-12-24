@@ -100,6 +100,7 @@ export const testIds = {
       delete: 'settings-profile-delete',
       save: 'settings-profile-save',
       cancel: 'settings-profile-cancel',
+      notSaved: 'settings-profile-not-saved',
       error: 'settings-profile-error',
     },
   },

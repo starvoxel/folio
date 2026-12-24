@@ -151,6 +151,7 @@ describe('ProfilesSection', () => {
       type(ids.profile.field('columnNames'), '');
       click(ids.profile.save);
       expect(screen.getByText(PROFILE_PROBLEM_TEXT[PROFILE_PROBLEM.required])).toBeDefined();
+      expect(screen.getByTestId(ids.profile.notSaved).textContent).toBe(PROFILE_TEXT.notSaved);
       expect(model()).toBe(budget);
     });
   });

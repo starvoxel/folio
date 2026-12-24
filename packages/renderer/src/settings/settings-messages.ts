@@ -62,12 +62,12 @@ export const THRESHOLD_TEXT = {
 
 /** The label of each limit. */
 export const THRESHOLD_LABEL: Readonly<Record<ThresholdName, string>> = {
-  largeAmount: 'Amount from',
-  largeMultiple: 'And times your usual charge',
-  repeatCount: 'Number of charges',
-  repeatWindowDays: 'Within how many days',
-  normMultiple: 'Times the usual charge',
-  normMinRows: 'After how many earlier charges',
+  largeAmount: 'At least this amount',
+  largeMultiple: 'And this many times your usual charge',
+  repeatCount: 'At least this many charges',
+  repeatWindowDays: 'Within this many days',
+  normMultiple: 'This many times the usual charge',
+  normMinRows: 'Once it has this many earlier charges',
   homeCurrency: 'Your currency',
 };
 
@@ -93,6 +93,7 @@ export const PROFILE_TEXT = {
   columnAccounts: 'Accounts that use it',
   builtIn: 'Built in',
   own: 'You',
+  sourceOwn: 'Made by you',
   open: (name: string): string => `Open the format ${name}`,
   back: 'Back to formats',
   copy: 'Copy',
@@ -135,6 +136,7 @@ export const PROFILE_TEXT = {
   pendingWhen: (column: string, values: string): string => `${column} is ${values}`,
   notInFile: 'Not in the file',
   chooseColumn: 'Choose a column',
+  notSaved: 'Not saved. Correct the fields marked above.',
   deleteTitle: 'Delete this format?',
   deleteUnused: 'No account uses it.',
   deleteUsed: (count: number): string =>
