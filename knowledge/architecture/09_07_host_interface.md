@@ -13,6 +13,7 @@ key_files:
   - packages/renderer/src/session/open-budget.ts
   - packages/renderer/src/session/save-timing.ts
   - packages/renderer/src/modules/household/transfer-matching.ts
+  - packages/renderer/src/modules/household/transfer-refusal.ts
   - packages/renderer/src/session/save-coordinator.ts
   - packages/renderer/src/session/save-encoder.ts
   - packages/renderer/src/session/save-worker.ts
