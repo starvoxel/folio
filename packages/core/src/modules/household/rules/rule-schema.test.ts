@@ -20,6 +20,12 @@ const amount = (min: number | null, max: number | null): RuleCondition => ({
   max: max === null ? null : money(max),
 });
 
+const field = (column: string, value: string): RuleCondition => ({
+  kind: CONDITION_KIND.field,
+  column,
+  value,
+});
+
 const isAccepted = (value: unknown): boolean => ruleSchema.safeParse(value).success;
 
 describe('ruleSchema', () => {
@@ -32,7 +38,7 @@ describe('ruleSchema', () => {
           describedAs('^maple', TEXT_MATCH.pattern),
           amount(-5000, null),
           { kind: CONDITION_KIND.account, accountId: id('aaaaaaaa-0000-4000-8000-000000000001') },
-          { kind: CONDITION_KIND.field, column: 'Merchant code', value: '5411' },
+          field('Merchant code', '5411'),
         ],
         { profileId: 'maple-bank' },
       );
@@ -50,6 +56,8 @@ describe('ruleSchema', () => {
     it.each([
       ['none', []],
       ['a repeat', [describedAs('a'), describedAs('a')]],
+      ['a repeat but for case and spaces', [describedAs('a b'), describedAs(' A  b')]],
+      ['a repeated field', [field('MCC', '5411'), field('mcc', ' 5411')]],
       ['blank text', [describedAs('  ')]],
       ['text over the limit', [describedAs('a'.repeat(MAX_CONDITION_TEXT + 1))]],
       ['an amount with no end', [amount(null, null)]],
@@ -63,6 +71,13 @@ describe('ruleSchema', () => {
       for (const range of [amount(-5, -5), amount(null, 0), amount(0, null)]) {
         expect(isAccepted(inventedRule(1, [range]))).toBe(true);
       }
+    });
+  });
+
+  describe('patternsThatDifferInCase', () => {
+    it('areTwoConditionsSinceCaseCanChangeTheirMeaning', () => {
+      const conditions = ['\\d', '\\D'].map((text) => describedAs(text, TEXT_MATCH.pattern));
+      expect(isAccepted(inventedRule(1, conditions))).toBe(true);
     });
   });
 

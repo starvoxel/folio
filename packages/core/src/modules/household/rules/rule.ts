@@ -23,7 +23,10 @@ export const CONDITION_KIND = {
   field: 'field',
 } as const;
 
-/** How a description condition compares its text; case and extra spaces never matter. */
+/**
+ * How a description condition compares its text. Case never matters; extra spaces matter only to a
+ * pattern, which reads the description as the bank wrote it.
+ */
 export const TEXT_MATCH = {
   contains: 'contains',
   startsWith: 'startsWith',

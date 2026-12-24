@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { idSchema, moneySchema } from '../../../support/schema.js';
 import { stableStringify } from '../../../file/stable-json.js';
+import { foldHeader } from '../import/header-matching.js';
 import { MAX_PATTERN_LENGTH } from './pattern.js';
 import { CONDITION_KIND, TEXT_MATCH, type Rule, type RuleCondition } from './rule.js';
 
@@ -77,5 +78,20 @@ export const rulesPartSchema = z.array(ruleSchema);
  * @returns True when none is repeated, which would raise the rule's precedence for nothing.
  */
 function areDistinct(conditions: readonly RuleCondition[]): boolean {
-  return new Set(conditions.map((each) => stableStringify(each, 0))).size === conditions.length;
+  const keys = conditions.map((each) => stableStringify(asCompared(each), 0));
+  return new Set(keys).size === conditions.length;
+}
+
+/**
+ * @param condition - A condition.
+ * @returns It with its text as the engine compares it, so two that differ only in case are one.
+ */
+function asCompared(condition: RuleCondition): RuleCondition {
+  if (condition.kind === CONDITION_KIND.field) {
+    const { column, value } = condition;
+    return { ...condition, column: foldHeader(column), value: foldHeader(value) };
+  }
+  return condition.kind === CONDITION_KIND.description && condition.match !== TEXT_MATCH.pattern
+    ? { ...condition, text: foldHeader(condition.text) }
+    : condition;
 }
