@@ -93,7 +93,7 @@ _Decision._ A single classifier returns each line's treatment: `Income`, `Spendi
 
 1. Confirmed fraud? → `Excluded(fraud)` (FraudDetection)
 2. The account's own line, and the account is excluded from analysis? → `Excluded(account)` (Accounts)
-3. Confirmed transfer pair? → into an excluded account: savings or spending per that account's setting; otherwise `NeutralTransfer` (TransferPairing)
+3. Confirmed transfer pair? → into an excluded account: savings or spending per that account's setting; into an investment (a net worth entry): always savings (T1.6); otherwise `NeutralTransfer` (TransferPairing)
 4. Transfer out with no tracked destination? → savings or spending as marked (TransferPairing; PRD T1.13)
 5. Category under Income? → `Income` (Categories)
 6. Otherwise → `Spending(category)`; refunds are negative spending

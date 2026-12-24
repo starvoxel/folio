@@ -14,6 +14,7 @@
 import { isArchived, storedBalance, type Account, type AccountType } from '../shared/account.js';
 import {
   accountDefaults,
+  TRANSFER_TREATMENT,
   type HouseholdAccount,
   type TransferTreatment,
 } from '../modules/household/household-account.js';
@@ -149,10 +150,10 @@ function settleTreatment(
     return err({ code: FAILURE.choiceRequired });
   }
   if (includeInAnalysis) {
-    return ok({ includeInAnalysis, transferTreatment: 'notApplicable' });
+    return ok({ includeInAnalysis, transferTreatment: TRANSFER_TREATMENT.notApplicable });
   }
   const treatment = asked.transferTreatment ?? defaults?.transferTreatment;
-  if (treatment === undefined || treatment === 'notApplicable') {
+  if (treatment === undefined || treatment === TRANSFER_TREATMENT.notApplicable) {
     return err({ code: FAILURE.choiceRequired });
   }
   return ok({ includeInAnalysis, transferTreatment: treatment });

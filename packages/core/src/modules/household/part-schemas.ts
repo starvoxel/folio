@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { sumMoney } from '../../domain/money.js';
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
+import { TRANSFER_TREATMENT } from './household-account.js';
 import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
 import { SUSPICIOUS_CODE, type SuspiciousCode } from './import/suspicious-checks.js';
 import {
@@ -32,7 +33,7 @@ export const accountSettingsPartSchema = z.array(
     id: accountId,
     provider: z.string().nullable(),
     includeInAnalysis: z.boolean(),
-    transferTreatment: z.enum(['notApplicable', 'savings', 'spending']),
+    transferTreatment: z.enum(TRANSFER_TREATMENT),
   }),
 );
 

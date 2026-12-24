@@ -84,6 +84,7 @@ export {
   type StartingBalance,
 } from './shared/account.js';
 export {
+  TRANSFER_TREATMENT,
   accountDefaults,
   type AccountDefaults,
   type HouseholdAccount,
@@ -218,7 +219,6 @@ export {
   type TransactionCommand,
 } from './modules/household/transaction-commands.js';
 export {
-  COUNTS_AS,
   EXCLUDED_REASON,
   TREATMENT,
   classifyMonth,

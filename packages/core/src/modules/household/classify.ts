@@ -16,7 +16,11 @@ import type { Id } from '../../domain/id.js';
 import { yearMonthOf, type YearMonth } from '../../domain/local-date.js';
 import type { Money } from '../../domain/money.js';
 import { INCOME_CATEGORY_ID } from './category.js';
-import type { HouseholdAccount } from './household-account.js';
+import {
+  TRANSFER_TREATMENT,
+  type HouseholdAccount,
+  type TransferTreatment,
+} from './household-account.js';
 import type { LineRef, Transaction, TransactionLine } from './transaction.js';
 
 /** The ways a line can count. */
@@ -48,20 +52,26 @@ export type Treatment =
   | { readonly kind: typeof TREATMENT.excluded; readonly reason: ExcludedReason };
 
 /** What money leaving the included accounts can count as (T1.5, T1.13). */
-export const COUNTS_AS = { savings: 'savings', spending: 'spending' } as const;
-
-/** One of the values of `COUNTS_AS`. */
-export type CountsAs = (typeof COUNTS_AS)[keyof typeof COUNTS_AS];
+export type CountsAs = Exclude<TransferTreatment, typeof TRANSFER_TREATMENT.notApplicable>;
 
 /** The kinds of answer transfer pairing gives about a line. */
-export const TRANSFER_ANSWER = { paired: 'paired', markedOut: 'markedOut' } as const;
+export const TRANSFER_ANSWER = {
+  paired: 'paired',
+  toInvestment: 'toInvestment',
+  markedOut: 'markedOut',
+} as const;
 
-/** What transfer pairing says about a line: its confirmed pair, or how it was marked. */
+/** What transfer pairing says about a line: where its money went, or how it was marked. */
 export type TransferAnswer =
   | {
       readonly kind: typeof TRANSFER_ANSWER.paired;
       /** The account of the pair's other line. */
       readonly otherAccountId: Id<'Account'>;
+    }
+  | {
+      /** Into an investment: a net worth entry, which has no setting and is always savings (T1.6). */
+      readonly kind: typeof TRANSFER_ANSWER.toInvestment;
+      readonly entryId: Id<'Entry'>;
     }
   | { readonly kind: typeof TRANSFER_ANSWER.markedOut; readonly countsAs: CountsAs };
 
@@ -96,7 +106,7 @@ type Step = (question: Question) => Treatment | null;
 const STEPS: readonly Step[] = [
   confirmedFraud,
   excludedAccount,
-  confirmedPair,
+  confirmedTransfer,
   markedTransferOut,
   incomeCategory,
 ];
@@ -206,17 +216,21 @@ function excludedAccount(question: Question): Treatment | null {
 
 /**
  * Step 3: a confirmed pair is neutral (T1.8), unless its money goes into an excluded account, whose
- * setting then decides (T1.5).
+ * setting then decides (T1.5), or into an investment, which is savings (T1.6).
  * @param question - The line.
- * @returns The transfer's treatment, or null when the line is not paired.
+ * @returns The transfer's treatment, or null when the line is in none.
  */
-function confirmedPair(question: Question): Treatment | null {
+function confirmedTransfer(question: Question): Treatment | null {
   const answer = question.areas.transferOf(question.ref);
+  if (answer?.kind === TRANSFER_ANSWER.toInvestment) {
+    return { kind: TREATMENT.savings };
+  }
   if (answer?.kind !== TRANSFER_ANSWER.paired) {
     return null;
   }
   const other = question.areas.accountSettings(answer.otherAccountId);
-  return question.line.amount < 0 && other !== null && other.transferTreatment !== 'notApplicable'
+  const intoExcluded = question.line.amount < 0 && other?.includeInAnalysis === false;
+  return intoExcluded && other.transferTreatment !== TRANSFER_TREATMENT.notApplicable
     ? movedOut(other.transferTreatment, question.line)
     : { kind: TREATMENT.neutralTransfer };
 }
@@ -251,7 +265,7 @@ function incomeCategory(question: Question): Treatment | null {
  * @returns The treatment; spending keeps the line's category.
  */
 function movedOut(countsAs: CountsAs, line: TransactionLine): Treatment {
-  return countsAs === COUNTS_AS.savings
+  return countsAs === TRANSFER_TREATMENT.savings
     ? { kind: TREATMENT.savings }
     : { kind: TREATMENT.spending, categoryId: line.categoryId };
 }
