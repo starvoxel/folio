@@ -18,12 +18,12 @@ key_files:
 
 ## Install hardening
 
-| Guard                                                                                                                                                     | Where                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Dependency install scripts are blocked unless `allowScripts` lists them. `esbuild`'s is denied: it only speeds up its launcher, and `tsx` runs without it | root `package.json`                |
-| Releases younger than seven days are refused (`min-release-age`), and so are unknown npm settings                                                         | `.npmrc`                           |
-| CI installs from the lockfile (`npm ci`) and verifies registry signatures                                                                                 | `ci.yml`                           |
-| CI fails unless npm refuses a probe dependency that has an install script                                                                                 | `scripts/check-install-policy.mjs` |
+| Guard                                                                                                                                                     | Where                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Dependency install scripts are blocked unless `allowScripts` lists them. `esbuild`'s is denied: it only speeds up its launcher, and `tsx` runs without it | `.npmrc`, with the list in the root `package.json` |
+| Releases younger than seven days are refused (`min-release-age`), and so are unknown npm settings                                                         | `.npmrc`                                           |
+| CI installs from the lockfile (`npm ci`) and verifies registry signatures                                                                                 | `ci.yml`                                           |
+| CI fails unless npm refuses a probe dependency that has an install script                                                                                 | `scripts/check-install-policy.mjs`                 |
 
 No stable Node bundles npm 12 yet, so CI and `scripts/install-node.sh`, which sets up cloud sessions, install it explicitly. That script verifies Node's checksum and takes the newest LTS release without the seven-day wait, because Node ships security fixes as point releases.
 
@@ -50,8 +50,8 @@ flowchart TD
   age --> pr["Dependabot pull request,<br/>coupled packages grouped"]
   pr --> checks["Required checks"]
   checks --> group{"In a patches<br/>group?"}
-  group -->|yes| auto["Merged automatically"]
-  group -->|no| person["Reviewed by a person"]
+  group -->|"yes, merged<br/>automatically"| main["main"]
+  group -->|no| person["Reviewed and<br/>merged by a person"] --> main
 ```
 
 - _Schedule._ npm weekly, GitHub Actions daily.

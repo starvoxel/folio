@@ -23,7 +23,7 @@ flowchart LR
   folio -->|"copies"| backups[("Backups")]
   folio <--> prefs[("Machine<br/>preferences")]
   folio -.-> lookup["Online merchant lookup"]
-  folio -.-> server["Household-hosted server"]
+  folio <-.-> server["Household-hosted server"]
 ```
 
 Dashed lines are ideas for later, not part of v1.
