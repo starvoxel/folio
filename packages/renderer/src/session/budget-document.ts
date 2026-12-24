@@ -83,8 +83,8 @@ export interface BudgetDocument {
   lockedMonths(): readonly YearMonth[];
   /** What staging an import asks the rest of the household: transfer matching (I1.14). */
   importSeams(): ImportSeams;
-  /** Every likely transfer in the budget now. Nothing about them is stored (T1.1). */
-  findTransfers(): readonly TransferMatch[];
+  /** Every likely transfer in a state of the budget. Nothing about them is stored (T1.1). */
+  findTransfers(model: BudgetModel): readonly TransferMatch[];
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /**
@@ -130,7 +130,7 @@ export function createBudgetDocument(
       ...NULL_SEAMS,
       transfers: matching.seam(store.getState().model, context().lockedMonths),
     }),
-    findTransfers: () => matching.find(store.getState().model, context().lockedMonths),
+    findTransfers: (model) => matching.find(model, context().lockedMonths),
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {

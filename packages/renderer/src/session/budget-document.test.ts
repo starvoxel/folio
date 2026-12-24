@@ -172,10 +172,10 @@ describe('BudgetDocument', () => {
         { transactionId: other.id, line: 0 },
       ]);
       expect(document.store.getState().model).toBe(model);
-      expect(document.findTransfers()).toEqual([]);
+      expect(document.findTransfers(model)).toEqual([]);
 
       document.dispatch(confirmImportCommand(draft, CHOSEN_FILE.hash, countingIds()));
-      expect(document.findTransfers()).toHaveLength(1);
+      expect(document.findTransfers(document.store.getState().model)).toHaveLength(1);
       expect(document.store.getState().model.transfers).toEqual([]);
     });
   });

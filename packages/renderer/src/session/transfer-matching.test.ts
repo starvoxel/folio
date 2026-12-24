@@ -64,6 +64,18 @@ describe('createTransferMatching', () => {
     });
   });
 
+  describe('theSameBudgetAskedAgain', () => {
+    it('isSearchedAndLoggedOnceUntilItOrTheLocksChange', () => {
+      const { logged, matching } = setup({ find: () => [match] });
+      matching.find(model, []);
+      matching.find(model, []);
+      expect(logged).toHaveLength(1);
+      matching.find(model, [LOCKED]);
+      matching.find({ ...model }, [LOCKED]);
+      expect(logged).toHaveLength(3);
+    });
+  });
+
   describe('aSearchThatFails', () => {
     it('logsItAndSuggestsNothing', () => {
       const { logged, matching } = setup({});
