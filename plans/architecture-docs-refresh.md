@@ -9,11 +9,11 @@
 
 ## Goal
 
-The 19 arc42 docs in `knowledge/architecture/` hold about 19,000 words and one diagram, an ASCII one. Explain structure and flow with diagrams, and cut the text to what a reader cannot get from the diagram or the code.
+The 19 arc42 docs in `knowledge/architecture/` hold about 21,000 words and one diagram, an ASCII one. Explain structure and flow with diagrams, and cut the text to what a reader cannot get from the diagram or the code.
 
 ## Scope
 
-- In: all 19 docs; the code letter G in `PLANS.md` and `project-standards.md`.
+- In: all 19 docs, as they stand on top of #219; a rule in `project-standards.md` that keeps new text this way (diagram first, and the keep and cut table below); the code letter G in `PLANS.md` and `project-standards.md`.
 - Out: code changes; new decisions; splitting, renaming or renumbering docs; `knowledge/product/`, `knowledge/research/` and other plans.
 
 ## Approach
@@ -34,9 +34,9 @@ AD numbers, file names and every heading that something links to stay as they ar
 
 ### Sample: AD-4, from 09.02
 
-This replaces the whole AD-4 section, 520 words, with about 160 words and a diagram.
+This replaces the whole AD-4 section, about 560 words, with about 170 words and a diagram.
 
-> _Decision._ Every change to the model is a command. Its planner turns it into a change set, and one lock guard refuses a change set that touches a locked month. C1.12, H1.8, I1.11 and T1.11 are therefore one check, not many.
+> _Decision._ Every change to the model is a command. Its planner turns it into a change set, and one lock guard refuses a change set that touches a locked month. C1.12, H1.8, I1.11 and T1.11 are therefore one check, not many. A second check inside the domain types is planned ([month-end plan](month-end-review-and-locking.md), milestone 1).
 >
 > _(diagram below)_
 >
@@ -60,14 +60,14 @@ flowchart TD
 
 ## Milestones
 
-One pull request each, stacked in order. For every milestone:
+One pull request each, stacked in order, the first on #219. For every milestone:
 
 - Acceptance criteria: the planned diagrams are there; everything in a "Keep" row above survives or is listed in the pull request with the reason it went; no link into the docs breaks. The word targets are guides, not gates.
 - Verified by: every Mermaid block renders, viewed as an image in light and dark; a script checks links and anchors across the repository; `aif index architecture --check` and `npm run check`; the independent reviewer compares old and new text for lost decisions and checks claims against the code.
 
 ### 1. Overview (01, 02, 02.01, 02.02, 03, 04, 11)
 
-4,500 words to about 2,700. The risk register, the constraints and the stack stay tables.
+4,600 words to about 2,700. Also adds the `project-standards.md` rule. The risk register, the constraints and the stack stay tables.
 
 | Doc   | Diagram                                                                      |
 | ----- | ---------------------------------------------------------------------------- |
@@ -78,17 +78,17 @@ One pull request each, stacked in order. For every milestone:
 
 ### 2. Domain (09, 09.01, 09.02, 09.03)
 
-4,300 words to about 2,300.
+5,800 words to about 3,000.
 
-| Doc   | Diagram                                                                                                      |
-| ----- | ------------------------------------------------------------------------------------------------------------ |
-| 09.01 | The import pipeline, with where a file is refused; the classifier as a decision tree                         |
-| 09.02 | The command path (above); what undo keeps and drops after a month closes, using the January to March example |
-| 09.03 | The records and how they refer to each other; how the current balance is worked out                          |
+| Doc   | Diagram                                                                                                                     |
+| ----- | --------------------------------------------------------------------------------------------------------------------------- |
+| 09.01 | The import pipeline, with where a file is refused; the classifier as a decision tree                                        |
+| 09.02 | The command path (above); what undo keeps and drops after a month closes, using the January to March example                |
+| 09.03 | The records and how they refer to each other; how the current balance is worked out; a transfer from suggestion to decision |
 
 ### 3. File, modules and host (09.04 to 09.07)
 
-4,900 words to about 2,600.
+5,300 words to about 2,800.
 
 | Doc   | Diagram                                                                                                             |
 | ----- | ------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ One pull request each, stacked in order. For every milestone:
 
 ### 4. UI, testing, privacy and logging (09.08 to 09.11)
 
-5,400 words to about 3,100.
+5,600 words to about 3,200.
 
 | Doc   | Diagram                                                                                          |
 | ----- | ------------------------------------------------------------------------------------------------ |
@@ -113,10 +113,13 @@ One pull request each, stacked in order. For every milestone:
 - Security: every rule in 09.10, the path grants in 09.06 and the limits in 09.05 survive, checked one by one in review.
 - Logging: none; no runtime change. The rules in 09.11 survive.
 
+## Decisions
+
+- Based on #219, the tip of the stack, not #220: the pull requests between them edit the same docs, and each would have had conflicts to resolve (Jeremy, 2026-12-24). If the stack grows before milestone 1 starts, ask again.
+- The rule in `project-standards.md` is in scope (Jeremy, 2026-12-24).
+
 ## Open questions
 
 For Jeremy:
 
-1. **Where in the stack?** Pull requests #201 to #219 make about 55 edits to these same docs. Based on #220 as asked, each of those ten branches gets conflicts to resolve when it takes this work in. Based on #219, the current tip, there are none, but the docs wait for the whole stack to merge. The plan assumes #220.
-2. **Keep it this way?** A short rule in `project-standards.md` (diagram first, and the keep and cut table) would stop the docs growing back. Recommended, added in milestone 1; not in scope unless approved.
-3. **AD-4 says "Domain types also refuse edits to locked lines as a second check".** The code has only the lock guard. Is the second check still planned, or should the claim go? The sample leaves it out.
+- AD-4 states a second check, in the domain types, as if it existed. It is not built; it is an acceptance criterion of the month-end plan's milestone 1. The sample says it is planned. Keep it planned, or drop it from both places?
