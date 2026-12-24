@@ -54,6 +54,8 @@ export const IMPORT_TEXT = {
   lockedRows: (count: number): string =>
     `${transactions(count)} in a closed month will be skipped. The rest can still be imported.`,
   pendingRows: (count: number): string => `${transactions(count)} still pending were left out.`,
+  lockedTransfers: (count: number, months: string): string =>
+    `${count === 1 ? '1 transaction looks' : `${String(count)} transactions look`} like a transfer whose other side is in a closed month (${months}). They will not be paired. To pair them, reopen the month first.`,
   signHint: 'Purchases and withdrawals should be negative. If they are not, do not import.',
   nothingToAdd: 'This file has no transaction to add.',
   dataThrough: (date: string): string => `After this import the account has data through ${date}.`,
@@ -84,7 +86,17 @@ export const ROW_MARK_TEXT = {
   duplicateKept: 'Duplicate, kept',
   locked: 'Closed month, skipped',
   suspicious: 'Check this',
+  transfer: 'Likely transfer',
+  transferLocked: 'Transfer, other side closed',
 } as const satisfies Readonly<Record<string, string>>;
+
+/**
+ * @param date - The day of the other side.
+ * @returns What a likely transfer matches; the pair itself is confirmed later (T1.2).
+ */
+export function transferDetail(date: string): string {
+  return `Matches an equal amount in another account on ${date}. Confirm it after the import.`;
+}
 
 const HOST_PROBLEM_TEXT: Readonly<
   Record<Exclude<FileProblem['kind'], typeof FILE_PROBLEM_KIND.invalid>, string>

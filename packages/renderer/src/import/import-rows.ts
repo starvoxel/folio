@@ -22,7 +22,7 @@ import {
 import { formatMoney } from '../app/money-label.js';
 import { formatDayLabel, formatMonthLabel } from '../app/month-label.js';
 import type { RowMark } from '../ui/fluent/index.js';
-import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
+import { IMPORT_TEXT, ROW_MARK_TEXT, transferDetail } from './import-messages.js';
 
 /**
  * Say what happens to a row and why: skipped, kept or new, then any suspicious flag with its
@@ -33,12 +33,34 @@ import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 export function rowMarks(row: DraftRow): readonly RowMark[] {
   return [
     { label: fateOf(row), tone: 'plain' },
+    ...transferMarks(row),
     ...row.suspicious.map((code): RowMark => ({
       label: ROW_MARK_TEXT.suspicious,
       tone: 'warning',
       detail: SUSPICIOUS_MESSAGES[code],
     })),
   ];
+}
+
+/**
+ * @param row - The row.
+ * @param row.transferSuggestion - The other side it may match.
+ * @returns The mark of a row that looks like a transfer (I1.14, T1.12), or none.
+ */
+function transferMarks({ transferSuggestion }: DraftRow): readonly RowMark[] {
+  if (transferSuggestion === null) {
+    return [];
+  }
+  const { date, lockedMonth } = transferSuggestion;
+  return lockedMonth === null
+    ? [
+        {
+          label: ROW_MARK_TEXT.transfer,
+          tone: 'plain',
+          detail: transferDetail(formatDayLabel(date)),
+        },
+      ]
+    : [{ label: ROW_MARK_TEXT.transferLocked, tone: 'warning' }];
 }
 
 /**
@@ -103,7 +125,12 @@ export function monthTexts(
 }
 
 /** The warnings a preview can carry. */
-export const IMPORT_WARNING = { gap: 'gap', locked: 'locked', pending: 'pending' } as const;
+export const IMPORT_WARNING = {
+  gap: 'gap',
+  locked: 'locked',
+  lockedTransfers: 'lockedTransfers',
+  pending: 'pending',
+} as const;
 
 /** A warning above the preview. None of them stops the import. */
 export interface ImportWarning {
@@ -112,8 +139,8 @@ export interface ImportWarning {
 }
 
 /**
- * Collect the warnings a draft calls for: missing days (I1.13), rows in a closed month (I1.11) and
- * pending rows left out (I1.9).
+ * Collect the warnings a draft calls for: missing days (I1.13), rows in a closed month (I1.11),
+ * transfers whose other side is in one (T1.12) and pending rows left out (I1.9).
  * @param draft - The draft.
  * @returns The warnings, most important first.
  */
@@ -130,6 +157,14 @@ export function warningsOf(draft: ImportDraft): readonly ImportWarning[] {
   }
   if (locked > 0) {
     warnings.push({ id: IMPORT_WARNING.locked, text: IMPORT_TEXT.lockedRows(locked) });
+  }
+  const lockedSides = draft.rows.flatMap(({ transferSuggestion }) =>
+    transferSuggestion?.lockedMonth == null ? [] : [transferSuggestion.lockedMonth],
+  );
+  if (lockedSides.length > 0) {
+    const months = [...new Set(lockedSides)].sort().map(formatMonthLabel).join(', ');
+    const text = IMPORT_TEXT.lockedTransfers(lockedSides.length, months);
+    warnings.push({ id: IMPORT_WARNING.lockedTransfers, text });
   }
   if (pendingDropped > 0) {
     warnings.push({ id: IMPORT_WARNING.pending, text: IMPORT_TEXT.pendingRows(pendingDropped) });

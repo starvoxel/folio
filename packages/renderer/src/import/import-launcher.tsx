@@ -16,7 +16,6 @@ import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 import {
   confirmImportCommand,
   importAccounts,
-  NULL_SEAMS,
   profilesOf,
   stageForAccount,
   suggestAccount,
@@ -91,7 +90,7 @@ function OpenImport(props: {
     stageForAccount(state.model, file.contents, into, {
       lockedMonths: document.lockedMonths(),
       thresholds: preferences.suspiciousThresholds,
-      seams: NULL_SEAMS,
+      seams: document.importSeams(),
     });
 
   const move = (step: (flow: ImportFlow) => ImportFlow): void => {

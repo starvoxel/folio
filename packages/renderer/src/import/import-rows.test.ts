@@ -13,6 +13,7 @@ import {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   importAccounts,
   includeRow,
+  id,
   localDate,
   NULL_SEAMS,
   stageForAccount,
@@ -33,6 +34,7 @@ import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 import {
   canChoose,
   dataThroughAfter,
+  IMPORT_WARNING,
   monthTexts,
   rowMarks,
   rowTexts,
@@ -108,6 +110,42 @@ describe('rowMarks', () => {
       expect(marks.slice(1).map((mark) => mark.detail)).toEqual([
         SUSPICIOUS_MESSAGES.foreignCurrency,
         SUSPICIOUS_MESSAGES.newMerchantLarge,
+      ]);
+    });
+  });
+});
+
+describe('aRowThatLooksLikeATransfer', () => {
+  const suggestion = {
+    counterpart: {
+      transactionId: id<'Transaction'>('dddddddd-0000-4000-8000-000000000001'),
+      line: 0,
+    },
+    date: localDate('2026-11-28'),
+    lockedMonth: null,
+  };
+  const lockedRow = firstRow(fresh, {
+    transferSuggestion: { ...suggestion, lockedMonth: NOVEMBER },
+  });
+
+  describe('theOtherSideInAnOpenMonth', () => {
+    it('isMarkedWithTheDayOfTheOtherSideAndRaisesNoWarning', () => {
+      const row = firstRow(fresh, { transferSuggestion: suggestion });
+      const [, mark] = rowMarks(row);
+      expect(mark?.label).toBe(ROW_MARK_TEXT.transfer);
+      expect(mark?.detail).toContain(formatDayLabel(suggestion.date));
+      expect(warningsOf({ ...fresh, rows: [row] })).toEqual([]);
+    });
+  });
+
+  describe('theOtherSideInAClosedMonth', () => {
+    it('isMarkedAndWarnsNamingTheMonthOnce', () => {
+      expect(rowMarks(lockedRow)[1]?.label).toBe(ROW_MARK_TEXT.transferLocked);
+      expect(warningsOf({ ...fresh, rows: [lockedRow, lockedRow] })).toEqual([
+        {
+          id: IMPORT_WARNING.lockedTransfers,
+          text: IMPORT_TEXT.lockedTransfers(2, formatMonthLabel(NOVEMBER)),
+        },
       ]);
     });
   });
