@@ -19,6 +19,7 @@ import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
+import { MAX_TRANSFER_WINDOW_DAYS } from '../modules/household/household-preferences.js';
 import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { KNOWN_MODULES } from './modules.js';
@@ -434,7 +435,10 @@ describe('decodeFolio', () => {
     });
 
     it('failNamingThePartWhenTheTransferWindowIsOutOfRange', async () => {
-      const model = { ...household, householdPreferences: { transferWindowDays: 32 } };
+      const model = {
+        ...household,
+        householdPreferences: { transferWindowDays: MAX_TRANSFER_WINDOW_DAYS + 1 },
+      };
       const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
