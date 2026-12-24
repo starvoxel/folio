@@ -6,9 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { execFile } from 'node:child_process';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -35,6 +37,21 @@ describe('writeFixtures', () => {
           .map((name) => FIXTURES[name].file)
           .sort(),
       );
+    });
+  });
+
+  describe('theScriptOutsideVite', () => {
+    it('loads', async () => {
+      const script = new URL('../support/write-fixtures.ts', import.meta.url).href;
+      const load = `await import(${JSON.stringify(script)})`;
+      const run = promisify(execFile)(process.execPath, [
+        '--import',
+        'tsx',
+        '--input-type=module',
+        '--eval',
+        load,
+      ]);
+      await expect(run).resolves.toMatchObject({ stderr: '' });
     });
   });
 

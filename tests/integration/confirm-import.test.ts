@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,6 +33,7 @@ import type { DecodeFailure } from '../../packages/core/src/file/failures.js';
 import { SHIPPED_REGISTRY } from '../../packages/core/src/file/module-registry.js';
 import { testDigest } from '../../packages/core/src/file/test-digest.js';
 import { unwrapResult, type Result } from '../../packages/core/src/support/result.js';
+import { BUNDLED_PROFILES } from '../../packages/core/src/modules/household/import/bundled-profiles.js';
 import { confirmImportCommand } from '../../packages/core/src/modules/household/import/confirm-import.js';
 import { readCsv } from '../../packages/core/src/modules/household/import/csv-reader.js';
 import {
@@ -40,10 +41,6 @@ import {
   detectProvider,
 } from '../../packages/core/src/modules/household/import/detect-provider.js';
 import { NULL_SEAMS } from '../../packages/core/src/modules/household/import/import-seams.js';
-import {
-  providerProfileSchema,
-  type ProviderProfile,
-} from '../../packages/core/src/modules/household/import/provider-profile.js';
 import { readStatement } from '../../packages/core/src/modules/household/import/read-statement.js';
 import {
   stageImport,
@@ -53,11 +50,6 @@ import { decodeCsvBytes } from '../../packages/core/src/modules/household/import
 import { PREFERENCE_COMMAND } from '../../packages/core/src/modules/household/preference-commands.js';
 
 const FIXTURE = new URL('../fixtures/csv/providers/eq-bank.csv', import.meta.url);
-// Read from disk, since the bundled list is gathered by Vite's glob, which plain tsc does not type.
-const PROFILES_DIR = new URL(
-  '../../packages/core/src/modules/household/import/profiles/',
-  import.meta.url,
-);
 const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-0000000000aa');
 const clock = fixedClock(localDate('2026-12-24'), 1_798_000_000_000);
 const context: CommandContext = {
@@ -100,7 +92,7 @@ async function stageFixture(
 ): Promise<{ readonly draft: ImportDraft; readonly hash: string }> {
   const bytes = new Uint8Array(await readFile(FIXTURE));
   const table = unwrapResult(readCsv(unwrapResult(decodeCsvBytes(bytes))));
-  const detection = detectProvider(table, await bundledProfiles());
+  const detection = detectProvider(table, BUNDLED_PROFILES);
   if (detection.kind !== DETECTION_KIND.matched) {
     throw new Error('The fixture did not detect');
   }
@@ -133,18 +125,6 @@ async function importFixture(): Promise<{
   });
   const outcome = unwrapResult(applyCommand(withAccount, command, context));
   return { outcome, audit: auditEntryFor(command.kind, outcome.changeSet, clock) };
-}
-
-/**
- * @returns The bundled provider profiles, read from their folder.
- */
-async function bundledProfiles(): Promise<readonly ProviderProfile[]> {
-  const names = (await readdir(PROFILES_DIR)).filter((name) => name.endsWith('.json'));
-  return Promise.all(
-    names.map(async (name) =>
-      providerProfileSchema.parse(JSON.parse(await readFile(new URL(name, PROFILES_DIR), 'utf8'))),
-    ),
-  );
 }
 
 /**
