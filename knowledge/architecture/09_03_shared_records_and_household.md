@@ -35,32 +35,113 @@ key_files:
 
 > How the records the shared core and the household module keep are built on the command seam of AD-4. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
 
+## Records
+
+```mermaid
+erDiagram
+  ACCOUNT ||--o| HOUSEHOLD-SETTINGS : "has, by the same id"
+  ACCOUNT |o--o{ OBSERVATION : "is valued by"
+  ACCOUNT ||--o{ TRANSACTION : "holds"
+  TRANSACTION ||--|{ LINE : "sums to"
+  CATEGORY |o--o{ LINE : "categorizes"
+  CATEGORY |o--o{ CATEGORY : "has subcategories"
+  CATEGORY ||--o{ RULE : "is set by"
+  LINE }|--o{ TRANSFER-DECISION : "is decided by"
+```
+
+Accounts and observations belong to the shared core; the rest belong to the household module. An observation may value a net worth entry instead of an account.
+
 ## Accounts and their household settings
 
-An `Account` is the shared core's record: `id`, `name`, `type`, `owners`, `archivePeriods` and the starting balance. Its household settings (`provider`, `includeInAnalysis`, `transferTreatment`, and `importOrder`, the place of its latest import among all imports) are a `HouseholdAccount` keyed by the account's id in the household `account-settings` part, so an account exists and archives with none (`addAccount` with `household: null`; omitted means the type's defaults). `owners` is a list of bare `Id<'Person'>`: empty is the household, two make a joint account, an id nothing explains is kept, and a repeat is refused. Editing household fields of an account with no settings is refused (`noHouseholdSettings`), and deleting an account removes its settings in the same change set. The account types are `chequing`, `savings`, `creditCard` and `other`; investments, mortgages and other loans are net worth entries, so no type or default refers to one. The core applies the change parts of its own records, and `HOUSEHOLD_CHANGES` those of the household's; any part is inverted by swapping its before and after.
+An `Account` needs no module: its household settings are a separate record under the same id, so an account can exist and be archived with none. Editing the household fields of such an account is refused, and deleting an account removes its settings and observations in the same change set.
 
-An account's archive history is a list of dated periods, and `isIncludedInMonth` reads it (S1.14, S1.15).
+- `owners` lists people's ids: none is the household, two make a joint account. No people record exists yet, so an unknown id is kept.
+- Investments, mortgages and other loans are net worth entries, never account types.
+- Archiving is a list of dated periods, because whether an account counts in a month depends on them (S1.14, S1.15).
 
 ## Observations
 
-A dated value for a subject (an account or a net worth entry) is one `Observation`: `id`, `subject`, `date`, `value`, `source` (`imported`, `confirmed` or `entered`; `imported` is any file import, not only CSV) and an optional note. The known balance of an imported file, a confirmed balance and a typed valuation are all this record. `latestAtOrBefore` finds a subject's value as it stood at the end of a day (on one date the person's word beats a file, and among equals the later-added wins; a later observation never changes an earlier lookup) and `observationsFor` lists them. `addObservation` and `removeObservation` tag the month of the observation's date, so a locked month refuses them; deleting an account removes its observations in the same change set. The subject is not checked against accounts, since an entry belongs to another module. `confirmImport` also writes a file's known balances as month-tagged `imported` observations.
+An `Observation` is a dated value of an account or a net worth entry, true at the end of its day. A file's balance, a confirmed balance and a typed valuation are all this one record, told apart by `source`.
+
+- The value at a date is the latest one on or before it. On one date the person's word beats a file, then the later-added wins. A later observation never changes an earlier lookup.
+- Adding or removing one touches its date's month, so a locked month refuses it. Only an import's balances carry the month on the change part itself ([AD-5](09_02_commands_and_undo.md#ad-5-undo-replays-month-tagged-change-sets)).
+- The subject is not checked against accounts, since an entry belongs to another module.
 
 ## Transactions
 
-A `Transaction` is the household module's record of a bank row (AD-6): `id`, `accountId`, `date`, `description`, signed `amount`, the `source` fingerprint (file hash, line number, raw row text; the raw text stays in the file's `transactions` part only), one or more `lines` (amount, category or null, and `setBy`: `none`, `manual` or `rule`) that sum to the amount, the `suspicious` flag (the codes staging gave, and whether the person dismissed it) and the `fraud` mark with its note. Only an import adds transactions (`confirmImport`, [09_01_core_model_and_rules.md](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). `dismissSuspicious` dismisses an open flag (I1.22, so it does not reach the review queue of I1.23) and `confirmFraud` marks a transaction as fraud with a required note; the classifier then excludes it from every total (AD-3). Each is one part tagged with the transaction's month, so a locked month refuses it and it can be marked only through the guarded reopen. An account with transactions cannot be deleted or change type: the commands read the model's transactions.
+A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state check <<choice>>
+  [*] --> check: imported
+  check --> Normal: no check tripped
+  check --> Flagged: suspicious (I1.20)
+  Flagged --> Dismissed: dismissSuspicious
+  Normal --> Fraud: confirmFraud, note required
+  Flagged --> Fraud: confirmFraud
+  Dismissed --> Fraud: confirmFraud
+```
+
+Fraud leaves every total (AD-3). The commands are built; the review queue that will offer them (I1.23) is planned. A locked month refuses both, so marking one there will need the guarded reopen.
+
+An account with transactions cannot be deleted or change type.
 
 ## Transfers
 
-`suggestPairs` (`suggest-pairs.ts`) finds lines of equal and opposite amounts on two accounts within the household's transfer window (`householdPreferences.transferWindowDays`, 5 by default and 0 to 31, changed by `setTransferWindow`). It runs over every undecided line, not one month's, because the closest match of a line may be in the month before. The closest dates win and a tie goes to the earlier-imported line; a match that lost is still returned, marked as an alternative. Suggestions are worked out each time and never stored, so a new window or more imports need no migration. `undecidedLines` leaves out confirmed fraud and whatever the caller says is decided. `findTransfers` (`match-transfers.ts`) is the search over the whole budget; it names the locked month a side is in and leaves out pairs with both sides locked. `openLines` lists the lines a transfer can still be made of, and `pairCandidates` those one of them can be paired with by hand.
+Only decisions are stored. Suggestions are worked out each time, so a new window or another import needs no migration.
 
-Only decisions are stored: `transfers` holds `TransferDecision` records, each with an id, a kind and the lines it names by transaction id and position (`LineRef`). `confirmed` and `dismissed` name both sides of a pair, and `markedOut` one line with its destination: savings, spending or an investment's entry id, which is not checked because another module owns it. The commands are in `transfer-commands.ts`. `confirmPair` takes a suggestion or two lines picked by hand, however far apart, but always equal and opposite, on two accounts, not confirmed fraud and in no other transfer; it replaces an earlier dismissal. `dismissPair` keeps the pair from being suggested again and leaves each line free to match another. `unpair` and `unmarkTransferOut` take a decision back. A command touches the month of every line it names, so a pair with a locked side is refused by the lock guard with the month (T1.11). `transferAnswers` indexes the decisions for the classifier and the search; a pair whose other transaction a damaged file lost answers nothing. When a transaction is later split into lines, that command has to keep these positions true.
+```mermaid
+stateDiagram-v2
+  direction TB
+  state "Suggested, not stored" as Suggested
+  state "Marked as a transfer out" as Marked
+  [*] --> Undecided
+  Undecided --> Suggested: a line matches
+  Suggested --> Confirmed: confirmPair
+  Suggested --> Dismissed: dismissPair
+  Undecided --> Confirmed: confirmPair, picked by hand
+  Dismissed --> Confirmed: confirmPair, picked by hand
+  Confirmed --> Undecided: unpair
+  Undecided --> Marked: markTransferOut
+  Suggested --> Marked: markTransferOut
+  Marked --> Undecided: unmarkTransferOut
+```
 
-The Transfers view (`packages/renderer/src/modules/household/transfers/`) is on the Transactions page until the transactions themselves are, and then beside them. `transfer-view.ts` works out one list of suggestions and decisions, and the chosen month's lines that no decision covers, suggested ones included, since a line can be paired another way. `TransferList` shows it, and the review queue is to reuse it (transfers plan, decision 2). The view searches when it opens and after every change. An investment cannot be chosen as a destination yet, because the budget has no net worth entries.
+- **Suggesting** looks for equal and opposite amounts on two accounts within the household's window: 5 days by default, 0 to 31. The closest dates win and a tie goes to the earlier-imported line; a match that lost is still offered as an alternative. It searches every undecided line, because the closest match may be in the month before. A pair with both sides in locked months is left out.
+- **Confirming** by hand has no date limit, but the lines must still be equal and opposite, on two accounts, not fraud and in no other transfer.
+- **Dismissing** stops that pair from being suggested again. Each line may still match another or be marked out.
+- **Marking out** is for money whose destination is not tracked: it names savings, spending or an investment. The investment's id is not checked, because another module owns it. No investment can be chosen yet, since the budget has no net worth entries.
+- **Locks:** a decision touches the month of every line it names, so a pair with a locked side is refused, naming the month (T1.11).
+
+A decision names a line by transaction and position. Splitting a transaction, when it is built, has to keep those positions true. When a damaged file has lost one side of a pair, the decision is ignored and the other line is undecided again.
+
+The Transfers view is on the Transactions page and searches again after every change. The review queue is to reuse its list ([transfers plan](../../plans/transfers-and-savings.md), decision 2).
 
 ## Balances and the starting balance
 
-An account may carry a starting balance (S1.5): a signed amount and a date that stays empty until the first import is confirmed, when that `confirmImport` sets it to the day before the earliest imported row (`dateStartingBalance` sets one by hand); until then it can be entered, changed or skipped with `setStartingBalance`. A credit card is entered as an amount owed, typed positive, and stored negative. The current balance (S1.18) is the latest known balance (a file's balance column, a confirmed figure, or the dated starting balance; on one date the person's word wins over a file, which wins over a guess) plus the transactions dated after it, or `unknown` so the screen can offer to enter one. It reads the account's history through a narrow `AccountActivity` shape, which `accountActivity` fills from the model: the account's transactions and its observations (an `imported` one counts as a file's balance, a `confirmed` or `entered` one as the person's word). The covered-through date (I1.12) is the latest of those transactions, so an import or its undo moves it with nothing stored. The account detail (S1.17) collects it with the covered-through date and type, `pickableAccounts` leaves archived accounts out of pickers, and `snapshotAccountSettings` copies every household account's analysis settings so a month can freeze them when it closes, out of reach of later edits to the live account.
+The current balance is never stored (S1.18):
+
+```mermaid
+flowchart TD
+  start["Account"] --> known{"Any dated balance?<br/>file, person or starting"}
+  known -->|yes| latest["Take the latest"]
+  latest --> add["Add the transactions<br/>dated after it"]
+  add --> balance["Current balance"]
+  known -->|no| undated{"Undated starting balance<br/>and no transactions?"}
+  undated -->|yes| starting["The starting balance"]
+  undated -->|no| unknown["Unknown: the screen<br/>offers to enter one"]
+```
+
+On one date the person's word beats a file, which beats the starting balance.
+
+The starting balance (S1.5) has no date until the first import is confirmed, which sets it to the day before the earliest imported row. Until then it can be entered, changed or skipped. A credit card is entered as an amount owed, typed positive, and stored negative.
+
+The covered-through date (I1.12) is the account's latest transaction, so an import or its undo moves it with nothing stored. When closing is built, a month will freeze a copy of every account's analysis settings, out of reach of later edits.
 
 ## Category templates and copying
 
-The two starter category sets (Simple, Detailed household; every Detailed main category has subcategories) are bundled data in `packages/core/src/modules/household/`, and `instantiateTemplate` gives them fresh ids, Income keeping its fixed one. `applyTemplate`, in `category-commands.ts` with the other category commands, replaces the whole category set with a given list, checked for empty names, repeated ids, a third level and a missing Income, and refused with `categoryInUse` once anything refers to a category. That is read from the model (`categoriesInUse`), not passed in by the caller: today it finds the categories of transaction lines and rules, and the plan that adds months extends it without touching the commands or their callers. Setup lets the person switch categories off or edit them before applying; what is switched off is simply left out of the list, and later edits use the add, rename and remove commands. Copy from an existing file reads the other file through `decodeFolio` and keeps only its categories, with fresh ids, so its accounts, transactions and months never come across and a damaged or newer file fails as it does everywhere else. Rules are not copied yet; that is milestone 3 of the categorization plan.
+- The two starter sets, Simple and Detailed household, are bundled data that get fresh ids; Income keeps its fixed one.
+- Applying a set replaces every category, so it is refused once a line or a rule uses one. Setup lets the person switch categories off or edit them first.
+- Copying from another file takes only its categories, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).
