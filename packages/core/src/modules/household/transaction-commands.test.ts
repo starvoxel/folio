@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { contextWith } from '#tests/support/run-command.js';
-import { createBudget, type BudgetModel } from '../../budget/model.js';
+import type { BudgetModel } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { TRANSACTION_COMMAND, TRANSACTION_FAILURE } from './transaction-commands.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
@@ -22,6 +23,7 @@ import { id } from '../../domain/id.js';
 import { localDate, yearMonth, type YearMonth } from '../../domain/local-date.js';
 import { unwrapResult } from '../../support/result.js';
 import { SUSPICIOUS_CODE } from './import/suspicious-checks.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 
 const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-000000000001');
 const MISSING_ID = id<'Transaction'>('00000000-0000-4000-8000-0000000000ff');
@@ -118,7 +120,9 @@ describe('applyCommand', () => {
           contextWith(),
         ),
       );
-      expect(applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet))).toEqual(model);
+      expect(
+        applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet), SHIPPED_REGISTRY),
+      ).toEqual(model);
     });
 
     it('refusesAnEmptyNote', () => {

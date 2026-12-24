@@ -12,7 +12,7 @@
  */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
+import type { ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
@@ -26,6 +26,7 @@ import {
   type TransferDecision,
   type TransferDestination,
 } from './transfer-decision.js';
+import { HOUSEHOLD_CHANGE } from './changes.js';
 
 /** The kinds of the transfer commands. */
 export const TRANSFER_COMMAND = {
@@ -265,7 +266,10 @@ function isDismissalOf(
 }
 
 /** A change to one decision. */
-type DecisionPart = Extract<ChangePart, { readonly kind: typeof PART_KIND.transferDecision }>;
+type DecisionPart = Extract<
+  ChangePart,
+  { readonly kind: typeof HOUSEHOLD_CHANGE.transferDecision }
+>;
 
 /**
  * @param model - The model.
@@ -275,7 +279,7 @@ type DecisionPart = Extract<ChangePart, { readonly kind: typeof PART_KIND.transf
  */
 function additionOf(model: BudgetModel, value: TransferDecision, removed = 0): DecisionPart {
   return {
-    kind: PART_KIND.transferDecision,
+    kind: HOUSEHOLD_CHANGE.transferDecision,
     ...monthsOf(model, value),
     before: null,
     after: { index: model.transfers.length - removed, value },
@@ -289,7 +293,7 @@ function additionOf(model: BudgetModel, value: TransferDecision, removed = 0): D
  */
 function removalOf(model: BudgetModel, value: TransferDecision): DecisionPart {
   return {
-    kind: PART_KIND.transferDecision,
+    kind: HOUSEHOLD_CHANGE.transferDecision,
     ...monthsOf(model, value),
     before: { index: model.transfers.indexOf(value), value },
     after: null,

@@ -8,7 +8,8 @@
 
 /** A budget with two invented accounts whose transactions make every kind of transfer. */
 
-import { createBudget, type BudgetModel } from '../../packages/core/src/budget/model.js';
+import type { BudgetModel } from '../../packages/core/src/budget/model.js';
+import { createBudget } from '../../packages/core/src/budget/create-budget.js';
 import { COMMAND_KIND } from '../../packages/core/src/commands/command-kind.js';
 import { fixedClock } from '../../packages/core/src/domain/clock.js';
 import { id, type Id } from '../../packages/core/src/domain/id.js';

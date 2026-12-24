@@ -16,23 +16,21 @@ import {
   COMMAND_KIND,
   createStore,
   FAILURE,
-  NULL_SEAMS,
-  TRANSFER_COMMAND,
   type BudgetModel,
   type Command,
   type CommandContext,
   type CommandFailure,
   type CommandOutcome,
-  type ImportSeams,
   type Result,
   type Store,
-  type TransferMatch,
   type YearMonth,
 } from '@folio/core';
-import type { SaveTrigger } from '@folio/host-api';
+import type { FileEvent, SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
-import { createTransferMatching } from './transfer-matching.js';
+
+/** What a module logs when a command was refused, or null when it is not one it logs. */
+export type RefusalEvent = (command: Command, failure: CommandFailure) => FileEvent | null;
 
 /** What screens read of the open budget. */
 export interface BudgetDocumentState {
@@ -81,10 +79,8 @@ export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
   /** The months a command must not change, which an import lists and skips (I1.11). */
   lockedMonths(): readonly YearMonth[];
-  /** What staging an import asks the rest of the household: transfer matching (I1.14). */
-  importSeams(): ImportSeams;
-  /** Every likely transfer in a state of the budget. Nothing about them is stored (T1.1). */
-  findTransfers(model: BudgetModel): readonly TransferMatch[];
+  /** Log something a module did with this budget, as a closed event. */
+  report(event: FileEvent): void;
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /**
@@ -94,27 +90,19 @@ export interface BudgetDocument {
   save(trigger: SaveTrigger): Promise<Result<null, SaveFailure>>;
 }
 
-const TRANSFER_KINDS: ReadonlySet<string> = new Set(Object.values(TRANSFER_COMMAND));
-
-/**
- * @param command - A command.
- * @returns True when it decides something about a transfer.
- */
-function isTransferCommand(command: Command): boolean {
-  return TRANSFER_KINDS.has(command.kind);
-}
-
 /**
  * Make the document for a file that was just opened or created.
  * @param session - The file session that holds the file.
  * @param opened - What the session returned.
  * @param context - Supplies the locked months and the checks a command needs, read on every command.
+ * @param refusalEvents - What the modules log of a refused command.
  * @returns The document, clean.
  */
 export function createBudgetDocument(
   session: FileSession,
   opened: OpenedFile,
   context: () => CommandContext,
+  refusalEvents: readonly RefusalEvent[],
 ): BudgetDocument {
   const store = createStore<BudgetDocumentState>({
     model: opened.model,
@@ -122,15 +110,12 @@ export function createBudgetDocument(
     saving: false,
     saveFailure: null,
   });
-  const matching = createTransferMatching(session);
   return {
     store,
     lockedMonths: () => context().lockedMonths,
-    importSeams: () => ({
-      ...NULL_SEAMS,
-      transfers: matching.seam(store.getState().model, context().lockedMonths),
-    }),
-    findTransfers: (model) => matching.find(model, context().lockedMonths),
+    report: (event) => {
+      session.report(event);
+    },
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {
@@ -140,8 +125,13 @@ export function createBudgetDocument(
         command.kind === COMMAND_KIND.deleteAccount
       ) {
         session.reportReferenceRefused(command.id, result.error.modules);
-      } else if (result.error.code === FAILURE.monthLocked && isTransferCommand(command)) {
-        session.reportTransferRefused();
+      } else {
+        for (const eventOf of refusalEvents) {
+          const event = eventOf(command, result.error);
+          if (event !== null) {
+            session.report(event);
+          }
+        }
       }
       return result;
     },

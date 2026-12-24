@@ -13,7 +13,7 @@
 
 import type { BudgetModel } from '../budget/model.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
-import { TYPED_PARTS } from '../file/parts.js';
+import { isTyped } from '../file/parts.js';
 import { err, ok } from '../support/result.js';
 import { PART_KIND, type ChangePart } from './change-set.js';
 import type { COMMAND_KIND } from './command-kind.js';
@@ -48,7 +48,7 @@ export function planEnableModule(
         !spec.carried &&
         !Object.hasOwn(model.moduleParts, spec.name),
     )
-    .filter((spec) => !TYPED_PARTS.has(spec.name))
+    .filter((spec) => !isTyped(spec))
     .map((spec) => ({
       kind: PART_KIND.modulePart,
       scope: 'global',

@@ -22,8 +22,6 @@ import {
   moneyToDecimalString,
   ok,
   parseMoney,
-  profileOfProvider,
-  profilesOf,
   type Account,
   type AccountActivity,
   type AccountDetail,
@@ -31,9 +29,11 @@ import {
   type Command,
   type Id,
   type LocalDate,
-  type ProviderProfile,
   type Result,
 } from '@folio/core';
+
+import type { AccountFact } from '../module-host/ui-module-host.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 /** What a button on the detail view can do to an account. */
 export const ACCOUNT_ACTION = {
@@ -52,12 +52,17 @@ export const ACTION_IS_RISKY: Readonly<Record<AccountAction, boolean>> = {
   [ACCOUNT_ACTION.delete]: true,
 };
 
+/** A module's fact about one account, written out. */
+export interface ShownFact extends Omit<AccountFact, 'valueOf'> {
+  readonly value: string;
+}
+
 /** One account as a row of the list, or as the detail view. */
 export interface AccountSummary {
   readonly account: Account;
   readonly detail: AccountDetail;
-  /** The profile its provider names, or null when it names none. */
-  readonly profile: ProviderProfile | null;
+  /** What the modules show about it, in registration order. */
+  readonly facts: readonly ShownFact[];
 }
 
 /** The Accounts page's two lists (S1.14): archived accounts go in their own, collapsed one. */
@@ -106,11 +111,13 @@ function summarise(
   account: Account,
   activity: AccountActivity,
 ): AccountSummary {
-  const household = model.householdAccounts.find((settings) => settings.id === account.id) ?? null;
   return {
     account,
-    detail: accountDetail(account, household, activity),
-    profile: profileOfProvider(household?.provider ?? null, profilesOf(model.householdPreferences)),
+    detail: accountDetail(account, activity),
+    facts: UI_REGISTRY.accountFacts.map(({ valueOf, ...fact }) => ({
+      ...fact,
+      value: valueOf(model, account.id),
+    })),
   };
 }
 
