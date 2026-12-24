@@ -219,6 +219,28 @@ export {
   type TransferDestination,
   type TransferOut,
 } from './modules/household/transfer-decision.js';
+export {
+  compilePattern,
+  MAX_PATTERN_LENGTH,
+  PATTERN_FAILURE,
+  type PatternFailure,
+} from './modules/household/rules/pattern.js';
+export {
+  CONDITION_KIND,
+  TEXT_MATCH,
+  type Rule,
+  type RuleCondition,
+  type TextMatch,
+} from './modules/household/rules/rule.js';
+export {
+  createRuleEngine,
+  type RuleEngine,
+  type RuleLine,
+  type RuleMatch,
+  type RuleOutcome,
+  type UnusableRule,
+} from './modules/household/rules/rule-engine.js';
+export { orderRules, shadowedRules } from './modules/household/rules/rule-order.js';
 export { lineKey } from './modules/household/transaction.js';
 export { transferAnswers, type TransferAnswers } from './modules/household/transfer-answers.js';
 export {

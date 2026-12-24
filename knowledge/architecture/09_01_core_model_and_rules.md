@@ -24,6 +24,11 @@ key_files:
   - packages/core/src/modules/household/import/import-account.ts
   - packages/core/src/modules/household/import/suspicious-checks.ts
   - packages/core/src/modules/household/import/merchant-key.ts
+  - packages/core/src/modules/household/rules/rule.ts
+  - packages/core/src/modules/household/rules/rule-schema.ts
+  - packages/core/src/modules/household/rules/rule-order.ts
+  - packages/core/src/modules/household/rules/rule-engine.ts
+  - packages/core/src/modules/household/rules/pattern.ts
   - packages/core/src/modules/household/import/import-seams.ts
   - packages/core/src/modules/household/match-transfers.ts
   - packages/core/src/modules/household/import/confirm-import.ts
@@ -90,9 +95,11 @@ _Consequences._ The preview is the real import run as a dry run, so they cannot 
 
 ## AD-9. Rules run in a computed order
 
-_Decision._ The engine builds its evaluation order in memory from the rules and the C1.7 precedence: more conditions first, then provider rules before shared rules, then manual priority for remaining ties only. Nobody maintains the ordered list. Patterns are regular expressions. JavaScript's built-in `RegExp` has no match timeout and can backtrack catastrophically, so user-written patterns run on a linear-time engine (RE2 compiled to WebAssembly) or in a time-limited worker, and the choice is made at implementation. Rule-impact previews (C1.8, C1.9) are the same engine run as a dry run over open months.
+_Decision._ The engine builds its evaluation order in memory from the rules and the C1.7 precedence: more conditions first, then provider rules before shared rules, then manual priority for remaining ties only. Nobody maintains the ordered list. Patterns are regular expressions. JavaScript's built-in `RegExp` has no match timeout and can backtrack catastrophically, so user-written patterns run on re2js, a linear-time RE2 written in plain JavaScript (Jeremy, 2026-12-24). It was chosen over RE2 compiled to WebAssembly, which needs a content security policy exception and loads asynchronously, and over a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern using one is refused as invalid. Rule-impact previews (C1.8, C1.9) are the same engine run as a dry run over open months.
 
-To keep a large rule set manageable, the Rules screen groups rules by category and provider profile, has search, shows each rule's match count and last match, flags rules with no matches in 12 months, and detects shadowed rules (rules that can never win).
+_As built._ The code is in `modules/household/rules/`. `compilePattern` is the only caller of re2js. A pattern is refused when it is empty, over 200 characters, not valid RE2 or over 500 compiled steps, and it does not run on a description over 500 characters; steps times characters bounds the work of a match, so no timer is needed. `createRuleEngine` orders the enabled rules, compiles each pattern once and evaluates lines without I/O, a clock or the model. The rule id settles a tie that priority leaves, so the order never depends on how rules are listed. A line categorized by hand is skipped (C1.11). A rule read from a file with a pattern the engine refuses never matches and is reported by id and code, so it cannot stop the budget opening; a rule passed over because the description is too long is reported by id. Core does not log: the caller logs those ids at Warn and the counts and timings at Debug, never the pattern or the description. `shadowedRules` compares conditions two rules at a time, so it can miss a shadowed rule but never names one that can win. Nothing calls the engine yet; commands, the import seam and the Rules screen are later milestones of the [categorization plan](../../plans/categorization.md).
+
+To keep a large rule set manageable, the Rules screen will group rules by category and provider profile, have search, show each rule's match count and last match, flag rules with no matches in 12 months, and show shadowed rules (rules that can never win).
 
 _Consequences._ Performance is not a concern at household scale (thousands of rules against thousands of rows is well under a second).
 
