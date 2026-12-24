@@ -30,7 +30,6 @@ import {
   type KnownBalance,
   type PostedAmount,
 } from './account-balance.js';
-import type { HouseholdAccount } from './household-account.js';
 import type { BudgetModel } from '../../budget/model.js';
 import { createBudget } from '../../budget/create-budget.js';
 import { OBSERVATION_SOURCE } from '../../shared/observation.js';
