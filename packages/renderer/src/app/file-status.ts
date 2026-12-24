@@ -8,11 +8,12 @@
 
 /** What the top bar says about the open file: its name, or that none is open, and its save state. */
 
-/** The fixed texts of the file status. */
+import type { SaveStatus } from '../session/budget-document.js';
+import { SAVE_STATUS_TEXT } from './save-text.js';
+
+/** The fixed texts of the file status; the save states are in `SAVE_STATUS_TEXT`. */
 export const FILE_STATUS_TEXT = {
   noFile: 'No budget open',
-  saved: 'Saved',
-  unsaved: 'Unsaved changes',
 } as const;
 
 /** The top bar's title and the save state beside it; null when there is nothing to report. */
@@ -22,15 +23,14 @@ export interface FileStatus {
 }
 
 /**
- * Describe the open file for the top bar. Nothing is saved on its own yet, so the status never
- * claims an autosave.
+ * Describe the open file for the top bar.
  * @param fileName - The open file's name, or null when none is open.
- * @param unsaved - Whether the open budget has changes the file does not have.
+ * @param saveStatus - What the save indicator shows; null while no budget is open.
  * @returns The title and the save state.
  */
-export function fileStatus(fileName: string | null, unsaved: boolean): FileStatus {
-  if (fileName === null) {
-    return { title: FILE_STATUS_TEXT.noFile, status: null };
+export function fileStatus(fileName: string | null, saveStatus: SaveStatus | null): FileStatus {
+  if (fileName === null || saveStatus === null) {
+    return { title: fileName ?? FILE_STATUS_TEXT.noFile, status: null };
   }
-  return { title: fileName, status: unsaved ? FILE_STATUS_TEXT.unsaved : FILE_STATUS_TEXT.saved };
+  return { title: fileName, status: SAVE_STATUS_TEXT[saveStatus] };
 }

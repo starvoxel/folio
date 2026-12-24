@@ -63,7 +63,7 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 - Depends on: setup and accounts milestone 3 (real save and open); Electron foundations milestone 3 for drops.
 - Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, the save after a confirmed import (H1.6.4), the account detail's Import button (S1.21), and the last setup step of S1.8 using the same dialog.
-- Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import once the save runs (at once if the last save is older than the minimum gap, otherwise when the gap ends; tested with a fixed clock and the mock host), and two imports inside the gap produce one save; setup's last step imports through the same code path as the normal dialog (no copy).
+- Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import once the save runs (at once if the last save is older than the minimum gap, otherwise when the gap ends; tested with a fixed clock and the mock host), and two imports inside the gap produce one save; setup's last step imports through the same code path as the normal dialog (no copy). Saving a 30,000-transaction household keeps every task on the page's thread under 50 ms, extending the long-task check in `tests/integration/saving.test.ts` with a transaction fixture (moved from [app shell](app-shell-and-settings.md) milestone 2, Jeremy, 2026-12-18; milestone 5 rather than 3, since milestone 3 was under way, Jeremy, 2026-12-19).
 - Verified by: the end-to-end scenarios in the regression suite, milestone 3.
 
 ### 6. Provider profiles in Settings

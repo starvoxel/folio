@@ -7,7 +7,7 @@
 // ------------------------------
 
 import { COMMAND_KIND, decodeFolio, fixedClock, id, localDate, MODULE } from '@folio/core';
-import { createMockHost, type FileRef, type HostApi } from '@folio/host-api';
+import { createMockHost, SAVE_TRIGGER, type FileRef, type HostApi } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -143,6 +143,63 @@ describe('subscribe', () => {
       host.controls.queueSaveDialog(where);
       await controller.createBudget('Plan', [MODULE.household], []);
       expect(calls).toBe(0);
+    });
+  });
+});
+
+describe('requestSave', () => {
+  describe('noBudgetOpen', () => {
+    it('answersNull', async () => {
+      expect(await setup().controller.requestSave(SAVE_TRIGGER.manual)).toBeNull();
+    });
+  });
+
+  describe('anEditedBudget', () => {
+    it('savesItAtOnceForAManualSave', async () => {
+      const { host, controller } = setup();
+      host.controls.queueSaveDialog(where);
+      await controller.createBudget('Plan', [MODULE.household], []);
+      controller.current?.dispatch(addAccount);
+      expect(await controller.requestSave(SAVE_TRIGGER.manual)).toEqual({ ok: true, value: null });
+      expect(controller.current?.store.getState().dirty).toBe(false);
+    });
+  });
+});
+
+describe('close', () => {
+  describe('anEditedBudget', () => {
+    it('dropsTheChangesAndReleasesTheLock', async () => {
+      const { host, controller } = setup();
+      host.controls.queueSaveDialog(where);
+      await controller.createBudget('Plan', [MODULE.household], []);
+      const saved = host.controls.fileBytes(where.path);
+      controller.current?.dispatch(addAccount);
+      let calls = 0;
+      controller.subscribe(() => {
+        calls += 1;
+      });
+      await controller.close();
+      expect(controller.current).toBeNull();
+      expect(calls).toBe(1);
+      expect(host.controls.heldLocks).toEqual([]);
+      expect(host.controls.fileBytes(where.path)).toEqual(saved);
+    });
+  });
+
+  describe('duringASave', () => {
+    it('waitsForTheSaveBeforeLettingGoOfTheLock', async () => {
+      const { host, controller } = setup();
+      host.controls.queueSaveDialog(where);
+      await controller.createBudget('Plan', [MODULE.household], []);
+      controller.current?.dispatch(addAccount);
+      const saving = controller.requestSave(SAVE_TRIGGER.manual);
+      await controller.close();
+      expect(await saving).toEqual({ ok: true, value: null });
+      const decoded = await decodeFolio(host.controls.fileBytes(where.path) ?? new Uint8Array(), {
+        digest: webDigest,
+      });
+      expect(decoded.ok && decoded.value.model.accounts).toHaveLength(1);
+      expect(host.controls.heldLocks).toEqual([]);
     });
   });
 });

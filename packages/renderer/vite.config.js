@@ -21,6 +21,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // The save worker is a module like the page, so it shares the page's chunks (H1.6.5).
+  worker: { format: 'es' },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

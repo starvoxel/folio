@@ -61,6 +61,7 @@ export const testIds = {
     menuItem: (command: string): string => `topbar-menu-${command}`,
     fileName: 'topbar-file-name',
     saveStatus: 'topbar-save-status',
+    saveNotice: 'topbar-save-notice',
     undo: 'topbar-undo',
     redo: 'topbar-redo',
     importCsv: 'topbar-import-csv',
@@ -121,5 +122,6 @@ export const testIds = {
   dialog: {
     resetSettings: 'dialog-reset-settings',
     deleteAccount: 'dialog-delete-account',
+    closePrompt: 'dialog-close-prompt',
   },
 } as const;

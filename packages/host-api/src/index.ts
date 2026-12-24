@@ -16,7 +16,8 @@ export {
   HOST_ERROR_CODE,
   hostErrorCode,
   OPEN_FAILURE_REASON,
-  OPEN_FAILURE_REASONS,
+  SAVE_REFUSAL_REASON,
+  SAVE_TRIGGER,
   tagHostErrorMessage,
   type FileContents,
   type FileEvent,
@@ -35,6 +36,8 @@ export {
   type OpenDialogOptions,
   type OpenFailureReason,
   type SaveDialogOptions,
+  type SaveRefusalReason,
+  type SaveTrigger,
   type Unsubscribe,
   type WriteResult,
 } from './host-api.js';
