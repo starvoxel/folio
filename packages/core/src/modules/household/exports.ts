@@ -9,6 +9,7 @@
 /** What the household module offers the app outside the core: the renderer and the tests. */
 
 export {
+  TRANSFER_TREATMENT,
   accountDefaults,
   type AccountDefaults,
   type HouseholdAccount,
@@ -37,6 +38,16 @@ export {
   TRANSACTION_FAILURE,
   type TransactionCommand,
 } from './transaction-commands.js';
+export {
+  EXCLUDED_REASON,
+  TREATMENT,
+  classifyMonth,
+  type ClassifiedLine,
+  type CountsAs,
+  type ExcludedReason,
+  type Treatment,
+} from './classify.js';
+export type { LineRef } from './transaction.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,

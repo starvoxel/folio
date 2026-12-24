@@ -14,8 +14,15 @@
 import type { Id } from '../../domain/id.js';
 import type { AccountType } from '../../shared/account.js';
 
-/** How money moved into an account counts. Included accounts have no treatment (area T). */
-export type TransferTreatment = 'notApplicable' | 'savings' | 'spending';
+/** The ways money moved into an account can count; an included account's does not (area T). */
+export const TRANSFER_TREATMENT = {
+  notApplicable: 'notApplicable',
+  savings: 'savings',
+  spending: 'spending',
+} as const;
+
+/** One of the values of `TRANSFER_TREATMENT`. */
+export type TransferTreatment = (typeof TRANSFER_TREATMENT)[keyof typeof TRANSFER_TREATMENT];
 
 /**
  * What the household module says about one account (S1.2): kept in its own part, keyed by the
@@ -34,7 +41,10 @@ export interface AccountDefaults {
   readonly transferTreatment: TransferTreatment;
 }
 
-const INCLUDED: AccountDefaults = { includeInAnalysis: true, transferTreatment: 'notApplicable' };
+const INCLUDED: AccountDefaults = {
+  includeInAnalysis: true,
+  transferTreatment: TRANSFER_TREATMENT.notApplicable,
+};
 
 /** What each account type starts with; `other` is null because it is asked at add time (S1.4). */
 const DEFAULTS_BY_TYPE: Readonly<Record<AccountType, AccountDefaults | null>> = {
