@@ -16,6 +16,7 @@ import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Account } from '../../../shared/account.js';
 import type { Result } from '../../../support/result.js';
 import { accountActivity, coveredThrough, pickableAccounts } from '../account-balance.js';
+import type { HouseholdAccount } from '../household-account.js';
 import { foldHeader } from './header-matching.js';
 import type { ImportFile } from './import-file.js';
 import type { StagingFailure } from './import-failures.js';
@@ -62,6 +63,21 @@ export function profileOfProvider(
     profiles.find((profile) => foldHeader(profile.id) === wanted) ??
     profiles.find((profile) => foldHeader(profile.name) === wanted) ??
     null
+  );
+}
+
+/**
+ * List the accounts whose provider names a profile, archived ones included.
+ * @param model - The model.
+ * @param profile - The profile.
+ * @returns The household settings of each.
+ */
+export function accountsUsing(
+  model: BudgetModel,
+  profile: ProviderProfile,
+): readonly HouseholdAccount[] {
+  return model.householdAccounts.filter(
+    ({ provider }) => profileOfProvider(provider, [profile]) !== null,
   );
 }
 

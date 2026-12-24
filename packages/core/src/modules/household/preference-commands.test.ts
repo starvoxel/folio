@@ -8,11 +8,15 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
 import { createBudget } from '../../budget/model.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
+import { COMMAND_KIND } from '../../commands/command-kind.js';
+import type { Command } from '../../commands/command.js';
 import { fixedClock } from '../../domain/clock.js';
+import { id } from '../../domain/id.js';
 import { localDate } from '../../domain/local-date.js';
 import { unwrapResult } from '../../support/result.js';
 import {
@@ -20,6 +24,7 @@ import {
   isTransferWindow,
   MAX_TRANSFER_WINDOW_DAYS,
 } from './household-preferences.js';
+import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { PREFERENCE_COMMAND, PREFERENCE_FAILURE } from './preference-commands.js';
 
 const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-01')));
@@ -56,6 +61,113 @@ describe('setTransferWindow', () => {
           code: PREFERENCE_FAILURE.transferWindowOutOfRange,
         });
       }
+    });
+  });
+});
+
+const setThresholds = (repeatCount: number): Command => ({
+  kind: PREFERENCE_COMMAND.setSuspiciousThresholds,
+  thresholds: { ...DEFAULT_SUSPICIOUS_THRESHOLDS, repeatCount },
+});
+
+describe('setSuspiciousThresholds', () => {
+  describe('thresholdsThatCanBeUsed', () => {
+    it('areKept', () => {
+      const { suspiciousThresholds } = run(empty, setThresholds(5)).householdPreferences;
+      expect(suspiciousThresholds.repeatCount).toBe(5);
+    });
+  });
+
+  describe('oneOutOfRange', () => {
+    it('refusesThemAll', () => {
+      expect(refusal(empty, setThresholds(0))).toEqual({
+        code: PREFERENCE_FAILURE.thresholdOutOfRange,
+      });
+    });
+  });
+});
+
+const save = (profile: typeof OWN_PROFILE): Command => ({
+  kind: PREFERENCE_COMMAND.saveProviderProfile,
+  profile,
+});
+const withProfile = run(empty, save(OWN_PROFILE));
+
+describe('saveProviderProfile', () => {
+  describe('aNewProfile', () => {
+    it('isAdded', () => {
+      expect(withProfile.householdPreferences.providerProfiles).toEqual([OWN_PROFILE]);
+    });
+  });
+
+  describe('aProfileTheHouseholdHas', () => {
+    it('isReplacedInPlace', () => {
+      const second = { ...OWN_PROFILE, id: `${OWN_PROFILE.id}-2`, name: 'Second' };
+      const renamed = { ...OWN_PROFILE, name: 'Renamed' };
+      const after = run(run(withProfile, save(second)), save(renamed));
+      expect(after.householdPreferences.providerProfiles).toEqual([renamed, second]);
+    });
+  });
+
+  describe('aProfileThatCannotBeSaved', () => {
+    it('isRefusedWithTheReason', () => {
+      const refusals = [
+        [SIGNED_PROFILE, PREFERENCE_FAILURE.builtInProfile],
+        [{ ...OWN_PROFILE, name: ' ' }, PREFERENCE_FAILURE.invalidProfile],
+        [
+          { ...OWN_PROFILE, id: `${OWN_PROFILE.id}-2`, name: ` ${OWN_PROFILE.name.toUpperCase()}` },
+          PREFERENCE_FAILURE.profileNameTaken,
+        ],
+      ] as const;
+      for (const [profile, code] of refusals) {
+        expect(refusal(withProfile, save(profile))).toEqual({ code });
+      }
+    });
+  });
+});
+
+describe('deleteProviderProfile', () => {
+  const remove = (profileId: string): Command => ({
+    kind: PREFERENCE_COMMAND.deleteProviderProfile,
+    id: profileId,
+  });
+  const providers = [OWN_PROFILE.id, OWN_PROFILE.name, SIGNED_PROFILE.id];
+  const used = providers.reduce(
+    (model, provider, index) =>
+      run(model, {
+        kind: COMMAND_KIND.addAccount,
+        id: id<'Account'>(`aaaaaaaa-0000-4000-8000-00000000000${String(index)}`),
+        name: `Account ${String(index)}`,
+        type: 'savings',
+        household: { provider },
+      }),
+    withProfile,
+  );
+
+  describe('aProfileThatAccountsUse', () => {
+    it('leavesThoseAccountsWithNoProviderAndTheOthersAlone', () => {
+      const after = run(used, remove(OWN_PROFILE.id));
+      expect(after.householdPreferences.providerProfiles).toEqual([]);
+      expect(after.householdAccounts.map((account) => account.provider)).toEqual([
+        null,
+        null,
+        SIGNED_PROFILE.id,
+      ]);
+    });
+
+    it('isUndoneAsOneStep', () => {
+      const { model, changeSet } = unwrapResult(
+        applyCommand(used, remove(OWN_PROFILE.id), contextWith()),
+      );
+      expect(applyChangeSet(model, invertChangeSet(changeSet))).toEqual(used);
+    });
+  });
+
+  describe('aBuiltInOrUnknownProfile', () => {
+    it('isRefused', () => {
+      expect(refusal(used, remove(SIGNED_PROFILE.id))).toEqual({
+        code: PREFERENCE_FAILURE.unknownProfile,
+      });
     });
   });
 });

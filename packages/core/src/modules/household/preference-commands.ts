@@ -9,31 +9,96 @@
 /** The commands on the household's preferences, with their refusal codes and planners. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND } from '../../commands/change-set.js';
+import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
-import { isTransferWindow } from './household-preferences.js';
+import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
+import { foldHeader } from './import/header-matching.js';
+import { accountsUsing } from './import/import-account.js';
+import {
+  isOwnProfile,
+  providerProfileSchema,
+  type ProviderProfile,
+} from './import/provider-profile.js';
+import { thresholdProblems, type SuspiciousThresholds } from './import/suspicious-checks.js';
 
 /** The kinds of the preference commands. */
-export const PREFERENCE_COMMAND = { setTransferWindow: 'setTransferWindow' } as const;
+export const PREFERENCE_COMMAND = {
+  setTransferWindow: 'setTransferWindow',
+  setSuspiciousThresholds: 'setSuspiciousThresholds',
+  saveProviderProfile: 'saveProviderProfile',
+  deleteProviderProfile: 'deleteProviderProfile',
+} as const;
 
 /** Why only a preference command can be refused. */
-export const PREFERENCE_FAILURE = { transferWindowOutOfRange: 'transferWindowOutOfRange' } as const;
+export const PREFERENCE_FAILURE = {
+  transferWindowOutOfRange: 'transferWindowOutOfRange',
+  thresholdOutOfRange: 'thresholdOutOfRange',
+  builtInProfile: 'builtInProfile',
+  invalidProfile: 'invalidProfile',
+  profileNameTaken: 'profileNameTaken',
+  unknownProfile: 'unknownProfile',
+} as const;
 
 /** One of the values of `PREFERENCE_FAILURE`. */
 export type PreferenceFailureCode = (typeof PREFERENCE_FAILURE)[keyof typeof PREFERENCE_FAILURE];
 
 /** The commands on the household's preferences. */
-export interface PreferenceCommand {
-  readonly kind: typeof PREFERENCE_COMMAND.setTransferWindow;
-  /** A whole number of days, 0 to `MAX_TRANSFER_WINDOW_DAYS`. */
-  readonly days: number;
-}
+export type PreferenceCommand =
+  | {
+      readonly kind: typeof PREFERENCE_COMMAND.setTransferWindow;
+      /** A whole number of days, 0 to `MAX_TRANSFER_WINDOW_DAYS`. */
+      readonly days: number;
+    }
+  | {
+      readonly kind: typeof PREFERENCE_COMMAND.setSuspiciousThresholds;
+      readonly thresholds: SuspiciousThresholds;
+    }
+  | {
+      readonly kind: typeof PREFERENCE_COMMAND.saveProviderProfile;
+      /** A new profile of the household's own, or one it has, changed. */
+      readonly profile: ProviderProfile;
+    }
+  | {
+      readonly kind: typeof PREFERENCE_COMMAND.deleteProviderProfile;
+      readonly id: string;
+    };
+
+/** One preference command. */
+type PreferenceCommandOf<Kind extends PreferenceCommand['kind']> = Extract<
+  PreferenceCommand,
+  { readonly kind: Kind }
+>;
 
 /** The function that plans each preference command. */
 export const PREFERENCE_PLANNERS: Planners<PreferenceCommand, PreferenceFailureCode> = {
   [PREFERENCE_COMMAND.setTransferWindow]: planSetTransferWindow,
+  [PREFERENCE_COMMAND.setSuspiciousThresholds]: planSetSuspiciousThresholds,
+  [PREFERENCE_COMMAND.saveProviderProfile]: planSaveProviderProfile,
+  [PREFERENCE_COMMAND.deleteProviderProfile]: planDeleteProviderProfile,
 };
+
+/**
+ * Plan a change of the preferences.
+ * @param model - The model.
+ * @param changes - The preferences that change.
+ * @param others - What changes with them.
+ * @returns The plan. It touches no month.
+ */
+function change(
+  model: BudgetModel,
+  changes: Partial<HouseholdPreferences>,
+  others: readonly ChangePart[] = [],
+): Planned<PreferenceFailureCode> {
+  const before = model.householdPreferences;
+  const part: ChangePart = {
+    kind: PART_KIND.householdPreferences,
+    scope: 'global',
+    before,
+    after: { ...before, ...changes },
+  };
+  return ok({ parts: [part, ...others], touchedMonths: [] });
+}
 
 /**
  * Change the transfer window. Suggestions are derived, so only the next run changes and no stored
@@ -44,21 +109,87 @@ export const PREFERENCE_PLANNERS: Planners<PreferenceCommand, PreferenceFailureC
  */
 function planSetTransferWindow(
   model: BudgetModel,
-  command: PreferenceCommand,
+  command: PreferenceCommandOf<typeof PREFERENCE_COMMAND.setTransferWindow>,
 ): Planned<PreferenceFailureCode> {
-  if (!isTransferWindow(command.days)) {
-    return err({ code: PREFERENCE_FAILURE.transferWindowOutOfRange });
+  return isTransferWindow(command.days)
+    ? change(model, { transferWindowDays: command.days })
+    : err({ code: PREFERENCE_FAILURE.transferWindowOutOfRange });
+}
+
+/**
+ * Change when the suspicious checks trip (I1.24). Flags already stored stay as they are.
+ * @param model - The model.
+ * @param command - The command.
+ * @returns The plan.
+ */
+function planSetSuspiciousThresholds(
+  model: BudgetModel,
+  command: PreferenceCommandOf<typeof PREFERENCE_COMMAND.setSuspiciousThresholds>,
+): Planned<PreferenceFailureCode> {
+  return thresholdProblems(command.thresholds).length === 0
+    ? change(model, { suspiciousThresholds: command.thresholds })
+    : err({ code: PREFERENCE_FAILURE.thresholdOutOfRange });
+}
+
+/**
+ * Add a profile of the household's own, or replace the one with its id. Two may not share a name,
+ * since an account can name its provider by hand.
+ * @param model - The model.
+ * @param command - The command.
+ * @returns The plan.
+ */
+function planSaveProviderProfile(
+  model: BudgetModel,
+  command: PreferenceCommandOf<typeof PREFERENCE_COMMAND.saveProviderProfile>,
+): Planned<PreferenceFailureCode> {
+  const { profile } = command;
+  if (!isOwnProfile(profile)) {
+    return err({ code: PREFERENCE_FAILURE.builtInProfile });
   }
-  const before = model.householdPreferences;
-  return ok({
-    parts: [
-      {
-        kind: PART_KIND.householdPreferences,
-        scope: 'global',
-        before,
-        after: { ...before, transferWindowDays: command.days },
-      },
-    ],
-    touchedMonths: [],
+  if (!providerProfileSchema.safeParse(profile).success) {
+    return err({ code: PREFERENCE_FAILURE.invalidProfile });
+  }
+  const { providerProfiles } = model.householdPreferences;
+  const others = providerProfiles.filter((candidate) => candidate.id !== profile.id);
+  if (others.some((other) => foldHeader(other.name) === foldHeader(profile.name))) {
+    return err({ code: PREFERENCE_FAILURE.profileNameTaken });
+  }
+  return change(model, {
+    providerProfiles:
+      others.length === providerProfiles.length
+        ? [...providerProfiles, profile]
+        : providerProfiles.map((before) => (before.id === profile.id ? profile : before)),
   });
+}
+
+/**
+ * Delete a profile of the household's own (I1.18). The accounts that use it keep their transactions
+ * and have no provider until their next import, which would otherwise be refused (I1.25).
+ * @param model - The model.
+ * @param command - The command.
+ * @returns The plan.
+ */
+function planDeleteProviderProfile(
+  model: BudgetModel,
+  command: PreferenceCommandOf<typeof PREFERENCE_COMMAND.deleteProviderProfile>,
+): Planned<PreferenceFailureCode> {
+  const { providerProfiles } = model.householdPreferences;
+  const deleted = providerProfiles.find((profile) => profile.id === command.id);
+  if (deleted === undefined) {
+    return err({ code: PREFERENCE_FAILURE.unknownProfile });
+  }
+  const accounts = accountsUsing(model, deleted).map((account): ChangePart => {
+    const index = model.householdAccounts.indexOf(account);
+    return {
+      kind: PART_KIND.householdAccount,
+      scope: 'global',
+      before: { index, value: account },
+      after: { index, value: { ...account, provider: null } },
+    };
+  });
+  return change(
+    model,
+    { providerProfiles: providerProfiles.filter((profile) => profile !== deleted) },
+    accounts,
+  );
 }

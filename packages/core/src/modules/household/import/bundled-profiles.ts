@@ -11,6 +11,7 @@
  * time, so adding a provider is adding a file.
  */
 
+import type { HouseholdPreferences } from '../household-preferences.js';
 import { loadProfileFiles } from './profile-files.js';
 import type { ProviderProfile } from './provider-profile.js';
 
@@ -33,3 +34,14 @@ if (loaded.problems.length > 0) {
 
 /** The bundled profiles, in file-name order. */
 export const BUNDLED_PROFILES: readonly ProviderProfile[] = loaded.profiles;
+
+/**
+ * List every profile a household's files are matched with.
+ * @param preferences - The household's preferences.
+ * @returns The bundled profiles, then its own.
+ */
+export function profilesOf(
+  preferences: Pick<HouseholdPreferences, 'providerProfiles'>,
+): readonly ProviderProfile[] {
+  return [...BUNDLED_PROFILES, ...preferences.providerProfiles];
+}

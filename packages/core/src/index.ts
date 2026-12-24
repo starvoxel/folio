@@ -197,6 +197,7 @@ export {
   PREFERENCE_COMMAND,
   PREFERENCE_FAILURE,
   type PreferenceCommand,
+  type PreferenceFailureCode,
 } from './modules/household/preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
@@ -245,9 +246,10 @@ export {
   type Treatment,
 } from './modules/household/classify.js';
 export type { LineRef, Transaction } from './modules/household/transaction.js';
-export { BUNDLED_PROFILES } from './modules/household/import/bundled-profiles.js';
+export { BUNDLED_PROFILES, profilesOf } from './modules/household/import/bundled-profiles.js';
 export { confirmImportCommand } from './modules/household/import/confirm-import.js';
 export {
+  accountsUsing,
   importAccounts,
   profileOfProvider,
   stageForAccount,
@@ -264,7 +266,17 @@ export {
   type StagingFailure,
 } from './modules/household/import/import-failures.js';
 export { NULL_SEAMS } from './modules/household/import/import-seams.js';
-export type { ProviderProfile } from './modules/household/import/provider-profile.js';
+export {
+  AMOUNT_KIND,
+  copyProfile,
+  DATE_FORMAT,
+  isOwnProfile,
+  LAYOUT_KIND,
+  layoutColumns,
+  MONEY_OUT_SIGN,
+  type DateFormat,
+  type ProviderProfile,
+} from './modules/household/import/provider-profile.js';
 export {
   COVERAGE_KIND,
   includeRow,
@@ -275,7 +287,11 @@ export {
 } from './modules/household/import/stage-import.js';
 export {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
+  MAX_THRESHOLD,
   SUSPICIOUS_CODE,
+  thresholdProblems,
+  type SuspiciousThresholds,
+  type ThresholdName,
   type SuspiciousCode,
 } from './modules/household/import/suspicious-checks.js';
 export {
