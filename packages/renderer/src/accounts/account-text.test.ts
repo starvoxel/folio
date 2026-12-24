@@ -9,11 +9,9 @@
 import {
   BALANCE_KIND,
   BALANCE_SOURCE,
-  BUNDLED_PROFILES,
   id,
   localDate,
   money,
-  TRANSFER_TREATMENT,
   type Account,
   type AccountDetail,
 } from '@folio/core';
@@ -38,7 +36,6 @@ const card: Account = {
 function detailWith(changes: Partial<AccountDetail>): AccountDetail {
   return {
     type: 'creditCard',
-    household: { provider: null, includeInAnalysis: true, transferTreatment: 'notApplicable' },
     archived: false,
     balance: { kind: BALANCE_KIND.unknown },
     coveredThrough: null,
@@ -50,8 +47,8 @@ describe('accountTexts', () => {
   describe('aCreditCardOwingMoney', () => {
     it('labelsItAmountOwedAndShowsItPositive', () => {
       const texts = accountTexts({
+        facts: [],
         account: card,
-        profile: null,
         detail: detailWith({
           balance: {
             kind: BALANCE_KIND.known,
@@ -69,8 +66,8 @@ describe('accountTexts', () => {
   describe('anUndatedStartingBalance', () => {
     it('saysItIsDatedAtTheFirstImport', () => {
       const texts = accountTexts({
+        facts: [],
         account: { ...card, type: 'chequing' },
-        profile: null,
         detail: detailWith({
           balance: {
             kind: BALANCE_KIND.known,
@@ -86,51 +83,15 @@ describe('accountTexts', () => {
 
   describe('noBalanceKnown', () => {
     it('saysSo', () => {
-      expect(accountTexts({ account: card, profile: null, detail: detailWith({}) }).balance).toBe(
+      expect(accountTexts({ facts: [], account: card, detail: detailWith({}) }).balance).toBe(
         ACCOUNTS_TEXT.balanceUnknown,
       );
     });
   });
 
-  describe('noHouseholdSettings', () => {
-    it('saysTheHouseholdFactsAreNotTracked', () => {
-      const texts = accountTexts({
-        account: card,
-        profile: null,
-        detail: detailWith({ household: null }),
-      });
-      expect([texts.provider, texts.analysis, texts.treatment]).toEqual([
-        ACCOUNTS_TEXT.notTracked,
-        ACCOUNTS_TEXT.notTracked,
-        ACCOUNTS_TEXT.notTracked,
-      ]);
-    });
-  });
-
-  describe('aProvider', () => {
-    it('isShownByItsProfilesNameOrAsTyped', () => {
-      const [profile] = BUNDLED_PROFILES;
-      const textsWith = (matched: typeof profile | null, provider: string | null): string =>
-        accountTexts({
-          account: card,
-          profile: matched ?? null,
-          detail: detailWith({
-            household: {
-              provider,
-              includeInAnalysis: true,
-              transferTreatment: TRANSFER_TREATMENT.notApplicable,
-            },
-          }),
-        }).provider;
-      expect(textsWith(profile, profile?.id ?? null)).toBe(profile?.name);
-      expect(textsWith(null, 'Maple Bank')).toBe('Maple Bank');
-    });
-  });
-
-  describe('noProviderAndNoTransactions', () => {
-    it('saysNoneAndNoData', () => {
-      const texts = accountTexts({ account: card, profile: null, detail: detailWith({}) });
-      expect(texts.provider).toBe(ACCOUNTS_TEXT.noProvider);
+  describe('noTransactions', () => {
+    it('saysNoData', () => {
+      const texts = accountTexts({ facts: [], account: card, detail: detailWith({}) });
       expect(texts.dataThrough).toBe(ACCOUNTS_TEXT.noData);
     });
   });
@@ -138,8 +99,7 @@ describe('accountTexts', () => {
   describe('anArchivedAccount', () => {
     it('saysItIsArchived', () => {
       expect(
-        accountTexts({ account: card, profile: null, detail: detailWith({ archived: true }) })
-          .status,
+        accountTexts({ facts: [], account: card, detail: detailWith({ archived: true }) }).status,
       ).toBe(ACCOUNTS_TEXT.status(ACCOUNTS_TEXT.statusArchived));
     });
   });

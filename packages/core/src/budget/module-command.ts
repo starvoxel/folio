@@ -7,18 +7,18 @@
 // ------------------------------
 
 /**
- * The commands and refusal codes of every module this app ships; a new module joins both unions. Here because
- * `budget` is where the modules are composed; the shared core imports no module (AD-2).
+ * The commands and refusal codes of every module, from what each adds to `module-types.ts`; the
+ * shared core imports no module (AD-2).
  */
 
 import type { Planners } from '../commands/planner.js';
-import type { HouseholdCommand, HouseholdFailureCode } from '../modules/household/commands.js';
+import type { ModuleCommands, ModuleFailures } from '../module-host/module-types.js';
 
 /** Every module's commands. */
-export type ModuleCommand = HouseholdCommand;
+export type ModuleCommand = ModuleCommands[keyof ModuleCommands];
 
 /** Every refusal code only a module's commands give. */
-export type ModuleFailureCode = HouseholdFailureCode;
+export type ModuleFailureCode = ModuleFailures[keyof ModuleFailures];
 
 /** The planning functions of the modules' commands; a module registers the ones it owns. */
 export type ModulePlanners = Planners<ModuleCommand, ModuleFailureCode>;

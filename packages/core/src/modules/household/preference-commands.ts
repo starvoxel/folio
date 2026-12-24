@@ -9,9 +9,10 @@
 /** The commands on the household's preferences, with their refusal codes and planners. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
+import type { ChangePart } from '../../commands/change-set.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
+import { HOUSEHOLD_CHANGE } from './changes.js';
 import type { HouseholdAccount } from './household-account.js';
 import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
 import { profilesOf } from './import/bundled-profiles.js';
@@ -96,7 +97,7 @@ function change(
 ): Planned<PreferenceFailureCode> {
   const before = model.householdPreferences;
   const part: ChangePart = {
-    kind: PART_KIND.householdPreferences,
+    kind: HOUSEHOLD_CHANGE.householdPreferences,
     scope: 'global',
     before,
     after: { ...before, ...changes },
@@ -220,7 +221,7 @@ function withProvider(
   return [...accounts].map((account): ChangePart => {
     const index = model.householdAccounts.indexOf(account);
     return {
-      kind: PART_KIND.householdAccount,
+      kind: HOUSEHOLD_CHANGE.householdAccount,
       scope: 'global',
       before: { index, value: account },
       after: { index, value: { ...account, provider } },

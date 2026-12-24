@@ -15,7 +15,6 @@ key_files:
   - packages/renderer/src/layout/resolve-layout.ts
   - packages/renderer/src/layout/layout-registry.ts
   - packages/renderer/src/app/layout-context.tsx
-  - packages/renderer/src/settings/settings-registry.ts
   - packages/renderer/src/settings/settings-section.ts
   - tests/architecture/support/test-kinds.ts
 ---
@@ -54,7 +53,7 @@ Tests come in four kinds, each runnable on its own. The most expensive resource 
 - _What makes a test a unit test._ What it touches, not which folder it is in. A test file outside the folders of the other kinds is a unit test and sits next to the module it tests, so a new folder of helpers needs no rule change. The definition is in `tests/architecture/support/test-kinds.ts`, which the Vitest unit project and the placement check read; an architecture test keeps the dependency-cruiser copy in step with it. A unit test that directly imports a Node module reaching the real file system, network or other processes fails the check below. Anything subtler (a global `fetch`, a helper that does the I/O for it) stays a review check.
 - _Why unit tests sit next to the code._ The ai-foundation JavaScript standard colocates tests. A test is easy to find, and moves or is deleted with the module it covers, and imports stay short. The cost is a rule that keeps test files out of builds and packages, and an architecture check that keeps them from importing the wrong things. The other kinds live under `tests/<kind>/` because they span packages or need a real environment. A mirrored `tests/unit/` tree is equally workable: it keeps every kind in one place, at the price of longer paths and two trees that can drift apart.
 - _Enforcement._ dependency-cruiser rules check that `core` imports nothing from Node, the DOM, React or Electron; that the renderer never imports Electron or Node; that the main process never imports React; that Fluent UI is imported only under `renderer/src/ui/fluent/`; and that unit tests import neither Electron nor Playwright nor a Node module that reaches the real file system, network or other processes. An architecture test checks that each test file sits in the right place and that tests follow the three-level naming shape (`describe` the subject, `describe` the condition, `it` the expected result). CI runs architecture tests first because they are the cheapest.
-- _Module boundaries._ Inside `core`, `shared/` never imports `modules/`, and a module under `modules/<name>/` imports another module only through that module's `published.ts`. Fixture trees under `tests/architecture/fixtures` hold a deliberate violation of every rule in `.dependency-cruiser.cjs`, and a test fails when a rule has none, so a new rule cannot ship unproven.
+- _Module boundaries._ Only a startup list and the core's `index.ts` import from a `modules/` folder, in `core` and in the renderer ([09_04_modules.md](09_04_modules.md)); inside `core`, `shared/` never does at all, and a module under `modules/<name>/` imports another module only through that module's `published.ts`. Fixture trees under `tests/architecture/fixtures` hold a deliberate violation of every rule in `.dependency-cruiser.cjs`, and a test fails when a rule has none, so a new rule cannot ship unproven.
 - _Later options._ Tagging tests within a kind (slow, visual or quarantined) is left open and not set up. Performance and stress testing are a separate initiative; they may use this setup.
 
 _Consequences._ One language across domain, UI, host and tests, which is what lets the same core run in the desktop app, a Node tool and a browser.
@@ -71,7 +70,7 @@ _Decision._ Use `@fluentui/react-components` v9 with its light and dark themes a
 4. No Fluent import appears outside `renderer/src/ui/fluent/`. An architecture test enforces this.
 5. Charts read colours from the same tokens and redraw on theme change.
 
-_The Settings page._ The page shows the sections of `settings/settings-registry.ts` in order and holds none itself. A plan that adds settings adds a section there: `machine` for this computer's settings, always shown, or `budget` for settings kept in the file (AD-11), shown while a budget with its module is open.
+_The Settings page._ The page shows this computer's settings always and, while a budget is open, the sections of the modules it has on, in between. A plan that adds settings to a module registers a section with the UI host (`addSettingsSection`, 09.04); a section kept in the budget gets the model, the id source and a function that runs a command (`settings/settings-section.ts`).
 
 _Component mapping._ The prototype's controls map to Fluent UI React v9 components as follows.
 

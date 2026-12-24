@@ -102,10 +102,11 @@ async function fixtureViolations(): Promise<string[]> {
 
 describe('packageImports', () => {
   describe('theRealWorkspace', () => {
+    // Cruises the whole workspace, which can pass 5 s on a cold Windows run.
     it('hasNoBoundaryViolations', async () => {
       const violations = await violationsIn(['packages', 'apps', 'tools', ...testDirectories()]);
       expect(violations.map(describeViolation)).toEqual([]);
-    });
+    }, 30_000);
   });
 
   describe('coreImportingNode', () => {
@@ -140,6 +141,19 @@ describe('packageImports', () => {
       expect(await fixtureViolations()).toContain(
         'shared-core-imports-no-module: packages/core/src/shared/imports-module.ts',
       );
+    });
+  });
+
+  describe('fileOtherThanAStartupListImportingAModule', () => {
+    it('failsTheArchitectureCheck', async () => {
+      const violations = (await fixtureViolations()).filter((violation) =>
+        violation.startsWith('only-startup-imports-modules'),
+      );
+      expect(violations.toSorted()).toEqual([
+        'only-startup-imports-modules: packages/core/src/file/imports-module.ts',
+        'only-startup-imports-modules: packages/core/src/shared/imports-module.ts',
+        'only-startup-imports-modules: packages/renderer/src/imports-ui-module.ts',
+      ]);
     });
   });
 

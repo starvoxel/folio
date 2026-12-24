@@ -16,7 +16,7 @@ import type {
   CommandFailure,
 } from '../../packages/core/src/commands/command.js';
 import type { YearMonth } from '../../packages/core/src/domain/local-date.js';
-import { SHIPPED_REGISTRY } from '../../packages/core/src/file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 /**
  * @param lockedMonths - The months that are locked.

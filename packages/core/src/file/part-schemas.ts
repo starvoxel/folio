@@ -49,11 +49,16 @@ export const observationLineSchema = z.object({
   note: z.string().optional(),
 });
 
+/** The most setup steps a file may record: far more than the setup dialog has screens. */
+const MAX_SETUP_STEPS = 64;
+
 /** The `settings` part: household settings and where setup stands. */
 export const settingsPartSchema = z.object({
   name: z.string(),
   createdOn: localDateSchema,
-  setup: z.object({ completedSteps: z.array(z.enum(['accounts', 'categories', 'import'])) }),
+  setup: z.object({
+    completedSteps: z.array(z.string().regex(MODULE_NAME_PATTERN)).max(MAX_SETUP_STEPS),
+  }),
   enabledModules: z.array(z.string().regex(MODULE_NAME_PATTERN)).max(MAX_MODULES),
 });
 

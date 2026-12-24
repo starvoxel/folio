@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
-import { createBudget, type BudgetModel } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
+import type { BudgetModel } from '../../budget/model.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import { COMMAND_KIND } from '../../commands/command-kind.js';
@@ -27,6 +28,7 @@ import {
 import { BUNDLED_PROFILES } from './import/bundled-profiles.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { PREFERENCE_COMMAND, PREFERENCE_FAILURE } from './preference-commands.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 
 const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-01')));
 const setWindow = (days: number): Parameters<typeof run>[1] => ({
@@ -51,7 +53,7 @@ describe('setTransferWindow', () => {
 
     it('isUndoneToTheEarlierWindow', () => {
       const { model, changeSet } = unwrapResult(applyCommand(empty, setWindow(9), contextWith()));
-      expect(applyChangeSet(model, invertChangeSet(changeSet))).toEqual(empty);
+      expect(applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(empty);
     });
   });
 
@@ -196,7 +198,7 @@ describe('deleteProviderProfile', () => {
       const { model, changeSet } = unwrapResult(
         applyCommand(used, remove(OWN_PROFILE.id), contextWith()),
       );
-      expect(applyChangeSet(model, invertChangeSet(changeSet))).toEqual(used);
+      expect(applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(used);
     });
   });
 

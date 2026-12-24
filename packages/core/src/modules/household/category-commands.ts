@@ -9,13 +9,14 @@
 /** The commands on categories, with their refusal codes and the functions that plan them. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
+import type { ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
 import { err, ok } from '../../support/result.js';
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
 import { categoriesInUse } from './category-usage.js';
+import { HOUSEHOLD_CHANGE } from './changes.js';
 
 /** The kinds of the category commands. */
 export const CATEGORY_COMMAND = {
@@ -101,7 +102,7 @@ function planAddCategory(
   const category: Category = { id: command.id, name, parentId: command.parentId };
   return globalChange([
     {
-      kind: PART_KIND.category,
+      kind: HOUSEHOLD_CHANGE.category,
       scope: 'global',
       before: null,
       after: { index: model.categories.length, value: category },
@@ -129,7 +130,7 @@ function planRenameCategory(
   }
   return globalChange([
     {
-      kind: PART_KIND.category,
+      kind: HOUSEHOLD_CHANGE.category,
       scope: 'global',
       before: { index, value: before },
       after: { index, value: { ...before, name } },
@@ -157,7 +158,7 @@ function planRemoveCategory(
   model.categories.forEach((category, index) => {
     if (category.id === command.id || category.parentId === command.id) {
       parts.push({
-        kind: PART_KIND.category,
+        kind: HOUSEHOLD_CHANGE.category,
         scope: 'global',
         before: { index, value: category },
         after: null,
@@ -254,7 +255,7 @@ function categoryPart(
   afterIndex: number | null,
 ): ChangePart {
   return {
-    kind: PART_KIND.category,
+    kind: HOUSEHOLD_CHANGE.category,
     scope: 'global',
     before: before === null || beforeIndex === null ? null : { index: beforeIndex, value: before },
     after: after === null || afterIndex === null ? null : { index: afterIndex, value: after },

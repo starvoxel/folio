@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The Settings page: every registered section, in order (H1.9). */
+/**
+ * The Settings page: the settings kept on this computer, and between them those of the modules that
+ * are on in the open budget (H1.9).
+ */
 
 import type { ReactElement } from 'react';
 
@@ -14,38 +17,37 @@ import { useAppServices } from '../app/app-services.js';
 import { PAGES } from '../app/pages.js';
 import { testIds } from '../app/test-ids.js';
 import { useOpenBudget } from '../app/use-open-budget.js';
-import { SETTINGS_SECTIONS } from '../settings/settings-registry.js';
-import { SETTINGS_HOME, type SettingsSection } from '../settings/settings-section.js';
+import { AppearanceSection } from '../settings/appearance-section.js';
+import { ResetSection } from '../settings/reset-section.js';
 import { Page } from '../ui/fluent/index.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 /**
- * The Settings page. The sections kept in the budget show while one is open that uses them.
+ * The Settings page. A module's sections show while a budget is open that has the module on.
  * @returns The page element.
  */
 export function SettingsPage(): ReactElement {
   const { ids } = useAppServices();
   const open = useOpenBudget();
-  const render = (section: SettingsSection): ReactElement | null => {
-    if (section.home === SETTINGS_HOME.machine) {
-      const MachineSection = section.component;
-      return <MachineSection key={section.id} />;
-    }
-    const BudgetSection = section.component;
-    return open?.state.model.settings.enabledModules.includes(section.module) === true ? (
-      <BudgetSection
-        key={section.id}
-        model={open.state.model}
-        ids={ids}
-        onCommand={(command) => {
-          const result = open.document.dispatch(command);
-          return result.ok ? null : result.error;
-        }}
-      />
-    ) : null;
-  };
+  const enabled = open?.state.model.settings.enabledModules ?? [];
   return (
     <Page title={PAGES.settings.title} testId={testIds.page('settings')}>
-      {SETTINGS_SECTIONS.map(render)}
+      <AppearanceSection />
+      {open !== null &&
+        UI_REGISTRY.settingsSections
+          .filter((section) => enabled.includes(section.module))
+          .map((section) => (
+            <section.component
+              key={`${section.module}-${section.id}`}
+              model={open.state.model}
+              ids={ids}
+              onCommand={(command) => {
+                const result = open.document.dispatch(command);
+                return result.ok ? null : result.error;
+              }}
+            />
+          ))}
+      <ResetSection />
     </Page>
   );
 }

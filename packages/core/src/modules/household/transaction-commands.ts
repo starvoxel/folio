@@ -21,6 +21,7 @@ import { isArchived, type Account } from '../../shared/account.js';
 import { OBSERVATION_SOURCE, type Observation } from '../../shared/observation.js';
 import { err, ok, type Result } from '../../support/result.js';
 import type { Transaction } from './transaction.js';
+import { HOUSEHOLD_CHANGE } from './changes.js';
 
 /** The kinds of the transaction commands. */
 export const TRANSACTION_COMMAND = {
@@ -102,7 +103,7 @@ function planConfirmImport(
   }
   const parts: ChangePart[] = [
     ...command.transactions.map((value, offset): ChangePart => ({
-      kind: PART_KIND.transaction,
+      kind: HOUSEHOLD_CHANGE.transaction,
       scope: yearMonthOf(value.date),
       before: null,
       after: { index: model.transactions.length + offset, value },
@@ -143,7 +144,7 @@ function accountParts(
     const imports = model.householdAccounts.map((candidate) => candidate.importOrder ?? 0);
     const importOrder = Math.max(...imports) + 1;
     parts.push({
-      kind: PART_KIND.householdAccount,
+      kind: HOUSEHOLD_CHANGE.householdAccount,
       scope: 'global',
       before: { index: settingsIndex, value: settings },
       after: {
@@ -235,7 +236,7 @@ function editTransaction(
   return ok({
     parts: [
       {
-        kind: PART_KIND.transaction,
+        kind: HOUSEHOLD_CHANGE.transaction,
         scope: month,
         before: { index, value: before },
         after: { index, value: after.value },

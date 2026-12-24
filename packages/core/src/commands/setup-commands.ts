@@ -12,6 +12,7 @@
  */
 
 import type { BudgetModel } from '../budget/model.js';
+import { MODULE_NAME_PATTERN } from '../file/manifest.js';
 import { err, ok, type Result } from '../support/result.js';
 import { PART_KIND, type ChangeSet } from './change-set.js';
 import type { COMMAND_KIND } from './command-kind.js';
@@ -22,12 +23,15 @@ import { FAILURE } from './failure.js';
  * Record that a setup step is done, so the screens that finish an unfinished step can tell (S1.11).
  * @param model - The model.
  * @param command - The command.
- * @returns The plan, or a refusal when the step is already recorded.
+ * @returns The plan, or a refusal when the step is already recorded or a file could not hold it.
  */
 export function planCompleteSetupStep(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.completeSetupStep }>,
 ): Result<ChangeSet, CommandFailure> {
+  if (!MODULE_NAME_PATTERN.test(command.step)) {
+    return err({ code: FAILURE.setupStepNotAName });
+  }
   const done = model.settings.setup.completedSteps;
   if (done.includes(command.step)) {
     return err({ code: FAILURE.setupStepDone });
