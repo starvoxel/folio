@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  CATEGORY_COMMAND,
   COMMAND_KIND,
   DECODE_FAILURE_CODE,
   OBSERVATION_SOURCE,
@@ -91,7 +92,7 @@ function threeAccounts(): {
       { kind: COMMAND_KIND.addAccount, id: chequing, name: 'Everyday', type: 'chequing' },
       { kind: COMMAND_KIND.addAccount, id: savings, name: 'Rainy day', type: 'savings' },
       { kind: COMMAND_KIND.addAccount, id: creditCard, name: 'Visa', type: 'creditCard' },
-      { kind: COMMAND_KIND.applyTemplate, categories },
+      { kind: CATEGORY_COMMAND.applyTemplate, categories },
     ],
   };
 }

@@ -104,7 +104,6 @@ const DEFAULT_SAVE_TIMING: SaveTimingDeps = {
 
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };

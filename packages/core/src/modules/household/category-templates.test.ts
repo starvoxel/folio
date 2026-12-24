@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { INCOME_CATEGORY_ID } from './category.js';
 import { createBudget } from '../../budget/model.js';
 import { applyCommand } from '../../commands/apply-command.js';
-import { COMMAND_KIND } from '../../commands/command.js';
+import { CATEGORY_COMMAND } from './category-commands.js';
 import { fixedClock } from '../../domain/clock.js';
 import { localDate } from '../../domain/local-date.js';
 import { checkModel } from '../../file/model-checks.js';
@@ -91,10 +91,9 @@ describe('applyTemplate', () => {
         const categories = instantiateTemplate(template, counter());
         const result = applyCommand(
           empty,
-          { kind: COMMAND_KIND.applyTemplate, categories },
+          { kind: CATEGORY_COMMAND.applyTemplate, categories },
           {
             lockedMonths: [],
-            accountHasTransactions: () => false,
             modulesReferencing: () => [],
             registry: SHIPPED_REGISTRY,
           },

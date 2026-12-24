@@ -119,9 +119,8 @@ export {
   type EntityChange,
   type Placed,
 } from './commands/change-set.js';
+export { COMMAND_KIND } from './commands/command-kind.js';
 export {
-  COMMAND_KIND,
-  FAILURE,
   type AccountChanges,
   type HouseholdAccountInput,
   type Command,
@@ -129,6 +128,7 @@ export {
   type CommandFailure,
   type CommandKind,
 } from './commands/command.js';
+export { FAILURE } from './commands/failure.js';
 export { applyCommand, type CommandOutcome } from './commands/apply-command.js';
 export { checkLocks, type MonthLockedFailure } from './commands/lock-guard.js';
 export { decodeFolio, encodeFolio } from './file/codec.js';
@@ -189,6 +189,16 @@ export {
   type KnownBalance,
   type PostedAmount,
 } from './modules/household/account-balance.js';
+export {
+  CATEGORY_COMMAND,
+  CATEGORY_FAILURE,
+  type CategoryCommand,
+} from './modules/household/category-commands.js';
+export {
+  TRANSACTION_COMMAND,
+  TRANSACTION_FAILURE,
+  type TransactionCommand,
+} from './modules/household/transaction-commands.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,

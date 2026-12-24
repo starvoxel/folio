@@ -55,7 +55,6 @@ const clock = fixedClock(localDate('2026-11-27'));
 const MONTH = yearMonth('2026-11');
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };

@@ -12,6 +12,7 @@
  */
 
 import {
+  CATEGORY_COMMAND,
   COMMAND_KIND,
   INCOME_CATEGORY_ID,
   MODULE,
@@ -529,7 +530,7 @@ export function draftToCommands(draft: SetupDraft): readonly Command[] {
   return [
     ...accountCommandList,
     ...(household && categories.length > 0
-      ? [{ kind: COMMAND_KIND.applyTemplate, categories } as const]
+      ? [{ kind: CATEGORY_COMMAND.applyTemplate, categories } as const]
       : []),
     ...recorded,
   ];

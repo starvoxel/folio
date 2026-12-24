@@ -37,7 +37,6 @@ const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const card = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };

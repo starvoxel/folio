@@ -12,8 +12,11 @@
  */
 
 import type { ChangePart } from '../commands/change-set.js';
+import { COMMAND_KIND } from '../commands/command-kind.js';
 import type { BudgetModel } from '../budget/model.js';
+import type { ModulePlanners } from '../budget/module-command.js';
 import type { YearMonth } from '../domain/local-date.js';
+import { HOUSEHOLD_PLANNERS } from '../modules/household/commands.js';
 import { enableHousehold } from '../modules/household/enable-household.js';
 import { HOUSEHOLD_DECLARATIONS } from '../modules/household/parts.js';
 import { NETWORTH_DECLARATIONS } from '../modules/networth/parts.js';
@@ -40,6 +43,8 @@ export interface ModuleDefinition {
   readonly references: readonly ReferenceDeclaration[];
   readonly close?: CloseParticipant;
   readonly published: readonly PublishedFunction[];
+  /** The functions that plan the module's own commands (AD-4). */
+  readonly planners?: Partial<ModulePlanners>;
   /** The changes that give a model what the module needs when it is switched on. */
   readonly onEnable?: (model: BudgetModel) => readonly ChangePart[];
 }
@@ -49,23 +54,27 @@ export interface ModuleRegistry {
   readonly definitions: readonly ModuleDefinition[];
   /** What the codec needs of each module. */
   readonly support: Readonly<Record<string, ModuleSupport>>;
+  /** Every module's command planners. */
+  readonly planners: Partial<ModulePlanners>;
 }
 
 /**
  * Compose a registry, refusing a definition that could not have been written by a person.
  * @param definitions - The modules to register.
  * @returns The registry.
- * @throws {RangeError} When a name is taken or malformed, a part name repeats, a reference names a
- * part the module does not have, or the modules would not fit the manifest.
+ * @throws {RangeError} When a name is taken or malformed, a part name or a command repeats (the shared
+ * core's included), a reference names a part the module does not have, or the modules would not fit the manifest.
  */
 export function createModuleRegistry(definitions: readonly ModuleDefinition[]): ModuleRegistry {
   const names = new Set<string>();
+  const commandKinds = new Set<string>(Object.values(COMMAND_KIND));
   const partNames = new Set(SHARED_PARTS.map((part) => part.name));
   if (definitions.length >= MAX_MODULES) {
     throw new RangeError('Too many modules');
   }
   for (const definition of definitions) {
     const own = definition.parts.map((part) => part.name);
+    const kinds = Object.keys(definition.planners ?? {});
     const fine =
       MODULE_NAME_PATTERN.test(definition.name) &&
       definition.name !== SHARED_MODULE &&
@@ -74,17 +83,23 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
       definition.version >= 1 &&
       own.every((name) => !partNames.has(name)) &&
       new Set(own).size === own.length &&
+      kinds.every((kind) => !commandKinds.has(kind)) &&
       definition.references.every((ref) => own.includes(ref.part));
     if (!fine) {
       throw new RangeError(`Module ${definition.name} cannot be registered`);
     }
     names.add(definition.name);
     own.forEach((name) => partNames.add(name));
+    kinds.forEach((kind) => commandKinds.add(kind));
   }
   return {
     definitions,
     support: Object.fromEntries(
       definitions.map((d) => [d.name, { version: d.version, migrations: d.migrations }]),
+    ),
+    planners: definitions.reduce<Partial<ModulePlanners>>(
+      (all, definition) => ({ ...all, ...definition.planners }),
+      {},
     ),
   };
 }
@@ -100,8 +115,10 @@ export function partsOf(registry: ModuleRegistry): readonly PartSpec[] {
   ];
 }
 
-/** The modules this app ships. */
-export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
+/** Every shipped module's planners. Its type makes leaving a module or a command out a compile error. */
+const SHIPPED_PLANNERS: ModulePlanners = { ...HOUSEHOLD_PLANNERS };
+
+const SHIPPED_MODULES = createModuleRegistry([
   {
     name: MODULE.household,
     version: 1,
@@ -109,6 +126,7 @@ export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
     parts: HOUSEHOLD_DECLARATIONS,
     references: [],
     published: [],
+    planners: HOUSEHOLD_PLANNERS,
     onEnable: enableHousehold,
   },
   {
@@ -120,6 +138,9 @@ export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
     published: [],
   },
 ]);
+
+/** The modules this app ships. */
+export const SHIPPED_REGISTRY: ModuleRegistry = { ...SHIPPED_MODULES, planners: SHIPPED_PLANNERS };
 
 /**
  * The only list of parts (AD-2): the shipped modules' parts in one list, which tests and the fixtures

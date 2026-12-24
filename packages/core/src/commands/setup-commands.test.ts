@@ -14,11 +14,12 @@ import { localDate } from '../domain/local-date.js';
 import { SHIPPED_REGISTRY } from '../file/module-registry.js';
 import { applyCommand } from './apply-command.js';
 import { applyChangeSet, invertChangeSet } from './change-set.js';
-import { COMMAND_KIND, FAILURE, type CommandContext } from './command.js';
+import { COMMAND_KIND } from './command-kind.js';
+import type { CommandContext } from './command.js';
+import { FAILURE } from './failure.js';
 
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };

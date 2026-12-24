@@ -38,7 +38,6 @@ const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 20
 // Typed by its use, so it fits the command context before and after the category check exists.
 const context = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
   isCategoryUsed: () => false,

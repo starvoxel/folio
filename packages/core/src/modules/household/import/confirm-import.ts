@@ -22,10 +22,14 @@ import { subtractMoney } from '../../../domain/money.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
 import { CATEGORY_SET_BY, type Transaction } from '../transaction.js';
 import type { DraftRow, ImportDraft } from './stage-import.js';
-import { COMMAND_KIND, type Command } from '../../../commands/command.js';
+import type { Command } from '../../../commands/command.js';
+import { TRANSACTION_COMMAND } from '../transaction-commands.js';
 
 /** The command that confirms a draft. */
-export type ConfirmImportCommand = Extract<Command, { kind: typeof COMMAND_KIND.confirmImport }>;
+export type ConfirmImportCommand = Extract<
+  Command,
+  { kind: typeof TRANSACTION_COMMAND.confirmImport }
+>;
 
 /** A draft row that carries a balance. */
 type BalanceRow = DraftRow & { readonly balance: NonNullable<DraftRow['balance']> };
@@ -43,7 +47,7 @@ export function confirmImportCommand(
   ids: IdSource,
 ): ConfirmImportCommand {
   return {
-    kind: COMMAND_KIND.confirmImport,
+    kind: TRANSACTION_COMMAND.confirmImport,
     accountId: draft.accountId,
     transactions: draft.rows
       .filter((row) => row.isIncluded)

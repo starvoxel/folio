@@ -14,7 +14,8 @@ import { id } from '../../domain/id.js';
 import { localDate } from '../../domain/local-date.js';
 import { money } from '../../domain/money.js';
 import { applyCommand } from '../../commands/apply-command.js';
-import { COMMAND_KIND, type Command } from '../../commands/command.js';
+import { COMMAND_KIND } from '../../commands/command-kind.js';
+import type { Command } from '../../commands/command.js';
 import type { Account } from '../../shared/account.js';
 import {
   accountActivity,
@@ -245,7 +246,6 @@ describe('accountDetail', () => {
 const empty = createBudget('x', fixedClock(localDate('2026-11-28')));
 const context = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
   isCategoryUsed: () => false,
