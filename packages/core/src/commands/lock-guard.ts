@@ -11,7 +11,7 @@
 import { err, ok, type Result } from '../support/result.js';
 import type { YearMonth } from '../domain/local-date.js';
 import type { ChangeSet } from './change-set.js';
-import { FAILURE } from './command.js';
+import { FAILURE } from './failure.js';
 
 /** Why the guard refused a change set. */
 export interface MonthLockedFailure {

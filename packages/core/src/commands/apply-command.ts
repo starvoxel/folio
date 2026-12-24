@@ -17,14 +17,7 @@ import {
   type HouseholdAccount,
   type TransferTreatment,
 } from '../modules/household/household-account.js';
-import { INCOME_CATEGORY_ID, type Category } from '../modules/household/category.js';
-import { categoriesInUse } from '../modules/household/category-usage.js';
 import { hasTransactions } from '../modules/household/transaction.js';
-import {
-  planConfirmFraud,
-  planConfirmImport,
-  planDismissSuspicious,
-} from '../modules/household/transaction-commands.js';
 import type { BudgetModel } from '../budget/model.js';
 import { modulesReferencing } from '../file/module-registry.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
@@ -33,13 +26,14 @@ import { err, ok, type Result } from '../support/result.js';
 import { applyChangeSet, PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
 import {
   COMMAND_KIND,
-  FAILURE,
   type Command,
   type CommandContext,
   type CommandFailure,
   type CommandKind,
-  type PlainFailureCode,
+  type CoreCommand,
 } from './command.js';
+import { FAILURE, type SharedFailure } from './failure.js';
+import type { Planned } from './planner.js';
 import { checkLocks } from './lock-guard.js';
 import { planDisableModule, planEnableModule } from './module-commands.js';
 import { planCompleteSetupStep } from './setup-commands.js';
@@ -55,15 +49,13 @@ export interface CommandOutcome {
   readonly changeSet: ChangeSet;
 }
 
-type Planned = Result<ChangeSet, CommandFailure>;
-
 const NO_MONTHS: readonly YearMonth[] = [];
 
 /**
  * Run a command: plan it, check the lock guard, then apply it. The model is never changed in place.
  * @param model - The model to change.
  * @param command - The command.
- * @param context - Locked months and the transaction check.
+ * @param context - Locked months and the registered modules.
  * @returns The new model and its change set, or why the command was refused.
  */
 export function applyCommand(
@@ -87,13 +79,10 @@ type Planner<K extends CommandKind> = (
   model: BudgetModel,
   command: Extract<Command, { kind: K }>,
   context: CommandContext,
-) => Planned;
+) => Result<ChangeSet, CommandFailure>;
 
-/**
- * Every command kind and the function that plans it. A new command is one entry here and one
- * function; the type forces an entry for each kind.
- */
-const PLANNERS: { readonly [K in CommandKind]: Planner<K> } = {
+/** The shared core's commands and the function that plans each; a module registers its own. */
+const CORE_PLANNERS: { readonly [K in CoreCommand['kind']]: Planner<K> } = {
   [COMMAND_KIND.addAccount]: planAddAccount,
   [COMMAND_KIND.updateAccount]: planUpdateAccount,
   [COMMAND_KIND.archiveAccount]: planArchive,
@@ -101,25 +90,18 @@ const PLANNERS: { readonly [K in CommandKind]: Planner<K> } = {
   [COMMAND_KIND.deleteAccount]: planDeleteAccount,
   [COMMAND_KIND.addObservation]: planAddObservation,
   [COMMAND_KIND.removeObservation]: planRemoveObservation,
-  [COMMAND_KIND.addCategory]: planAddCategory,
-  [COMMAND_KIND.renameCategory]: planRenameCategory,
-  [COMMAND_KIND.removeCategory]: planRemoveCategory,
   [COMMAND_KIND.setStartingBalance]: planSetStartingBalance,
   [COMMAND_KIND.dateStartingBalance]: planDateStartingBalance,
-  [COMMAND_KIND.applyTemplate]: planApplyTemplate,
   [COMMAND_KIND.enableModule]: planEnableModule,
   [COMMAND_KIND.disableModule]: planDisableModule,
   [COMMAND_KIND.completeSetupStep]: planCompleteSetupStep,
-  [COMMAND_KIND.confirmImport]: planConfirmImport,
-  [COMMAND_KIND.dismissSuspicious]: planDismissSuspicious,
-  [COMMAND_KIND.confirmFraud]: planConfirmFraud,
 };
 
 /**
  * Turn a command into a change set, or refuse it.
  * @param model - The model.
  * @param command - The command.
- * @param context - Locked months and the transaction check.
+ * @param context - Locked months and the registered modules.
  * @returns The change set or the refusal.
  */
 // K ties the command to its planner; without it the map lookup does not typecheck.
@@ -128,8 +110,15 @@ function plan<K extends CommandKind>(
   model: BudgetModel,
   command: Extract<Command, { kind: K }>,
   context: CommandContext,
-): Planned {
-  return PLANNERS[command.kind](model, command, context);
+): Result<ChangeSet, CommandFailure> {
+  const planners: { readonly [P in CommandKind]?: Planner<P> } = {
+    ...context.registry.planners,
+    ...CORE_PLANNERS,
+  };
+  const planner = planners[command.kind];
+  return planner === undefined
+    ? err({ code: FAILURE.unknownModule })
+    : planner(model, command, context);
 }
 
 /**
@@ -143,22 +132,6 @@ function changeSet(parts: readonly ChangePart[], touchedMonths = NO_MONTHS): Pla
 }
 
 /**
- * @param model - The model, whose transactions count.
- * @param context - Which also may know of transactions held elsewhere.
- * @param accountId - The account.
- * @returns True when the account has any transaction.
- */
-function accountHasTransactions(
-  model: BudgetModel,
-  context: CommandContext,
-  accountId: Account['id'],
-): boolean {
-  return (
-    hasTransactions(model.transactions, accountId) || context.accountHasTransactions(accountId)
-  );
-}
-
-/**
  * Settle the analysis flag and transfer treatment for a type, from what was asked and the defaults.
  * @param type - The account type.
  * @param asked - What the command carried, if anything.
@@ -169,7 +142,7 @@ function accountHasTransactions(
 function settleTreatment(
   type: AccountType,
   asked: { includeInAnalysis?: boolean; transferTreatment?: TransferTreatment },
-): Result<{ includeInAnalysis: boolean; transferTreatment: TransferTreatment }, CommandFailure> {
+): Result<{ includeInAnalysis: boolean; transferTreatment: TransferTreatment }, SharedFailure> {
   const defaults = accountDefaults(type);
   const includeInAnalysis = asked.includeInAnalysis ?? defaults?.includeInAnalysis;
   if (includeInAnalysis === undefined) {
@@ -252,13 +225,11 @@ function planAddAccount(
 /**
  * @param model - The model.
  * @param command - The update command.
- * @param context - The transaction check.
  * @returns The plan.
  */
 function planUpdateAccount(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.updateAccount }>,
-  context: CommandContext,
 ): Planned {
   const index = model.accounts.findIndex((account) => account.id === command.id);
   const before = model.accounts[index];
@@ -274,7 +245,7 @@ function planUpdateAccount(
     return err({ code: FAILURE.nameEmpty });
   }
   const type = changes.type ?? before.type;
-  if (type !== before.type && accountHasTransactions(model, context, before.id)) {
+  if (type !== before.type && hasTransactions(model.transactions, before.id)) {
     return err({ code: FAILURE.typeLocked });
   }
   const owners = changes.owners ?? before.owners;
@@ -378,7 +349,7 @@ function planArchive(
 /**
  * @param model - The model.
  * @param command - The delete command.
- * @param context - The transaction check.
+ * @param context - Which carried modules mention the account.
  * @returns The plan.
  */
 function planDeleteAccount(
@@ -391,7 +362,7 @@ function planDeleteAccount(
   if (before === undefined) {
     return err({ code: FAILURE.unknownAccount });
   }
-  if (accountHasTransactions(model, context, before.id)) {
+  if (hasTransactions(model.transactions, before.id)) {
     return err({ code: FAILURE.hasTransactions });
   }
   const modules = [
@@ -426,191 +397,6 @@ function planDeleteAccount(
 }
 
 /**
- * @param model - The model.
- * @param command - The add command.
- * @returns The plan.
- */
-function planAddCategory(
-  model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.addCategory }>,
-): Planned {
-  const name = command.name.trim();
-  if (name === '') {
-    return err({ code: FAILURE.nameEmpty });
-  }
-  if (model.categories.some((category) => category.id === command.id)) {
-    return err({ code: FAILURE.duplicateId });
-  }
-  if (command.parentId !== null) {
-    const parent = model.categories.find((category) => category.id === command.parentId);
-    if (parent?.parentId !== null) {
-      return err({ code: FAILURE.invalidParent });
-    }
-  }
-  const category: Category = { id: command.id, name, parentId: command.parentId };
-  return changeSet([
-    {
-      kind: PART_KIND.category,
-      scope: 'global',
-      before: null,
-      after: { index: model.categories.length, value: category },
-    },
-  ]);
-}
-
-/**
- * @param model - The model.
- * @param command - The rename command.
- * @returns The plan.
- */
-function planRenameCategory(
-  model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.renameCategory }>,
-): Planned {
-  const index = model.categories.findIndex((category) => category.id === command.id);
-  const before = model.categories[index];
-  if (before === undefined) {
-    return err({ code: FAILURE.unknownCategory });
-  }
-  const name = command.name.trim();
-  if (name === '') {
-    return err({ code: FAILURE.nameEmpty });
-  }
-  return changeSet([
-    {
-      kind: PART_KIND.category,
-      scope: 'global',
-      before: { index, value: before },
-      after: { index, value: { ...before, name } },
-    },
-  ]);
-}
-
-/**
- * Remove a category and, for a main one, its subcategories.
- * @param model - The model.
- * @param command - The remove command.
- * @returns The plan.
- */
-function planRemoveCategory(
-  model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.removeCategory }>,
-): Planned {
-  if (command.id === INCOME_CATEGORY_ID) {
-    return err({ code: FAILURE.incomeProtected });
-  }
-  if (!model.categories.some((category) => category.id === command.id)) {
-    return err({ code: FAILURE.unknownCategory });
-  }
-  const parts: ChangePart[] = [];
-  model.categories.forEach((category, index) => {
-    if (category.id === command.id || category.parentId === command.id) {
-      parts.push({
-        kind: PART_KIND.category,
-        scope: 'global',
-        before: { index, value: category },
-        after: null,
-      });
-    }
-  });
-  // Highest index first, so each recorded index is still right when its part is applied.
-  return changeSet(parts.reverse());
-}
-
-/**
- * Replace the category set with a template's, or a copied file's (S1.6). It is a starting set for a
- * new budget, so it is refused once any category is in use. Income stays first, wherever the list has it.
- * @param model - The model.
- * @param command - The apply command.
- * @returns The plan.
- */
-function planApplyTemplate(
-  model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.applyTemplate }>,
-): Planned {
-  const checked = checkCategorySet(command.categories);
-  if (checked !== null) {
-    return err({ code: checked });
-  }
-  const used = categoriesInUse(model);
-  if (model.categories.some((category) => used.has(category.id))) {
-    return err({ code: FAILURE.categoryInUse });
-  }
-  const parts: ChangePart[] = [];
-  // Highest index first, so each recorded index is still right when its part is applied.
-  for (let index = model.categories.length - 1; index >= 0; index -= 1) {
-    const category = model.categories[index];
-    if (category !== undefined && category.id !== INCOME_CATEGORY_ID) {
-      parts.push(categoryPart(category, index, null, null));
-    }
-  }
-  const incomeIndex = model.categories.findIndex((category) => category.id === INCOME_CATEGORY_ID);
-  const income = command.categories.find((category) => category.id === INCOME_CATEGORY_ID);
-  const before = model.categories[incomeIndex];
-  if (before !== undefined && income !== undefined && before.name !== income.name.trim()) {
-    parts.push(
-      categoryPart(before, incomeIndex, { ...before, name: income.name.trim() }, incomeIndex),
-    );
-  }
-  let next = incomeIndex >= 0 ? 1 : 0;
-  for (const category of command.categories) {
-    if (category.id !== INCOME_CATEGORY_ID || incomeIndex < 0) {
-      parts.push(categoryPart(null, null, { ...category, name: category.name.trim() }, next));
-      next += 1;
-    }
-  }
-  return changeSet(parts);
-}
-
-/**
- * Check a whole category set before it replaces the current one.
- * @param categories - The proposed set.
- * @returns The refusal code, or null when the set is sound.
- */
-function checkCategorySet(categories: readonly Category[]): PlainFailureCode | null {
-  const seen = new Set<string>();
-  const mains = new Set(categories.filter((c) => c.parentId === null).map((c) => c.id));
-  if (!mains.has(INCOME_CATEGORY_ID)) {
-    return FAILURE.incomeProtected;
-  }
-  for (const category of categories) {
-    if (category.name.trim() === '') {
-      return FAILURE.nameEmpty;
-    }
-    if (seen.has(category.id)) {
-      return FAILURE.duplicateId;
-    }
-    seen.add(category.id);
-    if (category.parentId !== null && !mains.has(category.parentId)) {
-      return FAILURE.invalidParent;
-    }
-  }
-  return null;
-}
-
-/**
- * Make one part of a category change.
- * @param before - The category as it was, or null when it is new.
- * @param beforeIndex - Where it was.
- * @param after - The category as it becomes, or null when it is removed.
- * @param afterIndex - Where it goes.
- * @returns The part.
- */
-function categoryPart(
-  before: Category | null,
-  beforeIndex: number | null,
-  after: Category | null,
-  afterIndex: number | null,
-): ChangePart {
-  return {
-    kind: PART_KIND.category,
-    scope: 'global',
-    before: before === null || beforeIndex === null ? null : { index: beforeIndex, value: before },
-    after: after === null || afterIndex === null ? null : { index: afterIndex, value: after },
-  };
-}
-
-/**
  * Find an account that may be edited.
  * @param model - The model.
  * @param id - The account.
@@ -619,7 +405,7 @@ function categoryPart(
 function editableAccount(
   model: BudgetModel,
   id: Account['id'],
-): Result<{ readonly index: number; readonly account: Account }, CommandFailure> {
+): Result<{ readonly index: number; readonly account: Account }, SharedFailure> {
   const index = model.accounts.findIndex((candidate) => candidate.id === id);
   const account = model.accounts[index];
   if (account === undefined) {

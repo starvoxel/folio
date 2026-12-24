@@ -48,7 +48,6 @@ import {
 const clock = fixedClock(localDate('2026-11-27'));
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };

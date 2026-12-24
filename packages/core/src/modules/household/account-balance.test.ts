@@ -245,7 +245,6 @@ describe('accountDetail', () => {
 const empty = createBudget('x', fixedClock(localDate('2026-11-28')));
 const context = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
   isCategoryUsed: () => false,

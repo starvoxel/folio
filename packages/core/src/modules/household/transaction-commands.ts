@@ -6,23 +6,64 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Plans for the household's transaction commands: confirming an import, dismissing a flag, fraud. */
+/**
+ * The commands on transactions (confirming an import, dismissing a flag, fraud), with their refusal
+ * codes and the functions that plan them.
+ */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND, type ChangePart, type ChangeSet } from '../../commands/change-set.js';
-import {
-  FAILURE,
-  type COMMAND_KIND,
-  type Command,
-  type CommandFailure,
-} from '../../commands/command.js';
+import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
+import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
+import type { Planned, Planners } from '../../commands/planner.js';
+import type { Id } from '../../domain/id.js';
 import { yearMonthOf, type YearMonth } from '../../domain/local-date.js';
 import { isArchived } from '../../shared/account.js';
 import { OBSERVATION_SOURCE, type Observation } from '../../shared/observation.js';
 import { err, ok, type Result } from '../../support/result.js';
 import type { Transaction } from './transaction.js';
 
-type Planned = Result<ChangeSet, CommandFailure>;
+/** The kinds of the transaction commands. */
+export const TRANSACTION_COMMAND = {
+  confirmImport: 'confirmImport',
+  dismissSuspicious: 'dismissSuspicious',
+  confirmFraud: 'confirmFraud',
+} as const;
+
+/** Why only a transaction command can be refused. */
+export const TRANSACTION_FAILURE = {
+  unknownTransaction: 'unknownTransaction',
+  notSuspicious: 'notSuspicious',
+  alreadyFraud: 'alreadyFraud',
+  noteEmpty: 'noteEmpty',
+} as const;
+
+/** One of the values of `TRANSACTION_FAILURE`. */
+export type TransactionFailureCode = (typeof TRANSACTION_FAILURE)[keyof typeof TRANSACTION_FAILURE];
+
+/** The commands on transactions. */
+export type TransactionCommand =
+  | {
+      /** Built from an `ImportDraft` by `confirmImportCommand`, so it adds what the preview showed. */
+      readonly kind: typeof TRANSACTION_COMMAND.confirmImport;
+      readonly accountId: Id<'Account'>;
+      readonly transactions: readonly Transaction[];
+      /** The file's balance column as imported observations of the account (I1.17). */
+      readonly knownBalances: readonly Observation[];
+    }
+  | { readonly kind: typeof TRANSACTION_COMMAND.dismissSuspicious; readonly id: Id<'Transaction'> }
+  | {
+      readonly kind: typeof TRANSACTION_COMMAND.confirmFraud;
+      readonly id: Id<'Transaction'>;
+      /** Required (I1.22); kept in the file only, never in a log or the audit log. */
+      readonly note: string;
+    };
+
+/** The function that plans each transaction command. */
+export const TRANSACTION_PLANNERS: Planners<TransactionCommand, TransactionFailureCode> = {
+  [TRANSACTION_COMMAND.confirmImport]: planConfirmImport,
+  [TRANSACTION_COMMAND.dismissSuspicious]: planDismissSuspicious,
+  [TRANSACTION_COMMAND.confirmFraud]: planConfirmFraud,
+};
 
 /**
  * Add an import's transactions and known balances, each part tagged with its month (AD-5), so
@@ -32,10 +73,10 @@ type Planned = Result<ChangeSet, CommandFailure>;
  * @param command - The confirm command.
  * @returns The plan; the lock guard then refuses it if any record falls in a locked month.
  */
-export function planConfirmImport(
+function planConfirmImport(
   model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.confirmImport }>,
-): Planned {
+  command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.confirmImport }>,
+): Planned<TransactionFailureCode> {
   const account = model.accounts.find((candidate) => candidate.id === command.accountId);
   const belongs =
     command.transactions.every((row) => row.accountId === command.accountId) &&
@@ -81,13 +122,13 @@ export function planConfirmImport(
  * @param command - The dismiss command.
  * @returns The plan.
  */
-export function planDismissSuspicious(
+function planDismissSuspicious(
   model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.dismissSuspicious }>,
-): Planned {
+  command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.dismissSuspicious }>,
+): Planned<TransactionFailureCode> {
   return editTransaction(model, command.id, (before) =>
     before.suspicious === null || before.suspicious.dismissed
-      ? err({ code: FAILURE.notSuspicious })
+      ? err({ code: TRANSACTION_FAILURE.notSuspicious })
       : ok({ ...before, suspicious: { ...before.suspicious, dismissed: true } }),
   );
 }
@@ -99,16 +140,18 @@ export function planDismissSuspicious(
  * @param command - The fraud command.
  * @returns The plan.
  */
-export function planConfirmFraud(
+function planConfirmFraud(
   model: BudgetModel,
-  command: Extract<Command, { kind: typeof COMMAND_KIND.confirmFraud }>,
-): Planned {
+  command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.confirmFraud }>,
+): Planned<TransactionFailureCode> {
   const note = command.note.trim();
   return editTransaction(model, command.id, (before) => {
     if (before.fraud !== null) {
-      return err({ code: FAILURE.alreadyFraud });
+      return err({ code: TRANSACTION_FAILURE.alreadyFraud });
     }
-    return note === '' ? err({ code: FAILURE.noteEmpty }) : ok({ ...before, fraud: { note } });
+    return note === ''
+      ? err({ code: TRANSACTION_FAILURE.noteEmpty })
+      : ok({ ...before, fraud: { note } });
   });
 }
 
@@ -122,12 +165,14 @@ export function planConfirmFraud(
 function editTransaction(
   model: BudgetModel,
   id: Transaction['id'],
-  edit: (before: Transaction) => Result<Transaction, CommandFailure>,
-): Planned {
+  edit: (
+    before: Transaction,
+  ) => Result<Transaction, { readonly code: PlainFailureCode | TransactionFailureCode }>,
+): Planned<TransactionFailureCode> {
   const index = model.transactions.findIndex((transaction) => transaction.id === id);
   const before = model.transactions[index];
   if (before === undefined) {
-    return err({ code: FAILURE.unknownTransaction });
+    return err({ code: TRANSACTION_FAILURE.unknownTransaction });
   }
   const after = edit(before);
   if (!after.ok) {

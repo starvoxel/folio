@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  CATEGORY_COMMAND,
   applyCommand,
   COMMAND_KIND,
   createBudget,
@@ -46,7 +47,6 @@ const quiet: Logger = {
 const clock = fixedClock(localDate('2026-11-28'));
 const context = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };
@@ -107,7 +107,7 @@ describe('copyCategoriesFromFile', () => {
     it('copiesOnlyTheCategoriesIntoTheNewBudget', async () => {
       let source = createBudget('Source', clock);
       source = run(source, {
-        kind: COMMAND_KIND.applyTemplate,
+        kind: CATEGORY_COMMAND.applyTemplate,
         categories: instantiateTemplate('detailed', ids()),
       });
       source = run(source, {
@@ -127,7 +127,7 @@ describe('copyCategoriesFromFile', () => {
       expect(copied.ok).toBe(true);
       const target = copied.ok
         ? run(createBudget('Target', clock), {
-            kind: COMMAND_KIND.applyTemplate,
+            kind: CATEGORY_COMMAND.applyTemplate,
             categories: copied.value,
           })
         : createBudget('Target', clock);

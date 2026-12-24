@@ -135,7 +135,6 @@ describe('FileSession', () => {
         },
         {
           lockedMonths: [],
-          accountHasTransactions: () => false,
           modulesReferencing: () => [],
           registry: SHIPPED_REGISTRY,
         },
@@ -191,7 +190,6 @@ describe('FileSession', () => {
         },
         {
           lockedMonths: [],
-          accountHasTransactions: () => false,
           modulesReferencing: () => [],
           registry: SHIPPED_REGISTRY,
         },

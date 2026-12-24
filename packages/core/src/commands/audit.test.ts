@@ -18,6 +18,8 @@ import { SHIPPED_REGISTRY } from '../file/module-registry.js';
 import { OBSERVATION_SOURCE } from '../shared/observation.js';
 import { unwrapResult } from '../support/result.js';
 import { applyCommand } from './apply-command.js';
+import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
+import { TRANSACTION_COMMAND } from '../modules/household/transaction-commands.js';
 import { AUDIT_CHANGE, auditEntryFor } from './audit.js';
 import { invertChangeSet, PART_KIND } from './change-set.js';
 import { COMMAND_KIND, type Command, type CommandContext } from './command.js';
@@ -28,7 +30,6 @@ const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const NOTE = 'Not my purchase';
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };
@@ -48,7 +49,7 @@ const withAccount = unwrapResult(
   ),
 ).model;
 const confirm: Command = {
-  kind: COMMAND_KIND.confirmImport,
+  kind: TRANSACTION_COMMAND.confirmImport,
   accountId: ACCOUNT_ID,
   transactions: [transaction],
   knownBalances: [balance],
@@ -61,7 +62,7 @@ describe('auditEntryFor', () => {
     it('recordsWhenTheCommandAndItsMonths', () => {
       expect(entry).toMatchObject({
         at: AT,
-        command: COMMAND_KIND.confirmImport,
+        command: TRANSACTION_COMMAND.confirmImport,
         undo: false,
         months: [yearMonth('2026-11')],
       });
@@ -97,7 +98,7 @@ describe('auditEntryFor', () => {
 
   describe('anImportAcrossMonths', () => {
     const spread: Command = {
-      kind: COMMAND_KIND.confirmImport,
+      kind: TRANSACTION_COMMAND.confirmImport,
       accountId: ACCOUNT_ID,
       transactions: [
         inventedTransaction(1, ACCOUNT_ID, localDate('2026-10-03')),
@@ -152,7 +153,11 @@ describe('auditEntryFor', () => {
 
   describe('aConfirmedFraud', () => {
     it('recordsTheMarkButNotTheNote', () => {
-      const fraud: Command = { kind: COMMAND_KIND.confirmFraud, id: transaction.id, note: NOTE };
+      const fraud: Command = {
+        kind: TRANSACTION_COMMAND.confirmFraud,
+        id: transaction.id,
+        note: NOTE,
+      };
       const marked = unwrapResult(applyCommand(confirmed.model, fraud, context));
       const recorded = auditEntryFor(fraud.kind, marked.changeSet, clock);
       expect(recorded.entities[0]).toMatchObject({
@@ -164,7 +169,11 @@ describe('auditEntryFor', () => {
     });
 
     it('summarisesOneTransactionChangedWithoutTheNote', () => {
-      const fraud: Command = { kind: COMMAND_KIND.confirmFraud, id: transaction.id, note: NOTE };
+      const fraud: Command = {
+        kind: TRANSACTION_COMMAND.confirmFraud,
+        id: transaction.id,
+        note: NOTE,
+      };
       const marked = unwrapResult(applyCommand(confirmed.model, fraud, context));
       const { summary } = auditEntryFor(fraud.kind, marked.changeSet, clock);
       expect([summary, JSON.stringify(summary).includes(NOTE)]).toEqual([
@@ -220,7 +229,7 @@ describe('auditEntryFor', () => {
   describe('anEmptyChangeSet', () => {
     it('recordsNoEntitiesAndAnEmptySummary', () => {
       const empty = auditEntryFor(
-        COMMAND_KIND.applyTemplate,
+        CATEGORY_COMMAND.applyTemplate,
         { parts: [], touchedMonths: [] },
         clock,
       );

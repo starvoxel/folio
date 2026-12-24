@@ -80,7 +80,6 @@ function withAccount(model: BudgetModel): BudgetModel {
     },
     {
       lockedMonths: [],
-      accountHasTransactions: () => false,
       modulesReferencing: () => [],
       registry: SHIPPED_REGISTRY,
     },

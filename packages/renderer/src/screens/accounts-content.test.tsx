@@ -41,7 +41,6 @@ const ids = testIds.accounts;
 function contextWith(months: CommandContext['lockedMonths'] = []): CommandContext {
   return {
     lockedMonths: months,
-    accountHasTransactions: () => false,
     modulesReferencing: () => [],
     registry: SHIPPED_REGISTRY,
   };

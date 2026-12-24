@@ -11,6 +11,7 @@ import { strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../commands/apply-command.js';
+import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { COMMAND_KIND, type Command } from '../commands/command.js';
 import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';
@@ -40,7 +41,6 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const context = {
   lockedMonths: [],
-  accountHasTransactions: (): boolean => false,
   modulesReferencing: (): string[] => [],
   registry: SHIPPED_REGISTRY,
 };
@@ -81,8 +81,13 @@ const household = build(empty, [
     household: null,
   },
   { kind: COMMAND_KIND.archiveAccount, id: accountId(3), on: localDate('2026-05-10') },
-  { kind: COMMAND_KIND.addCategory, id: categoryId(1), name: 'Food', parentId: null },
-  { kind: COMMAND_KIND.addCategory, id: categoryId(2), name: 'Groceries', parentId: categoryId(1) },
+  { kind: CATEGORY_COMMAND.addCategory, id: categoryId(1), name: 'Food', parentId: null },
+  {
+    kind: CATEGORY_COMMAND.addCategory,
+    id: categoryId(2),
+    name: 'Groceries',
+    parentId: categoryId(1),
+  },
 ]);
 
 /**
@@ -381,7 +386,7 @@ describe('decodeFolio', () => {
           on: fc.constantFrom(localDate('2026-02-03'), localDate('2026-09-30')),
         }),
         fc.record({
-          kind: fc.constant(COMMAND_KIND.addCategory),
+          kind: fc.constant(CATEGORY_COMMAND.addCategory),
           id: fc.integer({ min: 1, max: 5 }).map(categoryId),
           name: names,
           parentId: fc.oneof(fc.constant(null), fc.integer({ min: 1, max: 5 }).map(categoryId)),

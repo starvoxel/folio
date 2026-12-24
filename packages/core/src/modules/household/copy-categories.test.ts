@@ -10,6 +10,7 @@ import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
 import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../../commands/apply-command.js';
+import { CATEGORY_COMMAND } from './category-commands.js';
 import { COMMAND_KIND } from '../../commands/command.js';
 import { createBudget, type BudgetModel } from '../../budget/model.js';
 import { fixedClock } from '../../domain/clock.js';
@@ -40,14 +41,13 @@ function sourceModel(): BudgetModel {
   let model = createBudget('Source', fixedClock(localDate('2026-02-01')));
   const context = {
     lockedMonths: [],
-    accountHasTransactions: () => false,
     modulesReferencing: () => [],
     registry: SHIPPED_REGISTRY,
   };
   const applied = applyCommand(
     model,
     {
-      kind: COMMAND_KIND.applyTemplate,
+      kind: CATEGORY_COMMAND.applyTemplate,
       categories: instantiateTemplate('simple', counter(1000)),
     },
     context,
@@ -103,10 +103,9 @@ describe('categoriesFromFile', () => {
       const applied = copied.ok
         ? applyCommand(
             target,
-            { kind: COMMAND_KIND.applyTemplate, categories: copied.value },
+            { kind: CATEGORY_COMMAND.applyTemplate, categories: copied.value },
             {
               lockedMonths: [],
-              accountHasTransactions: () => false,
               modulesReferencing: () => [],
               registry: SHIPPED_REGISTRY,
             },

@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { SHIPPED_REGISTRY } from '../file/module-registry.js';
+import { createModuleRegistry, SHIPPED_REGISTRY } from '../file/module-registry.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -19,14 +19,10 @@ import { money } from '../domain/money.js';
 import { instantiateTemplate } from '../modules/household/category-templates.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { applyCommand } from './apply-command.js';
+import { CATEGORY_COMMAND, CATEGORY_FAILURE } from '../modules/household/category-commands.js';
 import { applyChangeSet, invertChangeSet } from './change-set.js';
-import {
-  COMMAND_KIND,
-  FAILURE,
-  type Command,
-  type CommandContext,
-  type CommandFailure,
-} from './command.js';
+import { COMMAND_KIND, type Command, type CommandContext, type CommandFailure } from './command.js';
+import { FAILURE } from './failure.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
@@ -35,7 +31,6 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const noContext: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };
@@ -264,19 +259,19 @@ describe('applyCommand', () => {
 
   describe('updateAccountTypeAfterImport', () => {
     it('isRefusedButOtherEditsAreNot', () => {
-      const context: CommandContext = { ...noContext, accountHasTransactions: () => true };
+      const imported = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
       expect(
-        refusal(
-          withChequing,
-          { kind: COMMAND_KIND.updateAccount, id: accountId(1), changes: { type: 'savings' } },
-          context,
-        ),
+        refusal(imported, {
+          kind: COMMAND_KIND.updateAccount,
+          id: accountId(1),
+          changes: { type: 'savings' },
+        }),
       ).toEqual({ code: FAILURE.typeLocked });
-      const renamed = run(
-        withChequing,
-        { kind: COMMAND_KIND.updateAccount, id: accountId(1), changes: { name: 'Main' } },
-        context,
-      );
+      const renamed = run(imported, {
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { name: 'Main' },
+      });
       expect(renamed.accounts[0]?.name).toBe('Main');
     });
   });
@@ -383,34 +378,23 @@ describe('applyCommand', () => {
     });
 
     it('refusesAnAccountWithTransactions', () => {
-      const context: CommandContext = { ...noContext, accountHasTransactions: () => true };
-      expect(
-        refusal(withChequing, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) }, context),
-      ).toEqual({
+      const imported = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
+      expect(refusal(imported, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) })).toEqual({
         code: FAILURE.hasTransactions,
       });
     });
   });
 
-  describe('deleteAccountWithTransactionsInTheModel', () => {
-    it('isRefusedWithoutAskingTheContext', () => {
-      const model = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
-      expect(refusal(model, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) })).toEqual({
-        code: FAILURE.hasTransactions,
-      });
-    });
-  });
-
-  describe('updateAccountTypeWithTransactionsInTheModel', () => {
+  describe('aCommandOfAModuleTheRegistryLacks', () => {
     it('isRefused', () => {
-      const model = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
+      const context: CommandContext = { ...noContext, registry: createModuleRegistry([]) };
       expect(
-        refusal(model, {
-          kind: COMMAND_KIND.updateAccount,
-          id: accountId(1),
-          changes: { type: 'savings' },
-        }),
-      ).toEqual({ code: FAILURE.typeLocked });
+        refusal(
+          empty,
+          { kind: CATEGORY_COMMAND.addCategory, id: categoryId(1), name: 'Fun', parentId: null },
+          context,
+        ),
+      ).toEqual({ code: FAILURE.unknownModule });
     });
   });
 
@@ -521,19 +505,19 @@ describe('applyCommand', () => {
   describe('categoryEdits', () => {
     it('addsMainAndSubCategoriesAndRenamesThem', () => {
       let model = run(empty, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(1),
         name: 'Food',
         parentId: null,
       });
       model = run(model, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(2),
         name: 'Groceries',
         parentId: categoryId(1),
       });
       model = run(model, {
-        kind: COMMAND_KIND.renameCategory,
+        kind: CATEGORY_COMMAND.renameCategory,
         id: categoryId(2),
         name: ' Supermarket ',
       });
@@ -546,43 +530,43 @@ describe('applyCommand', () => {
 
     it('refusesAThirdLevelAndAMissingParent', () => {
       let model = run(empty, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(1),
         name: 'Food',
         parentId: null,
       });
       model = run(model, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(2),
         name: 'Groceries',
         parentId: categoryId(1),
       });
       const third: Command = {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(3),
         name: 'Deep',
         parentId: categoryId(2),
       };
-      expect(refusal(model, third)).toEqual({ code: FAILURE.invalidParent });
+      expect(refusal(model, third)).toEqual({ code: CATEGORY_FAILURE.invalidParent });
       expect(refusal(model, { ...third, parentId: categoryId(9) })).toEqual({
-        code: FAILURE.invalidParent,
+        code: CATEGORY_FAILURE.invalidParent,
       });
     });
 
     it('removesAMainCategoryWithItsSubcategories', () => {
       let model = run(empty, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(1),
         name: 'Food',
         parentId: null,
       });
       model = run(model, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(2),
         name: 'Groceries',
         parentId: categoryId(1),
       });
-      model = run(model, { kind: COMMAND_KIND.removeCategory, id: categoryId(1) });
+      model = run(model, { kind: CATEGORY_COMMAND.removeCategory, id: categoryId(1) });
       expect(model.categories.map((category) => category.name)).toEqual(['Income']);
     });
   });
@@ -590,15 +574,15 @@ describe('applyCommand', () => {
   describe('theIncomeCategory', () => {
     it('canBeRenamedButNotRemoved', () => {
       const renamed = run(empty, {
-        kind: COMMAND_KIND.renameCategory,
+        kind: CATEGORY_COMMAND.renameCategory,
         id: INCOME_CATEGORY_ID,
         name: 'Pay and other',
       });
       expect(renamed.categories[0]?.name).toBe('Pay and other');
       expect(
-        refusal(renamed, { kind: COMMAND_KIND.removeCategory, id: INCOME_CATEGORY_ID }),
+        refusal(renamed, { kind: CATEGORY_COMMAND.removeCategory, id: INCOME_CATEGORY_ID }),
       ).toEqual({
-        code: FAILURE.incomeProtected,
+        code: CATEGORY_FAILURE.incomeProtected,
       });
     });
   });
@@ -607,7 +591,7 @@ describe('applyCommand', () => {
     it('refusesEmptyNamesDuplicatesAndUnknowns', () => {
       expect(
         refusal(empty, {
-          kind: COMMAND_KIND.addCategory,
+          kind: CATEGORY_COMMAND.addCategory,
           id: categoryId(1),
           name: ' ',
           parentId: null,
@@ -615,22 +599,26 @@ describe('applyCommand', () => {
       ).toEqual({ code: FAILURE.nameEmpty });
       expect(
         refusal(empty, {
-          kind: COMMAND_KIND.addCategory,
+          kind: CATEGORY_COMMAND.addCategory,
           id: INCOME_CATEGORY_ID,
           name: 'X',
           parentId: null,
         }),
       ).toEqual({ code: FAILURE.duplicateId });
       expect(
-        refusal(empty, { kind: COMMAND_KIND.renameCategory, id: categoryId(9), name: 'X' }),
+        refusal(empty, { kind: CATEGORY_COMMAND.renameCategory, id: categoryId(9), name: 'X' }),
       ).toEqual({
-        code: FAILURE.unknownCategory,
+        code: CATEGORY_FAILURE.unknownCategory,
       });
       expect(
-        refusal(empty, { kind: COMMAND_KIND.renameCategory, id: INCOME_CATEGORY_ID, name: ' ' }),
+        refusal(empty, {
+          kind: CATEGORY_COMMAND.renameCategory,
+          id: INCOME_CATEGORY_ID,
+          name: ' ',
+        }),
       ).toEqual({ code: FAILURE.nameEmpty });
-      expect(refusal(empty, { kind: COMMAND_KIND.removeCategory, id: categoryId(9) })).toEqual({
-        code: FAILURE.unknownCategory,
+      expect(refusal(empty, { kind: CATEGORY_COMMAND.removeCategory, id: categoryId(9) })).toEqual({
+        code: CATEGORY_FAILURE.unknownCategory,
       });
     });
   });
@@ -769,17 +757,17 @@ const anyCommand: fc.Arbitrary<Command> = fc.oneof(
     id: fc.integer({ min: 1, max: 4 }).map(observationId),
   }),
   fc.record({
-    kind: fc.constant(COMMAND_KIND.addCategory),
+    kind: fc.constant(CATEGORY_COMMAND.addCategory),
     id: fc.integer({ min: 1, max: 6 }).map(categoryId),
     name: fc.constantFrom('Food', 'Fun'),
     parentId: fc.oneof(fc.constant(null), fc.integer({ min: 1, max: 6 }).map(categoryId)),
   }),
   fc.record({
-    kind: fc.constant(COMMAND_KIND.removeCategory),
+    kind: fc.constant(CATEGORY_COMMAND.removeCategory),
     id: fc.integer({ min: 1, max: 6 }).map(categoryId),
   }),
   fc.constantFrom('simple', 'detailed').map((template): Command => ({
-    kind: COMMAND_KIND.applyTemplate,
+    kind: CATEGORY_COMMAND.applyTemplate,
     categories: instantiateTemplate(template, templateIds()),
   })),
 );
@@ -833,7 +821,7 @@ describe('applyTemplate', () => {
   };
   const simple = instantiateTemplate('simple', ids());
   const apply = (categories: readonly Category[]): Command => ({
-    kind: COMMAND_KIND.applyTemplate,
+    kind: CATEGORY_COMMAND.applyTemplate,
     categories,
   });
 
@@ -841,12 +829,17 @@ describe('applyTemplate', () => {
     it('replacesThemAndUndoRestoresThem', () => {
       const edited = run(
         run(empty, {
-          kind: COMMAND_KIND.addCategory,
+          kind: CATEGORY_COMMAND.addCategory,
           id: categoryId(1),
           name: 'Mine',
           parentId: null,
         }),
-        { kind: COMMAND_KIND.addCategory, id: categoryId(2), name: 'Sub', parentId: categoryId(1) },
+        {
+          kind: CATEGORY_COMMAND.addCategory,
+          id: categoryId(2),
+          name: 'Sub',
+          parentId: categoryId(1),
+        },
       );
       const result = applyCommand(edited, apply(simple), noContext);
       expect(result.ok && result.value.model.categories).toEqual(simple);
@@ -886,7 +879,9 @@ describe('applyTemplate', () => {
   describe('aSetThatIsNotSound', () => {
     it('isRefusedAndChangesNothing', () => {
       const withoutIncome = simple.filter((category) => category.id !== INCOME_CATEGORY_ID);
-      expect(refusal(empty, apply(withoutIncome))).toEqual({ code: FAILURE.incomeProtected });
+      expect(refusal(empty, apply(withoutIncome))).toEqual({
+        code: CATEGORY_FAILURE.incomeProtected,
+      });
       const blank = simple.map((category, at) =>
         at === 1 ? { ...category, name: ' ' } : category,
       );
@@ -894,13 +889,13 @@ describe('applyTemplate', () => {
       const twice = [...simple, ...simple.slice(1, 2)];
       expect(refusal(empty, apply(twice))).toEqual({ code: FAILURE.duplicateId });
       const orphan = [...simple, { id: categoryId(9), name: 'Lost', parentId: categoryId(8) }];
-      expect(refusal(empty, apply(orphan))).toEqual({ code: FAILURE.invalidParent });
+      expect(refusal(empty, apply(orphan))).toEqual({ code: CATEGORY_FAILURE.invalidParent });
       const deep = [
         ...simple,
         { id: categoryId(9), name: 'Deep', parentId: simple[1]?.id ?? null },
       ];
       const third = [...deep, { id: categoryId(10), name: 'Deeper', parentId: categoryId(9) }];
-      expect(refusal(empty, apply(third))).toEqual({ code: FAILURE.invalidParent });
+      expect(refusal(empty, apply(third))).toEqual({ code: CATEGORY_FAILURE.invalidParent });
     });
   });
 
@@ -916,29 +911,29 @@ describe('applyTemplate', () => {
       ];
       let model = run(empty, apply(simple));
       model = run(model, {
-        kind: COMMAND_KIND.renameCategory,
+        kind: CATEGORY_COMMAND.renameCategory,
         id: housing?.id ?? categoryId(0),
         name: 'Home',
       });
       model = run(model, {
-        kind: COMMAND_KIND.addCategory,
+        kind: CATEGORY_COMMAND.addCategory,
         id: categoryId(20),
         name: 'Rent',
         parentId: housing?.id ?? null,
       });
       model = run(model, {
-        kind: COMMAND_KIND.removeCategory,
+        kind: CATEGORY_COMMAND.removeCategory,
         id: groceries?.id ?? categoryId(0),
       });
-      model = run(model, { kind: COMMAND_KIND.removeCategory, id: food?.id ?? categoryId(0) });
+      model = run(model, { kind: CATEGORY_COMMAND.removeCategory, id: food?.id ?? categoryId(0) });
       const names = model.categories.map((category) => category.name);
       expect(names).toContain('Home');
       expect(names).toContain('Rent');
       expect(names).not.toContain('Groceries');
       expect(names).not.toContain('Food');
       expect(
-        refusal(model, { kind: COMMAND_KIND.removeCategory, id: income?.id ?? categoryId(0) }),
-      ).toEqual({ code: FAILURE.incomeProtected });
+        refusal(model, { kind: CATEGORY_COMMAND.removeCategory, id: income?.id ?? categoryId(0) }),
+      ).toEqual({ code: CATEGORY_FAILURE.incomeProtected });
     });
   });
 });

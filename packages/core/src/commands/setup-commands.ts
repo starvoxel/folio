@@ -14,7 +14,8 @@
 import type { BudgetModel } from '../budget/model.js';
 import { err, ok, type Result } from '../support/result.js';
 import { PART_KIND, type ChangeSet } from './change-set.js';
-import { FAILURE, type COMMAND_KIND, type Command, type CommandFailure } from './command.js';
+import type { COMMAND_KIND, Command, CommandFailure } from './command.js';
+import { FAILURE } from './failure.js';
 
 /**
  * Record that a setup step is done, so the screens that finish an unfinished step can tell (S1.11).

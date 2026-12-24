@@ -10,12 +10,14 @@ import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../commands/apply-command.js';
 import { invertChangeSet, applyChangeSet } from '../commands/change-set.js';
-import { COMMAND_KIND, FAILURE, type Command, type CommandContext } from '../commands/command.js';
+import { COMMAND_KIND, type Command, type CommandContext } from '../commands/command.js';
+import { FAILURE } from '../commands/failure.js';
 import { createBudget, type BudgetModel } from '../budget/model.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
+import { HOUSEHOLD_PLANNERS } from '../modules/household/commands.js';
 import { decodeFolio, encodeFolio } from './codec.js';
 import { modulesMentioning } from './carried-references.js';
 import { FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
@@ -37,7 +39,6 @@ const OTHER = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const GARDEN = FIXTURE_MODULE.name;
 const context: CommandContext = {
   lockedMonths: [],
-  accountHasTransactions: () => false,
   modulesReferencing: () => [],
   registry: FIXTURE_REGISTRY,
 };
@@ -293,6 +294,16 @@ describe('moduleSwitch', () => {
 });
 
 describe('createModuleRegistry', () => {
+  describe('twoModulesWithTheSameCommand', () => {
+    it('areRefused', () => {
+      const clashing = { ...FIXTURE_MODULE, planners: HOUSEHOLD_PLANNERS };
+      expect(() => createModuleRegistry([...SHIPPED_REGISTRY.definitions, clashing])).toThrow(
+        RangeError,
+      );
+      expect(() => createModuleRegistry([clashing])).not.toThrow();
+    });
+  });
+
   describe('aDefinitionThatCannotBeRegistered', () => {
     it('beRefused', () => {
       const dupe = [...SHIPPED_REGISTRY.definitions, SHIPPED_REGISTRY.definitions[0]];

@@ -11,14 +11,15 @@ import { describe, expect, it } from 'vitest';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { createBudget, type BudgetModel } from '../../budget/model.js';
 import { applyCommand } from '../../commands/apply-command.js';
+import { TRANSACTION_COMMAND, TRANSACTION_FAILURE } from './transaction-commands.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import {
   COMMAND_KIND,
-  FAILURE,
   type Command,
   type CommandContext,
   type CommandFailure,
 } from '../../commands/command.js';
+import { FAILURE } from '../../commands/failure.js';
 import { fixedClock } from '../../domain/clock.js';
 import { id } from '../../domain/id.js';
 import { localDate, yearMonth, type YearMonth } from '../../domain/local-date.js';
@@ -53,7 +54,6 @@ const model: BudgetModel = {
 function contextWith(lockedMonths: readonly YearMonth[] = []): CommandContext {
   return {
     lockedMonths,
-    accountHasTransactions: () => false,
     modulesReferencing: () => [],
     registry: SHIPPED_REGISTRY,
   };
@@ -75,7 +75,7 @@ describe('applyCommand', () => {
       const outcome = unwrapResult(
         applyCommand(
           model,
-          { kind: COMMAND_KIND.dismissSuspicious, id: flagged.id },
+          { kind: TRANSACTION_COMMAND.dismissSuspicious, id: flagged.id },
           contextWith(),
         ),
       );
@@ -86,8 +86,8 @@ describe('applyCommand', () => {
     });
 
     it('refusesATransactionWithNoFlag', () => {
-      expect(refusal({ kind: COMMAND_KIND.dismissSuspicious, id: plain.id })).toEqual({
-        code: FAILURE.notSuspicious,
+      expect(refusal({ kind: TRANSACTION_COMMAND.dismissSuspicious, id: plain.id })).toEqual({
+        code: TRANSACTION_FAILURE.notSuspicious,
       });
     });
 
@@ -95,21 +95,21 @@ describe('applyCommand', () => {
       const dismissed = unwrapResult(
         applyCommand(
           model,
-          { kind: COMMAND_KIND.dismissSuspicious, id: flagged.id },
+          { kind: TRANSACTION_COMMAND.dismissSuspicious, id: flagged.id },
           contextWith(),
         ),
       ).model;
       const result = applyCommand(
         dismissed,
-        { kind: COMMAND_KIND.dismissSuspicious, id: flagged.id },
+        { kind: TRANSACTION_COMMAND.dismissSuspicious, id: flagged.id },
         contextWith(),
       );
-      expect(!result.ok && result.error).toEqual({ code: FAILURE.notSuspicious });
+      expect(!result.ok && result.error).toEqual({ code: TRANSACTION_FAILURE.notSuspicious });
     });
 
     it('refusesAnUnknownTransaction', () => {
-      expect(refusal({ kind: COMMAND_KIND.dismissSuspicious, id: MISSING_ID })).toEqual({
-        code: FAILURE.unknownTransaction,
+      expect(refusal({ kind: TRANSACTION_COMMAND.dismissSuspicious, id: MISSING_ID })).toEqual({
+        code: TRANSACTION_FAILURE.unknownTransaction,
       });
     });
   });
@@ -119,7 +119,7 @@ describe('applyCommand', () => {
       const outcome = unwrapResult(
         applyCommand(
           model,
-          { kind: COMMAND_KIND.confirmFraud, id: plain.id, note: `  ${NOTE} ` },
+          { kind: TRANSACTION_COMMAND.confirmFraud, id: plain.id, note: `  ${NOTE} ` },
           contextWith(),
         ),
       );
@@ -130,7 +130,7 @@ describe('applyCommand', () => {
       const outcome = unwrapResult(
         applyCommand(
           model,
-          { kind: COMMAND_KIND.confirmFraud, id: plain.id, note: NOTE },
+          { kind: TRANSACTION_COMMAND.confirmFraud, id: plain.id, note: NOTE },
           contextWith(),
         ),
       );
@@ -138,30 +138,34 @@ describe('applyCommand', () => {
     });
 
     it('refusesAnEmptyNote', () => {
-      expect(refusal({ kind: COMMAND_KIND.confirmFraud, id: plain.id, note: '  ' })).toEqual({
-        code: FAILURE.noteEmpty,
-      });
+      expect(refusal({ kind: TRANSACTION_COMMAND.confirmFraud, id: plain.id, note: '  ' })).toEqual(
+        {
+          code: TRANSACTION_FAILURE.noteEmpty,
+        },
+      );
     });
 
     it('refusesATransactionAlreadyMarked', () => {
       const marked = { ...model, transactions: [{ ...plain, fraud: { note: NOTE } }] };
       const result = applyCommand(
         marked,
-        { kind: COMMAND_KIND.confirmFraud, id: plain.id, note: NOTE },
+        { kind: TRANSACTION_COMMAND.confirmFraud, id: plain.id, note: NOTE },
         contextWith(),
       );
-      expect(!result.ok && result.error).toEqual({ code: FAILURE.alreadyFraud });
+      expect(!result.ok && result.error).toEqual({ code: TRANSACTION_FAILURE.alreadyFraud });
     });
 
     it('refusesATransactionInALockedMonth', () => {
       expect(
-        refusal({ kind: COMMAND_KIND.confirmFraud, id: plain.id, note: NOTE }, [NOVEMBER]),
+        refusal({ kind: TRANSACTION_COMMAND.confirmFraud, id: plain.id, note: NOTE }, [NOVEMBER]),
       ).toEqual({ code: FAILURE.monthLocked, months: [NOVEMBER] });
     });
 
     it('refusesAnUnknownTransaction', () => {
-      expect(refusal({ kind: COMMAND_KIND.confirmFraud, id: MISSING_ID, note: NOTE })).toEqual({
-        code: FAILURE.unknownTransaction,
+      expect(
+        refusal({ kind: TRANSACTION_COMMAND.confirmFraud, id: MISSING_ID, note: NOTE }),
+      ).toEqual({
+        code: TRANSACTION_FAILURE.unknownTransaction,
       });
     });
   });
