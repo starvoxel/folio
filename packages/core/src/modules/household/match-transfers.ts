@@ -12,7 +12,7 @@
  */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { yearMonthOf, type YearMonth } from '../../domain/local-date.js';
+import { dayNumber, yearMonthOf, type YearMonth } from '../../domain/local-date.js';
 import type { SeamRow, TransfersSeam, TransferSuggestion } from './import/import-seams.js';
 import {
   suggestPairs,
@@ -52,6 +52,33 @@ export function findTransfers(
       ? []
       : [{ ...pair, lockedMonth: months.find((month) => locked.has(month)) ?? null }];
   });
+}
+
+/**
+ * List the lines a line can be paired with by hand (T1.2): undecided, in another account and exactly
+ * the opposite amount, however far apart the dates are.
+ * @param model - The model.
+ * @param line - An undecided line.
+ * @returns The lines, closest date first.
+ */
+export function pairCandidates(model: BudgetModel, line: FileLine): readonly FileLine[] {
+  const daysApart = (other: FileLine): number =>
+    Math.abs(dayNumber(other.date) - dayNumber(line.date));
+  return openLines(model)
+    .filter((other) => other.accountId !== line.accountId && other.amount + line.amount === 0)
+    .sort((a, b) => daysApart(a) - daysApart(b));
+}
+
+/**
+ * List the lines a transfer can still be made of: no decision covers them, they are not confirmed
+ * fraud, and they move money.
+ * @param model - The model.
+ * @returns The lines, earliest imported first.
+ */
+export function openLines(model: BudgetModel): readonly FileLine[] {
+  return undecidedLines(model, transferAnswers(model).isDecided).filter(
+    (line) => line.amount !== 0,
+  );
 }
 
 /** A line in the search for an import: one of the budget, or a row not added yet. */

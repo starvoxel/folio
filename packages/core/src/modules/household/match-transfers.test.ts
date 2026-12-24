@@ -16,7 +16,7 @@ import { id, type Id } from '../../domain/id.js';
 import { localDate, yearMonth } from '../../domain/local-date.js';
 import { money } from '../../domain/money.js';
 import type { SeamRow } from './import/import-seams.js';
-import { findTransfers, transfersSeam } from './match-transfers.js';
+import { findTransfers, openLines, pairCandidates, transfersSeam } from './match-transfers.js';
 import type { Transaction } from './transaction.js';
 import { TRANSFER_COMMAND } from './transfer-commands.js';
 
@@ -108,6 +108,20 @@ describe('findTransfers', () => {
         });
         expect(findTransfers(decided, [])).toEqual([]);
       }
+    });
+  });
+});
+
+describe('pairCandidates', () => {
+  describe('aLineWithSeveralOpposites', () => {
+    it('listsThoseInOtherAccountsHoweverFarApartClosestFirst', () => {
+      const far = transaction(3, SAVINGS, '2026-06-01', 50_000);
+      const sameAccount = transaction(4, CHEQUING, '2026-10-30', 50_000);
+      const almost = transaction(5, SAVINGS, '2026-10-30', 50_001);
+      const model = budgetOf(sent, far, sameAccount, almost, received);
+      const line = openLines(model).find((open) => open.ref.transactionId === sent.id);
+      const candidates = line === undefined ? [] : pairCandidates(model, line);
+      expect(candidates.map(({ ref }) => ref.transactionId)).toEqual([received.id, far.id]);
     });
   });
 });

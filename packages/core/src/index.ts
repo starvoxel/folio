@@ -201,6 +201,7 @@ export {
 } from './modules/household/preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
+  isTransferWindow,
   MAX_TRANSFER_WINDOW_DAYS,
   type HouseholdPreferences,
 } from './modules/household/household-preferences.js';
@@ -218,6 +219,7 @@ export {
   type TransferDestination,
   type TransferOut,
 } from './modules/household/transfer-decision.js';
+export { lineKey } from './modules/household/transaction.js';
 export { transferAnswers, type TransferAnswers } from './modules/household/transfer-answers.js';
 export {
   suggestPairs,
@@ -275,6 +277,8 @@ export {
 } from './modules/household/import/import-seams.js';
 export {
   findTransfers,
+  openLines,
+  pairCandidates,
   transfersSeam,
   type TransferMatch,
 } from './modules/household/match-transfers.js';
