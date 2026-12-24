@@ -43,6 +43,23 @@ export const PAGES: Readonly<Record<PageId, PageDefinition>> = {
   settings: { id: 'settings', title: 'Settings', icon: 'settings' },
 };
 
+/** The pages the app draws itself; a module may give any other its screen. */
+export const APP_PAGE_IDS = ['accounts', 'settings'] as const satisfies readonly PageId[];
+
+/** A page the app draws itself. */
+export type AppPageId = (typeof APP_PAGE_IDS)[number];
+
+/** A page whose screen a module gives. */
+export type ModulePageId = Exclude<PageId, AppPageId>;
+
+/**
+ * @param page - A page.
+ * @returns True when the app draws it itself.
+ */
+export function isAppPage(page: PageId): page is AppPageId {
+  return (APP_PAGE_IDS as readonly PageId[]).includes(page);
+}
+
 /** The pages listed in the main part of the navigation pane (H1.4). */
 export const NAVIGATION_PAGES: readonly PageDefinition[] = PAGE_IDS.filter(
   (id) => id !== 'settings',

@@ -15,7 +15,7 @@ import type { ComponentType } from 'react';
 
 import type { Account, BudgetModel, Id } from '@folio/core';
 
-import type { PageId } from '../app/pages.js';
+import type { ModulePageId } from '../app/pages.js';
 import type { AccountFormIds } from '../app/test-ids.js';
 import type { RefusalEvent } from '../session/budget-document.js';
 import type { ModuleSettingsSection } from '../settings/settings-section.js';
@@ -96,7 +96,7 @@ export interface UiModuleHost {
   /** A dialog the app draws over every page; it shows nothing until the app state opens it. */
   readonly addDialog: (component: ComponentType) => void;
   /** The screen of one of the app's pages, which shows a placeholder until a module has one. */
-  readonly addPage: (page: PageId, component: ComponentType) => void;
+  readonly addPage: (page: ModulePageId, component: ComponentType) => void;
   /** A section of the Settings page, shown while the module is on in the open budget. */
   readonly addSettingsSection: (section: ModuleSettingsSection) => void;
   /** What the module logs when a command on the open budget is refused. */
@@ -127,7 +127,7 @@ export interface UiRegistry extends SetupModules {
   readonly accountCards: readonly ModuleAccountCard[];
   readonly dialogs: readonly ModuleDialog[];
   readonly refusalEvents: readonly RefusalEvent[];
-  readonly pages: ReadonlyMap<PageId, ComponentType>;
+  readonly pages: ReadonlyMap<ModulePageId, ComponentType>;
   readonly settingsSections: readonly (ModuleSettingsSection & { readonly module: string })[];
 }
 
@@ -135,7 +135,7 @@ export interface UiRegistry extends SetupModules {
  * Start the modules' user interface, in order.
  * @param modules - The modules.
  * @returns What they added.
- * @throws {RangeError} When two setup screens or pages have the same id, which is a bug.
+ * @throws {RangeError} When two setup screens, settings sections or pages have the same id, which is a bug.
  */
 export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const steps: UiRegistry['steps'][number][] = [];
@@ -143,7 +143,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const accountFacts: AccountFact[] = [];
   const accountCards: ModuleAccountCard[] = [];
   const dialogs: ModuleDialog[] = [];
-  const pages = new Map<PageId, ComponentType>();
+  const pages = new Map<ModulePageId, ComponentType>();
   const refusalEvents: RefusalEvent[] = [];
   const settingsSections: UiRegistry['settingsSections'][number][] = [];
   for (const { name, register } of modules) {
@@ -171,6 +171,9 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
         dialogs.push({ key: `${name}-${String(dialogs.length)}`, component });
       },
       addSettingsSection: (section) => {
+        if (settingsSections.some(({ module, id }) => module === name && id === section.id)) {
+          throw new RangeError(`Settings section ${section.id} is registered twice`);
+        }
         settingsSections.push({ ...section, module: name });
       },
       addPage: (page, component) => {
