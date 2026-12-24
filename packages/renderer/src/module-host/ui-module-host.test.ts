@@ -59,7 +59,7 @@ describe('startUiModules', () => {
   describe('aModuleThatIsOn', () => {
     it('isOfferedAndAddsItsScreenCommandsAndAccountSettings', () => {
       expect(registry.offered).toEqual([{ name: ORCHARD, label: 'Orchard' }]);
-      expect(stepsOf(draft, registry)).toEqual(['basics', 'trees', 'accounts', 'import']);
+      expect(stepsOf(draft, registry)).toEqual(['basics', 'trees', 'accounts']);
       expect(draftToCommands(draft, registry)).toEqual([COMMAND]);
       expect(accountCommands(account, registry, [ORCHARD])[0]).toMatchObject({
         household: { provider: ORCHARD },

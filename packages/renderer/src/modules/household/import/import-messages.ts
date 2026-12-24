@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Every text the import dialog shows, so wording changes in one place. */
+/** Every text of importing: the dialog and the places it opens from, so wording changes in one place. */
 
 import { describeImportFailure, FAILURE, type CommandFailure } from '@folio/core';
 
@@ -19,6 +19,19 @@ import { FILE_PROBLEM_KIND, type FileProblem, type UnreadFile } from './import-f
 function transactions(count: number): string {
   return count === 1 ? '1 transaction' : `${String(count)} transactions`;
 }
+
+/** The texts of the setup dialog's import screen and of an account's Transactions card. */
+export const IMPORT_ENTRY_TEXT = {
+  setupTitle: 'Import transactions',
+  setupNote:
+    'Add your transactions from the CSV files your bank gives you. Your budget is made first, and you can also import later.',
+  setupNow: 'Finish and import CSV files',
+  cardTitle: 'Transactions',
+  importCsv: 'Import CSV files',
+  empty: 'No transactions yet. Import a CSV file to add them.',
+  imported: (count: number): string =>
+    `Transactions in this account: ${String(count)}. A list of them is not available yet.`,
+} as const;
 
 /** Every fixed text of the import dialog. */
 export const IMPORT_TEXT = {
