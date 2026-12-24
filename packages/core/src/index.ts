@@ -244,7 +244,7 @@ export {
   type ExcludedReason,
   type Treatment,
 } from './modules/household/classify.js';
-export type { LineRef } from './modules/household/transaction.js';
+export type { LineRef, Transaction } from './modules/household/transaction.js';
 export { BUNDLED_PROFILES } from './modules/household/import/bundled-profiles.js';
 export { confirmImportCommand } from './modules/household/import/confirm-import.js';
 export {

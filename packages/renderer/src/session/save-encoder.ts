@@ -8,7 +8,7 @@
 
 /**
  * Turns a model into file bytes for a save, either here or in a worker, so a save never blocks
- * the page (H1.6.5). The worker answers requests by number, one reply each.
+ * the page (H1.6.5). The page sends each save in batches under one number; the worker replies once.
  */
 
 import {
@@ -17,6 +17,7 @@ import {
   type CarriedModules,
   type CarriedParts,
   type Digest,
+  type Transaction,
 } from '@folio/core';
 
 /** What a save encodes besides the model: what the session kept from the file it read. */
@@ -29,12 +30,25 @@ export interface SaveEncoding {
 /** Encodes a model for saving; rejects when it cannot. */
 export type SaveEncoder = (model: BudgetModel, encoding: SaveEncoding) => Promise<Uint8Array>;
 
-/** A request to the worker. Everything in it is plain data, so it is copied, never shared. */
-export interface EncodeRequest {
-  readonly id: number;
-  readonly model: BudgetModel;
-  readonly encoding: SaveEncoding;
-}
+/** The kinds of message the page sends the worker. */
+export const ENCODE_MESSAGE = { transactions: 'transactions', encode: 'encode' } as const;
+
+/**
+ * A message to the worker, plain data that is copied. A save is any number of `transactions`
+ * messages and then one `encode`, whose model holds only the transactions not sent before it.
+ */
+export type EncodeRequest =
+  | {
+      readonly kind: typeof ENCODE_MESSAGE.transactions;
+      readonly id: number;
+      readonly transactions: readonly Transaction[];
+    }
+  | {
+      readonly kind: typeof ENCODE_MESSAGE.encode;
+      readonly id: number;
+      readonly model: BudgetModel;
+      readonly encoding: SaveEncoding;
+    };
 
 /** The worker's reply: the bytes, or that encoding failed. */
 export type EncodeReply =
@@ -49,6 +63,12 @@ export interface EncodeWorker {
   terminate(): void;
 }
 
+/**
+ * How many transactions one message copies. Copying 30,000 at once held the page for over 100 ms;
+ * a batch this size takes a few.
+ */
+export const TRANSACTIONS_PER_MESSAGE = 2_000;
+
 /** How long a save waits for the worker before it gives up on it (H1.6.5). */
 export const WORKER_REPLY_LIMIT_MS = 60_000;
 
@@ -62,9 +82,20 @@ export function inlineEncoder(digest: Digest): SaveEncoder {
 }
 
 /**
+ * Let the page handle what is waiting, such as a key press, before going on.
+ * @returns A promise that resolves in a later task.
+ */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+/**
  * Encode in a worker. Each request gets a number and waits for the reply with that number. A
  * worker that fails, sends a reply that cannot be read, or does not answer in time is given up:
- * every waiting save fails, and later saves encode with `fallback`, so saving never hangs.
+ * every waiting save fails, and later saves encode with `fallback`, so saving never hangs. The
+ * model never changes in place, so the batches of one save are of one moment.
  * @param worker - The worker, already started.
  * @param fallback - The encoder used once the worker is given up.
  * @param replyLimitMs - How long one request may wait for its reply.
@@ -95,6 +126,19 @@ export function workerEncoder(
     }
     waiting.clear();
   };
+  const send = async (id: number, model: BudgetModel, encoding: SaveEncoding): Promise<void> => {
+    let rest = model.transactions;
+    while (rest.length > TRANSACTIONS_PER_MESSAGE && !dead) {
+      const transactions = rest.slice(0, TRANSACTIONS_PER_MESSAGE);
+      worker.postMessage({ kind: ENCODE_MESSAGE.transactions, id, transactions });
+      rest = rest.slice(TRANSACTIONS_PER_MESSAGE);
+      await nextTask();
+    }
+    if (!dead) {
+      const request = { ...model, transactions: rest };
+      worker.postMessage({ kind: ENCODE_MESSAGE.encode, id, model: request, encoding });
+    }
+  };
   worker.addEventListener('message', (event) => {
     const reply = event.data;
     const request = waiting.get(reply.id);
@@ -118,24 +162,33 @@ export function workerEncoder(
     return new Promise((resolve, reject) => {
       nextId += 1;
       waiting.set(nextId, { resolve, reject, timer: setTimeout(giveUp, replyLimitMs) });
-      worker.postMessage({ id: nextId, model, encoding });
+      void send(nextId, model, encoding);
     });
   };
 }
 
 /**
- * Answer one request inside the worker.
- * @param request - The request the page sent.
+ * Make the worker's side: it gathers a save's transactions and answers its `encode` message.
  * @param encode - The encoder that does the work.
- * @returns The reply to send back.
+ * @returns Takes each message; resolves to the reply to send, or null when more is to come.
  */
-export async function answerEncodeRequest(
-  request: EncodeRequest,
+export function encodeAnswerer(
   encode: SaveEncoder,
-): Promise<EncodeReply> {
-  try {
-    return { id: request.id, bytes: await encode(request.model, request.encoding) };
-  } catch {
-    return { id: request.id, failed: true };
-  }
+): (request: EncodeRequest) => Promise<EncodeReply | null> {
+  const gathered = new Map<number, Transaction[]>();
+  return async (request) => {
+    const { id } = request;
+    const before = gathered.get(id) ?? [];
+    if (request.kind === ENCODE_MESSAGE.transactions) {
+      gathered.set(id, [...before, ...request.transactions]);
+      return null;
+    }
+    gathered.delete(id);
+    const transactions = [...before, ...request.model.transactions];
+    try {
+      return { id, bytes: await encode({ ...request.model, transactions }, request.encoding) };
+    } catch {
+      return { id, failed: true };
+    }
+  };
 }

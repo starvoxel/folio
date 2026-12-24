@@ -6,12 +6,15 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { createBudget, decodeFolio, fixedClock, localDate } from '@folio/core';
+import { createBudget, decodeFolio, fixedClock, id, localDate, type Account } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import {
-  answerEncodeRequest,
+  ENCODE_MESSAGE,
+  encodeAnswerer,
   inlineEncoder,
+  TRANSACTIONS_PER_MESSAGE,
   workerEncoder,
   type EncodeReply,
   type EncodeRequest,
@@ -21,6 +24,14 @@ import {
 import { webDigest } from './web-digest.js';
 
 const model = createBudget('Household', fixedClock(localDate('2026-12-19')));
+const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const ACCOUNT: Omit<Account, 'id'> = {
+  name: 'Everyday',
+  type: 'chequing',
+  owners: [],
+  archivePeriods: [],
+  startingBalance: null,
+};
 const encoding: SaveEncoding = { appVersion: '0.0.0-test', carried: {}, carriedModules: {} };
 const fallback = inlineEncoder(webDigest);
 
@@ -37,14 +48,14 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
     messageerror: (() => void)[];
   } = { message: [], error: [], messageerror: [] };
   let terminated = 0;
+  let messages = 0;
+  const answerTo = encodeAnswerer(inlineEncoder(webDigest));
   const worker: EncodeWorker = {
     postMessage: (request) => {
+      messages += 1;
       const copy = structuredClone(request);
       void (async () => {
-        const reply =
-          answer === undefined
-            ? await answerEncodeRequest(copy, inlineEncoder(webDigest))
-            : answer(copy);
+        const reply = answer === undefined ? await answerTo(copy) : answer(copy);
         if (reply !== null) {
           for (const listener of listeners.message) {
             listener({ data: reply });
@@ -62,6 +73,7 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
   return {
     worker,
     terminations: () => terminated,
+    messagesSent: () => messages,
     crash: (kind: 'error' | 'messageerror' = 'error') => {
       for (const listener of listeners[kind]) {
         listener();
@@ -77,6 +89,31 @@ describe('workerEncoder', () => {
       const bytes = await encode(model, encoding);
       const decoded = await decodeFolio(bytes, { digest: webDigest });
       expect(decoded.ok && decoded.value.model.settings.name).toBe('Household');
+    });
+  });
+
+  describe('moreTransactionsThanOneMessageTakes', () => {
+    const large = {
+      ...model,
+      accounts: [{ id: ACCOUNT_ID, ...ACCOUNT }],
+      transactions: Array.from({ length: TRANSACTIONS_PER_MESSAGE + 1 }, (_, index) =>
+        inventedTransaction(index, ACCOUNT_ID),
+      ),
+    };
+
+    it('areSentInBatchesAndSavedInOrder', async () => {
+      const { worker, messagesSent } = fakeWorker();
+      const bytes = await workerEncoder(worker, fallback)(large, encoding);
+      expect(messagesSent()).toBe(2);
+      expect(bytes).toEqual(await fallback(large, encoding));
+    });
+
+    it('stopWhenTheWorkerDoes', async () => {
+      const { worker, crash, messagesSent } = fakeWorker();
+      const waiting = workerEncoder(worker, fallback)(large, encoding);
+      crash();
+      await expect(waiting).rejects.toThrow();
+      expect(messagesSent()).toBe(1);
     });
   });
 
@@ -140,12 +177,11 @@ describe('workerEncoder', () => {
   });
 });
 
-describe('answerEncodeRequest', () => {
+describe('encodeAnswerer', () => {
   describe('anEncoderThatThrows', () => {
     it('repliesThatItFailed', async () => {
-      const reply = await answerEncodeRequest({ id: 7, model, encoding }, () =>
-        Promise.reject(new Error('no')),
-      );
+      const answerTo = encodeAnswerer(() => Promise.reject(new Error('no')));
+      const reply = await answerTo({ kind: ENCODE_MESSAGE.encode, id: 7, model, encoding });
       expect(reply).toEqual({ id: 7, failed: true });
     });
   });
