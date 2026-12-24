@@ -34,14 +34,14 @@ import {
 
 import { createFileSession, type OpenedFile } from './file-session.js';
 import { webDigest } from './web-digest.js';
-import { DECODE_FAILURE_CODE, KNOWN_MODULES } from '@folio/core';
+import { DECODE_FAILURE_CODE } from '@folio/core';
 import { CREATE_FAILURE_KIND, OPEN_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 
 const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
 const other: FileRef = { path: '/data/Other.folio', name: 'Other.folio' };
 const clock = fixedClock(localDate('2026-11-28'));
 const emptyModel = createBudget('x', clock);
-const KNOWN_MODULE_LOGS = Object.entries(KNOWN_MODULES).map(([name, { version }]) => ({
+const KNOWN_MODULE_LOGS = Object.entries(SHIPPED_REGISTRY.support).map(([name, { version }]) => ({
   name,
   version,
 }));

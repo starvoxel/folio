@@ -6,13 +6,14 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 import { describe, expect, it } from 'vitest';
 
 import { applyCommand } from '../../commands/apply-command.js';
 import { CATEGORY_COMMAND } from './category-commands.js';
 import { COMMAND_KIND } from '../../commands/command-kind.js';
-import { createBudget, type BudgetModel } from '../../budget/model.js';
+import type { BudgetModel } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { fixedClock } from '../../domain/clock.js';
 import { id } from '../../domain/id.js';
 import { localDate } from '../../domain/local-date.js';

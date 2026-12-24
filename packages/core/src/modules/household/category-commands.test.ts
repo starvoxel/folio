@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
-import { createBudget } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import type { Command } from '../../commands/command.js';
@@ -20,6 +20,7 @@ import { localDate } from '../../domain/local-date.js';
 import { CATEGORY_COMMAND, CATEGORY_FAILURE } from './category-commands.js';
 import { instantiateTemplate } from './category-templates.js';
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 
 const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
@@ -179,7 +180,7 @@ describe('applyTemplate', () => {
       const result = applyCommand(edited, apply(simple), noContext);
       expect(result.ok && result.value.model.categories).toEqual(simple);
       if (result.ok) {
-        const undone = applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet));
+        const undone = applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY);
         expect(undone).toEqual(edited);
       }
     });
@@ -193,7 +194,7 @@ describe('applyTemplate', () => {
       const result = applyCommand(empty, apply(renamed), noContext);
       expect(result.ok && result.value.model.categories[0]?.name).toBe('Pay and other');
       if (result.ok) {
-        const undone = applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet));
+        const undone = applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY);
         expect(undone).toEqual(empty);
       }
     });

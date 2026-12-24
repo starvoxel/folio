@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 import { describe, expect, it } from 'vitest';
 
 import { fixedClock } from '../../domain/clock.js';
@@ -31,7 +31,8 @@ import {
   type PostedAmount,
 } from './account-balance.js';
 import type { HouseholdAccount } from './household-account.js';
-import { createBudget, type BudgetModel } from '../../budget/model.js';
+import type { BudgetModel } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { OBSERVATION_SOURCE } from '../../shared/observation.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 

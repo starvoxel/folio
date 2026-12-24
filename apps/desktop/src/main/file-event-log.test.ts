@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { MODULE } from '@folio/core';
+import { HOUSEHOLD_MODULE } from '@folio/core';
 import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
@@ -61,7 +61,7 @@ describe('logFileEvent', () => {
           damagedLines: 2,
           fromBackup: true,
           modules: [
-            { name: MODULE.household, version: 1 },
+            { name: HOUSEHOLD_MODULE, version: 1 },
             { name: UNKNOWN_MODULE, version: 3 },
           ],
         }),

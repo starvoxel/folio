@@ -10,7 +10,7 @@
  * Every text the setup dialog shows, so wording changes in one place.
  */
 
-import { MODULE, type AccountType, type TemplateId } from '@folio/core';
+import { type AccountType, type TemplateId, HOUSEHOLD_MODULE, NETWORTH_MODULE } from '@folio/core';
 
 import {
   ACCOUNT_INPUT_FAILURE,
@@ -73,8 +73,8 @@ export const SETUP_TEXT = {
 
 /** The name shown for each module's switch. */
 export const MODULE_LABEL: Readonly<Record<string, string>> = {
-  [MODULE.household]: 'Household budget',
-  [MODULE.networth]: 'Net worth',
+  [HOUSEHOLD_MODULE]: 'Household budget',
+  [NETWORTH_MODULE]: 'Net worth',
 };
 
 /** The heading of each screen. */

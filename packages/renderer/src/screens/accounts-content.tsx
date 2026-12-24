@@ -14,13 +14,13 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import {
-  MODULE,
   type BudgetModel,
   type Command,
   type CommandFailure,
   type Id,
   type IdSource,
   type LocalDate,
+  HOUSEHOLD_MODULE,
 } from '@folio/core';
 
 import { AccountForm } from '../accounts/account-form.js';
@@ -116,7 +116,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   }
 
   // The account and its starting balance are two commands; a refusal stops at the one refused.
-  const household = props.model.settings.enabledModules.includes(MODULE.household);
+  const household = props.model.settings.enabledModules.includes(HOUSEHOLD_MODULE);
   const add = (account: DraftAccount): boolean => {
     for (const command of accountCommands(account, household)) {
       const refused = props.onCommand(command);

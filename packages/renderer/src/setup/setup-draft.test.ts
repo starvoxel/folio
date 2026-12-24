@@ -12,12 +12,13 @@ import {
   fixedClock,
   INCOME_CATEGORY_ID,
   localDate,
-  MODULE,
   SHIPPED_REGISTRY,
   yearMonth,
   type BudgetModel,
   type CommandContext,
   type IdSource,
+  HOUSEHOLD_MODULE,
+  NETWORTH_MODULE,
 } from '@folio/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -101,7 +102,7 @@ function build(draft: SetupDraft): BudgetModel {
  * @returns The draft with the account added.
  */
 function withAccount(draft: SetupDraft, input: AccountInput = CHEQUING): SetupDraft {
-  const account = accountFromInput(input, draft.modules.includes(MODULE.household), idsFrom('a'));
+  const account = accountFromInput(input, draft.modules.includes(HOUSEHOLD_MODULE), idsFrom('a'));
   if (!account.ok) {
     throw new Error('The account was refused');
   }
@@ -118,7 +119,7 @@ describe('initialDraft', () => {
       const draft = initialDraft(MONTH);
       expect([draft.step, draft.modules]).toEqual([
         SETUP_STEP_ID.basics,
-        [MODULE.household, MODULE.networth],
+        [HOUSEHOLD_MODULE, NETWORTH_MODULE],
       ]);
     });
   });
@@ -138,7 +139,7 @@ describe('stepsOf', () => {
 
   describe('householdOff', () => {
     it('leavesOutTheCategoriesScreen', () => {
-      const draft = setModule(initialDraft(MONTH), MODULE.household, false);
+      const draft = setModule(initialDraft(MONTH), HOUSEHOLD_MODULE, false);
       expect(stepsOf(draft)).not.toContain(SETUP_STEP_ID.categories);
     });
   });
@@ -263,7 +264,7 @@ describe('accountCommands', () => {
     if (!account.ok) {
       throw new Error('The account was refused');
     }
-    const modules = household ? [MODULE.household, MODULE.networth] : [MODULE.networth];
+    const modules = household ? [HOUSEHOLD_MODULE, NETWORTH_MODULE] : [NETWORTH_MODULE];
     return accountCommands(account.value, household).reduce(
       (model, command) => {
         const outcome = applyCommand(model, command, context);
@@ -503,7 +504,7 @@ describe('draftToCommands', () => {
       const finished = finishCurrent(
         goNext(chooseTemplate(withAccount(goNext(initialDraft(MONTH))), 'simple', idsFrom('c'))),
       );
-      const model = build(setModule(finished, MODULE.household, false));
+      const model = build(setModule(finished, HOUSEHOLD_MODULE, false));
       expect(model.settings.setup.completedSteps).not.toContain('categories');
     });
   });
@@ -520,12 +521,12 @@ describe('draftToCommands', () => {
 
   describe('onlyNetWorthOn', () => {
     it('makesAFileWithNoHouseholdSettingsOrCategories', () => {
-      const draft = withAccount(setModule(initialDraft(MONTH), MODULE.household, false));
+      const draft = withAccount(setModule(initialDraft(MONTH), HOUSEHOLD_MODULE, false));
       const model = build(draft);
       expect([model.householdAccounts, model.categories, model.settings.enabledModules]).toEqual([
         [],
         [],
-        [MODULE.networth],
+        [NETWORTH_MODULE],
       ]);
     });
   });

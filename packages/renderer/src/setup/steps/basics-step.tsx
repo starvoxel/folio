@@ -12,7 +12,7 @@
 
 import type { ReactElement } from 'react';
 
-import { MODULE } from '@folio/core';
+import { HOUSEHOLD_MODULE, NETWORTH_MODULE } from '@folio/core';
 
 import { testIds } from '../../app/test-ids.js';
 import { FieldGroup, SwitchField, TextField } from '../../ui/fluent/index.js';
@@ -21,7 +21,7 @@ import { MODULE_LABEL, SETUP_TEXT } from '../setup-messages.js';
 import type { StepProps } from './step-props.js';
 
 /** The modules the dialog offers, in order. */
-const OFFERED_MODULES: readonly string[] = [MODULE.household, MODULE.networth];
+const OFFERED_MODULES: readonly string[] = [HOUSEHOLD_MODULE, NETWORTH_MODULE];
 
 /**
  * @param props - The draft and the handler.

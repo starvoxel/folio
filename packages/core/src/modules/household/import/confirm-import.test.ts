@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
-import { createBudget, type BudgetModel } from '../../../budget/model.js';
+import type { BudgetModel } from '../../../budget/model.js';
+import { createBudget } from '../../../budget/create-budget.js';
 import { applyCommand } from '../../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet, withoutMonths } from '../../../commands/change-set.js';
 import { COMMAND_KIND } from '../../../commands/command-kind.js';
@@ -22,7 +23,7 @@ import { fixedClock } from '../../../domain/clock.js';
 import { id, type IdSource } from '../../../domain/id.js';
 import { localDate, yearMonth, yearMonthOf, type YearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
-import { SHIPPED_REGISTRY } from '../../../file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../../../startup.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
 import { unwrapResult } from '../../../support/result.js';
 import { accountActivity, coveredThrough } from '../account-balance.js';
@@ -297,7 +298,7 @@ describe('applyCommand', () => {
 
   describe('confirmImportThenUndo', () => {
     it('restoresTheModel', () => {
-      const undone = applyChangeSet(confirmed.model, invertChangeSet(confirmed.changeSet));
+      const undone = applyChangeSet(confirmed.model, invertChangeSet(confirmed.changeSet), SHIPPED_REGISTRY);
       expect(undone).toEqual(withAccount);
     });
   });
@@ -306,7 +307,7 @@ describe('applyCommand', () => {
     it('removesOnlyTheOpenMonthsRecords', () => {
       const undo = invertChangeSet(withoutMonths(confirmed.changeSet, [NOVEMBER]));
       expect(checkLocks(undo, [NOVEMBER]).ok).toBe(true);
-      const undone = applyChangeSet(confirmed.model, undo);
+      const undone = applyChangeSet(confirmed.model, undo, SHIPPED_REGISTRY);
       expect(undone.transactions).toEqual(novemberRows);
       expect(undone.observations.map((row) => row.date)).toEqual(['2026-11-30']);
       expect(coveredThrough(accountActivity(undone, ACCOUNT_ID))).toBe('2026-11-30');
@@ -382,9 +383,9 @@ describe('applyCommand', () => {
                 contextWith(locked),
               ),
             );
-            expect(applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet))).toEqual(
-              withAccount,
-            );
+            expect(
+              applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet), SHIPPED_REGISTRY),
+            ).toEqual(withAccount);
           },
         ),
       );

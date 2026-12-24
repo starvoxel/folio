@@ -15,7 +15,6 @@ import {
   CATEGORY_COMMAND,
   COMMAND_KIND,
   INCOME_CATEGORY_ID,
-  MODULE,
   err,
   firstDayOf,
   instantiateTemplate,
@@ -34,6 +33,8 @@ import {
   type SetupStep,
   type TemplateId,
   type YearMonth,
+  HOUSEHOLD_MODULE,
+  NETWORTH_MODULE,
 } from '@folio/core';
 
 /** The screens of the setup dialog, in order. */
@@ -77,7 +78,7 @@ const SETUP_STEPS: readonly SetupStepDefinition[] = [
   },
   {
     id: SETUP_STEP_ID.categories,
-    module: MODULE.household,
+    module: HOUSEHOLD_MODULE,
     recordedStep: 'categories',
     areRequirementsMet: NOTHING_REQUIRED,
   },
@@ -163,7 +164,7 @@ export function initialDraft(month: YearMonth): SetupDraft {
     step: SETUP_STEP_ID.basics,
     finished: [],
     name: `Household ${String(localDateParts(firstDayOf(month)).year)}`,
-    modules: [MODULE.household, MODULE.networth],
+    modules: [HOUSEHOLD_MODULE, NETWORTH_MODULE],
     accounts: [],
     template: null,
     categories: [],
@@ -512,7 +513,7 @@ function chosenCategories(draft: SetupDraft): readonly Category[] {
  * @returns The commands, in the order to run them.
  */
 export function draftToCommands(draft: SetupDraft): readonly Command[] {
-  const household = draft.modules.includes(MODULE.household);
+  const household = draft.modules.includes(HOUSEHOLD_MODULE);
   const accountCommandList = draft.accounts.flatMap((account) =>
     accountCommands(account, household),
   );

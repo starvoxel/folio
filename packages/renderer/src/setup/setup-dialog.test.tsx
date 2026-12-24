@@ -7,7 +7,7 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { CATEGORY_TEMPLATES, MODULE, yearMonth, type IdSource } from '@folio/core';
+import { CATEGORY_TEMPLATES, yearMonth, type IdSource, HOUSEHOLD_MODULE } from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -188,7 +188,7 @@ describe('SetupDialog', () => {
   describe('householdSwitchedOff', () => {
     it('skipsTheCategoriesScreen', () => {
       renderDialog();
-      fireEvent.click(screen.getByTestId(`setup-module-${MODULE.household}`));
+      fireEvent.click(screen.getByTestId(`setup-module-${HOUSEHOLD_MODULE}`));
       press('dialog-setup-next');
       addAccount();
       press('dialog-setup-next');

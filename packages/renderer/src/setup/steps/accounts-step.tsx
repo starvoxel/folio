@@ -13,7 +13,7 @@
 
 import { useState, type ReactElement } from 'react';
 
-import { MODULE, type Id, type IdSource } from '@folio/core';
+import { type Id, type IdSource, HOUSEHOLD_MODULE } from '@folio/core';
 
 import { AccountForm } from '../../accounts/account-form.js';
 import { testIds } from '../../app/test-ids.js';
@@ -97,7 +97,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
       >
         <AccountForm
           key={editing?.id ?? 'new'}
-          household={draft.modules.includes(MODULE.household)}
+          household={draft.modules.includes(HOUSEHOLD_MODULE)}
           ids={props.ids}
           testIds={testIds.setup.accountForm}
           {...(editing === undefined ? {} : { editing, onCancel: stopEditing })}

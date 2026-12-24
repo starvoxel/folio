@@ -10,7 +10,7 @@ import { createModuleRegistry } from '../file/module-registry.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { createBudget } from '../budget/model.js';
+import { createBudget } from '../budget/create-budget.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate, yearMonth } from '../domain/local-date.js';
@@ -24,6 +24,8 @@ import { applyChangeSet, invertChangeSet } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
 import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
+import { ACCOUNT_SETTINGS_FAILURE } from '../modules/household/account-settings.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
@@ -103,7 +105,7 @@ describe('applyCommand', () => {
           id: accountId(1),
           changes: { household: { provider: 'RBC' } },
         }),
-      ).toEqual({ code: FAILURE.noHouseholdSettings });
+      ).toEqual({ code: ACCOUNT_SETTINGS_FAILURE.noHouseholdSettings });
     });
   });
 
@@ -159,9 +161,9 @@ describe('applyCommand', () => {
         name: 'Cash',
         type: 'other',
       };
-      expect(refusal(empty, command)).toEqual({ code: FAILURE.choiceRequired });
+      expect(refusal(empty, command)).toEqual({ code: ACCOUNT_SETTINGS_FAILURE.choiceRequired });
       expect(refusal(empty, { ...command, household: { includeInAnalysis: false } })).toEqual({
-        code: FAILURE.choiceRequired,
+        code: ACCOUNT_SETTINGS_FAILURE.choiceRequired,
       });
     });
 
@@ -252,7 +254,9 @@ describe('applyCommand', () => {
         id: accountId(1),
         changes: { household: { includeInAnalysis: false } },
       };
-      expect(refusal(withChequing, command)).toEqual({ code: FAILURE.choiceRequired });
+      expect(refusal(withChequing, command)).toEqual({
+        code: ACCOUNT_SETTINGS_FAILURE.choiceRequired,
+      });
       const model = run(withChequing, {
         ...command,
         changes: { household: { includeInAnalysis: false, transferTreatment: 'savings' } },
@@ -635,7 +639,7 @@ describe('invertChangeSet', () => {
             }
           }
           for (const changeSet of applied.reverse()) {
-            model = applyChangeSet(model, invertChangeSet(changeSet));
+            model = applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY);
           }
           expect(model).toEqual(empty);
         }),
@@ -653,7 +657,7 @@ describe('invertChangeSet', () => {
           const result = applyCommand(model, command, noContext);
           if (result.ok) {
             expect(
-              applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet)),
+              applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY),
             ).toEqual(model);
           }
         }),

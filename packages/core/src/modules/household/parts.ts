@@ -20,14 +20,23 @@ import {
 export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
   {
     name: 'account-settings',
+    field: 'householdAccounts',
     kind: 'json',
     schema: accountSettingsPartSchema,
     carried: false,
     empty: [],
   },
-  { name: 'categories', kind: 'json', schema: categoriesPartSchema, carried: false, empty: [] },
+  {
+    name: 'categories',
+    field: 'categories',
+    kind: 'json',
+    schema: categoriesPartSchema,
+    carried: false,
+    empty: [],
+  },
   {
     name: 'transactions',
+    field: 'transactions',
     kind: 'jsonl',
     schema: transactionLineSchema,
     carried: false,
