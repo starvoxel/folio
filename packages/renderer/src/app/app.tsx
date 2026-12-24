@@ -34,6 +34,7 @@ import { useAppState } from './use-app-state.js';
 import { useOpenBudget } from './use-open-budget.js';
 import { saveStatusOf } from '../session/budget-document.js';
 import { currentMonth, readMachineSettings, parseYearMonth } from '@folio/core';
+import { ImportLauncher } from '../import/import-launcher.js';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
 import type { MenuCommand } from '@folio/host-api';
@@ -171,7 +172,7 @@ function AppView(): ReactElement {
             id: entry.command,
             label: entry.label,
             testId: testIds.topBar.menuItem(entry.command),
-            disabled: !isMenuCommandAvailable(entry.command),
+            disabled: !isMenuCommandAvailable(entry.command, open !== null),
             onSelect: () => {
               handleMenuCommand(store, entry.command, actions);
             },
@@ -181,7 +182,7 @@ function AppView(): ReactElement {
             label: command.label,
             icon: command.icon,
             testId: testIds.topBar[command.id],
-            disabled: !isMenuCommandAvailable(command.command),
+            disabled: !isMenuCommandAvailable(command.command, open !== null),
             onClick: () => {
               handleMenuCommand(store, command.command, actions);
             },
@@ -200,6 +201,7 @@ function AppView(): ReactElement {
       >
         <PageRouter page={state.page} />
         <SetupLauncher />
+        <ImportLauncher />
         <ClosePrompt />
       </AppShell>
     </AppRoot>

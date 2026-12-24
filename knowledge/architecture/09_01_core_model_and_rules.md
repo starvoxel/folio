@@ -25,6 +25,8 @@ key_files:
   - packages/core/src/modules/household/import/merchant-key.ts
   - packages/core/src/modules/household/import/import-seams.ts
   - packages/core/src/modules/household/import/confirm-import.ts
+  - packages/renderer/src/import/import-flow.ts
+  - packages/renderer/src/import/import-launcher.tsx
   - packages/core/src/modules/household/classify.ts
 ---
 
@@ -78,6 +80,8 @@ Stages 4 to 7 are `stageImport`, one pure function from the read rows, the chose
 `readImportFile` runs stages 1 to 3 on a file's bytes and `stageForAccount` runs 4 to 7 against an account of the budget, so a caller needs no other stage. `importAccounts` lists the household's accounts that are not archived, each with the profile its provider names. A provider can be typed by hand, so it matches a profile by id or name, whatever the case and spacing. `suggestAccount` picks the account with the file's provider whose data runs latest (I1.6). An account whose provider matches no profile is not a mismatch: it takes the file's provider when the import is confirmed.
 
 Confirming is `confirmImportCommand`, a pure function from the draft, the file's SHA-256 and an id source to one `confirmImport` command: a `Transaction` (AD-6) for each row the draft includes, in file order, with one uncategorized line (or the rules seam's category, set by `rule`), its suspicious codes undismissed and its source fingerprint, plus the file's balance column as `imported` observations (I1.17). `knownBalancesOf` keeps one balance per month outside the locked ones: the closing balance of the month's latest day that has one. The closing row is the day's last row in an oldest-first file and its first in a newest-first one; when the file's first and last rows share a date, it is the one row no other row of the day follows by its balance, and a day where that cannot be told keeps none. The command's records are month-tagged parts, so undo after a month closes removes only the open months' rows (AD-5), and the lock guard refuses a row forced into a locked month. A balance the file already gave (same account, day and value) is not added again. The same command keeps the file's provider on the account and dates a starting balance that has no date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)). That date is tagged with the first row's month, so it leaves only with that row.
+
+_The dialog._ `import-flow.ts` in the renderer is its state machine (choose a file, read it, check the preview, done), as pure moves; `ImportLauncher` runs it over the open budget. The step it is on stays in the dialog and never in the app state, because the rows are household data. Only its last move dispatches a command, so closing at any step before Import leaves the budget as it was. It tells the person when an account will take the file's provider, blocks a provider mismatch under the account field (I1.25), and lets a duplicate be kept but never a row in a closed month.
 
 _Consequences._ The preview is the real import run as a dry run, so they cannot disagree. Each stage is testable with CSV fixtures.
 

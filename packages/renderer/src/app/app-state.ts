@@ -24,7 +24,7 @@ import {
 
 import type { SaveTimingSettings } from '../session/save-coordinator.js';
 import { minutesToMs } from '../session/save-timing.js';
-import { SETUP_CLOSED, type SetupFlow } from '../setup/setup-flow.js';
+import { SETUP_CLOSED, SETUP_FLOW_KIND, type SetupFlow } from '../setup/setup-flow.js';
 import type { PageId } from './pages.js';
 
 /** The UI state of the app shell. It holds no financial data. */
@@ -43,6 +43,8 @@ export interface AppState {
   readonly ready: boolean;
   /** Where the dialog that sets up a new budget is: closed, being filled in, or making the file. */
   readonly setup: SetupFlow;
+  /** Whether the import dialog is open. What it shows is household data, so it is not kept here. */
+  readonly importOpen: boolean;
 }
 
 /** The save timing settings, in whole minutes. */
@@ -87,6 +89,7 @@ export function initialAppState(clock: Clock): AppState {
     month: currentMonth(clock),
     ready: false,
     setup: SETUP_CLOSED,
+    importOpen: false,
   };
 }
 
@@ -157,6 +160,33 @@ export function updateSetup(state: AppState, move: (flow: SetupFlow) => SetupFlo
 }
 
 /**
+ * Open the import dialog over the open budget.
+ * @param state - The current state.
+ * @returns The new state; the same object when no budget is open or another dialog is.
+ */
+export function openImport(state: AppState): AppState {
+  return state.fileName === null || isDialogOpen(state) ? state : { ...state, importOpen: true };
+}
+
+/**
+ * Close the import dialog.
+ * @param state - The current state.
+ * @returns The new state; the same object when it is closed already.
+ */
+export function closeImport(state: AppState): AppState {
+  return state.importOpen ? { ...state, importOpen: false } : state;
+}
+
+/**
+ * Tell whether a dialog that fills in work is open, over which a menu must not open another.
+ * @param state - The current state.
+ * @returns True while the setup or import dialog is open.
+ */
+export function isDialogOpen(state: AppState): boolean {
+  return state.importOpen || state.setup.kind !== SETUP_FLOW_KIND.closed;
+}
+
+/**
  * Show a budget file as the open one: its name in the top bar.
  * @param state - The current state.
  * @param fileName - The file's name.
@@ -167,12 +197,12 @@ export function showOpenFile(state: AppState, fileName: string): AppState {
 }
 
 /**
- * Show that no budget file is open, after one was closed.
+ * Show that no budget file is open, after one was closed; an import into it ends.
  * @param state - The current state.
  * @returns The new state, with no file name.
  */
 export function showNoFile(state: AppState): AppState {
-  return { ...state, fileName: null };
+  return { ...state, fileName: null, importOpen: false };
 }
 
 /**

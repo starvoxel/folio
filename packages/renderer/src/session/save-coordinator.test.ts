@@ -44,6 +44,7 @@ function setup(timing = { autosaveMs: FIVE_MINUTES, minGapMs: FIVE_MINUTES }) {
   });
   const document: BudgetDocument = {
     store,
+    lockedMonths: () => [],
     dispatch: () => {
       throw new Error('Not used');
     },
