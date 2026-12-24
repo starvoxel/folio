@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { id, yearMonth } from '@folio/core';
@@ -59,7 +60,7 @@ describe('startUiModules', () => {
   describe('aModuleThatIsOn', () => {
     it('isOfferedAndAddsItsScreenCommandsAndAccountSettings', () => {
       expect(registry.offered).toEqual([{ name: ORCHARD, label: 'Orchard' }]);
-      expect(stepsOf(draft, registry)).toEqual(['basics', 'trees', 'accounts', 'import']);
+      expect(stepsOf(draft, registry)).toEqual(['basics', 'trees', 'accounts']);
       expect(draftToCommands(draft, registry)).toEqual([COMMAND]);
       expect(accountCommands(account, registry, [ORCHARD])[0]).toMatchObject({
         household: { provider: ORCHARD },
@@ -76,9 +77,24 @@ describe('startUiModules', () => {
     });
   });
 
-  describe('twoScreensWithTheSameId', () => {
-    it('areRefused', () => {
+  describe('aScreenIdSettingsSectionOrPageRegisteredTwice', () => {
+    it('isRefused', () => {
+      const page: UiModule = {
+        ...orchard,
+        register: (host) => {
+          host.addPage('overview', () => null);
+        },
+      };
       expect(() => startUiModules([orchard, { ...orchard, name: 'grove' }])).toThrow(RangeError);
+      expect(() => startUiModules([page, page])).toThrow(RangeError);
+      const section: UiModule = {
+        ...orchard,
+        register: (host) => {
+          host.addSettingsSection({ id: 'soil', component: () => createElement('p') });
+          host.addSettingsSection({ id: 'soil', component: () => createElement('p') });
+        },
+      };
+      expect(() => startUiModules([section])).toThrow(RangeError);
     });
   });
 });

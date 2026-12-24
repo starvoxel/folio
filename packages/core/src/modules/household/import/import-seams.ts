@@ -8,12 +8,13 @@
 
 /**
  * The points where other plans join import staging: rules suggest a category (C) and transfer
- * matching suggests a pair (T). Both ship as null implementations until those plans fill them.
+ * matching suggests a pair (T). `NULL_SEAMS` stands in where a plan has not filled one.
  */
 
 import type { Id } from '../../../domain/id.js';
-import type { LocalDate } from '../../../domain/local-date.js';
+import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Money } from '../../../domain/money.js';
+import type { LineRef } from '../transaction.js';
 
 /** What a seam is told about one staged row. */
 export interface SeamRow {
@@ -23,9 +24,12 @@ export interface SeamRow {
   readonly amount: Money;
 }
 
-/** A suggested transfer pair; the transfers plan defines what it carries beyond the counterpart. */
+/** The other side of a row that looks like a transfer. */
 export interface TransferSuggestion {
-  readonly counterpartId: string;
+  readonly counterpart: LineRef;
+  readonly date: LocalDate;
+  /** The locked month the other side is in, so the two cannot be paired (T1.12); null when open. */
+  readonly lockedMonth: YearMonth | null;
 }
 
 /** The rules engine's part in staging. */
@@ -35,7 +39,8 @@ export interface RulesSeam {
 
 /** Transfer matching's part in staging. */
 export interface TransfersSeam {
-  readonly suggestTransfer: (row: SeamRow) => TransferSuggestion | null;
+  /** Takes the rows together, since two of them never share a match; answers in their order. */
+  readonly suggestTransfers: (rows: readonly SeamRow[]) => readonly (TransferSuggestion | null)[];
 }
 
 /** Every seam staging calls. */
@@ -47,5 +52,5 @@ export interface ImportSeams {
 /** Seams that suggest nothing, so rows arrive uncategorized (plan decision 6). */
 export const NULL_SEAMS: ImportSeams = {
   rules: { suggestCategory: () => null },
-  transfers: { suggestTransfer: () => null },
+  transfers: { suggestTransfers: (rows) => rows.map(() => null) },
 };

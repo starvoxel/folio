@@ -18,6 +18,7 @@ export {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  TRANSFER_REFUSAL_REASON,
   tagHostErrorMessage,
   type FileContents,
   type FileEvent,
@@ -38,6 +39,8 @@ export {
   type SaveDialogOptions,
   type SaveRefusalReason,
   type SaveTrigger,
+  type TransferMatchLog,
+  type TransferRefusalReason,
   type Unsubscribe,
   type WriteResult,
 } from './host-api.js';

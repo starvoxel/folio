@@ -17,7 +17,7 @@ import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { STAGING_FAILURE } from './import-failures.js';
-import { NULL_SEAMS, type ImportSeams } from './import-seams.js';
+import { NULL_SEAMS, type ImportSeams, type TransferSuggestion } from './import-seams.js';
 import {
   STATEMENT_ROW_KIND,
   readStatement,
@@ -26,6 +26,7 @@ import {
 } from './read-statement.js';
 import {
   COVERAGE_KIND,
+  includeRow,
   stageImport,
   type ExistingTransaction,
   type StagingInput,
@@ -35,6 +36,7 @@ import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './suspicious-checks.js';
 const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-000000000001');
 const OTHER_ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-000000000002');
 const CATEGORY_ID = id<'Category'>('00000000-0000-4000-8000-000000000003');
+const NOVEMBER = yearMonth('2026-11');
 const EQ_PROFILE = BUNDLED_PROFILES.find((profile) => profile.id === 'eq-bank') ?? SIGNED_PROFILE;
 const eqRows = unwrapResult(readStatement(unwrapResult(readCsv(eqBankCsv)), EQ_PROFILE));
 const signedRows = unwrapResult(readStatement(unwrapResult(readCsv(SIGNED_CSV)), SIGNED_PROFILE));
@@ -91,6 +93,15 @@ function posted(date: string, description: string, cents: number): PostedRow {
     currency: null,
   };
 }
+
+const TRANSFER: TransferSuggestion = {
+  counterpart: {
+    transactionId: id<'Transaction'>('00000000-0000-4000-8000-0000000000ff'),
+    line: 0,
+  },
+  date: localDate('2026-12-20'),
+  lockedMonth: null,
+};
 
 describe('stageImport', () => {
   describe('twoMonthFile', () => {
@@ -242,13 +253,26 @@ describe('stageImport', () => {
     it('carriesTheirSuggestions', () => {
       const seams: ImportSeams = {
         rules: { suggestCategory: () => CATEGORY_ID },
-        transfers: { suggestTransfer: () => ({ counterpartId: 'x' }) },
+        transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
       };
       const [row] = unwrapResult(stageImport(input({ seams }))).rows;
-      expect([row?.suggestedCategory, row?.transferSuggestion]).toEqual([
-        CATEGORY_ID,
-        { counterpartId: 'x' },
-      ]);
+      expect([row?.suggestedCategory, row?.transferSuggestion]).toEqual([CATEGORY_ID, TRANSFER]);
+    });
+  });
+
+  describe('rowsThatAreSkipped', () => {
+    it('areNotOfferedAsTransfers', () => {
+      const seams: ImportSeams = {
+        ...NULL_SEAMS,
+        transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
+      };
+      const draft = unwrapResult(
+        stageImport(input({ seams, lockedMonths: [yearMonth('2026-11')] })),
+      );
+      for (const row of draft.rows) {
+        expect(row.transferSuggestion).toEqual(row.isIncluded ? TRANSFER : null);
+      }
+      expect(draft.rows.some((row) => !row.isIncluded)).toBe(true);
     });
   });
 
@@ -262,6 +286,39 @@ describe('stageImport', () => {
         coverage: { kind: COVERAGE_KIND.firstImport },
         months: [],
       });
+    });
+  });
+});
+
+describe('includeRow', () => {
+  describe('aDuplicateThePersonKeeps', () => {
+    const draft = unwrapResult(stageImport(input({ existing: asExisting(eqRows) })));
+    const first = draft.rows[0];
+    const kept = includeRow(draft, first?.line ?? 0, true, NULL_SEAMS.transfers);
+
+    it('isAdded', () => {
+      expect(kept.rows.filter((row) => row.isIncluded).map((row) => row.line)).toEqual([
+        first?.line,
+      ]);
+    });
+
+    it('countsInItsMonthOnly', () => {
+      expect(kept.months.map(({ month, added }) => [month, added])).toEqual(
+        draft.months.map(({ month }) => [month, month === first?.month ? 1 : 0]),
+      );
+    });
+
+    it('returnsToTheFirstDraftWhenSkippedAgain', () => {
+      expect(includeRow(kept, first?.line ?? 0, false, NULL_SEAMS.transfers)).toEqual(draft);
+    });
+  });
+
+  describe('aRowInALockedMonth', () => {
+    it('staysSkipped', () => {
+      const draft = unwrapResult(stageImport(input({ lockedMonths: [NOVEMBER] })));
+      const locked = draft.rows.find((row) => row.isInLockedMonth);
+      expect(locked).toBeDefined();
+      expect(includeRow(draft, locked?.line ?? 0, true, NULL_SEAMS.transfers)).toBe(draft);
     });
   });
 });

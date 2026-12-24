@@ -11,6 +11,8 @@
  * them (AD-16).
  */
 
+import { delimiter } from 'node:path';
+
 /** The switches that hand full control of the app to another process (AD-16). */
 const REFUSED_SWITCH = /^--(remote-debugging-[a-z-]+|remote-allow-origins|inspect[a-z-]*)(=|$)/u;
 
@@ -41,14 +43,26 @@ export function isAutomationEnabled(env: Readonly<Record<string, string | undefi
   return env['FOLIO_AUTOMATION'] === '1';
 }
 
+/** The paths that answer the file dialogs in place of a person; null shows the real dialog. */
+export interface DialogAnswers {
+  readonly open: readonly string[] | null;
+  readonly save: string | null;
+}
+
 /**
- * The path that answers every file dialog without showing one, for end-to-end tests. It exists
+ * The paths that answer the file dialogs without showing one, for end-to-end tests. They exist
  * only while automation is on (AD-16), so a normal run can never skip the person's choice.
  * @param env - The environment the app runs with.
- * @returns The path, or null when automation is off or none is set.
+ * @returns One path for both dialogs, or others for the open dialog when that is set too: a list
+ *   separated like the system's PATH.
  */
-export function automationDialogAnswer(
+export function automationDialogAnswers(
   env: Readonly<Record<string, string | undefined>>,
-): string | null {
-  return isAutomationEnabled(env) ? (env['FOLIO_AUTOMATION_DIALOG_PATH'] ?? null) : null;
+): DialogAnswers {
+  if (!isAutomationEnabled(env)) {
+    return { open: null, save: null };
+  }
+  const save = env['FOLIO_AUTOMATION_DIALOG_PATH'] ?? null;
+  const open = env['FOLIO_AUTOMATION_OPEN_PATH']?.split(delimiter);
+  return { open: open ?? (save === null ? null : [save]), save };
 }

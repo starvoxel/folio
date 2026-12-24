@@ -6,24 +6,19 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Picks the screen for the current page. */
+/** Picks the screen for the current page: the app's own, a module's, or a placeholder. */
 
-import type { ReactElement } from 'react';
+import type { ComponentType, ReactElement } from 'react';
 
-import type { PageId } from '../app/pages.js';
-import { PAGES } from '../app/pages.js';
+import { isAppPage, PAGES, type AppPageId, type PageId } from '../app/pages.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { AccountsPage } from './accounts-page.js';
 import { PlaceholderPage } from './placeholder-page.js';
 import { SettingsPage } from './settings-page.js';
 
-const SCREENS: Readonly<Record<PageId, () => ReactElement>> = {
-  overview: () => <PlaceholderPage page={PAGES.overview} />,
-  transactions: () => <PlaceholderPage page={PAGES.transactions} />,
-  reporting: () => <PlaceholderPage page={PAGES.reporting} />,
-  'net-worth': () => <PlaceholderPage page={PAGES['net-worth']} />,
-  accounts: () => <AccountsPage />,
-  rules: () => <PlaceholderPage page={PAGES.rules} />,
-  settings: () => <SettingsPage />,
+const APP_SCREENS: Readonly<Record<AppPageId, ComponentType>> = {
+  accounts: AccountsPage,
+  settings: SettingsPage,
 };
 
 /**
@@ -33,5 +28,7 @@ const SCREENS: Readonly<Record<PageId, () => ReactElement>> = {
  * @returns The screen element.
  */
 export function PageRouter(props: { readonly page: PageId }): ReactElement {
-  return SCREENS[props.page]();
+  const { page } = props;
+  const Screen = isAppPage(page) ? APP_SCREENS[page] : UI_REGISTRY.pages.get(page);
+  return Screen === undefined ? <PlaceholderPage page={PAGES[page]} /> : <Screen />;
 }

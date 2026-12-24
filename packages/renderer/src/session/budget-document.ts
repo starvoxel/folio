@@ -23,10 +23,14 @@ import {
   type CommandOutcome,
   type Result,
   type Store,
+  type YearMonth,
 } from '@folio/core';
-import type { SaveTrigger } from '@folio/host-api';
+import type { FileEvent, SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
+
+/** What a module logs when a command was refused, or null when it is not one it logs. */
+export type RefusalEvent = (command: Command, failure: CommandFailure) => FileEvent | null;
 
 /** What screens read of the open budget. */
 export interface BudgetDocumentState {
@@ -73,6 +77,10 @@ export function saveStatusOf(state: BudgetDocumentState): SaveStatus {
  */
 export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
+  /** The months a command must not change, which an import lists and skips (I1.11). */
+  lockedMonths(): readonly YearMonth[];
+  /** Log something a module did with this budget, as a closed event. */
+  report(event: FileEvent): void;
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /**
@@ -87,12 +95,14 @@ export interface BudgetDocument {
  * @param session - The file session that holds the file.
  * @param opened - What the session returned.
  * @param context - Supplies the locked months and the checks a command needs, read on every command.
+ * @param refusalEvents - What the modules log of a refused command.
  * @returns The document, clean.
  */
 export function createBudgetDocument(
   session: FileSession,
   opened: OpenedFile,
   context: () => CommandContext,
+  refusalEvents: readonly RefusalEvent[],
 ): BudgetDocument {
   const store = createStore<BudgetDocumentState>({
     model: opened.model,
@@ -102,6 +112,10 @@ export function createBudgetDocument(
   });
   return {
     store,
+    lockedMonths: () => context().lockedMonths,
+    report: (event) => {
+      session.report(event);
+    },
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {
@@ -111,6 +125,13 @@ export function createBudgetDocument(
         command.kind === COMMAND_KIND.deleteAccount
       ) {
         session.reportReferenceRefused(command.id, result.error.modules);
+      } else {
+        for (const eventOf of refusalEvents) {
+          const event = eventOf(command, result.error);
+          if (event !== null) {
+            session.report(event);
+          }
+        }
       }
       return result;
     },

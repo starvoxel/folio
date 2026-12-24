@@ -195,7 +195,7 @@ export function pickableAccounts(model: BudgetModel): readonly Account[] {
 }
 
 /** The analysis settings of every account at one moment, which a month freezes when it closes. */
-export type AccountSettingsSnapshot = readonly Omit<HouseholdAccount, 'provider'>[];
+export type AccountSettingsSnapshot = readonly Omit<HouseholdAccount, 'provider' | 'importOrder'>[];
 
 /**
  * Copy every account's analysis settings, so a closed month keeps what applied when it closed and

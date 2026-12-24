@@ -18,6 +18,8 @@ import {
   initialAppState,
   navigateTo,
   CLOSE_TARGET,
+  closeImport,
+  openImport,
   clearCloseRequest,
   requestClose,
   saveTimingMs,
@@ -27,6 +29,24 @@ import {
 } from './app-state.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
+
+describe('openImport', () => {
+  describe('withNoFileOpen', () => {
+    it('changesNothing', () => {
+      const state = initialAppState(clock);
+      expect(openImport(state)).toBe(state);
+    });
+  });
+});
+
+describe('closeImport', () => {
+  describe('whenItIsClosedAlready', () => {
+    it('changesNothing', () => {
+      const state = initialAppState(clock);
+      expect(closeImport(state)).toBe(state);
+    });
+  });
+});
 
 describe('initialAppState', () => {
   describe('defaultState', () => {
@@ -40,6 +60,7 @@ describe('initialAppState', () => {
         month: '2026-11',
         ready: false,
         setup: SETUP_CLOSED,
+        importRequest: null,
       });
     });
   });

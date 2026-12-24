@@ -156,6 +156,8 @@ export interface FileSession {
   modulesReferencing(accountId: Id<'Account'>): readonly string[];
   /** Log that a delete was refused because carried modules refer to the account. */
   reportReferenceRefused(accountId: Id<'Account'>, modules: readonly string[]): void;
+  /** Log something a module did with the open budget, as a closed event. */
+  report(event: FileEvent): void;
   /** Release the lock and forget the file. */
   close(): Promise<void>;
 }
@@ -429,6 +431,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         });
       }
     },
+
+    report,
 
     close: closeCurrent,
   };

@@ -9,7 +9,9 @@
 /** What the household module offers the app outside the core: the renderer and the tests. */
 
 export {
+  TRANSFER_TREATMENT,
   accountDefaults,
+  type CountsAs,
   type AccountDefaults,
   type HouseholdAccount,
   type TransferTreatment,
@@ -18,6 +20,7 @@ export { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './categ
 export {
   BALANCE_KIND,
   BALANCE_SOURCE,
+  accountActivity,
   accountDetail,
   coveredThrough,
   currentBalance,
@@ -31,12 +34,142 @@ export {
   type KnownBalance,
   type PostedAmount,
 } from './account-balance.js';
+export {
+  PREFERENCE_COMMAND,
+  PREFERENCE_FAILURE,
+  type PreferenceCommand,
+  type PreferenceFailureCode,
+} from './preference-commands.js';
+export {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  isTransferWindow,
+  MAX_TRANSFER_WINDOW_DAYS,
+  type HouseholdPreferences,
+} from './household-preferences.js';
+export {
+  TRANSFER_COMMAND,
+  TRANSFER_FAILURE,
+  type TransferCommand,
+  type TransferFailureCode,
+} from './transfer-commands.js';
+export {
+  TRANSFER_DECISION,
+  TRANSFER_DESTINATION,
+  type PairDecision,
+  type TransferDecision,
+  type TransferDestination,
+  type TransferOut,
+} from './transfer-decision.js';
+export {
+  compilePattern,
+  MAX_PATTERN_LENGTH,
+  PATTERN_FAILURE,
+  type PatternFailure,
+} from './rules/pattern.js';
+export {
+  CONDITION_KIND,
+  TEXT_MATCH,
+  type Rule,
+  type RuleCondition,
+  type TextMatch,
+} from './rules/rule.js';
+export {
+  createRuleEngine,
+  type RuleEngine,
+  type RuleLine,
+  type RuleMatch,
+  type RuleOutcome,
+  type UnusableRule,
+} from './rules/rule-engine.js';
+export { orderRules, shadowedRules } from './rules/rule-order.js';
+export { lineKey } from './transaction.js';
+export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
+export {
+  suggestPairs,
+  undecidedLines,
+  type FileLine,
+  type PairableLine,
+  type PairSearch,
+  type PairSuggestion,
+} from './suggest-pairs.js';
 export { CATEGORY_COMMAND, CATEGORY_FAILURE, type CategoryCommand } from './category-commands.js';
 export {
   TRANSACTION_COMMAND,
   TRANSACTION_FAILURE,
   type TransactionCommand,
 } from './transaction-commands.js';
+export {
+  EXCLUDED_REASON,
+  TREATMENT,
+  classifyMonth,
+  type ClassifiedLine,
+  type ExcludedReason,
+  type Treatment,
+} from './classify.js';
+export type { LineRef, Transaction } from './transaction.js';
+export { BUNDLED_PROFILES, profilesOf } from './import/bundled-profiles.js';
+export { confirmImportCommand } from './import/confirm-import.js';
+export {
+  accountsUsing,
+  importAccounts,
+  profileOfProvider,
+  stageForAccount,
+  suggestAccount,
+  type ImportAccount,
+} from './import/import-account.js';
+export { sameColumn } from './import/header-matching.js';
+export { formatNameList, parseNameList } from './import/name-list.js';
+export { readImportFile, type ImportFile } from './import/import-file.js';
+export {
+  IMPORT_FAILURE_CODE,
+  STAGING_FAILURE_MESSAGES,
+  SUSPICIOUS_MESSAGES,
+  describeImportFailure,
+  type ImportFailure,
+  type StagingFailure,
+} from './import/import-failures.js';
+export {
+  NULL_SEAMS,
+  type ImportSeams,
+  type TransfersSeam,
+  type TransferSuggestion,
+} from './import/import-seams.js';
+export {
+  findTransfers,
+  openLines,
+  pairCandidates,
+  transfersSeam,
+  type TransferMatch,
+} from './match-transfers.js';
+export {
+  AMOUNT_KIND,
+  copyProfile,
+  DATE_FORMAT,
+  isOwnProfile,
+  originOf,
+  LAYOUT_KIND,
+  layoutColumns,
+  MONEY_OUT_SIGN,
+  type DateFormat,
+  type ProviderProfile,
+} from './import/provider-profile.js';
+export {
+  COVERAGE_KIND,
+  includeRow,
+  type Coverage,
+  type DraftRow,
+  type ImportDraft,
+  type MonthSummary,
+} from './import/stage-import.js';
+export {
+  DEFAULT_SUSPICIOUS_THRESHOLDS,
+  MAX_THRESHOLD,
+  SUSPICIOUS_CODE,
+  thresholdProblems,
+  type SuspiciousThresholds,
+  type ThresholdName,
+  type SuspiciousCode,
+} from './import/suspicious-checks.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,

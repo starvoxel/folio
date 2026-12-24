@@ -19,6 +19,7 @@ import { err, ok, type Result } from '../../support/result.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
 import {
   accountDefaults,
+  TRANSFER_TREATMENT,
   type HouseholdAccount,
   type TransferTreatment,
 } from './household-account.js';
@@ -81,7 +82,12 @@ function planAdd(model: BudgetModel, account: Account, input: HouseholdAccountIn
   if (!settled.ok) {
     return settled;
   }
-  const value = { id: account.id, provider: input.provider ?? null, ...settled.value };
+  const value = {
+    id: account.id,
+    provider: input.provider ?? null,
+    ...settled.value,
+    importOrder: null,
+  };
   return ok([
     {
       kind: HOUSEHOLD_CHANGE.householdAccount,
@@ -146,10 +152,10 @@ function settleTreatment(
     return err({ code: ACCOUNT_SETTINGS_FAILURE.choiceRequired });
   }
   if (includeInAnalysis) {
-    return ok({ includeInAnalysis, transferTreatment: 'notApplicable' });
+    return ok({ includeInAnalysis, transferTreatment: TRANSFER_TREATMENT.notApplicable });
   }
   const treatment = asked.transferTreatment ?? defaults?.transferTreatment;
-  if (treatment === undefined || treatment === 'notApplicable') {
+  if (treatment === undefined || treatment === TRANSFER_TREATMENT.notApplicable) {
     return err({ code: ACCOUNT_SETTINGS_FAILURE.choiceRequired });
   }
   return ok({ includeInAnalysis, transferTreatment: treatment });

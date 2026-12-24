@@ -64,6 +64,21 @@ export interface Transaction {
   readonly fraud: FraudMark | null;
 }
 
+/** Names one line of a transaction, since a line has no id of its own. */
+export interface LineRef {
+  readonly transactionId: Id<'Transaction'>;
+  /** The line's position in its transaction. */
+  readonly line: number;
+}
+
+/**
+ * @param ref - A line.
+ * @returns A key that two references to the same line share.
+ */
+export function lineKey(ref: LineRef): string {
+  return `${ref.transactionId}#${String(ref.line)}`;
+}
+
 /**
  * @param transactions - Every transaction.
  * @param accountId - An account.

@@ -21,7 +21,7 @@ import {
 import { CREATE_FAILURE_KIND } from '../session/file-session.js';
 import { describeCreateFailure, describeSaveFailure } from '../session/session-messages.js';
 
-/** How the person left the dialog: with Finish on the last screen, or by closing it earlier. */
+/** How the person left the dialog: Finish on the last screen, or closing it earlier. */
 export const SETUP_EXIT = {
   finish: 'finish',
   close: 'close',

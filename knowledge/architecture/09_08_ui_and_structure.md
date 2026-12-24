@@ -10,10 +10,12 @@ key_files:
   - packages/renderer/src/ui/fluent/icon-button.tsx
   - packages/renderer/src/ui/fluent/data-table.tsx
   - packages/renderer/src/ui/fluent/item-table.tsx
+  - packages/renderer/src/ui/fluent/virtual-table.tsx
   - packages/renderer/src/ui/fluent/table-styles.ts
   - packages/renderer/src/layout/resolve-layout.ts
   - packages/renderer/src/layout/layout-registry.ts
   - packages/renderer/src/app/layout-context.tsx
+  - packages/renderer/src/settings/settings-section.ts
   - tests/architecture/support/test-kinds.ts
 ---
 
@@ -68,6 +70,8 @@ _Decision._ Use `@fluentui/react-components` v9 with its light and dark themes a
 4. No Fluent import appears outside `renderer/src/ui/fluent/`. An architecture test enforces this.
 5. Charts read colours from the same tokens and redraw on theme change.
 
+_The Settings page._ The page shows this computer's settings always and, while a budget is open, the sections of the modules it has on, in between. A plan that adds settings to a module registers a section with the UI host (`addSettingsSection`, 09.04); a section kept in the budget gets the model, the id source and a function that runs a command (`settings/settings-section.ts`).
+
 _Component mapping._ The prototype's controls map to Fluent UI React v9 components as follows.
 
 | Prototype                                                       | Fluent UI React v9                                                                                                                                        |
@@ -86,7 +90,7 @@ _Component mapping._ The prototype's controls map to Fluent UI React v9 componen
 
 _Buttons._ Buttons with the same job look the same everywhere. `ActionButton` (`ui/fluent/action-button.tsx`) takes a `kind` (add, save, cancel, close, back, next, finish, delete) that fixes its appearance and icon; a button with no shared job must name an icon. Every text button therefore carries an icon beside its label, before it except Next's arrow, which follows it. A view has at most one filled (primary) button. In the setup dialog it is Next, or Finish on the last step, on every step; Add and Save are outlined everywhere and marked by their icon. Where a well-known icon says it alone, as on a list row's edit and remove, `IconButton` (`ui/fluent/icon-button.tsx`) shows only the icon, and its tooltip is its accessible name.
 
-_Tables._ Fluent's `Table` supplies the markup and TanStack Virtual (MIT, founder-led) supplies row virtualization for the 10,000-row grids; sorting, selection and the side details panel are ours. Editing happens in side panels, not in cells. The grid exposes `grid`, `row`, `gridcell` and `columnheader` roles with `aria-rowcount`, `aria-rowindex`, `aria-selected` and `aria-sort`; the focusable element is the scroll container and arrow keys move row selection. That is not a fully compliant ARIA grid. Screen-reader polish is a later initiative, and until then rows have accessible names and every control has a stable `data-testid` for test tooling. _Accounts_ is the exception: a household has tens of accounts, so its list is the app's `DataTable` (`ui/fluent/data-table.tsx`), a plain `table` with no virtualization, no grid roles and no row selection, where each row is opened by the real button in its first cell (S1.16). The setup dialog's accounts use `ItemTable` (`ui/fluent/item-table.tsx`), the same plain table with icon edit and remove buttons at the end of each row and a badge on the row being edited; both share their header styles (`ui/fluent/table-styles.ts`).
+_Tables._ Fluent's `Table` supplies the markup and TanStack Virtual (MIT, founder-led) supplies row virtualization for the 10,000-row grids; sorting, selection and the side details panel are ours. Editing happens in side panels, not in cells. The grid exposes `grid`, `row`, `gridcell` and `columnheader` roles with `aria-rowcount`, `aria-rowindex`, `aria-selected` and `aria-sort`; the focusable element is the scroll container and arrow keys move row selection. That is not a fully compliant ARIA grid. Screen-reader polish is a later initiative, and until then rows have accessible names and every control has a stable `data-testid` for test tooling. _Accounts_ is the exception: a household has tens of accounts, so its list is the app's `DataTable` (`ui/fluent/data-table.tsx`), a plain `table` with no virtualization, no grid roles and no row selection, where each row is opened by the real button in its first cell (S1.16). The setup dialog's accounts use `ItemTable` (`ui/fluent/item-table.tsx`), the same plain table with icon edit and remove buttons at the end of each row and a badge on the row being edited; both share their header styles (`ui/fluent/table-styles.ts`). The import preview and the Transfers view can have thousands of rows with no selection, so they use `VirtualTable` (`ui/fluent/virtual-table.tsx`): a plain `table` with `aria-rowcount` and `aria-rowindex` that draws only the rows in view, measures each since a row's reasons can take several lines, and takes focus itself so the arrow and page keys scroll it. A row can end in labelled buttons (`CellActions`); each has the item in its accessible name (`accessibleName` of `ActionButton`), since the visible labels repeat on every row.
 
 _Revisit when_ a design review prefers another system, or Fluent UI's maintenance changes. The change stays inside `renderer/src/ui/fluent/`.
 

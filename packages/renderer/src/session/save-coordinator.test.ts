@@ -18,6 +18,11 @@ import { minutesToMs } from './save-timing.js';
 const FIVE_MINUTES = minutesToMs(5);
 const model = createBudget('Household', fixedClock(localDate('2026-12-19')));
 
+/** Stands in for what the coordinator never calls. */
+function notUsed(): never {
+  throw new Error('Not used');
+}
+
 interface PendingSave {
   readonly trigger: SaveTrigger;
   /** Finish the save with success or a failure. */
@@ -44,9 +49,9 @@ function setup(timing = { autosaveMs: FIVE_MINUTES, minGapMs: FIVE_MINUTES }) {
   });
   const document: BudgetDocument = {
     store,
-    dispatch: () => {
-      throw new Error('Not used');
-    },
+    lockedMonths: () => [],
+    report: notUsed,
+    dispatch: notUsed,
     save: (trigger) => {
       const saving = store.getState().model;
       store.setState((state) => ({ ...state, saving: true }));

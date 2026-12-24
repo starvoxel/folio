@@ -17,11 +17,12 @@ import { BrowserWindow, dialog, type WebContents } from 'electron';
 
 import type { FileRef, OpenDialogOptions, SaveDialogOptions } from '@folio/host-api';
 
+import type { DialogAnswers } from './debug-guard.js';
 import type { PathGrants } from './path-grants.js';
 
 /** The native open and save dialogs. Whatever they return becomes a path the page may use. */
 export interface FileDialogs {
-  open(sender: WebContents, options: OpenDialogOptions): Promise<FileRef | null>;
+  open(sender: WebContents, options: OpenDialogOptions): Promise<readonly FileRef[]>;
   save(sender: WebContents, options: SaveDialogOptions): Promise<FileRef | null>;
 }
 
@@ -37,18 +38,12 @@ function refFor(path: string): FileRef {
  * Create the dialogs. Each path they return is granted, which is the only way the page gets
  * permission to read or write a file (see `PathGrants`).
  * @param grants - Where chosen paths are recorded.
- * @param automationAnswer - A path that answers every dialog without showing one, set only when
- *   automation is on (AD-16), so end-to-end tests can reach the file operations. Null otherwise.
+ * @param automation - Paths that answer the dialogs without showing them, set only when automation
+ *   is on (AD-16), so end-to-end tests can reach the file operations.
  * @returns The dialogs.
  */
-export function createFileDialogs(
-  grants: PathGrants,
-  automationAnswer: string | null,
-): FileDialogs {
-  const answer = (chosen: string | undefined): FileRef | null => {
-    if (chosen === undefined) {
-      return null;
-    }
+export function createFileDialogs(grants: PathGrants, automation: DialogAnswers): FileDialogs {
+  const answer = (chosen: string): FileRef => {
     grants.grant(chosen);
     return refFor(chosen);
   };
@@ -65,24 +60,27 @@ export function createFileDialogs(
         };
   return {
     open: async (sender, options) => {
-      if (automationAnswer !== null) {
-        return answer(automationAnswer);
+      if (automation.open !== null) {
+        return automation.open.map(answer);
       }
       const request = {
         ...(options.title === undefined ? {} : { title: options.title }),
         ...filtersOf(options),
-        properties: ['openFile' as const],
+        properties:
+          options.multiple === true
+            ? ['openFile' as const, 'multiSelections' as const]
+            : ['openFile' as const],
       };
       const window = BrowserWindow.fromWebContents(sender);
       const result =
         window === null
           ? await dialog.showOpenDialog(request)
           : await dialog.showOpenDialog(window, request);
-      return result.canceled ? null : answer(result.filePaths[0]);
+      return result.canceled ? [] : result.filePaths.map(answer);
     },
     save: async (sender, options) => {
-      if (automationAnswer !== null) {
-        return answer(automationAnswer);
+      if (automation.save !== null) {
+        return answer(automation.save);
       }
       const request = {
         ...(options.title === undefined ? {} : { title: options.title }),

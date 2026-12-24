@@ -23,7 +23,7 @@ import {
 } from '@folio/core';
 import { SAVE_TRIGGER, type SaveTrigger } from '@folio/host-api';
 
-import { createBudgetDocument, type BudgetDocument } from './budget-document.js';
+import { createBudgetDocument, type BudgetDocument, type RefusalEvent } from './budget-document.js';
 import {
   SAVE_FAILURE_KIND,
   type CreateFailure,
@@ -111,11 +111,13 @@ const context: CommandContext = {
 /**
  * Make the controller of the open budget.
  * @param session - The file session that holds the file; a promise because it asks the host.
+ * @param refusalEvents - What the modules log of a refused command.
  * @param saveTiming - The clock, timer and settings saves use; the running app's when omitted.
  * @returns A controller with no budget open.
  */
 export function createDocumentController(
   session: Promise<FileSession>,
+  refusalEvents: readonly RefusalEvent[],
   saveTiming: Partial<SaveTimingDeps> = {},
 ): DocumentController {
   const timing: SaveTimingDeps = { ...DEFAULT_SAVE_TIMING, ...saveTiming };
@@ -154,7 +156,7 @@ export function createDocumentController(
       if (!created.ok) {
         return err({ kind: SETUP_FAILURE_KIND.create, failure: created.error });
       }
-      const document = createBudgetDocument(files, created.value, () => context);
+      const document = createBudgetDocument(files, created.value, () => context, refusalEvents);
       for (const command of commands) {
         const applied = document.dispatch(command);
         if (!applied.ok) {

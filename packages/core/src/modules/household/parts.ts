@@ -8,15 +8,18 @@
 
 /** The parts the household module writes into a file, declared for the part registry. */
 
-import { carriedJsonSchema } from '../../file/part-schemas.js';
 import type { PartDeclaration } from '../../file/parts.js';
+import { DEFAULT_HOUSEHOLD_PREFERENCES } from './household-preferences.js';
 import {
   accountSettingsPartSchema,
   categoriesPartSchema,
+  preferencesPartSchema,
   transactionLineSchema,
+  transferLineSchema,
 } from './part-schemas.js';
+import { rulesPartSchema } from './rules/rule-schema.js';
 
-/** The household module: account settings, categories, transactions and rules. */
+/** The household module: account settings, preferences, categories, transactions, transfers and rules. */
 export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
   {
     name: 'account-settings',
@@ -25,6 +28,14 @@ export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
     schema: accountSettingsPartSchema,
     carried: false,
     empty: [],
+  },
+  {
+    name: 'preferences',
+    field: 'householdPreferences',
+    kind: 'json',
+    schema: preferencesPartSchema,
+    carried: false,
+    empty: DEFAULT_HOUSEHOLD_PREFERENCES,
   },
   {
     name: 'categories',
@@ -42,5 +53,20 @@ export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
     carried: false,
     empty: [],
   },
-  { name: 'rules', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
+  {
+    name: 'transfers',
+    field: 'transfers',
+    kind: 'jsonl',
+    schema: transferLineSchema,
+    carried: false,
+    empty: [],
+  },
+  {
+    name: 'rules',
+    field: 'rules',
+    kind: 'json',
+    schema: rulesPartSchema,
+    carried: false,
+    empty: [],
+  },
 ];

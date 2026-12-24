@@ -30,6 +30,16 @@ export function foldHeader(name: string): string {
 }
 
 /**
+ * Tell whether two names are one column to a profile.
+ * @param left - A column name.
+ * @param right - Another.
+ * @returns True when they match after folding.
+ */
+export function sameColumn(left: string, right: string): boolean {
+  return foldHeader(left) === foldHeader(right);
+}
+
+/**
  * Find a column in a header row.
  * @param header - The file's header cells.
  * @param name - The column name, matched after folding both.

@@ -20,7 +20,7 @@ type EventOf<K extends EventKind> = Extract<FileEvent, { kind: K }>;
 
 /** How one kind of file event is logged: its level, its fixed text and its fields. */
 export interface FileEventLogEntry<K extends EventKind> {
-  readonly level: 'info' | 'warn';
+  readonly level: 'debug' | 'info' | 'warn';
   readonly message: string;
   readonly fields: (event: EventOf<K>) => LogFields;
 }
@@ -69,6 +69,25 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     level: 'warn',
     message: 'did not save a budget file',
     fields: (event) => ({ trigger: event.trigger, reason: event.reason }),
+  },
+  [FILE_EVENT_KIND.transfersMatched]: {
+    level: 'debug',
+    message: 'searched for transfers',
+    fields: (event) => ({
+      suggested: event.suggested,
+      locked: event.locked,
+      milliseconds: event.milliseconds,
+    }),
+  },
+  [FILE_EVENT_KIND.transferMatchFailed]: {
+    level: 'warn',
+    message: 'could not search for transfers',
+    fields: () => ({}),
+  },
+  [FILE_EVENT_KIND.transferRefused]: {
+    level: 'info',
+    message: 'refused a decision about a transfer',
+    fields: (event) => ({ reason: event.reason }),
   },
 };
 

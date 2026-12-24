@@ -10,13 +10,14 @@ import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findUnnamedControls } from './support/accessibility.js';
 import { launchBrowser } from './support/browser.js';
 import { buildMockApp } from './support/build-mock-app.js';
 import { serveDirectory, type StaticServer } from './support/static-server.js';
+import { bankFileOf, TRANSFER_ACCOUNT } from '../support/transfer-budget.js';
 import '../support/window-types.js';
 
 const PAGES = [
@@ -70,6 +71,37 @@ async function openApp(
  */
 async function settle(page: Page): Promise<void> {
   await page.evaluate(() => window.__folio?.settled());
+}
+
+/**
+ * Make a budget with the accounts of the transfer budget and import each one's file.
+ * @param page - The page.
+ */
+async function importTransferBudget(page: Page): Promise<void> {
+  const accounts = Object.values(TRANSFER_ACCOUNT);
+  await page.evaluate(() => {
+    window.folioMockControls?.queueSaveDialog({ path: '/data/Plan.folio', name: 'Plan.folio' });
+  });
+  await page.getByTestId('topbar-menu').click();
+  await page.getByTestId('topbar-menu-new').click();
+  await page.getByTestId('dialog-setup-next').click();
+  for (const { name } of accounts) {
+    await page.getByTestId('setup-account-name').fill(name);
+    await page.getByTestId('setup-account-add').click();
+  }
+  await page.getByTestId('dialog-setup-close').click();
+  for (const account of accounts) {
+    await page.evaluate((contents) => {
+      const file = { path: '/data/bank.csv', name: 'bank.csv' };
+      window.folioMockControls?.putFile(file.path, new TextEncoder().encode(contents));
+      window.folioMockControls?.emitFilesDropped([file]);
+    }, bankFileOf(account.id));
+    await page.getByTestId('import-account').click();
+    await page.getByRole('option', { name: account.name }).click();
+    await page.getByTestId('dialog-import-next').click();
+    await page.getByTestId('import-added').waitFor();
+    await page.getByTestId('dialog-import-next').click();
+  }
 }
 
 beforeAll(async () => {
@@ -184,6 +216,59 @@ describe('builtRenderer', () => {
         await app.page.getByRole('combobox', { name: 'Month' }).click();
         await app.page.getByRole('option', { name: 'November 2026' }).waitFor();
         expect(await findUnnamedControls(app.page), 'month picker').toEqual([]);
+      } finally {
+        await app.close();
+      }
+    });
+  });
+
+  describe('transfersOfAnOpenBudget', () => {
+    it('areDecidedWithTheKeyboardAndEveryButtonHasAName', async () => {
+      const app = await openApp('light');
+      const { page } = app;
+      const button = (id: string): Locator => page.getByTestId(id);
+      const press = async (id: string): Promise<void> => {
+        await button(id).focus();
+        await page.keyboard.press('Enter');
+        await settle(page);
+      };
+      try {
+        await importTransferBudget(page);
+        await button('nav-transactions').click();
+        await button('transfers-confirm-1').waitFor();
+        expect(await findUnnamedControls(page)).toEqual([]);
+
+        await press('transfers-confirm-1');
+        const pair = page.getByTestId('transfers-list').getByRole('row').nth(1);
+        const pairText = await pair.textContent();
+        for (const { name } of Object.values(TRANSFER_ACCOUNT)) {
+          expect(pairText).toContain(name);
+        }
+        await press('transfers-undo-1');
+        await press('transfers-dismiss-1');
+
+        await press('transfers-open-1');
+        expect(await findUnnamedControls(page)).toEqual([]);
+        await press('transfers-pair-1');
+        expect(await button('transfers-status').textContent()).toBe('The transfer is confirmed.');
+
+        // Rent is the oldest of the month, so the last of the list.
+        await page.getByRole('button', { name: /^Pair or mark: .*Rent/u }).focus();
+        await page.keyboard.press('Enter');
+        await button('transfers-counts-as-savings').focus();
+        await page.keyboard.press('ArrowDown');
+        await press('transfers-mark');
+        const marked = page.getByTestId('transfers-list').getByText('Counts as spending.');
+        await marked.waitFor();
+        await page.getByRole('button', { name: /^Unmark: / }).focus();
+        await page.keyboard.press('Enter');
+        await marked.waitFor({ state: 'detached' });
+
+        await button('nav-settings').click();
+        await button('settings-transfer-window').fill('1');
+        await page.keyboard.press('Enter');
+        await button('settings-transfer-window-saved').getByText('Saved').waitFor();
+        expect(app.problems).toEqual([]);
       } finally {
         await app.close();
       }

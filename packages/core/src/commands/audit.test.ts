@@ -20,6 +20,8 @@ import { unwrapResult } from '../support/result.js';
 import { applyCommand } from './apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { TRANSACTION_COMMAND } from '../modules/household/transaction-commands.js';
+import { TRANSFER_COMMAND } from '../modules/household/transfer-commands.js';
+import { TRANSFER_DECISION, TRANSFER_DESTINATION } from '../modules/household/transfer-decision.js';
 import { auditEntryFor } from './audit.js';
 import { AUDIT_CHANGE } from './audited-entity.js';
 import { invertChangeSet, PART_KIND } from './change-set.js';
@@ -30,6 +32,9 @@ import { HOUSEHOLD_CHANGE } from '../modules/household/changes.js';
 const AT = 1_798_000_000_000;
 const clock = fixedClock(localDate('2026-12-19'), AT);
 const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const PROVIDER_ID = 'maple-bank';
+/** What the audit log keeps of a chequing account's settings; an import changes neither. */
+const ANALYSIS_SETTINGS = { includeInAnalysis: true, transferTreatment: 'notApplicable' };
 const NOTE = 'Not my purchase';
 const context: CommandContext = {
   lockedMonths: [],
@@ -47,13 +52,20 @@ const balance = {
 const withAccount = unwrapResult(
   applyCommand(
     createBudget('Household 2027', clock),
-    { kind: COMMAND_KIND.addAccount, id: ACCOUNT_ID, name: 'Everyday', type: 'chequing' },
+    {
+      kind: COMMAND_KIND.addAccount,
+      id: ACCOUNT_ID,
+      name: 'Everyday',
+      type: 'chequing',
+      household: { provider: PROVIDER_ID },
+    },
     context,
   ),
 ).model;
 const confirm: Command = {
   kind: TRANSACTION_COMMAND.confirmImport,
   accountId: ACCOUNT_ID,
+  providerId: PROVIDER_ID,
   transactions: [transaction],
   knownBalances: [balance],
 };
@@ -87,6 +99,13 @@ describe('auditEntryFor', () => {
           before: null,
           after: { value: balance.value },
         },
+        {
+          kind: HOUSEHOLD_CHANGE.householdAccount,
+          id: ACCOUNT_ID,
+          change: AUDIT_CHANGE.changed,
+          before: ANALYSIS_SETTINGS,
+          after: ANALYSIS_SETTINGS,
+        },
       ]);
     });
 
@@ -103,6 +122,7 @@ describe('auditEntryFor', () => {
     const spread: Command = {
       kind: TRANSACTION_COMMAND.confirmImport,
       accountId: ACCOUNT_ID,
+      providerId: PROVIDER_ID,
       transactions: [
         inventedTransaction(1, ACCOUNT_ID, localDate('2026-10-03')),
         inventedTransaction(2, ACCOUNT_ID, localDate('2026-11-04')),
@@ -131,6 +151,12 @@ describe('auditEntryFor', () => {
           change: AUDIT_CHANGE.added,
           count: 2,
         },
+        {
+          kind: HOUSEHOLD_CHANGE.householdAccount,
+          scope: 'global',
+          change: AUDIT_CHANGE.changed,
+          count: 1,
+        },
       ]);
     });
 
@@ -146,7 +172,7 @@ describe('auditEntryFor', () => {
   });
 
   describe('anUndoneImport', () => {
-    it('recordsEachRecordRemoved', () => {
+    it('recordsEachRecordRemovedAndTheAccountPutBack', () => {
       const undo = auditEntryFor(
         confirm.kind,
         invertChangeSet(confirmed.changeSet),
@@ -156,7 +182,7 @@ describe('auditEntryFor', () => {
       );
       expect([undo.undo, undo.entities.map((entity) => entity.change)]).toEqual([
         true,
-        [AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
+        [AUDIT_CHANGE.changed, AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
       ]);
     });
   });
@@ -196,6 +222,30 @@ describe('auditEntryFor', () => {
           },
         ],
         false,
+      ]);
+    });
+  });
+
+  describe('aMarkedTransferOut', () => {
+    it('recordsWhatWasDecided', () => {
+      const mark: Command = {
+        kind: TRANSFER_COMMAND.markTransferOut,
+        id: id<'TransferDecision'>('de000000-0000-4000-8000-000000000001'),
+        from: { transactionId: transaction.id, line: 0 },
+        destination: { kind: TRANSFER_DESTINATION.savings },
+      };
+      const { changeSet } = unwrapResult(applyCommand(confirmed.model, mark, context));
+      expect(auditEntryFor(mark.kind, changeSet, clock, SHIPPED_REGISTRY).entities).toEqual([
+        {
+          kind: HOUSEHOLD_CHANGE.transferDecision,
+          id: mark.id,
+          change: AUDIT_CHANGE.added,
+          before: null,
+          after: {
+            transfer: TRANSFER_DECISION.markedOut,
+            transferTo: TRANSFER_DESTINATION.savings,
+          },
+        },
       ]);
     });
   });

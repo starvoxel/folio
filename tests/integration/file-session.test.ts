@@ -16,6 +16,7 @@ import {
   applyCommand,
   COMMAND_KIND,
   createBudget,
+  DEFAULT_HOUSEHOLD_PREFERENCES,
   encodeFolio,
   fixedClock,
   id,
@@ -290,9 +291,12 @@ function emptyOf(): BudgetModel {
     },
     accounts: [],
     householdAccounts: [],
+    householdPreferences: DEFAULT_HOUSEHOLD_PREFERENCES,
     observations: [],
     categories: [],
     transactions: [],
+    transfers: [],
+    rules: [],
     moduleParts: {},
   };
 }

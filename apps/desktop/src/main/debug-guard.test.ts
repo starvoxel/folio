@@ -6,9 +6,15 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { delimiter } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { automationDialogAnswer, findRefusedSwitches, isAutomationEnabled } from './debug-guard.js';
+import {
+  automationDialogAnswers,
+  findRefusedSwitches,
+  isAutomationEnabled,
+} from './debug-guard.js';
 
 describe('findRefusedSwitches', () => {
   describe('noDebuggingSwitches', () => {
@@ -78,24 +84,39 @@ describe('isAutomationEnabled', () => {
   });
 });
 
-describe('automationDialogAnswer', () => {
-  describe('automationOnWithAPath', () => {
-    it('returnsThePath', () => {
-      expect(
-        automationDialogAnswer({ FOLIO_AUTOMATION: '1', FOLIO_AUTOMATION_DIALOG_PATH: '/x.folio' }),
-      ).toBe('/x.folio');
+describe('automationDialogAnswers', () => {
+  const save = { FOLIO_AUTOMATION_DIALOG_PATH: `/a${delimiter}b.folio` };
+  const chosen = ['/bank.csv', '/card.csv'];
+  const open = { FOLIO_AUTOMATION_OPEN_PATH: chosen.join(delimiter) };
+  const none = { open: null, save: null };
+
+  describe('automationOnWithOnePath', () => {
+    it('answersBothDialogs', () => {
+      expect(automationDialogAnswers({ FOLIO_AUTOMATION: '1', ...save })).toEqual({
+        open: [save.FOLIO_AUTOMATION_DIALOG_PATH],
+        save: save.FOLIO_AUTOMATION_DIALOG_PATH,
+      });
     });
   });
 
-  describe('automationOffWithAPath', () => {
-    it('returnsNullSoNoDialogIsSkipped', () => {
-      expect(automationDialogAnswer({ FOLIO_AUTOMATION_DIALOG_PATH: '/x.folio' })).toBeNull();
+  describe('automationOnWithPathsForTheOpenDialog', () => {
+    it('answersEachWithItsOwn', () => {
+      expect(automationDialogAnswers({ FOLIO_AUTOMATION: '1', ...save, ...open })).toEqual({
+        open: chosen,
+        save: save.FOLIO_AUTOMATION_DIALOG_PATH,
+      });
+    });
+  });
+
+  describe('automationOffWithPaths', () => {
+    it('answersNeitherSoNoDialogIsSkipped', () => {
+      expect(automationDialogAnswers({ ...save, ...open })).toEqual(none);
     });
   });
 
   describe('automationOnWithoutAPath', () => {
-    it('returnsNull', () => {
-      expect(automationDialogAnswer({ FOLIO_AUTOMATION: '1' })).toBeNull();
+    it('answersNeither', () => {
+      expect(automationDialogAnswers({ FOLIO_AUTOMATION: '1' })).toEqual(none);
     });
   });
 });

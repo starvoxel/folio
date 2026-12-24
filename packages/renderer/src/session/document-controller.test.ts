@@ -46,6 +46,7 @@ function setup(): {
   const host = createMockHost();
   const controller = createDocumentController(
     createHostSession(host, fixedClock(localDate('2026-12-16'))),
+    [],
   );
   return { host, controller };
 }
@@ -103,6 +104,7 @@ describe('retrySave', () => {
       const host = createMockHost();
       const controller = createDocumentController(
         createHostSession(withFailingSave(host), fixedClock(localDate('2026-12-16'))),
+        [],
       );
       host.controls.queueSaveDialog(where);
       const first = await controller.createBudget('Plan', [HOUSEHOLD_MODULE], [addAccount]);

@@ -148,7 +148,7 @@ export function registerIpcHandlers(services: IpcServices): void {
     IPC_CHANNELS.showOpenDialog,
     'showOpenDialog',
     (payload) => parseDialogOptions(payload, false),
-    (options, event): Promise<FileRef | null> => dialogs.open(event.sender, options),
+    (options, event): Promise<readonly FileRef[]> => dialogs.open(event.sender, options),
   );
   handleChecked(
     IPC_CHANNELS.showSaveDialog,
