@@ -20,6 +20,8 @@ import { unwrapResult } from '../support/result.js';
 import { applyCommand } from './apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
 import { TRANSACTION_COMMAND } from '../modules/household/transaction-commands.js';
+import { TRANSFER_COMMAND } from '../modules/household/transfer-commands.js';
+import { TRANSFER_DECISION, TRANSFER_DESTINATION } from '../modules/household/transfer-decision.js';
 import { AUDIT_CHANGE, auditEntryFor } from './audit.js';
 import { invertChangeSet, PART_KIND } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
@@ -187,6 +189,30 @@ describe('auditEntryFor', () => {
           },
         ],
         false,
+      ]);
+    });
+  });
+
+  describe('aMarkedTransferOut', () => {
+    it('recordsWhatWasDecided', () => {
+      const mark: Command = {
+        kind: TRANSFER_COMMAND.markTransferOut,
+        id: id<'TransferDecision'>('de000000-0000-4000-8000-000000000001'),
+        from: { transactionId: transaction.id, line: 0 },
+        destination: { kind: TRANSFER_DESTINATION.savings },
+      };
+      const { changeSet } = unwrapResult(applyCommand(confirmed.model, mark, context));
+      expect(auditEntryFor(mark.kind, changeSet, clock).entities).toEqual([
+        {
+          kind: PART_KIND.transferDecision,
+          id: mark.id,
+          change: AUDIT_CHANGE.added,
+          before: null,
+          after: {
+            transfer: TRANSFER_DECISION.markedOut,
+            transferTo: TRANSFER_DESTINATION.savings,
+          },
+        },
       ]);
     });
   });

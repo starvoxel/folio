@@ -45,6 +45,7 @@ import {
   categoriesPartSchema,
   preferencesPartSchema,
   transactionLineSchema,
+  transferLineSchema,
 } from '../modules/household/part-schemas.js';
 import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
@@ -160,6 +161,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     observations: model.observations,
     categories: model.categories,
     transactions: model.transactions,
+    transfers: model.transfers,
   };
   const registry = options.registry ?? SHIPPED_REGISTRY;
   const entries: ZipEntry[] = [];
@@ -857,6 +859,9 @@ function assemble(
     categories: categories.value,
     transactions: householdRead
       ? keepValidLines('transactions', transactionLineSchema, raw['transactions'], damagedLines)
+      : [],
+    transfers: householdRead
+      ? keepValidLines('transfers', transferLineSchema, raw['transfers'], damagedLines)
       : [],
     moduleParts,
   };

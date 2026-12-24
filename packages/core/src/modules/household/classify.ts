@@ -16,11 +16,7 @@ import type { Id } from '../../domain/id.js';
 import { yearMonthOf, type YearMonth } from '../../domain/local-date.js';
 import type { Money } from '../../domain/money.js';
 import { INCOME_CATEGORY_ID } from './category.js';
-import {
-  TRANSFER_TREATMENT,
-  type HouseholdAccount,
-  type TransferTreatment,
-} from './household-account.js';
+import { TRANSFER_TREATMENT, type CountsAs, type HouseholdAccount } from './household-account.js';
 import type { LineRef, Transaction, TransactionLine } from './transaction.js';
 
 /** The ways a line can count. */
@@ -50,9 +46,6 @@ export type Treatment =
       readonly categoryId: Id<'Category'> | null;
     }
   | { readonly kind: typeof TREATMENT.excluded; readonly reason: ExcludedReason };
-
-/** What money leaving the included accounts can count as (T1.5, T1.13). */
-export type CountsAs = Exclude<TransferTreatment, typeof TRANSFER_TREATMENT.notApplicable>;
 
 /** The kinds of answer transfer pairing gives about a line. */
 export const TRANSFER_ANSWER = {
@@ -148,7 +141,8 @@ export function classify(
  * what it returns.
  * @param model - The model.
  * @param month - The month.
- * @param transferOf - Transfer pairing's answers.
+ * @param transferOf - Transfer pairing's answers, `transferAnswers(model).transferOf` for the
+ * stored decisions.
  * @returns Each line once, in model order.
  */
 export function classifyMonth(

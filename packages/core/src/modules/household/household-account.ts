@@ -24,6 +24,9 @@ export const TRANSFER_TREATMENT = {
 /** One of the values of `TRANSFER_TREATMENT`. */
 export type TransferTreatment = (typeof TRANSFER_TREATMENT)[keyof typeof TRANSFER_TREATMENT];
 
+/** What money leaving the included accounts can count as (T1.5, T1.13). */
+export type CountsAs = Exclude<TransferTreatment, typeof TRANSFER_TREATMENT.notApplicable>;
+
 /**
  * What the household module says about one account (S1.2): kept in its own part, keyed by the
  * account's id, so an account exists and archives with none.

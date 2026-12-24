@@ -50,6 +50,7 @@ export const TYPED_PARTS: ReadonlySet<string> = new Set([
   'preferences',
   'categories',
   'transactions',
+  'transfers',
 ]);
 
 /** The extension of each part kind's file. */

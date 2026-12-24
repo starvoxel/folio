@@ -86,6 +86,7 @@ export {
 export {
   TRANSFER_TREATMENT,
   accountDefaults,
+  type CountsAs,
   type AccountDefaults,
   type HouseholdAccount,
   type TransferTreatment,
@@ -114,6 +115,7 @@ export {
 export {
   applyChangeSet,
   invertChangeSet,
+  monthsStoppingUndo,
   PART_KIND,
   type ChangePart,
   type ChangeSet,
@@ -201,6 +203,21 @@ export {
   type HouseholdPreferences,
 } from './modules/household/household-preferences.js';
 export {
+  TRANSFER_COMMAND,
+  TRANSFER_FAILURE,
+  type TransferCommand,
+  type TransferFailureCode,
+} from './modules/household/transfer-commands.js';
+export {
+  TRANSFER_DECISION,
+  TRANSFER_DESTINATION,
+  type PairDecision,
+  type TransferDecision,
+  type TransferDestination,
+  type TransferOut,
+} from './modules/household/transfer-decision.js';
+export { transferAnswers, type TransferAnswers } from './modules/household/transfer-answers.js';
+export {
   suggestPairs,
   undecidedLines,
   type FileLine,
@@ -223,7 +240,6 @@ export {
   TREATMENT,
   classifyMonth,
   type ClassifiedLine,
-  type CountsAs,
   type ExcludedReason,
   type Treatment,
 } from './modules/household/classify.js';

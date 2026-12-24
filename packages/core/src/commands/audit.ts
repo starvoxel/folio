@@ -16,6 +16,11 @@ import type { YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
 import type { TransferTreatment } from '../modules/household/household-account.js';
 import {
+  TRANSFER_DECISION,
+  type TransferDecision,
+  type TransferDestination,
+} from '../modules/household/transfer-decision.js';
+import {
   PART_KIND,
   type ChangePart,
   type ChangeSet,
@@ -39,6 +44,8 @@ export interface AuditFields {
   readonly startingBalance?: Money | null;
   readonly includeInAnalysis?: boolean;
   readonly transferTreatment?: TransferTreatment;
+  readonly transfer?: TransferDecision['kind'];
+  readonly transferTo?: TransferDestination['kind'];
 }
 
 /** One entity a change set touched. */
@@ -92,6 +99,13 @@ const AUDIT: { readonly [K in ChangePart['kind']]: (part: PartOf<K>) => AuditedE
     recorded(part, (settings) => ({
       includeInAnalysis: settings.includeInAnalysis,
       transferTreatment: settings.transferTreatment,
+    })),
+  [PART_KIND.transferDecision]: (part) =>
+    recorded(part, (decision) => ({
+      transfer: decision.kind,
+      ...(decision.kind === TRANSFER_DECISION.markedOut
+        ? { transferTo: decision.destination.kind }
+        : {}),
     })),
   [PART_KIND.category]: (part) => recorded(part, () => null),
   [PART_KIND.householdPreferences]: unrecorded,

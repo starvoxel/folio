@@ -13,11 +13,13 @@
 
 import type { BudgetModel } from '../budget/model.js';
 import { INCOME_CATEGORY_ID } from '../modules/household/category.js';
+import { lineKey } from '../modules/household/transaction.js';
+import { decidedBy } from '../modules/household/transfer-decision.js';
 import type { ValidationIssue } from '../support/schema.js';
 
 /**
  * Check what a schema cannot: ids are unique, every subcategory has a main parent, Income exists,
- * archive periods are in order and every account setting and transaction belongs to an account. A
+ * archive periods are in order, no line is in two transfers and every account setting and transaction belongs to an account. A
  * file that breaks them was not written by Folio.
  * @param model - A model whose parts each passed their schema.
  * @param read - What was read.
@@ -93,6 +95,26 @@ export function checkModel(
     seenTransactions.add(transaction.id);
     if (!seenAccounts.has(transaction.accountId)) {
       add('transactions', `${index}.accountId`, 'No such account');
+    }
+  });
+  const seenDecisions = new Set<string>();
+  const decidedLines = new Set<string>();
+  model.transfers.forEach((decision, index) => {
+    if (seenDecisions.has(decision.id)) {
+      add('transfers', String(index), 'Duplicate id');
+    }
+    seenDecisions.add(decision.id);
+    const lines = decidedBy(decision);
+    // A decision whose transaction a damaged line lost decides nothing, so its other line may be
+    // in a later one.
+    if (!lines.every((line) => seenTransactions.has(line.transactionId))) {
+      return;
+    }
+    for (const line of lines.map(lineKey)) {
+      if (decidedLines.has(line)) {
+        add('transfers', String(index), 'Line in two transfers');
+      }
+      decidedLines.add(line);
     }
   });
   return issues;

@@ -32,6 +32,11 @@ import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
 import type { DecodeFailure } from './failures.js';
 import type { Account } from '../shared/account.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
+import {
+  TRANSFER_DECISION,
+  TRANSFER_DESTINATION,
+  type TransferDecision,
+} from '../modules/household/transfer-decision.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
 // It decodes the file once per byte, about 3 s alone, so a busy machine passes the default 5 s.
@@ -468,6 +473,52 @@ describe('decodeFolio', () => {
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'transactions',
       });
+    });
+  });
+
+  describe('transfers', () => {
+    const [out, back] = [
+      inventedTransaction(0, accountId(1)),
+      inventedTransaction(1, accountId(2)),
+    ];
+    const pair = (n: number): TransferDecision => ({
+      id: id<'TransferDecision'>(`de000000-0000-4000-8000-00000000000${String(n)}`),
+      kind: TRANSFER_DECISION.confirmed,
+      from: { transactionId: out.id, line: 0 },
+      to: { transactionId: back.id, line: 0 },
+    });
+    const marked: TransferDecision = {
+      id: id<'TransferDecision'>('de000000-0000-4000-8000-000000000009'),
+      kind: TRANSFER_DECISION.markedOut,
+      from: { transactionId: out.id, line: 0 },
+      destination: {
+        kind: TRANSFER_DESTINATION.investment,
+        entryId: id<'Entry'>('e7000000-0000-4000-8000-000000000001'),
+      },
+    };
+    const reopened = async (model: BudgetModel): Promise<Awaited<ReturnType<typeof decodeFolio>>> =>
+      decodeFolio(await encodeFolio(model, { digest }), { digest });
+
+    it('comeBackAsTheyWentIn', async () => {
+      for (const decision of [pair(1), marked]) {
+        const model = { ...household, transactions: [out, back], transfers: [decision] };
+        const decoded = await reopened(model);
+        expect(decoded.ok && decoded.value.model.transfers).toEqual([decision]);
+      }
+    });
+
+    it('failNamingThePartWhenALineIsInTwo', async () => {
+      const model = { ...household, transactions: [out, back], transfers: [pair(1), marked] };
+      const decoded = await reopened(model);
+      expect(!decoded.ok && decoded.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'transfers',
+      });
+    });
+
+    it('openWhenADamagedFileLostTheOtherLineOfAnEarlierPair', async () => {
+      const model = { ...household, transactions: [out], transfers: [pair(1), marked] };
+      expect((await reopened(model)).ok).toBe(true);
     });
   });
 
@@ -1009,7 +1060,7 @@ describe('decodeFolio', () => {
       });
       expect(decoded.ok).toBe(true);
       expect(seen).toEqual([
-        ['account-settings', 'preferences', 'categories', 'transactions', 'rules'],
+        ['account-settings', 'preferences', 'categories', 'transactions', 'transfers', 'rules'],
       ]);
     });
 

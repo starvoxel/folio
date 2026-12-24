@@ -18,6 +18,7 @@ import type { Category } from '../modules/household/category.js';
 import type { HouseholdAccount } from '../modules/household/household-account.js';
 import type { HouseholdPreferences } from '../modules/household/household-preferences.js';
 import type { Transaction } from '../modules/household/transaction.js';
+import type { TransferDecision } from '../modules/household/transfer-decision.js';
 import type { Observation } from '../shared/observation.js';
 
 /** An entity and its position in its list, so an undo puts it back where it was. */
@@ -43,6 +44,7 @@ export const PART_KIND = {
   modulePart: 'modulePart',
   category: 'category',
   transaction: 'transaction',
+  transferDecision: 'transferDecision',
 } as const;
 
 /** What a part belongs to (AD-5): a month, or `global` for records no month owns. */
@@ -66,6 +68,12 @@ export type ChangePart =
       readonly kind: typeof PART_KIND.transaction;
       readonly scope: YearMonth;
     } & EntityChange<Transaction>)
+  | ({
+      readonly kind: typeof PART_KIND.transferDecision;
+      readonly scope: PartScope;
+      /** The second month of a pair whose lines are in two months, which undo cannot split (AD-5). */
+      readonly otherMonth: YearMonth | null;
+    } & EntityChange<TransferDecision>)
   | {
       readonly kind: typeof PART_KIND.householdPreferences;
       readonly scope: 'global';
@@ -154,6 +162,10 @@ const APPLY: { readonly [K in PartKind]: (model: BudgetModel, part: PartOf<K>) =
     ...model,
     transactions: replaceIn(model.transactions, part),
   }),
+  [PART_KIND.transferDecision]: (model, part) => ({
+    ...model,
+    transfers: replaceIn(model.transfers, part),
+  }),
   [PART_KIND.enabledModules]: (model, part) => ({
     ...model,
     settings: { ...model.settings, enabledModules: part.after },
@@ -181,6 +193,7 @@ const INVERT: { readonly [K in PartKind]: (part: PartOf<K>) => PartOf<K> } = {
   [PART_KIND.observation]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.category]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.transaction]: (part) => ({ ...part, before: part.after, after: part.before }),
+  [PART_KIND.transferDecision]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.enabledModules]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.setupProgress]: (part) => ({ ...part, before: part.after, after: part.before }),
   [PART_KIND.modulePart]: (part) => ({ ...part, before: part.after, after: part.before }),
@@ -224,6 +237,24 @@ function invertPart<K extends PartKind>(part: PartOf<K>): PartOf<K> {
 }
 
 /**
+ * Find the closed months that stop undo at a change set (AD-5): one of its parts is also in an open
+ * month, such as a transfer pair across two months, so it cannot be undone for that month alone.
+ * @param changeSet - A change set from the undo history.
+ * @param months - The months that are closed.
+ * @returns The closed months to name in the message, in order; empty when undo may go on.
+ */
+export function monthsStoppingUndo(
+  changeSet: ChangeSet,
+  months: readonly YearMonth[],
+): readonly YearMonth[] {
+  const closed = new Set<PartScope>(months);
+  const split = changeSet.parts
+    .map(monthsOf)
+    .filter((scopes) => !scopes.every((scope) => closed.has(scope)));
+  return months.filter((month) => split.some((scopes) => scopes.includes(month))).sort();
+}
+
+/**
  * Take a closed month's parts out of a change set (AD-5), so undoing the rest leaves that month as
  * it was frozen. Undo removes an added record by id, so the parts left need no renumbering.
  * @param changeSet - A change set from the undo history.
@@ -233,7 +264,17 @@ function invertPart<K extends PartKind>(part: PartOf<K>): PartOf<K> {
 export function withoutMonths(changeSet: ChangeSet, months: readonly YearMonth[]): ChangeSet {
   const closed = new Set<PartScope>(months);
   return {
-    parts: changeSet.parts.filter((part) => !closed.has(part.scope)),
+    parts: changeSet.parts.filter((part) => !monthsOf(part).some((month) => closed.has(month))),
     touchedMonths: changeSet.touchedMonths.filter((month) => !closed.has(month)),
   };
+}
+
+/**
+ * @param part - One part.
+ * @returns What it belongs to: one month or `global`, or both months of a pair across two.
+ */
+function monthsOf(part: ChangePart): readonly PartScope[] {
+  return part.kind === PART_KIND.transferDecision && part.otherMonth !== null
+    ? [part.scope, part.otherMonth]
+    : [part.scope];
 }
