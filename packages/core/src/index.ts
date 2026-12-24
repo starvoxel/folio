@@ -200,6 +200,17 @@ export {
   type TransactionCommand,
 } from './modules/household/transaction-commands.js';
 export {
+  COUNTS_AS,
+  EXCLUDED_REASON,
+  TREATMENT,
+  classifyMonth,
+  type ClassifiedLine,
+  type CountsAs,
+  type ExcludedReason,
+  type Treatment,
+} from './modules/household/classify.js';
+export type { LineRef } from './modules/household/transaction.js';
+export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,
   instantiateTemplate,
