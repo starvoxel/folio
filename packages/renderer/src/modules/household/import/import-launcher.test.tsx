@@ -11,9 +11,9 @@ import {
   decodeFolio,
   fixedClock,
   localDate,
-  MODULE,
   STAGING_FAILURE_MESSAGES,
   type Id,
+  HOUSEHOLD_MODULE,
 } from '@folio/core';
 import { createMockHost, SAVE_TRIGGER, type FileRef, type MockHost } from '@folio/host-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -28,25 +28,25 @@ import {
   IMPORT_ACCOUNT,
   IMPORT_ACCOUNT_COMMANDS,
 } from '#tests/support/import-budget.js';
-import { AppServicesProvider } from '../app/app-services.js';
+import { AppServicesProvider } from '../../../app/app-services.js';
 import {
   closeImport,
   createAppStore,
   openImport,
   showOpenFile,
   type AppStore,
-} from '../app/app-state.js';
-import { formatDayLabel } from '../app/month-label.js';
-import { testIds } from '../app/test-ids.js';
+} from '../../../app/app-state.js';
+import { formatDayLabel } from '../../../app/month-label.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   createDocumentController,
   type DocumentController,
   type SaveTimingDeps,
-} from '../session/document-controller.js';
-import { createHostSession } from '../session/host-session.js';
-import { minutesToMs } from '../session/save-timing.js';
-import { webDigest } from '../session/web-digest.js';
-import { AppRoot } from '../ui/fluent/index.js';
+} from '../../../session/document-controller.js';
+import { createHostSession } from '../../../session/host-session.js';
+import { minutesToMs } from '../../../session/save-timing.js';
+import { webDigest } from '../../../session/web-digest.js';
+import { AppRoot } from '../../../ui/fluent/index.js';
 import { ImportLauncher } from './import-launcher.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 
@@ -105,7 +105,7 @@ async function openBudget(): Promise<Opened> {
   host.controls.queueSaveDialog(BUDGET_FILE);
   const made = await documents.createBudget(
     'Household 2027',
-    [MODULE.household],
+    [HOUSEHOLD_MODULE],
     IMPORT_ACCOUNT_COMMANDS,
   );
   expect(made.ok).toBe(true);

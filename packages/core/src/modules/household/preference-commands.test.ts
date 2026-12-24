@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
-import { createBudget } from '../../budget/model.js';
+import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import { fixedClock } from '../../domain/clock.js';
@@ -21,6 +21,7 @@ import {
   MAX_TRANSFER_WINDOW_DAYS,
 } from './household-preferences.js';
 import { PREFERENCE_COMMAND, PREFERENCE_FAILURE } from './preference-commands.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 
 const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-01')));
 const setWindow = (days: number): Parameters<typeof run>[1] => ({
@@ -45,7 +46,7 @@ describe('setTransferWindow', () => {
 
     it('isUndoneToTheEarlierWindow', () => {
       const { model, changeSet } = unwrapResult(applyCommand(empty, setWindow(9), contextWith()));
-      expect(applyChangeSet(model, invertChangeSet(changeSet))).toEqual(empty);
+      expect(applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(empty);
     });
   });
 

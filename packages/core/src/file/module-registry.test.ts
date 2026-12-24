@@ -13,7 +13,8 @@ import { invertChangeSet, applyChangeSet } from '../commands/change-set.js';
 import { COMMAND_KIND } from '../commands/command-kind.js';
 import type { Command, CommandContext } from '../commands/command.js';
 import { FAILURE } from '../commands/failure.js';
-import { createBudget, type BudgetModel } from '../budget/model.js';
+import type { BudgetModel } from '../budget/model.js';
+import { createBudget } from '../budget/create-budget.js';
 import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
@@ -22,13 +23,10 @@ import { HOUSEHOLD_PLANNERS } from '../modules/household/commands.js';
 import { decodeFolio, encodeFolio } from './codec.js';
 import { modulesMentioning } from './carried-references.js';
 import { FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
-import { MODULE } from './modules.js';
-import {
-  closeItemsFor,
-  createModuleRegistry,
-  publishedFunction,
-  SHIPPED_REGISTRY,
-} from './module-registry.js';
+import { HOUSEHOLD_MODULE } from '../modules/household/module-name.js';
+import { NETWORTH_MODULE } from '../modules/networth/module-name.js';
+import { closeItemsFor, createModuleRegistry, publishedFunction } from './module-registry.js';
+import { SHIPPED_REGISTRY } from '../startup.js';
 import { testDigest } from './test-digest.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
 import { entryText, unzipEntries, zipEntries } from './zip-bytes.js';
@@ -143,10 +141,10 @@ describe('fixtureModule', () => {
   describe('close', () => {
     it('addItemsOnlyWhileEnabled', () => {
       const month = { year: 2026, month: 12 } as never;
-      expect(closeItemsFor(FIXTURE_REGISTRY, [MODULE.household, GARDEN], month, planted)).toEqual([
+      expect(closeItemsFor(FIXTURE_REGISTRY, [HOUSEHOLD_MODULE, GARDEN], month, planted)).toEqual([
         { code: 'waterPlots' },
       ]);
-      expect(closeItemsFor(FIXTURE_REGISTRY, [MODULE.household], month, planted)).toEqual([]);
+      expect(closeItemsFor(FIXTURE_REGISTRY, [HOUSEHOLD_MODULE], month, planted)).toEqual([]);
     });
   });
 
@@ -180,21 +178,21 @@ describe('fixtureModule', () => {
 
 describe('moduleSwitch', () => {
   describe('aFileWithOnlyNetWorth', () => {
-    const only = createBudget('Net worth', clock, [MODULE.networth]);
+    const only = createBudget('Net worth', clock, [NETWORTH_MODULE]);
 
     it('holdNoHouseholdPartAndOpen', async () => {
       const bytes = await encodeFolio(only, { digest });
       expect(fileNames(bytes).some((name) => name.startsWith('household/'))).toBe(false);
       const opened = await decodeFolio(bytes, { digest });
       expect(opened.ok && opened.value.model).toEqual(only);
-      expect(opened.ok && opened.value.modules.map((m) => m.name)).toEqual([MODULE.networth]);
+      expect(opened.ok && opened.value.modules.map((m) => m.name)).toEqual([NETWORTH_MODULE]);
     });
   });
 
   describe('enabling', () => {
     it('createTheModulesEmptyParts', async () => {
       const bare = createBudget('Home', clock, []);
-      const enabled = run(bare, { kind: COMMAND_KIND.enableModule, module: MODULE.household });
+      const enabled = run(bare, { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE });
       expect(enabled.categories).toHaveLength(1);
       const bytes = await encodeFolio(enabled, { digest });
       expect(fileNames(bytes)).toContain('household/categories.json');
@@ -204,11 +202,16 @@ describe('moduleSwitch', () => {
       const bare = createBudget('Home', clock, []);
       const result = applyCommand(
         bare,
-        { kind: COMMAND_KIND.enableModule, module: MODULE.household },
+        { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE },
         context,
       );
       expect(
-        result.ok && applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet)),
+        result.ok &&
+          applyChangeSet(
+            result.value.model,
+            invertChangeSet(result.value.changeSet),
+            SHIPPED_REGISTRY,
+          ),
       ).toEqual(bare);
     });
 
@@ -222,7 +225,7 @@ describe('moduleSwitch', () => {
     it('refuseAnUnknownOrAlreadyEnabledModule', () => {
       const codes = [
         { kind: COMMAND_KIND.enableModule, module: 'nursery' },
-        { kind: COMMAND_KIND.enableModule, module: MODULE.household },
+        { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE },
         { kind: COMMAND_KIND.disableModule, module: 'nursery' },
         { kind: COMMAND_KIND.disableModule, module: GARDEN },
       ].map((command) => {
@@ -256,7 +259,12 @@ describe('moduleSwitch', () => {
         context,
       );
       expect(
-        result.ok && applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet)),
+        result.ok &&
+          applyChangeSet(
+            result.value.model,
+            invertChangeSet(result.value.changeSet),
+            SHIPPED_REGISTRY,
+          ),
       ).toEqual(planted);
     });
   });
@@ -275,7 +283,7 @@ describe('moduleSwitch', () => {
       const lacking = {
         ...manifest,
         modules: { networth: manifest.modules['networth'] },
-        parts: manifest.parts.filter((part) => part.module !== MODULE.household),
+        parts: manifest.parts.filter((part) => part.module !== HOUSEHOLD_MODULE),
       };
       const entries = unzipped.ok
         ? [...unzipped.value]

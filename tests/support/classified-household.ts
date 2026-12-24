@@ -11,7 +11,8 @@
  * classifier and whatever builds totals on it.
  */
 
-import { createBudget, type BudgetModel } from '../../packages/core/src/budget/model.js';
+import type { BudgetModel } from '../../packages/core/src/budget/model.js';
+import { createBudget } from '../../packages/core/src/budget/create-budget.js';
 import { fixedClock } from '../../packages/core/src/domain/clock.js';
 import { id, type Id } from '../../packages/core/src/domain/id.js';
 import { localDate } from '../../packages/core/src/domain/local-date.js';

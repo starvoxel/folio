@@ -12,7 +12,7 @@ import { useEffect, useEffectEvent } from 'react';
 
 import type { FileRef } from '@folio/host-api';
 
-import { useAppServices } from '../app/app-services.js';
+import { useAppServices } from '../../../app/app-services.js';
 
 /**
  * Call a handler with the files of each drop while the component is shown.

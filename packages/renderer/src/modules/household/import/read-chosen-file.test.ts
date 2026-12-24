@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
 import { asciiBytes } from '#tests/support/import-budget.js';
-import { webDigest } from '../session/web-digest.js';
+import { webDigest } from '../../../session/web-digest.js';
 import { FILE_PROBLEM_KIND } from './import-flow.js';
 import { readChosenFile } from './read-chosen-file.js';
 

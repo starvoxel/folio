@@ -34,6 +34,7 @@ import { lineKey, type LineRef } from './transaction.js';
 import { transferAnswers } from './transfer-answers.js';
 import { TRANSFER_COMMAND, TRANSFER_FAILURE } from './transfer-commands.js';
 import { decidedBy, TRANSFER_DESTINATION, type TransferDestination } from './transfer-decision.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 
 const OCTOBER = yearMonth('2026-10');
 const NOVEMBER = yearMonth('2026-11');
@@ -128,7 +129,9 @@ describe('confirmPair', () => {
         applyCommand(dismissed, confirm('cardPaymentOut', 'cardPaymentIn', 2), contextWith()),
       );
       expect(result.model.transfers.map((decision) => decision.id)).toEqual([decisionId(2)]);
-      expect(applyChangeSet(result.model, invertChangeSet(result.changeSet))).toEqual(dismissed);
+      expect(
+        applyChangeSet(result.model, invertChangeSet(result.changeSet), SHIPPED_REGISTRY),
+      ).toEqual(dismissed);
     });
   });
 
@@ -344,7 +347,7 @@ describe('transferCommands', () => {
             const result = applyCommand(model, next, contextWith());
             if (result.ok) {
               const undo = invertChangeSet(result.value.changeSet);
-              expect(applyChangeSet(result.value.model, undo)).toEqual(model);
+              expect(applyChangeSet(result.value.model, undo, SHIPPED_REGISTRY)).toEqual(model);
               ({ model } = result.value);
             }
           }
