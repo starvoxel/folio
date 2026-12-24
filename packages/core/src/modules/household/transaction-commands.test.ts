@@ -9,21 +9,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
+import { contextWith } from '#tests/support/run-command.js';
 import { createBudget, type BudgetModel } from '../../budget/model.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { TRANSACTION_COMMAND, TRANSACTION_FAILURE } from './transaction-commands.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
-import {
-  COMMAND_KIND,
-  type Command,
-  type CommandContext,
-  type CommandFailure,
-} from '../../commands/command.js';
+import { COMMAND_KIND, type Command, type CommandFailure } from '../../commands/command.js';
 import { FAILURE } from '../../commands/failure.js';
 import { fixedClock } from '../../domain/clock.js';
 import { id } from '../../domain/id.js';
 import { localDate, yearMonth, type YearMonth } from '../../domain/local-date.js';
-import { SHIPPED_REGISTRY } from '../../file/module-registry.js';
 import { unwrapResult } from '../../support/result.js';
 import { SUSPICIOUS_CODE } from './import/suspicious-checks.js';
 
@@ -46,18 +41,6 @@ const model: BudgetModel = {
   ).model,
   transactions: [flagged, plain],
 };
-
-/**
- * @param lockedMonths - The months that are locked.
- * @returns A command context with those locks.
- */
-function contextWith(lockedMonths: readonly YearMonth[] = []): CommandContext {
-  return {
-    lockedMonths,
-    modulesReferencing: () => [],
-    registry: SHIPPED_REGISTRY,
-  };
-}
 
 /**
  * @param command - A command that must be refused.
