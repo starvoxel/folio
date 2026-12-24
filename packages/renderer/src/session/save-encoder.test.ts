@@ -159,13 +159,21 @@ describe('workerEncoder', () => {
   describe('aMessageThatCannotBeSent', () => {
     it('rejectsThatSaveAtOnceAndKeepsTheWorker', async () => {
       const { worker, terminations } = fakeWorker();
-      const { postMessage } = worker;
-      worker.postMessage = () => {
-        throw new Error('cannot be copied');
-      };
-      const encode = workerEncoder(worker, fallback);
+      let copies = false;
+      const encode = workerEncoder(
+        {
+          ...worker,
+          postMessage: (request) => {
+            if (!copies) {
+              throw new Error('cannot be copied');
+            }
+            worker.postMessage(request);
+          },
+        },
+        fallback,
+      );
       await expect(encode(model, encoding)).rejects.toThrow();
-      worker.postMessage = postMessage;
+      copies = true;
       const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
       expect(decoded.ok).toBe(true);
       expect(terminations()).toBe(0);
