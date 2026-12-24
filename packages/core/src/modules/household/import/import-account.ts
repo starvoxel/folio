@@ -108,17 +108,28 @@ export function importAccounts(
 }
 
 /**
- * Suggest the account last used with a provider (I1.6), or its first one before any import.
+ * Tell whether a provider's files are read by the profile chosen for a file. Copying a built-in
+ * profile must not stop the accounts that name the original.
+ * @param file - The file that was read.
+ * @param providerId - The id of the account's profile, or what it names instead.
+ * @returns True when it is the file's profile, or fits the file as well.
+ */
+function isProviderOf(file: ImportFile, providerId: string | undefined): boolean {
+  return [file.profile, ...file.alternatives].some((profile) => profile.id === providerId);
+}
+
+/**
+ * Suggest the account last used with a file's provider (I1.6), or its first one before any import.
  * @param accounts - The accounts to choose from.
- * @param profile - The file's profile.
+ * @param file - The file that was read.
  * @returns The account, or null when none uses the provider.
  */
 export function suggestAccount(
   accounts: readonly ImportAccount[],
-  profile: ProviderProfile,
+  file: ImportFile,
 ): ImportAccount | null {
   const [last] = accounts
-    .filter((candidate) => candidate.profile?.id === profile.id)
+    .filter((candidate) => isProviderOf(file, candidate.profile?.id))
     .sort((left, right) => (right.importOrder ?? 0) - (left.importOrder ?? 0));
   return last ?? null;
 }
@@ -143,7 +154,7 @@ export function stageForAccount(
     ...settings,
     account: {
       id: into.account.id,
-      provider,
+      provider: isProviderOf(file, provider) ? file.profile.id : provider,
       coveredThrough: into.coveredThrough,
     },
     profile: file.profile,

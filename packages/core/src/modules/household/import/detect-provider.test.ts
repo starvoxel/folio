@@ -48,6 +48,7 @@ describe('detectProvider', () => {
       expect(detectProvider(signedTable, PROFILES)).toEqual({
         kind: DETECTION_KIND.matched,
         profile: SIGNED_PROFILE,
+        alternatives: [],
       });
     });
   });
@@ -57,6 +58,7 @@ describe('detectProvider', () => {
       expect(detectProvider(debitCreditTable, PROFILES)).toEqual({
         kind: DETECTION_KIND.matched,
         profile: DEBIT_CREDIT_PROFILE,
+        alternatives: [],
       });
     });
   });
@@ -66,6 +68,7 @@ describe('detectProvider', () => {
       expect(detectProvider(signedTable, [...PROFILES, OWN_PROFILE])).toEqual({
         kind: DETECTION_KIND.matched,
         profile: OWN_PROFILE,
+        alternatives: [SIGNED_PROFILE],
       });
     });
 
@@ -78,6 +81,7 @@ describe('detectProvider', () => {
       expect(detectProvider(signedTable, [looser, ...PROFILES])).toEqual({
         kind: DETECTION_KIND.matched,
         profile: SIGNED_PROFILE,
+        alternatives: [],
       });
     });
   });
@@ -99,6 +103,7 @@ describe('detectProvider', () => {
       expect(detectProvider(table, PROFILES)).toEqual({
         kind: DETECTION_KIND.matched,
         profile: SIGNED_PROFILE,
+        alternatives: [],
       });
     });
   });
@@ -108,6 +113,7 @@ describe('detectProvider', () => {
       expect(detectProvider(signedTable, [LOOSER_PROFILE, SIGNED_PROFILE])).toEqual({
         kind: DETECTION_KIND.matched,
         profile: SIGNED_PROFILE,
+        alternatives: [],
       });
     });
   });
@@ -125,6 +131,7 @@ describe('detectProvider', () => {
       expect(detectProvider(signedTable, [reordered, SIGNED_PROFILE])).toEqual({
         kind: DETECTION_KIND.matched,
         profile: SIGNED_PROFILE,
+        alternatives: [],
       });
     });
   });
@@ -145,6 +152,7 @@ describe('detectProvider', () => {
       expect(detectProvider(table, [dayFirst, DEBIT_CREDIT_PROFILE])).toEqual({
         kind: DETECTION_KIND.matched,
         profile: DEBIT_CREDIT_PROFILE,
+        alternatives: [],
       });
     });
   });

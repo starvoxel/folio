@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
-import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { countingIds } from '#tests/support/import-budget.js';
 import { run } from '#tests/support/run-command.js';
 import { createBudget, type BudgetModel } from '../../../budget/model.js';
@@ -126,7 +126,7 @@ describe('suggestAccount', () => {
   describe('noAccountWithTheProvider', () => {
     it('suggestsNone', () => {
       const accounts = importAccounts(budgetWith(null, SIGNED_PROFILE.id), PROFILES);
-      expect(suggestAccount(accounts, file.profile)).toBeNull();
+      expect(suggestAccount(accounts, file)).toBeNull();
     });
   });
 
@@ -134,7 +134,7 @@ describe('suggestAccount', () => {
     const model = budgetWith(file.profile.id, file.profile.name);
 
     it('suggestsTheFirstBeforeAnyImport', () => {
-      const suggested = suggestAccount(importAccounts(model, PROFILES), file.profile);
+      const suggested = suggestAccount(importAccounts(model, PROFILES), file);
       expect(suggested?.account.id).toBe(EVERYDAY);
     });
 
@@ -152,7 +152,7 @@ describe('suggestAccount', () => {
         return run(before, confirmImportCommand(draft, FILE_HASH, ids));
       };
       const suggestedIn = (after: BudgetModel): string | undefined =>
-        suggestAccount(importAccounts(after, PROFILES), file.profile)?.account.id;
+        suggestAccount(importAccounts(after, PROFILES), file)?.account.id;
       const first = importInto(model, EVERYDAY, file);
       expect(suggestedIn(first)).toBe(EVERYDAY);
       expect(suggestedIn(importInto(first, SAVINGS, older))).toBe(SAVINGS);
@@ -168,6 +168,17 @@ describe('stageForAccount', () => {
         const staged = stageForAccount(model, file, listed(model, EVERYDAY), SETTINGS);
         expect(!staged.ok && staged.error).toBe(STAGING_FAILURE.providerMismatch);
       }
+    });
+  });
+
+  describe('anAccountWithTheProfileThatTheFilesOwnCopies', () => {
+    it('isSuggestedAndStagedWithTheCopy', () => {
+      const copied = { ...file, profile: OWN_PROFILE, alternatives: [file.profile] };
+      const model = budgetWith(null, file.profile.id);
+      const accounts = importAccounts(model, PROFILES);
+      expect(suggestAccount(accounts, copied)?.account.id).toBe(SAVINGS);
+      const draft = unwrapResult(stageForAccount(model, copied, listed(model, SAVINGS), SETTINGS));
+      expect(draft.providerId).toBe(OWN_PROFILE.id);
     });
   });
 

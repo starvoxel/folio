@@ -42,6 +42,7 @@ describe('profileFromMapping', () => {
       expect(detectProvider(table, [SIGNED_PROFILE, profile])).toEqual({
         kind: DETECTION_KIND.matched,
         profile,
+        alternatives: [],
       });
     });
   });

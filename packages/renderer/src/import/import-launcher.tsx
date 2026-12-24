@@ -102,7 +102,7 @@ function OpenImport(props: {
 
   const settle = useEffectEvent((read: Result<ChosenFile, FileProblem>): void => {
     const asked = accounts.find(({ account }) => account.id === props.request.accountId) ?? null;
-    const suggested = read.ok ? suggestAccount(accounts, read.value.contents.profile) : null;
+    const suggested = read.ok ? suggestAccount(accounts, read.value.contents) : null;
     move((before) => settleReading(before, read, asked ?? suggested, stage));
   });
   // Reading follows from the step, so a file is read once however it was added.

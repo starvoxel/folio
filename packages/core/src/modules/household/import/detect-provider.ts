@@ -32,9 +32,16 @@ export const DETECTION_MARGIN = 1;
 /** How many data rows are tried in the profile's date format while scoring. */
 export const DATE_SAMPLE_ROWS = 5;
 
-/** The result of detection. `candidates` are the profiles that fit, best first, when none won. */
+/**
+ * The result of detection. `alternatives` are the built-in profiles that fit as well as the chosen
+ * one; `candidates` are the profiles that fit, best first, when none won.
+ */
 export type Detection =
-  | { readonly kind: typeof DETECTION_KIND.matched; readonly profile: ProviderProfile }
+  | {
+      readonly kind: typeof DETECTION_KIND.matched;
+      readonly profile: ProviderProfile;
+      readonly alternatives: readonly ProviderProfile[];
+    }
   | {
       readonly kind: typeof DETECTION_KIND.needsMapping;
       readonly candidates: readonly ProviderProfile[];
@@ -121,7 +128,11 @@ export function detectProvider(table: CsvTable, profiles: readonly ProviderProfi
   const own = close.filter(isOwnProfile);
   const [chosen, tied] = own.length > 0 ? own : close;
   if (chosen !== undefined && tied === undefined) {
-    return { kind: DETECTION_KIND.matched, profile: chosen };
+    return {
+      kind: DETECTION_KIND.matched,
+      profile: chosen,
+      alternatives: close.filter((profile) => profile !== chosen),
+    };
   }
   return { kind: DETECTION_KIND.needsMapping, candidates: fitting.map((entry) => entry.profile) };
 }

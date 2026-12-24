@@ -22,6 +22,8 @@ import { decodeCsvBytes } from './text-decoding.js';
 /** A file that was read, with the profile that recognised it. */
 export interface ImportFile {
   readonly profile: ProviderProfile;
+  /** The other profiles that fit the file as well, such as the built-in one `profile` copies. */
+  readonly alternatives: readonly ProviderProfile[];
   readonly rows: readonly StatementRow[];
 }
 
@@ -47,6 +49,7 @@ export function readImportFile(
   if (detected.kind === DETECTION_KIND.needsMapping) {
     return err(importFailure(IMPORT_FAILURE_CODE.unknownLayout));
   }
-  const rows = readStatement(table.value, detected.profile);
-  return rows.ok ? ok({ profile: detected.profile, rows: rows.value }) : rows;
+  const { profile, alternatives } = detected;
+  const rows = readStatement(table.value, profile);
+  return rows.ok ? ok({ profile, alternatives, rows: rows.value }) : rows;
 }
