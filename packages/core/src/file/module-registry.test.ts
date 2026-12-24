@@ -306,7 +306,8 @@ describe('createModuleRegistry', () => {
 
   describe('aModuleWithACommandOfTheSharedCore', () => {
     it('isRefused', () => {
-      const planners = { [COMMAND_KIND.addAccount]: HOUSEHOLD_PLANNERS.renameCategory };
+      const { renameCategory } = HOUSEHOLD_PLANNERS;
+      const planners = { renameCategory, [COMMAND_KIND.addAccount]: renameCategory };
       expect(() => createModuleRegistry([{ ...FIXTURE_MODULE, planners }])).toThrow(RangeError);
     });
   });
