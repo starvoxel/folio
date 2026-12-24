@@ -34,9 +34,9 @@ import type { TransferLine } from './transfer-view.js';
 import { COUNTS_AS_TEXT, lineActionName, TRANSFERS_TEXT } from './transfers-messages.js';
 
 const CANDIDATE_COLUMNS: readonly VirtualColumn[] = [
-  { key: 'account', title: TRANSFERS_TEXT.account, share: 4 },
-  { key: 'amount', title: TRANSFERS_TEXT.amount, align: 'end' },
-  { key: 'actions', title: TRANSFERS_TEXT.actions },
+  { key: 'account', title: TRANSFERS_TEXT.account, share: 3 },
+  { key: 'amount', title: TRANSFERS_TEXT.amount, align: 'end', share: 1.2 },
+  { key: 'actions', title: TRANSFERS_TEXT.actions, share: 1.3 },
 ];
 
 const DESTINATIONS = [TRANSFER_DESTINATION.savings, TRANSFER_DESTINATION.spending] as const;

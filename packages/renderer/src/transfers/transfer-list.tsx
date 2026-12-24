@@ -29,10 +29,10 @@ import { TRANSFER_ROW, type TransferLine, type TransferRow } from './transfer-vi
 import { pairActionName, transferStatus, TRANSFERS_TEXT } from './transfers-messages.js';
 
 const COLUMNS: readonly VirtualColumn[] = [
-  { key: 'from', title: TRANSFERS_TEXT.from, share: 3 },
-  { key: 'to', title: TRANSFERS_TEXT.to, share: 3 },
-  { key: 'amount', title: TRANSFERS_TEXT.amount, align: 'end', share: 1.5 },
-  { key: 'status', title: TRANSFERS_TEXT.status, share: 2 },
+  { key: 'from', title: TRANSFERS_TEXT.from, share: 2.7 },
+  { key: 'to', title: TRANSFERS_TEXT.to, share: 2.7 },
+  { key: 'amount', title: TRANSFERS_TEXT.amount, align: 'end', share: 2 },
+  { key: 'status', title: TRANSFERS_TEXT.status, share: 2.4 },
   { key: 'actions', title: TRANSFERS_TEXT.actions, share: 3.5 },
 ];
 

@@ -59,11 +59,11 @@ export interface TransfersContentProps {
 }
 
 const LINE_COLUMNS: readonly VirtualColumn[] = [
-  { key: 'date', title: TRANSFERS_TEXT.date, share: 1.5 },
-  { key: 'description', title: TRANSFERS_TEXT.description, share: 3 },
-  { key: 'account', title: TRANSFERS_TEXT.account, share: 2 },
-  { key: 'amount', title: TRANSFERS_TEXT.amount, align: 'end' },
-  { key: 'actions', title: TRANSFERS_TEXT.actions, share: 1.5 },
+  { key: 'date', title: TRANSFERS_TEXT.date, share: 1.6 },
+  { key: 'description', title: TRANSFERS_TEXT.description, share: 2.6 },
+  { key: 'account', title: TRANSFERS_TEXT.account, share: 1.9 },
+  { key: 'amount', title: TRANSFERS_TEXT.amount, align: 'end', share: 1.7 },
+  { key: 'actions', title: TRANSFERS_TEXT.actions, share: 2.2 },
 ];
 
 /** What the view says once each decision is made. */

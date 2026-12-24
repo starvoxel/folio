@@ -55,8 +55,10 @@ const useStyles = makeStyles({
     paddingBottom: tokens.spacingVerticalXS,
     overflowWrap: 'anywhere',
   },
+  // An amount broken over two lines reads as another amount.
   end: {
     textAlign: 'end',
+    whiteSpace: 'nowrap',
   },
   // A header cell lays its text out in a flex button, which `textAlign` does not move.
   endHeader: {
@@ -79,6 +81,9 @@ const useStyles = makeStyles({
     display: 'flex',
     flexWrap: 'wrap',
     gap: tokens.spacingHorizontalXS,
+  },
+  badge: {
+    whiteSpace: 'nowrap',
   },
   detail: {
     display: 'block',
@@ -252,7 +257,7 @@ export function RowMarks(props: { readonly marks: readonly RowMark[] }): ReactEl
     <div className={styles.marks}>
       {props.marks.map((mark) => (
         <div key={`${mark.label} ${mark.detail ?? ''}`}>
-          <Badge appearance="tint" color={BADGE_COLOR[mark.tone]}>
+          <Badge className={styles.badge} appearance="tint" color={BADGE_COLOR[mark.tone]}>
             {mark.label}
           </Badge>
           {mark.detail !== undefined && <span className={styles.detail}>{mark.detail}</span>}
