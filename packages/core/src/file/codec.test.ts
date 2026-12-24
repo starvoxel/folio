@@ -34,6 +34,8 @@ import type { Account } from '../shared/account.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
+// It decodes the file once per byte, about 3 s alone, so a busy machine passes the default 5 s.
+const FLIP_EVERY_BYTE_TIMEOUT_MS = 30_000;
 const digest = testDigest;
 const OWNER = 'bbbbbbbb-0000-4000-8000-000000000001';
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
@@ -496,7 +498,7 @@ describe('decodeFolio', () => {
         const result = await decodeFolio(damaged, { digest });
         expect(result.ok ? result : null).toEqual(result.ok ? original : null);
       }
-    });
+    }, FLIP_EVERY_BYTE_TIMEOUT_MS);
   });
 
   describe('aZipWithNoManifest', () => {
