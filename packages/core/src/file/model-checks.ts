@@ -87,6 +87,13 @@ export function checkModel(
   if (!mains.has(INCOME_CATEGORY_ID)) {
     add('categories', '', 'Income is missing');
   }
+  const seenRules = new Set<string>();
+  model.rules.forEach((rule, index) => {
+    if (seenRules.has(rule.id)) {
+      add('rules', String(index), 'Duplicate id');
+    }
+    seenRules.add(rule.id);
+  });
   const seenTransactions = new Set<string>();
   model.transactions.forEach((transaction, index) => {
     if (seenTransactions.has(transaction.id)) {

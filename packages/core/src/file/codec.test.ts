@@ -44,6 +44,7 @@ import {
   type TransferDecision,
 } from '../modules/household/transfer-decision.js';
 import { OWN_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { describedAs, inventedRule } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
 // It decodes the file once per byte, about 3 s alone, so a busy machine passes the default 5 s.
@@ -418,18 +419,39 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('rules', () => {
+    const rule = inventedRule(1, [describedAs('grocer')]);
+
+    it('comeBackAsTheyWentIn', async () => {
+      const model = { ...household, rules: [rule] };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.rules).toEqual([rule]);
+    });
+
+    it.each([
+      ['aRepeatedId', [rule, rule]],
+      ['noConditions', [{ ...rule, conditions: [] }]],
+    ])('failNamingThePartFor', async (_, rules) => {
+      const model = { ...household, rules };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(!decoded.ok && decoded.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'rules',
+      });
+    });
+  });
+
   describe('carriedParts', () => {
     it('comeBackAsTheyWentIn', async () => {
       const carried = {
-        rules: [{ r: true }],
+        months: [{ m: true }],
         audit: [{ at: 'x' }, { b: [2, 3] }],
       };
       const decoded = await decodeFolio(await encodeFolio(household, { digest, carried }), {
         digest,
       });
       expect(decoded.ok && decoded.value.carried).toEqual({
-        rules: carried.rules,
-        months: [],
+        months: carried.months,
         networth: [],
         audit: carried.audit,
       });

@@ -22,6 +22,7 @@ import {
 } from '../modules/household/household-preferences.js';
 import type { Observation } from '../shared/observation.js';
 import type { Transaction } from '../modules/household/transaction.js';
+import type { Rule } from '../modules/household/rules/rule.js';
 import type { TransferDecision } from '../modules/household/transfer-decision.js';
 import {
   INCOME_CATEGORY_ID,
@@ -60,6 +61,8 @@ export interface BudgetModel {
   readonly transactions: readonly Transaction[];
   /** What was decided about transfers, oldest first; suggestions are never stored. */
   readonly transfers: readonly TransferDecision[];
+  /** The categorization rules, in no particular order (C1.3); `orderRules` ranks them. */
+  readonly rules: readonly Rule[];
   /** The content of each part of a registered module this model has no typed field for, by part name. */
   readonly moduleParts: Readonly<Record<string, unknown>>;
 }
@@ -88,6 +91,7 @@ export function createBudget(
       : [],
     transactions: [],
     transfers: [],
+    rules: [],
     moduleParts: {},
   };
 }

@@ -8,7 +8,6 @@
 
 /** The parts the household module writes into a file, declared for the part registry. */
 
-import { carriedJsonSchema } from '../../file/part-schemas.js';
 import type { PartDeclaration } from '../../file/parts.js';
 import { DEFAULT_HOUSEHOLD_PREFERENCES } from './household-preferences.js';
 import {
@@ -18,6 +17,7 @@ import {
   transactionLineSchema,
   transferLineSchema,
 } from './part-schemas.js';
+import { rulesPartSchema } from './rules/rule-schema.js';
 
 /** The household module: account settings, preferences, categories, transactions, transfers and rules. */
 export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
@@ -50,5 +50,5 @@ export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
     carried: false,
     empty: [],
   },
-  { name: 'rules', kind: 'json', schema: carriedJsonSchema, carried: true, empty: [] },
+  { name: 'rules', kind: 'json', schema: rulesPartSchema, carried: false, empty: [] },
 ];

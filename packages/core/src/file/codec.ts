@@ -47,6 +47,7 @@ import {
   transactionLineSchema,
   transferLineSchema,
 } from '../modules/household/part-schemas.js';
+import { rulesPartSchema } from '../modules/household/rules/rule-schema.js';
 import { TYPED_PARTS, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';
@@ -162,6 +163,7 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
     categories: model.categories,
     transactions: model.transactions,
     transfers: model.transfers,
+    rules: model.rules,
   };
   const registry = options.registry ?? SHIPPED_REGISTRY;
   const entries: ZipEntry[] = [];
@@ -829,6 +831,10 @@ function assemble(
   if (!categories.ok) {
     return categories;
   }
+  const rules = householdRead ? validatePart('rules', rulesPartSchema, raw['rules']) : ok([]);
+  if (!rules.ok) {
+    return rules;
+  }
   const missing = missingEnabledModule(
     manifest,
     carriedNames,
@@ -863,6 +869,7 @@ function assemble(
     transfers: householdRead
       ? keepValidLines('transfers', transferLineSchema, raw['transfers'], damagedLines)
       : [],
+    rules: rules.value,
     moduleParts,
   };
   for (const spec of partsOf(registry).filter(
