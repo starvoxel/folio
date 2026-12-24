@@ -256,6 +256,7 @@ export {
   suggestAccount,
   type ImportAccount,
 } from './modules/household/import/import-account.js';
+export { formatNameList, parseNameList } from './modules/household/import/name-list.js';
 export { readImportFile, type ImportFile } from './modules/household/import/import-file.js';
 export {
   IMPORT_FAILURE_CODE,
