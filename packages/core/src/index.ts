@@ -179,6 +179,7 @@ export { type PartKind, type PartSpec } from './file/parts.js';
 export {
   BALANCE_KIND,
   BALANCE_SOURCE,
+  accountActivity,
   accountDetail,
   coveredThrough,
   currentBalance,
@@ -244,6 +245,38 @@ export {
   type Treatment,
 } from './modules/household/classify.js';
 export type { LineRef } from './modules/household/transaction.js';
+export { BUNDLED_PROFILES } from './modules/household/import/bundled-profiles.js';
+export { confirmImportCommand } from './modules/household/import/confirm-import.js';
+export {
+  importAccounts,
+  profileOfProvider,
+  stageForAccount,
+  suggestAccount,
+  type ImportAccount,
+} from './modules/household/import/import-account.js';
+export { readImportFile, type ImportFile } from './modules/household/import/import-file.js';
+export {
+  IMPORT_FAILURE_CODE,
+  STAGING_FAILURE_MESSAGES,
+  SUSPICIOUS_MESSAGES,
+  describeImportFailure,
+  type ImportFailure,
+  type StagingFailure,
+} from './modules/household/import/import-failures.js';
+export { NULL_SEAMS } from './modules/household/import/import-seams.js';
+export type { ProviderProfile } from './modules/household/import/provider-profile.js';
+export {
+  COVERAGE_KIND,
+  includeRow,
+  type Coverage,
+  type DraftRow,
+  type ImportDraft,
+  type MonthSummary,
+} from './modules/household/import/stage-import.js';
+export {
+  DEFAULT_SUSPICIOUS_THRESHOLDS,
+  type SuspiciousCode,
+} from './modules/household/import/suspicious-checks.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,

@@ -6,6 +6,7 @@
     "jsx": "react-jsx"
   },
   "include": [
+    "packages/core/src/vite-imports.d.ts",
     "tests",
     "tools/privacy-capture",
     "vitest.config.ts",
