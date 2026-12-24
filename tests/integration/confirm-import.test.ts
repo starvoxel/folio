@@ -12,7 +12,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createBudget, type BudgetModel } from '../../packages/core/src/budget/model.js';
+import type { BudgetModel } from '../../packages/core/src/budget/model.js';
+import { createBudget } from '../../packages/core/src/budget/create-budget.js';
 import {
   applyCommand,
   type CommandOutcome,
@@ -30,7 +31,7 @@ import {
   type DecodeOutcome,
 } from '../../packages/core/src/file/codec.js';
 import type { DecodeFailure } from '../../packages/core/src/file/failures.js';
-import { SHIPPED_REGISTRY } from '../../packages/core/src/file/module-registry.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 import { testDigest } from '../../packages/core/src/file/test-digest.js';
 import { unwrapResult, type Result } from '../../packages/core/src/support/result.js';
 import { confirmImportCommand } from '../../packages/core/src/modules/household/import/confirm-import.js';
@@ -117,7 +118,10 @@ async function importFixture(): Promise<{
     return `eeeeeeee-0000-4000-8000-${String(counter).padStart(12, '0')}`;
   });
   const outcome = unwrapResult(applyCommand(withAccount, command, context));
-  return { outcome, audit: auditEntryFor(command.kind, outcome.changeSet, clock) };
+  return {
+    outcome,
+    audit: auditEntryFor(command.kind, outcome.changeSet, clock, SHIPPED_REGISTRY),
+  };
 }
 
 /**
@@ -175,7 +179,11 @@ describe('confirmImport', () => {
   describe('anImportUndoneBeforeSaving', () => {
     it('reopensWithNoTransactions', async () => {
       const { outcome } = await importFixture();
-      const undone = applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet));
+      const undone = applyChangeSet(
+        outcome.model,
+        invertChangeSet(outcome.changeSet),
+        SHIPPED_REGISTRY,
+      );
       const { opened } = await saveAndOpen(undone, []);
       expect(opened.ok && opened.value.model.transactions).toEqual([]);
     });

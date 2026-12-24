@@ -9,10 +9,10 @@
 /** The commands on the household's preferences, with their refusal codes and planners. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND } from '../../commands/change-set.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
 import { isTransferWindow } from './household-preferences.js';
+import { HOUSEHOLD_CHANGE } from './changes.js';
 
 /** The kinds of the preference commands. */
 export const PREFERENCE_COMMAND = { setTransferWindow: 'setTransferWindow' } as const;
@@ -53,7 +53,7 @@ function planSetTransferWindow(
   return ok({
     parts: [
       {
-        kind: PART_KIND.householdPreferences,
+        kind: HOUSEHOLD_CHANGE.householdPreferences,
         scope: 'global',
         before,
         after: { ...before, transferWindowDays: command.days },

@@ -15,13 +15,14 @@ import {
   id,
   localDate,
   money,
-  MODULE,
   SHIPPED_REGISTRY,
   type BudgetModel,
   type Command,
   type CommandContext,
   type CommandFailure,
   type IdSource,
+  HOUSEHOLD_MODULE,
+  NETWORTH_MODULE,
 } from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useRef, useState, type ReactElement } from 'react';
@@ -60,7 +61,7 @@ function contextWith(months: CommandContext['lockedMonths'] = []): CommandContex
  */
 function modelAfter(
   commands: readonly Command[],
-  modules: readonly string[] = [MODULE.household, MODULE.networth],
+  modules: readonly string[] = [HOUSEHOLD_MODULE, NETWORTH_MODULE],
 ): BudgetModel {
   return commands.reduce(
     (model, command) => {
@@ -413,7 +414,7 @@ describe('AccountsContent', () => {
     it('showsWhyAndChangesNothing', () => {
       show(modelAfter([addEveryday]), {
         ...contextWith(),
-        modulesReferencing: () => [MODULE.networth],
+        modulesReferencing: () => [NETWORTH_MODULE],
       });
       press(ids.row(everyday));
       openManage();
@@ -540,7 +541,7 @@ describe('AccountsContent', () => {
               household: null,
             },
           ],
-          [MODULE.networth],
+          [NETWORTH_MODULE],
         ),
       );
       const row = screen.getByTestId(ids.row(everyday)).closest('tr');

@@ -27,14 +27,14 @@ import {
   SHIPPED_REGISTRY,
 } from '@folio/core';
 import type { FileStore } from '@folio/host-api';
-import { copyCategoriesFromFile } from '../../packages/renderer/src/session/copy-from-file.js';
+import { copyCategoriesFromFile } from '../../packages/renderer/src/modules/household/copy-from-file.js';
 import { webDigest } from '../../packages/renderer/src/session/web-digest.js';
 import { createFileHost } from '../../apps/desktop/src/main/file-host.js';
 import type { Logger } from '../../apps/desktop/src/main/logger.js';
 import { nodeFsOps } from '../../apps/desktop/src/main/node-fs-ops.js';
 import { createPathGrants } from '../../apps/desktop/src/main/path-grants.js';
 import { DECODE_FAILURE_CODE } from '@folio/core';
-import { COPY_FAILURE_KIND } from '../../packages/renderer/src/session/copy-from-file.js';
+import { COPY_FAILURE_KIND } from '../../packages/renderer/src/modules/household/copy-from-file.js';
 
 const quiet: Logger = {
   debug: () => undefined,

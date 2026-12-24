@@ -7,7 +7,7 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { fixedClock, localDate, MODULE, STAGING_FAILURE_MESSAGES } from '@folio/core';
+import { fixedClock, localDate, STAGING_FAILURE_MESSAGES, HOUSEHOLD_MODULE } from '@folio/core';
 import { createMockHost, type FileRef, type MockHost } from '@folio/host-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,7 +57,7 @@ async function openDialog(): Promise<Opened> {
   host.controls.queueSaveDialog(BUDGET_FILE);
   const made = await documents.createBudget(
     'Household 2027',
-    [MODULE.household],
+    [HOUSEHOLD_MODULE],
     IMPORT_ACCOUNT_COMMANDS,
   );
   expect(made.ok).toBe(true);

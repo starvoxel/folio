@@ -93,9 +93,9 @@ describe('accountLists', () => {
   });
 
   describe('anAccountWithHouseholdSettings', () => {
-    it('carriesTheSettingsForTheRow', () => {
+    it('carriesTheModulesFactsForTheRow', () => {
       const [row] = accountLists(modelAfter(addEveryday)).active;
-      expect(row?.detail.household?.includeInAnalysis).toBe(true);
+      expect(row?.facts.map((fact) => fact.key)).toEqual(['provider', 'analysis', 'treatment']);
     });
   });
 });
