@@ -95,8 +95,8 @@ export function StepDialog(props: StepDialogProps): ReactElement {
   const styles = useStyles();
   const closeNoteId = useId();
   const progress = useRef<HTMLSpanElement>(null);
-  // A new step, or work that turned the buttons off, can take focus away; the progress line then takes it, so the
-  // keyboard and a screen reader stay in the dialog.
+  // A new step, or work that turned the buttons off, can take focus away; the progress line then
+  // takes it, so the keyboard and a screen reader stay in the dialog.
   useEffect(() => {
     if (document.activeElement === null || document.activeElement === document.body) {
       progress.current?.focus();

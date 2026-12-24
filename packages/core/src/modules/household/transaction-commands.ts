@@ -121,7 +121,8 @@ function planConfirmImport(
 
 /**
  * What an import changes on its account: the provider and the account's place among the imports, for
- * the next file's suggestion (I1.6), and the date of a starting balance that has none, the day before the first row (S1.5).
+ * the next file's suggestion (I1.6), and the date of a starting balance that has none: the day
+ * before the first row (S1.5).
  * @param model - The model.
  * @param account - The account.
  * @param command - The confirm command.
