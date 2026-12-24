@@ -13,14 +13,17 @@
 
 import {
   findTransfers,
+  NULL_SEAMS,
   transfersSeam,
   type BudgetModel,
+  type ImportSeams,
   type TransferMatch,
   type TransfersSeam,
   type YearMonth,
 } from '@folio/core';
+import { FILE_EVENT_KIND } from '@folio/host-api';
 
-import type { FileSession } from './file-session.js';
+import type { BudgetDocument } from '../../session/budget-document.js';
 
 /** What every kind of match says about locks; null stands for a row with no match. */
 type Found = Pick<TransferMatch, 'lockedMonth'> | null;
@@ -40,13 +43,13 @@ export interface TransferMatching {
 }
 
 /**
- * Make the searches of a budget, logged through its session.
- * @param session - The file session, which logs.
+ * Make the searches of a budget, logged through it.
+ * @param report - Takes each log event.
  * @param search - The searches to run.
  * @returns The searches that log and never throw.
  */
 export function createTransferMatching(
-  session: Pick<FileSession, 'reportTransferMatch'>,
+  report: BudgetDocument['report'],
   search: TransferSearch = { find: findTransfers, seam: transfersSeam },
 ): TransferMatching {
   const measured = <T extends Found>(
@@ -58,14 +61,15 @@ export function createTransferMatching(
       const found = run();
       const matches = found.filter((match) => match !== null);
       const suggested = matches.filter((match) => match.lockedMonth === null).length;
-      session.reportTransferMatch({
+      report({
+        kind: FILE_EVENT_KIND.transfersMatched,
         suggested,
         locked: matches.length - suggested,
         milliseconds: Math.round(performance.now() - started),
       });
       return found;
     } catch {
-      session.reportTransferMatch(null);
+      report({ kind: FILE_EVENT_KIND.transferMatchFailed });
       return whenFailed;
     }
   };
@@ -78,5 +82,19 @@ export function createTransferMatching(
           rows.map(() => null),
         ),
     }),
+  };
+}
+
+/**
+ * @param document - The open budget.
+ * @returns What staging an import into it asks the rest of the household (I1.14).
+ */
+export function importSeamsOf(document: BudgetDocument): ImportSeams {
+  const { model } = document.store.getState();
+  return {
+    ...NULL_SEAMS,
+    transfers: createTransferMatching((event) => {
+      document.report(event);
+    }).seam(model, document.lockedMonths()),
   };
 }

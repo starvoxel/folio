@@ -29,6 +29,7 @@ import { useAppState } from '../../../app/use-app-state.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import type { OpenBudget } from '../../../session/open-budget.js';
 import { webDigest } from '../../../session/web-digest.js';
+import { importSeamsOf } from '../transfer-matching.js';
 import { ImportDialog } from './import-dialog.js';
 import {
   chooseAccount,
@@ -90,7 +91,7 @@ function OpenImport(props: {
     stageForAccount(state.model, file.contents, into, {
       lockedMonths: document.lockedMonths(),
       thresholds: preferences.suspiciousThresholds,
-      seams: document.importSeams(),
+      seams: importSeamsOf(document),
     });
 
   const move = (step: (flow: ImportFlow) => ImportFlow): void => {
@@ -168,7 +169,7 @@ function OpenImport(props: {
         }
       }}
       onChooseRow={(line, isIncluded) => {
-        move((before) => chooseRow(before, line, isIncluded, document.importSeams().transfers));
+        move((before) => chooseRow(before, line, isIncluded, importSeamsOf(document).transfers));
       }}
       onBack={() => {
         move(() => IMPORT_START);

@@ -16,22 +16,18 @@ import {
   COMMAND_KIND,
   createStore,
   FAILURE,
-  NULL_SEAMS,
   type BudgetModel,
   type Command,
   type CommandContext,
   type CommandFailure,
   type CommandOutcome,
-  type ImportSeams,
   type Result,
   type Store,
-  type TransferMatch,
   type YearMonth,
 } from '@folio/core';
-import type { SaveTrigger } from '@folio/host-api';
+import type { FileEvent, SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
-import { createTransferMatching } from './transfer-matching.js';
 
 /** What screens read of the open budget. */
 export interface BudgetDocumentState {
@@ -80,10 +76,8 @@ export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
   /** The months a command must not change, which an import lists and skips (I1.11). */
   lockedMonths(): readonly YearMonth[];
-  /** What staging an import asks the rest of the household: transfer matching (I1.14). */
-  importSeams(): ImportSeams;
-  /** Every likely transfer in the budget now. Nothing about them is stored (T1.1). */
-  findTransfers(): readonly TransferMatch[];
+  /** Log something a module did with this budget, as a closed event. */
+  report(event: FileEvent): void;
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /**
@@ -111,15 +105,12 @@ export function createBudgetDocument(
     saving: false,
     saveFailure: null,
   });
-  const matching = createTransferMatching(session);
   return {
     store,
     lockedMonths: () => context().lockedMonths,
-    importSeams: () => ({
-      ...NULL_SEAMS,
-      transfers: matching.seam(store.getState().model, context().lockedMonths),
-    }),
-    findTransfers: () => matching.find(store.getState().model, context().lockedMonths),
+    report: (event) => {
+      session.report(event);
+    },
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {

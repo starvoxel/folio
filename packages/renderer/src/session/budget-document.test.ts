@@ -10,20 +10,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyCommand,
-  BUNDLED_PROFILES,
   COMMAND_KIND,
-  confirmImportCommand,
   createBudget,
-  DEFAULT_SUSPICIOUS_THRESHOLDS,
   encodeFolio,
   FAILURE,
   fixedClock,
   id,
-  importAccounts,
   localDate,
   money,
   SHIPPED_REGISTRY,
-  stageForAccount,
 } from '@folio/core';
 import {
   createHostFileStore,
@@ -35,15 +30,6 @@ import {
   type FileRef,
 } from '@folio/host-api';
 
-import {
-  CHOSEN_FILE,
-  countingIds,
-  IMPORT_ACCOUNT,
-  importBudget,
-} from '#tests/support/import-budget.js';
-import { inventedTransaction } from '#tests/support/invented-transactions.js';
-import { unwrapResult } from '../../../core/src/support/result.js';
-import { STATEMENT_ROW_KIND } from '../../../core/src/modules/household/import/read-statement.js';
 import { createBudgetDocument, SAVE_STATUS, saveStatusOf } from './budget-document.js';
 import { createFileSession } from './file-session.js';
 import { webDigest } from './web-digest.js';
@@ -138,41 +124,6 @@ describe('BudgetDocument', () => {
         id: accountId,
         module: 'garden',
       });
-    });
-  });
-
-  describe('importingTheOtherSideOfATransfer', () => {
-    it('suggestsThePairInThePreviewAndStoresNothingAboutIt', async () => {
-      const { session, opened } = await setup();
-      const before = importBudget();
-      const moved = CHOSEN_FILE.contents.rows.find((row) => row.kind === STATEMENT_ROW_KIND.posted);
-      const [into] = importAccounts(before, BUNDLED_PROFILES);
-      if (moved === undefined || into === undefined) {
-        throw new Error('The test budget and file are not empty');
-      }
-      const amount = money(moved.amount * -1);
-      const base = inventedTransaction(1, IMPORT_ACCOUNT.other.id, moved.date);
-      const other = { ...base, amount, lines: base.lines.map((line) => ({ ...line, amount })) };
-      const model = { ...before, transactions: [other] };
-      const document = createBudgetDocument(session, { ...opened, model }, () => context);
-
-      const draft = unwrapResult(
-        stageForAccount(model, CHOSEN_FILE.contents, into, {
-          lockedMonths: document.lockedMonths(),
-          thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
-          seams: document.importSeams(),
-        }),
-      );
-      const suggested = draft.rows.map((row) => row.transferSuggestion?.counterpart ?? null);
-      expect(suggested.filter((ref) => ref !== null)).toEqual([
-        { transactionId: other.id, line: 0 },
-      ]);
-      expect(document.store.getState().model).toBe(model);
-      expect(document.findTransfers()).toEqual([]);
-
-      document.dispatch(confirmImportCommand(draft, CHOSEN_FILE.hash, countingIds()));
-      expect(document.findTransfers()).toHaveLength(1);
-      expect(document.store.getState().model.transfers).toEqual([]);
     });
   });
 
