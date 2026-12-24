@@ -1,11 +1,11 @@
 # Plan: Architecture docs refresh
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by | Pending    |
-| Created     | 2026-12-24 |
-| PR code     | G          |
+| Field       | Value              |
+| ----------- | ------------------ |
+| Status      | Approved           |
+| Approved by | Jeremy, 2026-12-24 |
+| Created     | 2026-12-24         |
+| PR code     | G                  |
 
 ## Goal
 
