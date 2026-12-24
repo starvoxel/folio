@@ -13,6 +13,8 @@ import { fixedClock, localDate } from '@folio/core';
 import { createMockHost, FORM_FACTORS, type InputStyle } from '@folio/host-api';
 import { mountApp } from '@folio/renderer';
 
+import '../../../support/window-types.js';
+
 const container = document.getElementById('root');
 if (container === null) {
   throw new Error('The test page has no #root element');
@@ -26,8 +28,7 @@ const input: InputStyle =
   query.get('input') === 'touch'
     ? { pointer: 'coarse', hover: false }
     : { pointer: 'fine', hover: true };
-await mountApp(
-  createMockHost({ info: { automation: true, platform: 'linux', formFactor, input } }),
-  container,
-  { clock: fixedClock(localDate('2026-11-13')) },
-);
+const host = createMockHost({ info: { automation: true, platform: 'linux', formFactor, input } });
+// Only this test page exposes the mock's controls, so a test can answer its save dialog.
+window.folioMockControls = host.controls;
+await mountApp(host, container, { clock: fixedClock(localDate('2026-11-13')) });

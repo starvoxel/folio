@@ -9,9 +9,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_MODULES } from '@folio/core';
-import { FILE_EVENT_KIND, LOGGED_RECORD, OPEN_FAILURE_REASON } from '@folio/host-api';
+import {
+  FILE_EVENT_KIND,
+  LOGGED_RECORD,
+  OPEN_FAILURE_REASON,
+  SAVE_REFUSAL_REASON,
+  SAVE_TRIGGER,
+} from '@folio/host-api';
 
 import {
+  knownValue,
   parseBackUpRequest,
   parseDialogOptions,
   parseFileEvent,
@@ -195,6 +202,25 @@ describe('parseMenuPath', () => {
   });
 });
 
+describe('knownValue', () => {
+  describe('aValueOfTheConstant', () => {
+    it('returnsIt', () => {
+      expect(knownValue(SAVE_TRIGGER, SAVE_TRIGGER.manual)).toBe(SAVE_TRIGGER.manual);
+    });
+  });
+
+  describe('anythingElse', () => {
+    it('returnsNothing', () => {
+      expect(['nope', 3, null, undefined].map((value) => knownValue(SAVE_TRIGGER, value))).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    });
+  });
+});
+
 describe('parseFileEvent', () => {
   describe('theKnownEvents', () => {
     it('areAccepted', () => {
@@ -223,6 +249,16 @@ describe('parseFileEvent', () => {
         kind: FILE_EVENT_KIND.openFailed,
         reason: OPEN_FAILURE_REASON.locked,
       });
+      expect(parseFileEvent({ kind: FILE_EVENT_KIND.saved, trigger: SAVE_TRIGGER.close })).toEqual({
+        kind: FILE_EVENT_KIND.saved,
+        trigger: SAVE_TRIGGER.close,
+      });
+      const refusedSave = {
+        kind: FILE_EVENT_KIND.saveRefused,
+        trigger: SAVE_TRIGGER.autosave,
+        reason: SAVE_REFUSAL_REASON.failed,
+      };
+      expect(parseFileEvent(refusedSave)).toEqual(refusedSave);
     });
   });
 
@@ -264,6 +300,14 @@ describe('parseFileEvent', () => {
       expect(parseFileEvent({ ...opened, modules: tooMany })).toBeNull();
       expect(
         parseFileEvent({ kind: FILE_EVENT_KIND.moduleCarried, name: '../x', version: 1 }),
+      ).toBeNull();
+      expect(parseFileEvent({ kind: FILE_EVENT_KIND.saved, trigger: 'Acme Corp' })).toBeNull();
+      expect(
+        parseFileEvent({
+          kind: FILE_EVENT_KIND.saveRefused,
+          trigger: SAVE_TRIGGER.manual,
+          reason: 'C:/Users/me/budget.folio',
+        }),
       ).toBeNull();
       expect(parseFileEvent({ kind: FILE_EVENT_KIND.created, note: 'Acme Corp' })).toEqual({
         kind: FILE_EVENT_KIND.created,
