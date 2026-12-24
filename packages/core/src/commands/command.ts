@@ -19,25 +19,15 @@ import type { Money } from '../domain/money.js';
 import type { AccountType } from '../shared/account.js';
 import type { COMMAND_KIND } from './command-kind.js';
 import type { SharedFailure } from './failure.js';
-import type { TransferTreatment } from '../modules/household/household-account.js';
+import type { ModuleAccountChanges, ModuleAccountInput } from '../module-host/module-types.js';
 import type { ModuleRegistry } from '../file/module-registry.js';
 import type { ObservationSource, ObservationSubject } from '../shared/observation.js';
 
-/** What the household module is told about an account; omitted fields take the type's defaults. */
-export interface HouseholdAccountInput {
-  readonly provider?: string | null;
-  /** Required for `other`, which has no default (S1.4). */
-  readonly includeInAnalysis?: boolean;
-  readonly transferTreatment?: TransferTreatment;
-}
-
 /** The edits to an account that `updateAccount` may make; omitted fields stay as they are. */
-export interface AccountChanges {
+export interface AccountChanges extends ModuleAccountChanges {
   readonly name?: string;
   readonly type?: AccountType;
   readonly owners?: readonly Id<'Person'>[];
-  /** Only for an account that has household settings. */
-  readonly household?: HouseholdAccountInput;
 }
 
 /** The commands on shared records: accounts, observations, modules and setup. */
@@ -55,16 +45,14 @@ export type CoreCommand =
   | { readonly kind: typeof COMMAND_KIND.enableModule; readonly module: string }
   | { readonly kind: typeof COMMAND_KIND.disableModule; readonly module: string }
   | { readonly kind: typeof COMMAND_KIND.completeSetupStep; readonly step: SetupStep }
-  | {
+  | ({
       readonly kind: typeof COMMAND_KIND.addAccount;
       readonly id: Id<'Account'>;
       readonly name: string;
       readonly type: AccountType;
       /** Empty or omitted means the household; two ids make a joint account. */
       readonly owners?: readonly Id<'Person'>[];
-      /** Omitted: household settings from the type's defaults. Null: none, for a file without Household. */
-      readonly household?: HouseholdAccountInput | null;
-    }
+    } & ModuleAccountInput)
   | {
       readonly kind: typeof COMMAND_KIND.updateAccount;
       readonly id: Id<'Account'>;

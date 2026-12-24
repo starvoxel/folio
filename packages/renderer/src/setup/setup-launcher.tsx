@@ -16,6 +16,7 @@ import type { ReactElement } from 'react';
 import { useAppServices } from '../app/app-services.js';
 import { openImport, showOpenFile, updateSetup } from '../app/app-state.js';
 import { useAppState } from '../app/use-app-state.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { SetupDialog } from './setup-dialog.js';
 import { draftToCommands, type SetupDraft } from './setup-draft.js';
 import {
@@ -50,7 +51,11 @@ export function SetupLauncher(): ReactElement | null {
     try {
       const made = before.fileUnsaved
         ? await documents.retrySave()
-        : await documents.createBudget(draft.name.trim(), draft.modules, draftToCommands(draft));
+        : await documents.createBudget(
+            draft.name.trim(),
+            draft.modules,
+            draftToCommands(draft, UI_REGISTRY),
+          );
       store.setState((state) => {
         const opened = made.ok ? showOpenFile(state, made.value.fileName) : state;
         const settled = updateSetup(opened, (flow) => settleCreating(flow, made, exit));

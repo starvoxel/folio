@@ -11,7 +11,7 @@
  * here, and the page itself does not change.
  */
 
-import { MODULE } from '@folio/core';
+import { HOUSEHOLD_MODULE } from '@folio/core';
 
 import { AppearanceSection } from './appearance-section.js';
 import { ProfilesSection } from './profiles-section.js';
@@ -25,13 +25,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     id: 'profiles',
     home: SETTINGS_HOME.budget,
-    module: MODULE.household,
+    module: HOUSEHOLD_MODULE,
     component: ProfilesSection,
   },
   {
     id: 'thresholds',
     home: SETTINGS_HOME.budget,
-    module: MODULE.household,
+    module: HOUSEHOLD_MODULE,
     component: ThresholdsSection,
   },
   { id: 'reset', home: SETTINGS_HOME.machine, component: ResetSection },

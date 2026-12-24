@@ -34,7 +34,7 @@ import { useAppState } from './use-app-state.js';
 import { useOpenBudget } from './use-open-budget.js';
 import { saveStatusOf } from '../session/budget-document.js';
 import { currentMonth, readMachineSettings, parseYearMonth } from '@folio/core';
-import { ImportLauncher } from '../import/import-launcher.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
 import type { MenuCommand } from '@folio/host-api';
@@ -201,7 +201,9 @@ function AppView(): ReactElement {
       >
         <PageRouter page={state.page} />
         <SetupLauncher />
-        <ImportLauncher />
+        {UI_REGISTRY.dialogs.map((dialog) => (
+          <dialog.component key={dialog.key} />
+        ))}
         <ClosePrompt />
       </AppShell>
     </AppRoot>

@@ -10,7 +10,7 @@
 
 import type { ReactElement } from 'react';
 
-import type { BudgetModel, Command, CommandFailure, IdSource, MODULE } from '@folio/core';
+import type { BudgetModel, Command, CommandFailure, IdSource } from '@folio/core';
 
 /** What a section that changes the open budget is given. */
 export interface BudgetSectionProps {
@@ -36,6 +36,6 @@ export type SettingsSection =
       readonly id: string;
       /** Shown while a budget is open that has `module` switched on. */
       readonly home: typeof SETTINGS_HOME.budget;
-      readonly module: (typeof MODULE)[keyof typeof MODULE];
+      readonly module: string;
       readonly component: (props: BudgetSectionProps) => ReactElement;
     };

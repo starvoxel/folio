@@ -11,19 +11,14 @@
  * and returns the new model with the change set that made it (AD-4).
  */
 
-import { isArchived, storedBalance, type Account, type AccountType } from '../shared/account.js';
-import {
-  accountDefaults,
-  TRANSFER_TREATMENT,
-  type HouseholdAccount,
-  type TransferTreatment,
-} from '../modules/household/household-account.js';
-import { hasTransactions } from '../modules/household/transaction.js';
+import { isArchived, storedBalance, type Account } from '../shared/account.js';
 import type { BudgetModel } from '../budget/model.js';
+import type { ModuleFailureCode } from '../budget/module-command.js';
 import { modulesReferencing } from '../file/module-registry.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
+import type { AccountParticipant, AccountPlan } from './account-participant.js';
 import { applyChangeSet, PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
 import type {
@@ -72,7 +67,10 @@ export function applyCommand(
   if (!locked.ok) {
     return locked;
   }
-  return ok({ model: applyChangeSet(model, planned.value), changeSet: planned.value });
+  return ok({
+    model: applyChangeSet(model, planned.value, context.registry),
+    changeSet: planned.value,
+  });
 }
 
 /** The function that plans one kind of command. */
@@ -133,30 +131,36 @@ function changeSet(parts: readonly ChangePart[], touchedMonths = NO_MONTHS): Pla
 }
 
 /**
- * Settle the analysis flag and transfer treatment for a type, from what was asked and the defaults.
- * @param type - The account type.
- * @param asked - What the command carried, if anything.
- * @param asked.includeInAnalysis - The analysis flag.
- * @param asked.transferTreatment - The transfer treatment.
- * @returns The settings, or a refusal when an `other` account's choice is missing or contradicts.
+ * Ask each registered module for its part in an account command.
+ * @param context - The registered modules.
+ * @param ask - Asks one module.
+ * @returns The changes they add, in registration order, or the first refusal.
  */
-function settleTreatment(
-  type: AccountType,
-  asked: { includeInAnalysis?: boolean; transferTreatment?: TransferTreatment },
-): Result<{ includeInAnalysis: boolean; transferTreatment: TransferTreatment }, SharedFailure> {
-  const defaults = accountDefaults(type);
-  const includeInAnalysis = asked.includeInAnalysis ?? defaults?.includeInAnalysis;
-  if (includeInAnalysis === undefined) {
-    return err({ code: FAILURE.choiceRequired });
+function askModules(
+  context: CommandContext,
+  ask: (participant: AccountParticipant) => AccountPlan,
+): AccountPlan {
+  const parts: ChangePart[] = [];
+  for (const { accounts } of context.registry.definitions) {
+    const plan = accounts === undefined ? ok([]) : ask(accounts);
+    if (!plan.ok) {
+      return plan;
+    }
+    parts.push(...plan.value);
   }
-  if (includeInAnalysis) {
-    return ok({ includeInAnalysis, transferTreatment: TRANSFER_TREATMENT.notApplicable });
-  }
-  const treatment = asked.transferTreatment ?? defaults?.transferTreatment;
-  if (treatment === undefined || treatment === TRANSFER_TREATMENT.notApplicable) {
-    return err({ code: FAILURE.choiceRequired });
-  }
-  return ok({ includeInAnalysis, transferTreatment: treatment });
+  return ok(parts);
+}
+
+/**
+ * @param model - The model.
+ * @param id - An account.
+ * @param context - The registered modules.
+ * @returns True when a module holds records of the account.
+ */
+function isAccountInUse(model: BudgetModel, id: Account['id'], context: CommandContext): boolean {
+  return context.registry.definitions.some(
+    ({ accounts }) => accounts?.holdsRecords(model, id) === true,
+  );
 }
 
 /**
@@ -170,12 +174,14 @@ function ownersAreDistinct(owners: readonly string[]): boolean {
 /**
  * @param model - The model.
  * @param command - The add command.
+ * @param context - The registered modules, which add their own records of the account.
  * @returns The plan.
  */
 function planAddAccount(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.addAccount }>,
-): Planned {
+  context: CommandContext,
+): Planned<ModuleFailureCode> {
   const name = command.name.trim();
   if (name === '') {
     return err({ code: FAILURE.nameEmpty });
@@ -203,36 +209,21 @@ function planAddAccount(
       after: { index: model.accounts.length, value: account },
     },
   ];
-  if (command.household !== null) {
-    const settled = settleTreatment(command.type, command.household ?? {});
-    if (!settled.ok) {
-      return settled;
-    }
-    const settings: HouseholdAccount = {
-      id: command.id,
-      provider: command.household?.provider ?? null,
-      ...settled.value,
-      importOrder: null,
-    };
-    parts.push({
-      kind: PART_KIND.householdAccount,
-      scope: 'global',
-      before: null,
-      after: { index: model.householdAccounts.length, value: settings },
-    });
-  }
-  return changeSet(parts);
+  const added = askModules(context, (module) => module.add(model, account, command));
+  return added.ok ? changeSet([...parts, ...added.value]) : added;
 }
 
 /**
  * @param model - The model.
  * @param command - The update command.
+ * @param context - The registered modules, which edit their own records of the account.
  * @returns The plan.
  */
 function planUpdateAccount(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.updateAccount }>,
-): Planned {
+  context: CommandContext,
+): Planned<ModuleFailureCode> {
   const index = model.accounts.findIndex((account) => account.id === command.id);
   const before = model.accounts[index];
   if (before === undefined) {
@@ -247,7 +238,7 @@ function planUpdateAccount(
     return err({ code: FAILURE.nameEmpty });
   }
   const type = changes.type ?? before.type;
-  if (type !== before.type && hasTransactions(model.transactions, before.id)) {
+  if (type !== before.type && isAccountInUse(model, before.id, context)) {
     return err({ code: FAILURE.typeLocked });
   }
   const owners = changes.owners ?? before.owners;
@@ -263,37 +254,8 @@ function planUpdateAccount(
       after: { index, value: after },
     },
   ];
-  const settingsIndex = model.householdAccounts.findIndex((settings) => settings.id === before.id);
-  const settingsBefore = model.householdAccounts[settingsIndex];
-  if (settingsBefore === undefined) {
-    return changes.household === undefined
-      ? changeSet(parts)
-      : err({ code: FAILURE.noHouseholdSettings });
-  }
-  const settled = settleTreatment(type, {
-    includeInAnalysis: changes.household?.includeInAnalysis ?? settingsBefore.includeInAnalysis,
-    transferTreatment: changes.household?.transferTreatment ?? settingsBefore.transferTreatment,
-  });
-  if (!settled.ok) {
-    return settled;
-  }
-  parts.push({
-    kind: PART_KIND.householdAccount,
-    scope: 'global',
-    before: { index: settingsIndex, value: settingsBefore },
-    after: {
-      index: settingsIndex,
-      value: {
-        ...settingsBefore,
-        provider:
-          changes.household?.provider === undefined
-            ? settingsBefore.provider
-            : changes.household.provider,
-        ...settled.value,
-      },
-    },
-  });
-  return changeSet(parts);
+  const edited = askModules(context, (module) => module.edit(model, after, changes));
+  return edited.ok ? changeSet([...parts, ...edited.value]) : edited;
 }
 
 /**
@@ -364,7 +326,7 @@ function planDeleteAccount(
   if (before === undefined) {
     return err({ code: FAILURE.unknownAccount });
   }
-  if (hasTransactions(model.transactions, before.id)) {
+  if (isAccountInUse(model, before.id, context)) {
     return err({ code: FAILURE.hasTransactions });
   }
   const modules = [
@@ -384,18 +346,11 @@ function planDeleteAccount(
   const parts: ChangePart[] = [
     { kind: PART_KIND.account, scope: 'global', before: { index, value: before }, after: null },
   ];
-  const settingsIndex = model.householdAccounts.findIndex((settings) => settings.id === before.id);
-  const settings = model.householdAccounts[settingsIndex];
-  if (settings !== undefined) {
-    parts.push({
-      kind: PART_KIND.householdAccount,
-      scope: 'global',
-      before: { index: settingsIndex, value: settings },
-      after: null,
-    });
-  }
+  const removed = context.registry.definitions.flatMap(
+    ({ accounts }) => accounts?.remove(model, before.id) ?? [],
+  );
   const observations = removeObservationsOf(model, before.id);
-  return changeSet([...parts, ...observations.parts], observations.months);
+  return changeSet([...parts, ...removed, ...observations.parts], observations.months);
 }
 
 /**

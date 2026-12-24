@@ -22,8 +22,8 @@ import {
   type ImportDraft,
 } from '@folio/core';
 
-import { formatDayLabel } from '../app/month-label.js';
-import { testIds } from '../app/test-ids.js';
+import { formatDayLabel } from '../../../app/month-label.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   ActionButton,
   DetailList,
@@ -38,7 +38,7 @@ import {
   WarningBanner,
   type StepDialogProps,
   type VirtualColumn,
-} from '../ui/fluent/index.js';
+} from '../../../ui/fluent/index.js';
 import {
   addedCount,
   draftOf,

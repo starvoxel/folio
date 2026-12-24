@@ -24,6 +24,7 @@ import {
   type AccountAction,
   type AccountView,
 } from '../accounts/account-view.js';
+import type { AccountFactSection } from '../module-host/ui-module-host.js';
 import { accountTexts } from '../accounts/account-text.js';
 import {
   ACCOUNTS_TEXT,
@@ -66,6 +67,26 @@ export interface AccountDetailProps {
 
 /**
  * @param view - The account.
+ * @param section - A collapsed section, or null for the facts always shown.
+ * @returns The modules' facts there.
+ */
+function factItems(view: AccountView, section: AccountFactSection | null): readonly DetailItem[] {
+  return view.facts
+    .filter((fact) => fact.section?.testId === section?.testId)
+    .map(({ title, value, testId }) => ({ label: title, value, testId }));
+}
+
+/**
+ * @param view - The account.
+ * @returns The collapsed sections the modules put facts in, each once.
+ */
+function sectionsOf(view: AccountView): readonly AccountFactSection[] {
+  const sections = view.facts.flatMap(({ section }) => (section === null ? [] : [section]));
+  return [...new Map(sections.map((section) => [section.testId, section])).values()];
+}
+
+/**
+ * @param view - The account.
  * @returns The labelled values the detail view lists.
  */
 function detailItems(view: AccountView): readonly DetailItem[] {
@@ -75,20 +96,7 @@ function detailItems(view: AccountView): readonly DetailItem[] {
     { label: ACCOUNTS_TEXT.columnType, value: texts.type, testId: ids.type },
     { label: texts.balanceLabel, value: texts.balance, testId: ids.balance },
     { label: ACCOUNTS_TEXT.columnDataThrough, value: texts.dataThrough, testId: ids.dataThrough },
-    { label: ACCOUNTS_TEXT.columnProvider, value: texts.provider, testId: ids.provider },
-  ];
-}
-
-/**
- * @param view - The account.
- * @returns The settings that matter only when setting up analysis, kept collapsed.
- */
-function analysisItems(view: AccountView): readonly DetailItem[] {
-  const texts = accountTexts(view);
-  const ids = testIds.accounts.detail;
-  return [
-    { label: ACCOUNTS_TEXT.columnAnalysis, value: texts.analysis, testId: ids.analysis },
-    { label: ACCOUNTS_TEXT.columnTreatment, value: texts.treatment, testId: ids.treatment },
+    ...factItems(view, null),
   ];
 }
 
@@ -180,13 +188,16 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
       >
         {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
         <DetailList items={detailItems(view)} />
-        <CollapsedSection
-          title={ACCOUNTS_TEXT.analysisTitle}
-          testId={ids.analysisSettings}
-          headingLevel="h3"
-        >
-          <DetailList items={analysisItems(view)} />
-        </CollapsedSection>
+        {sectionsOf(view).map((section) => (
+          <CollapsedSection
+            key={section.testId}
+            title={section.title}
+            testId={section.testId}
+            headingLevel="h3"
+          >
+            <DetailList items={factItems(view, section)} />
+          </CollapsedSection>
+        ))}
         {balanceForm && (
           <>
             <TextField
