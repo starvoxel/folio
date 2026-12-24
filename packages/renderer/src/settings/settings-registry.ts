@@ -18,6 +18,7 @@ import { ProfilesSection } from './profiles-section.js';
 import { ResetSection } from './reset-section.js';
 import { SETTINGS_HOME, type SettingsSection } from './settings-section.js';
 import { ThresholdsSection } from './thresholds-section.js';
+import { TransferWindowSection } from './transfer-window-section.js';
 
 /** Every section. */
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
@@ -33,6 +34,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     home: SETTINGS_HOME.budget,
     module: MODULE.household,
     component: ThresholdsSection,
+  },
+  {
+    id: 'transfers',
+    home: SETTINGS_HOME.budget,
+    module: MODULE.household,
+    component: TransferWindowSection,
   },
   { id: 'reset', home: SETTINGS_HOME.machine, component: ResetSection },
 ];

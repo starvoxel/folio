@@ -60,6 +60,16 @@ export const THRESHOLD_TEXT = {
   saved: 'Saved. The next import uses these limits.',
 } as const;
 
+/** The texts of the transfer window (T1.1). */
+export const TRANSFER_WINDOW_TEXT = {
+  title: 'Transfers between accounts',
+  note: 'Folio suggests a transfer when two of your accounts have opposite amounts this close together. A change affects suggestions only, never a transfer you decided.',
+  days: 'Days apart, at most',
+  save: 'Save',
+  saved: 'Saved. The next suggestions use it.',
+  problem: (max: number): string => `Enter a whole number from 0 to ${String(max)}.`,
+} as const;
+
 /** The label of each limit. */
 export const THRESHOLD_LABEL: Readonly<Record<ThresholdName, string>> = {
   largeAmount: 'At least this amount',
