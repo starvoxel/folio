@@ -657,7 +657,11 @@ describe('invertChangeSet', () => {
           const result = applyCommand(model, command, noContext);
           if (result.ok) {
             expect(
-              applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY),
+              applyChangeSet(
+                result.value.model,
+                invertChangeSet(result.value.changeSet),
+                SHIPPED_REGISTRY,
+              ),
             ).toEqual(model);
           }
         }),

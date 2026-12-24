@@ -298,7 +298,11 @@ describe('applyCommand', () => {
 
   describe('confirmImportThenUndo', () => {
     it('restoresTheModel', () => {
-      const undone = applyChangeSet(confirmed.model, invertChangeSet(confirmed.changeSet), SHIPPED_REGISTRY);
+      const undone = applyChangeSet(
+        confirmed.model,
+        invertChangeSet(confirmed.changeSet),
+        SHIPPED_REGISTRY,
+      );
       expect(undone).toEqual(withAccount);
     });
   });

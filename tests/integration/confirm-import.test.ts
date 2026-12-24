@@ -179,7 +179,11 @@ describe('confirmImport', () => {
   describe('anImportUndoneBeforeSaving', () => {
     it('reopensWithNoTransactions', async () => {
       const { outcome } = await importFixture();
-      const undone = applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet), SHIPPED_REGISTRY);
+      const undone = applyChangeSet(
+        outcome.model,
+        invertChangeSet(outcome.changeSet),
+        SHIPPED_REGISTRY,
+      );
       const { opened } = await saveAndOpen(undone, []);
       expect(opened.ok && opened.value.model.transactions).toEqual([]);
     });

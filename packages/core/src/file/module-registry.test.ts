@@ -207,7 +207,11 @@ describe('moduleSwitch', () => {
       );
       expect(
         result.ok &&
-          applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY),
+          applyChangeSet(
+            result.value.model,
+            invertChangeSet(result.value.changeSet),
+            SHIPPED_REGISTRY,
+          ),
       ).toEqual(bare);
     });
 
@@ -256,7 +260,11 @@ describe('moduleSwitch', () => {
       );
       expect(
         result.ok &&
-          applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY),
+          applyChangeSet(
+            result.value.model,
+            invertChangeSet(result.value.changeSet),
+            SHIPPED_REGISTRY,
+          ),
       ).toEqual(planted);
     });
   });

@@ -180,7 +180,11 @@ describe('applyTemplate', () => {
       const result = applyCommand(edited, apply(simple), noContext);
       expect(result.ok && result.value.model.categories).toEqual(simple);
       if (result.ok) {
-        const undone = applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY);
+        const undone = applyChangeSet(
+          result.value.model,
+          invertChangeSet(result.value.changeSet),
+          SHIPPED_REGISTRY,
+        );
         expect(undone).toEqual(edited);
       }
     });
@@ -194,7 +198,11 @@ describe('applyTemplate', () => {
       const result = applyCommand(empty, apply(renamed), noContext);
       expect(result.ok && result.value.model.categories[0]?.name).toBe('Pay and other');
       if (result.ok) {
-        const undone = applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY);
+        const undone = applyChangeSet(
+          result.value.model,
+          invertChangeSet(result.value.changeSet),
+          SHIPPED_REGISTRY,
+        );
         expect(undone).toEqual(empty);
       }
     });

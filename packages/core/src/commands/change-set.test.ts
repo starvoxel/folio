@@ -72,7 +72,11 @@ describe('withoutMonths', () => {
 
     it('letsUndoRemoveOnlyTheOpenMonthsRecords', () => {
       const after = applyChangeSet(empty, added, SHIPPED_REGISTRY);
-      const undone = applyChangeSet(after, invertChangeSet(withoutMonths(added, [JANUARY])), SHIPPED_REGISTRY);
+      const undone = applyChangeSet(
+        after,
+        invertChangeSet(withoutMonths(added, [JANUARY])),
+        SHIPPED_REGISTRY,
+      );
       expect(undone.transactions).toEqual([inJanuary]);
     });
   });

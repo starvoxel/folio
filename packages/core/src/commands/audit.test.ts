@@ -110,7 +110,12 @@ describe('auditEntryFor', () => {
       ],
       knownBalances: [],
     };
-    const summary = auditEntryFor(spread.kind, unwrapResult(applyCommand(withAccount, spread, context)).changeSet, clock, SHIPPED_REGISTRY).summary;
+    const summary = auditEntryFor(
+      spread.kind,
+      unwrapResult(applyCommand(withAccount, spread, context)).changeSet,
+      clock,
+      SHIPPED_REGISTRY,
+    ).summary;
 
     it('summarisesTheRowsAddedPerMonth', () => {
       expect(summary).toEqual([
@@ -142,7 +147,13 @@ describe('auditEntryFor', () => {
 
   describe('anUndoneImport', () => {
     it('recordsEachRecordRemoved', () => {
-      const undo = auditEntryFor(confirm.kind, invertChangeSet(confirmed.changeSet), clock, SHIPPED_REGISTRY, true);
+      const undo = auditEntryFor(
+        confirm.kind,
+        invertChangeSet(confirmed.changeSet),
+        clock,
+        SHIPPED_REGISTRY,
+        true,
+      );
       expect([undo.undo, undo.entities.map((entity) => entity.change)]).toEqual([
         true,
         [AUDIT_CHANGE.removed, AUDIT_CHANGE.removed],
@@ -229,7 +240,12 @@ describe('auditEntryFor', () => {
 
   describe('anEmptyChangeSet', () => {
     it('recordsNoEntitiesAndAnEmptySummary', () => {
-      const empty = auditEntryFor(CATEGORY_COMMAND.applyTemplate, { parts: [], touchedMonths: [] }, clock, SHIPPED_REGISTRY);
+      const empty = auditEntryFor(
+        CATEGORY_COMMAND.applyTemplate,
+        { parts: [], touchedMonths: [] },
+        clock,
+        SHIPPED_REGISTRY,
+      );
       expect([empty.entities, empty.summary]).toEqual([[], []]);
     });
   });

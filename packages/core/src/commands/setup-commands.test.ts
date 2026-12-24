@@ -85,7 +85,11 @@ describe('completeSetupStep', () => {
       );
       expect(
         result.ok &&
-          applyChangeSet(result.value.model, invertChangeSet(result.value.changeSet), SHIPPED_REGISTRY),
+          applyChangeSet(
+            result.value.model,
+            invertChangeSet(result.value.changeSet),
+            SHIPPED_REGISTRY,
+          ),
       ).toEqual(empty);
     });
   });
