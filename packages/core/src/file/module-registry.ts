@@ -12,6 +12,7 @@
  */
 
 import type { ChangePart } from '../commands/change-set.js';
+import { COMMAND_KIND } from '../commands/command.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { ModulePlanners } from '../budget/module-command.js';
 import type { YearMonth } from '../domain/local-date.js';
@@ -61,12 +62,12 @@ export interface ModuleRegistry {
  * Compose a registry, refusing a definition that could not have been written by a person.
  * @param definitions - The modules to register.
  * @returns The registry.
- * @throws {RangeError} When a name is taken or malformed, a part name or a command repeats, a reference names a
- * part the module does not have, or the modules would not fit the manifest.
+ * @throws {RangeError} When a name is taken or malformed, a part name or a command repeats (the shared
+ * core's included), a reference names a part the module does not have, or the modules would not fit the manifest.
  */
 export function createModuleRegistry(definitions: readonly ModuleDefinition[]): ModuleRegistry {
   const names = new Set<string>();
-  const commandKinds = new Set<string>();
+  const commandKinds = new Set<string>(Object.values(COMMAND_KIND));
   const partNames = new Set(SHARED_PARTS.map((part) => part.name));
   if (definitions.length >= MAX_MODULES) {
     throw new RangeError('Too many modules');
@@ -114,8 +115,10 @@ export function partsOf(registry: ModuleRegistry): readonly PartSpec[] {
   ];
 }
 
-/** The modules this app ships. */
-export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
+/** Every shipped module's planners. Its type makes leaving a module or a command out a compile error. */
+const SHIPPED_PLANNERS: ModulePlanners = { ...HOUSEHOLD_PLANNERS };
+
+const SHIPPED_MODULES = createModuleRegistry([
   {
     name: MODULE.household,
     version: 1,
@@ -135,6 +138,9 @@ export const SHIPPED_REGISTRY: ModuleRegistry = createModuleRegistry([
     published: [],
   },
 ]);
+
+/** The modules this app ships. */
+export const SHIPPED_REGISTRY: ModuleRegistry = { ...SHIPPED_MODULES, planners: SHIPPED_PLANNERS };
 
 /**
  * The only list of parts (AD-2): the shipped modules' parts in one list, which tests and the fixtures

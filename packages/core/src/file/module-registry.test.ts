@@ -304,6 +304,13 @@ describe('createModuleRegistry', () => {
     });
   });
 
+  describe('aModuleWithACommandOfTheSharedCore', () => {
+    it('isRefused', () => {
+      const planners = { [COMMAND_KIND.addAccount]: HOUSEHOLD_PLANNERS.renameCategory };
+      expect(() => createModuleRegistry([{ ...FIXTURE_MODULE, planners }])).toThrow(RangeError);
+    });
+  });
+
   describe('aDefinitionThatCannotBeRegistered', () => {
     it('beRefused', () => {
       const dupe = [...SHIPPED_REGISTRY.definitions, SHIPPED_REGISTRY.definitions[0]];

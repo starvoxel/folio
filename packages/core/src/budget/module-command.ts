@@ -7,7 +7,7 @@
 // ------------------------------
 
 /**
- * The commands and refusal codes of every module this app ships, one line per module. Here because
+ * The commands and refusal codes of every module this app ships; a new module joins both unions. Here because
  * `budget` is where the modules are composed; the shared core imports no module (AD-2).
  */
 
