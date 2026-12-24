@@ -102,10 +102,11 @@ async function fixtureViolations(): Promise<string[]> {
 
 describe('packageImports', () => {
   describe('theRealWorkspace', () => {
+    // Cruises the whole workspace, which can pass 5 s on a cold Windows run.
     it('hasNoBoundaryViolations', async () => {
       const violations = await violationsIn(['packages', 'apps', 'tools', ...testDirectories()]);
       expect(violations.map(describeViolation)).toEqual([]);
-    });
+    }, 30_000);
   });
 
   describe('coreImportingNode', () => {
