@@ -82,12 +82,18 @@ export function inlineEncoder(digest: Digest): SaveEncoder {
 }
 
 /**
- * Let the page handle what is waiting, such as a key press, before going on.
+ * Let the page handle what is waiting, such as a key press, before going on. It is a message, not a
+ * timer: Chromium holds back a hidden window's timers, for up to a minute each.
  * @returns A promise that resolves in a later task.
  */
 function nextTask(): Promise<void> {
   return new Promise((resolve) => {
-    setTimeout(resolve, 0);
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
   });
 }
 
@@ -126,7 +132,7 @@ export function workerEncoder(
     }
     waiting.clear();
   };
-  const send = async (id: number, model: BudgetModel, encoding: SaveEncoding): Promise<void> => {
+  const sendAll = async (id: number, model: BudgetModel, encoding: SaveEncoding): Promise<void> => {
     let rest = model.transactions;
     while (rest.length > TRANSACTIONS_PER_MESSAGE && !dead) {
       const transactions = rest.slice(0, TRANSACTIONS_PER_MESSAGE);
@@ -139,8 +145,7 @@ export function workerEncoder(
       worker.postMessage({ kind: ENCODE_MESSAGE.encode, id, model: request, encoding });
     }
   };
-  worker.addEventListener('message', (event) => {
-    const reply = event.data;
+  const settle = (reply: EncodeReply): void => {
     const request = waiting.get(reply.id);
     if (request === undefined) {
       return;
@@ -152,6 +157,17 @@ export function workerEncoder(
     } else {
       request.reject(new Error('The save worker could not encode the budget'));
     }
+  };
+  const send = async (id: number, model: BudgetModel, encoding: SaveEncoding): Promise<void> => {
+    try {
+      await sendAll(id, model, encoding);
+    } catch {
+      // A message that cannot be copied fails this save at once; the worker itself is fine.
+      settle({ id, failed: true });
+    }
+  };
+  worker.addEventListener('message', (event) => {
+    settle(event.data);
   });
   worker.addEventListener('error', giveUp);
   worker.addEventListener('messageerror', giveUp);

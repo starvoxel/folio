@@ -85,7 +85,7 @@ describe('isAutomationEnabled', () => {
 });
 
 describe('automationDialogAnswers', () => {
-  const save = { FOLIO_AUTOMATION_DIALOG_PATH: '/x.folio' };
+  const save = { FOLIO_AUTOMATION_DIALOG_PATH: `/a${delimiter}b.folio` };
   const chosen = ['/bank.csv', '/card.csv'];
   const open = { FOLIO_AUTOMATION_OPEN_PATH: chosen.join(delimiter) };
   const none = { open: null, save: null };
