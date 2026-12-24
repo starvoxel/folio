@@ -82,15 +82,15 @@ _Consequences._ Nothing else may change the model; the UI, the importer and undo
 
 _Context._ Undo must survive saving (H1.7) and never alter a locked month (H1.8); closing is not undoable (M1.14).
 
-_Decision._ An undo entry is a change set, and undo applies its inverse. Each part is tagged with its month, or `global` for accounts, rules and categories. When a month closes, each part of every entry is sorted:
+_Decision._ An undo entry is a change set, and undo applies its inverse. Each part is tagged with its month, or `global` for accounts, rules and categories. An observation the person adds or removes is `global` in the code today, although it touches its month; the undo history needs that tag first. When a month closes, each part of every entry is to be sorted (dashed, as none of it runs yet):
 
 ```mermaid
 flowchart TD
-  part["A part of an<br/>undo entry"] --> closed{"Belongs to the<br/>month that closed?"}
-  closed -->|no| keep["Kept, undo<br/>works as before"]
-  closed -->|yes| both{"Also belongs to<br/>an open month?"}
-  both -->|no| remove["Removed for good;<br/>the entry's other parts stay"]
-  both -->|yes| stop["Entry dropped; undo stops<br/>there and names the month"]
+  part["A part of an<br/>undo entry"] -.-> closed{"Belongs to the<br/>month that closed?"}
+  closed -.->|no| keep["Kept, undo<br/>works as before"]
+  closed -.->|yes| both{"Also belongs to<br/>an open month?"}
+  both -.->|no| remove["Removed for good;<br/>the entry's other parts stay"]
+  both -.->|yes| stop["Entry dropped; undo stops<br/>there and names the month"]
 ```
 
 The history below runs in order. You close January between the February edits:
@@ -120,4 +120,4 @@ sequenceDiagram
 
 _Status._ Month tags, inverting a change set, taking closed months out of one and finding where undo must stop are built. The history that uses them is not ([app shell plan](../../plans/app-shell-and-settings.md)).
 
-_Consequences._ Undo is command and inverse, not whole-model snapshots. The audit log is to be written from the same change sets.
+_Consequences._ Undo is command and inverse, not whole-model snapshots. Lookup indexes and the audit log are to read the same change sets.

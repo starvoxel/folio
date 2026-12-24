@@ -40,7 +40,7 @@ key_files:
 ```mermaid
 erDiagram
   ACCOUNT ||--o| HOUSEHOLD-SETTINGS : "has, by the same id"
-  ACCOUNT ||--o{ OBSERVATION : "is valued by"
+  ACCOUNT |o--o{ OBSERVATION : "is valued by"
   ACCOUNT ||--o{ TRANSACTION : "holds"
   TRANSACTION ||--|{ LINE : "sums to"
   CATEGORY |o--o{ LINE : "categorizes"
@@ -49,7 +49,7 @@ erDiagram
   LINE }|--o{ TRANSFER-DECISION : "is decided by"
 ```
 
-Accounts and observations belong to the shared core; the rest belong to the household module.
+Accounts and observations belong to the shared core; the rest belong to the household module. An observation may value a net worth entry instead of an account.
 
 ## Accounts and their household settings
 
@@ -64,7 +64,7 @@ An `Account` needs no module: its household settings are a separate record under
 An `Observation` is a dated value of an account or a net worth entry, true at the end of its day. A file's balance, a confirmed balance and a typed valuation are all this one record, told apart by `source`.
 
 - The value at a date is the latest one on or before it. On one date the person's word beats a file, then the later-added wins. A later observation never changes an earlier lookup.
-- It is tagged with its date's month, so a locked month refuses it.
+- Adding or removing one touches its date's month, so a locked month refuses it. Only an import's balances carry the month on the change part itself ([AD-5](09_02_commands_and_undo.md#ad-5-undo-replays-month-tagged-change-sets)).
 - The subject is not checked against accounts, since an entry belongs to another module.
 
 ## Transactions
@@ -105,16 +105,17 @@ stateDiagram-v2
   Dismissed --> Confirmed: confirmPair, picked by hand
   Confirmed --> Undecided: unpair
   Undecided --> Marked: markTransferOut
+  Suggested --> Marked: markTransferOut
   Marked --> Undecided: unmarkTransferOut
 ```
 
-- **Suggesting** looks for equal and opposite amounts on two accounts within the household's window: 5 days by default, 0 to 31. The closest dates win and a tie goes to the earlier-imported line; a match that lost is still offered as an alternative. It searches every undecided line, because the closest match may be in the month before.
+- **Suggesting** looks for equal and opposite amounts on two accounts within the household's window: 5 days by default, 0 to 31. The closest dates win and a tie goes to the earlier-imported line; a match that lost is still offered as an alternative. It searches every undecided line, because the closest match may be in the month before. A pair with both sides in locked months is left out.
 - **Confirming** by hand has no date limit, but the lines must still be equal and opposite, on two accounts, not fraud and in no other transfer.
-- **Dismissing** stops that pair from being suggested again. Each line may still match another.
+- **Dismissing** stops that pair from being suggested again. Each line may still match another or be marked out.
 - **Marking out** is for money whose destination is not tracked: it names savings, spending or an investment. The investment's id is not checked, because another module owns it. No investment can be chosen yet, since the budget has no net worth entries.
 - **Locks:** a decision touches the month of every line it names, so a pair with a locked side is refused, naming the month (T1.11).
 
-A decision names a line by transaction and position. Splitting a transaction, when it is built, has to keep those positions true.
+A decision names a line by transaction and position. Splitting a transaction, when it is built, has to keep those positions true. When a damaged file has lost one side of a pair, the decision is ignored and the other line is undecided again.
 
 The Transfers view is on the Transactions page and searches again after every change. The review queue is to reuse its list ([transfers plan](../../plans/transfers-and-savings.md), decision 2).
 

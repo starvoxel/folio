@@ -86,15 +86,17 @@ flowchart TD
   read --> account{"Is the file from the<br/>account's provider?"}
   account -->|"yes, or it has none"| drop["Drop pending rows"]
   drop --> flag["Flag duplicates,<br/>locked months, gaps<br/>and suspicious rows"]
-  flag --> suggest["Suggest transfers<br/>and categories"]
+  flag --> suggest["Suggest transfers"]
   suggest --> draft["ImportDraft"]
+  flag -.-> rules["Suggest categories"]
+  rules -.-> draft
   decode -->|"too large, or not a CSV"| refused["Refused,<br/>nothing added"]
   detect -->|"none, or several"| refused
   read -->|"any unreadable row"| refused
   account -->|"no (I1.25)"| refused
 ```
 
-Suggesting categories is planned: the rules seam still returns nothing.
+Suggesting categories (dashed) is planned: the rules seam still returns nothing.
 
 _Reading._
 
@@ -105,13 +107,13 @@ _Reading._
 
 _Staging._
 
-- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). Identical rows within one file are kept.
+- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). It is skipped unless the person keeps it, the only choice a row offers (I1.8). Identical rows within one file are kept.
 - **Locked month:** the row is listed and can never be included (I1.11).
 - **Coverage gap:** the file starts more than a day after the account's last transaction.
 - **Suspicious:** a new merchant with a large charge, repeated charges, a charge far above the merchant's median, or a foreign currency. The first and third compare with history, so they stay silent until there is some.
 - **Transfers:** the search covers the rows that will be added together with the budget's undecided lines, and runs again when a row is kept or skipped. When the other side is in a locked month, the preview names it and recommends reopening (T1.12).
 
-_Accounts._ The dialog suggests the account last imported into with the file's provider (I1.6). An account with no provider takes the file's on confirm. Copying and editing a built-in profile does not cut off its accounts: they keep importing while the original still fits, and saving the copy can move them to it.
+_Accounts._ The dialog suggests the account last imported into with the file's provider (I1.6). An account with no provider takes the file's on confirm. A provider typed by hand matches a profile by id or name, ignoring case and spacing; one that matches none is refused (I1.25). Copying and editing a built-in profile does not cut off its accounts: they keep importing while the original still fits, and saving the copy can move them to it.
 
 _Confirming._
 
@@ -153,7 +155,8 @@ _The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the
 stateDiagram-v2
   direction LR
   [*] --> Choosing
-  Choosing --> Reading: file chosen
+  [*] --> Reading: opened with files
+  Choosing --> Reading: file chosen, or next file
   Reading --> Choosing: could not be read
   Reading --> Preview: read
   Preview --> Preview: change account or rows, or import refused
@@ -180,7 +183,7 @@ flowchart LR
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
 
-Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
+Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 
 _Logging._ The core does not log. The caller logs rule ids at Warn and counts and timings at Debug, never a pattern or a description.
 
