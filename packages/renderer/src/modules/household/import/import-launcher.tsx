@@ -22,12 +22,12 @@ import {
   suggestAccount,
 } from '@folio/core';
 
-import { useAppServices } from '../app/app-services.js';
-import { closeImport } from '../app/app-state.js';
-import { useAppState } from '../app/use-app-state.js';
-import { useOpenBudget } from '../app/use-open-budget.js';
-import type { OpenBudget } from '../session/open-budget.js';
-import { webDigest } from '../session/web-digest.js';
+import { useAppServices } from '../../../app/app-services.js';
+import { closeImport } from '../../../app/app-state.js';
+import { useAppState } from '../../../app/use-app-state.js';
+import { useOpenBudget } from '../../../app/use-open-budget.js';
+import type { OpenBudget } from '../../../session/open-budget.js';
+import { webDigest } from '../../../session/web-digest.js';
 import { ImportDialog } from './import-dialog.js';
 import {
   chooseAccount,

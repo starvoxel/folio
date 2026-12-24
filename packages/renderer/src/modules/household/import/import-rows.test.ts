@@ -27,7 +27,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CHOSEN_FILE, countingIds, importBudget } from '#tests/support/import-budget.js';
 import { run } from '#tests/support/run-command.js';
-import { formatDayLabel, formatMonthLabel } from '../app/month-label.js';
+import { formatDayLabel, formatMonthLabel } from '../../../app/month-label.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 import {
   canChoose,

@@ -20,16 +20,16 @@ import {
   IMPORT_ACCOUNT,
   IMPORT_ACCOUNT_COMMANDS,
 } from '#tests/support/import-budget.js';
-import { AppServicesProvider } from '../app/app-services.js';
-import { createAppStore, openImport, showOpenFile, type AppStore } from '../app/app-state.js';
-import { formatDayLabel } from '../app/month-label.js';
-import { testIds } from '../app/test-ids.js';
+import { AppServicesProvider } from '../../../app/app-services.js';
+import { createAppStore, openImport, showOpenFile, type AppStore } from '../../../app/app-state.js';
+import { formatDayLabel } from '../../../app/month-label.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   createDocumentController,
   type DocumentController,
-} from '../session/document-controller.js';
-import { createHostSession } from '../session/host-session.js';
-import { AppRoot } from '../ui/fluent/index.js';
+} from '../../../session/document-controller.js';
+import { createHostSession } from '../../../session/host-session.js';
+import { AppRoot } from '../../../ui/fluent/index.js';
 import { ImportLauncher } from './import-launcher.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 

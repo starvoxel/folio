@@ -25,8 +25,8 @@ key_files:
   - packages/core/src/modules/household/import/merchant-key.ts
   - packages/core/src/modules/household/import/import-seams.ts
   - packages/core/src/modules/household/import/confirm-import.ts
-  - packages/renderer/src/import/import-flow.ts
-  - packages/renderer/src/import/import-launcher.tsx
+  - packages/renderer/src/modules/household/import/import-flow.ts
+  - packages/renderer/src/modules/household/import/import-launcher.tsx
   - packages/core/src/modules/household/classify.ts
 ---
 

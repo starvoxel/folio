@@ -19,9 +19,9 @@ import {
   type MonthSummary,
 } from '@folio/core';
 
-import { formatMoney } from '../app/money-label.js';
-import { formatDayLabel, formatMonthLabel } from '../app/month-label.js';
-import type { RowMark } from '../ui/fluent/index.js';
+import { formatMoney } from '../../../app/money-label.js';
+import { formatDayLabel, formatMonthLabel } from '../../../app/month-label.js';
+import type { RowMark } from '../../../ui/fluent/index.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 
 /**
