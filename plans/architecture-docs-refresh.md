@@ -1,0 +1,122 @@
+# Plan: Architecture docs refresh
+
+| Field       | Value      |
+| ----------- | ---------- |
+| Status      | Draft      |
+| Approved by | Pending    |
+| Created     | 2026-12-24 |
+| PR code     | G          |
+
+## Goal
+
+The 19 arc42 docs in `knowledge/architecture/` hold about 19,000 words and one diagram, an ASCII one. Explain structure and flow with diagrams, and cut the text to what a reader cannot get from the diagram or the code.
+
+## Scope
+
+- In: all 19 docs; the code letter G in `PLANS.md` and `project-standards.md`.
+- Out: code changes; new decisions; splitting, renaming or renumbering docs; `knowledge/product/`, `knowledge/research/` and other plans.
+
+## Approach
+
+**Diagrams** are Mermaid blocks, which GitHub renders, so they are reviewed and diffed as text and add no dependency. Each answers one question, has at most about 12 nodes, and replaces the text it covers. Dashed lines mark what is planned. A doc that is already a lookup table gets none.
+
+| Text                                                                             | What happens                   |
+| -------------------------------------------------------------------------------- | ------------------------------ |
+| Decision, its reason, consequences, rejected alternatives, revisit triggers      | Keep, shorter                  |
+| Traps and limits the code does not make obvious; security and privacy rules      | Keep                           |
+| Requirement ids (such as H1.8), what is built and what is planned                | Keep                           |
+| Steps, branches and relationships                                                | Move into a diagram            |
+| Walk-throughs of functions, fields and constants                                 | Cut; `key_files` leads to them |
+| Text repeated from another doc, such as the test kinds in `project-standards.md` | Cut; link to the owner         |
+| Dated history of how something was tried                                         | Cut; it stays in git history   |
+
+AD numbers, file names and every heading that something links to stay as they are. Every claim kept or drawn is checked against the code. One that the code does not support is raised, not silently rewritten.
+
+### Sample: AD-4, from 09.02
+
+This replaces the whole AD-4 section, 520 words, with about 160 words and a diagram.
+
+> _Decision._ Every change to the model is a command. Its planner turns it into a change set, and one lock guard refuses a change set that touches a locked month. C1.12, H1.8, I1.11 and T1.11 are therefore one check, not many.
+>
+> _(diagram below)_
+>
+> _Change sets._ Each part holds one record's value and list position before and after, so inverting a change set restores the model exactly. Commands carry their own ids and dates, so the same command always gives the same result.
+>
+> _Modules._ A module registers its own commands, planners and part handlers ([09_04_modules.md](../knowledge/architecture/09_04_modules.md)). Adding, editing or deleting a shared account also asks every module for its part, and any module can refuse. The month calendar is shared: closing covers every enabled module, and a closed month is locked for all of them. Enabling a module later adds checklist items to open months only.
+>
+> _Consequences._ Nothing else may change the model. The undo history and closing are not built yet.
+
+```mermaid
+flowchart TD
+  caller["Screen or importer"] -->|command| planner["Planner for that command<br/>(core or module)"]
+  planner -->|change set| guard{"Touches a<br/>locked month?"}
+  planner -->|refused| failure["Typed failure,<br/>model unchanged"]
+  guard -->|yes| failure
+  guard -->|no| apply["Handler for each part<br/>(core or module)"]
+  apply --> outcome["New model<br/>and its change set"]
+  outcome -.-> undo["Undo history"]
+  outcome -.-> audit["Audit log"]
+```
+
+## Milestones
+
+One pull request each, stacked in order. For every milestone:
+
+- Acceptance criteria: the planned diagrams are there; everything in a "Keep" row above survives or is listed in the pull request with the reason it went; no link into the docs breaks. The word targets are guides, not gates.
+- Verified by: every Mermaid block renders, viewed as an image in light and dark; a script checks links and anchors across the repository; `aif index architecture --check` and `npm run check`; the independent reviewer compares old and new text for lost decisions and checks claims against the code.
+
+### 1. Overview (01, 02, 02.01, 02.02, 03, 04, 11)
+
+4,500 words to about 2,700. The risk register, the constraints and the stack stay tables.
+
+| Doc   | Diagram                                                                      |
+| ----- | ---------------------------------------------------------------------------- |
+| 01    | The monthly flow, import to close, with the guarded reopen                   |
+| 02.02 | How a dependency update reaches `main`: cooldown, groups, checks, who merges |
+| 03    | System context, replacing the ASCII diagram                                  |
+| 04    | Packages and which may depend on which; what is built and planned            |
+
+### 2. Domain (09, 09.01, 09.02, 09.03)
+
+4,300 words to about 2,300.
+
+| Doc   | Diagram                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------ |
+| 09.01 | The import pipeline, with where a file is refused; the classifier as a decision tree                         |
+| 09.02 | The command path (above); what undo keeps and drops after a month closes, using the January to March example |
+| 09.03 | The records and how they refer to each other; how the current balance is worked out                          |
+
+### 3. File, modules and host (09.04 to 09.07)
+
+4,900 words to about 2,600.
+
+| Doc   | Diagram                                                                                                             |
+| ----- | ------------------------------------------------------------------------------------------------------------------- |
+| 09.04 | How a module registers itself at startup, in the core and the renderer; read, carry or refuse a module when opening |
+| 09.05 | What is inside a `.folio` file; decoding, with the failure each step can give                                       |
+| 09.06 | An atomic save, including changed on disk; taking a lock, including a stale one                                     |
+| 09.07 | Renderer, `HostApi` and its hosts; opening a file, including the damaged-file offer; closing with unsaved work      |
+
+### 4. UI, testing, privacy and logging (09.08 to 09.11)
+
+5,400 words to about 3,100.
+
+| Doc   | Diagram                                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------ |
+| 09.08 | How a layout is chosen from profile and width class, with the fallbacks                          |
+| 09.09 | How Playwright drives the release binary through the debugging pipe, and where the guard refuses |
+| 09.10 | The layers a request meets before it could leave the computer; the capture job                   |
+| 09.11 | What is written to the log for each kind of error message                                        |
+
+## Requirements
+
+- Security: every rule in 09.10, the path grants in 09.06 and the limits in 09.05 survive, checked one by one in review.
+- Logging: none; no runtime change. The rules in 09.11 survive.
+
+## Open questions
+
+For Jeremy:
+
+1. **Where in the stack?** Pull requests #201 to #219 make about 55 edits to these same docs. Based on #220 as asked, each of those ten branches gets conflicts to resolve when it takes this work in. Based on #219, the current tip, there are none, but the docs wait for the whole stack to merge. The plan assumes #220.
+2. **Keep it this way?** A short rule in `project-standards.md` (diagram first, and the keep and cut table) would stop the docs growing back. Recommended, added in milestone 1; not in scope unless approved.
+3. **AD-4 says "Domain types also refuse edits to locked lines as a second check".** The code has only the lock guard. Is the second check still planned, or should the claim go? The sample leaves it out.

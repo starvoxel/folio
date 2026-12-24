@@ -99,7 +99,7 @@ Rules for what screens under `packages/renderer/` show. The app components named
   | S    | Setup and accounts      | N    | Net worth              |
   | I    | CSV import              | L    | Diagnostic logging     |
   | C    | Categorization          | T    | Transfers and savings  |
-  | D    | Product docs site       |      |                        |
+  | D    | Product docs site       | G    | Architecture docs      |
 
   A new plan takes the next free letter and records it in PLANS.md.
 
