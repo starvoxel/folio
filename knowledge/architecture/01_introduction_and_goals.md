@@ -18,13 +18,21 @@ key_files:
 A desktop app a household opens once a month to import every account's transactions, check them, and see where the money went, how it compares to normal, and how net worth is moving. The [product requirements](../product/month-end-review.md) own the detail.
 
 ```mermaid
-flowchart LR
-  import["Import<br/>bank CSV files"] -.-> categorize["Categorize"] -.-> review["Review"] -.-> close["Close<br/>the month"]
-  close -.-> locked["Locked month<br/>totals never change"]
-  locked -.->|"guarded reopen,<br/>with a reason"| review
+stateDiagram-v2
+  direction LR
+  state "Open month" as open {
+    direction LR
+    [*] --> Import
+    Import --> Categorize
+    Categorize --> Review
+  }
+  state "Locked month: totals never change" as locked
+  [*] --> open
+  open --> locked: close
+  locked --> open: guarded reopen, with a reason
 ```
 
-Import is built, and so is confirming transfers; the dashed steps are planned. Most of the difficulty is in the lock. Rules, category merges, account settings, transfer pairing, undo, imports and fraud marking can all move numbers, and none of them may move a locked month's.
+Import and confirming transfers are built; the rest is planned. Most of the difficulty is in the lock. Rules, category merges, account settings, transfer pairing, undo, imports and fraud marking can all move numbers, and none of them may move a locked month's.
 
 ## Quality goals
 
