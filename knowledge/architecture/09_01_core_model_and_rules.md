@@ -23,6 +23,7 @@ key_files:
   - packages/core/src/modules/household/import/merchant-key.ts
   - packages/core/src/modules/household/import/import-seams.ts
   - packages/core/src/modules/household/import/confirm-import.ts
+  - packages/core/src/modules/household/classify.ts
 ---
 
 > Decisions AD-1, AD-7, AD-6, AD-8, AD-9, AD-3. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -98,6 +99,8 @@ _Decision._ A single classifier returns each line's treatment: `Income`, `Spendi
 6. Otherwise → `Spending(category)`; refunds are negative spending
 
 Closing a month stores every line's treatment plus the month's totals and net-worth values. Locked months are reported from stored data; open months are classified live.
+
+_Implementation._ `classify` in `packages/core/src/modules/household/classify.ts` runs the first five steps from one ordered list; a line none of them decides is spending. The owning areas answer through `ClassifierAreas`, so no area imports another. `classifyMonth` classifies every line dated in a month. Only money going into an excluded account takes that account's setting; money coming back out of one is a neutral transfer. No command stores pairs or marks yet, so callers pass transfer pairing's answers in, and closing does not exist yet.
 
 _Modules._ The classifier is the household module's. Between modules the same rule holds one level up: a module publishes read-only functions in one file (household: month-end balances, average monthly spending, savings by period), and another module uses them only as optional dependencies, falling back to manual entry when the module is off. No module imports another's other files; an architecture check enforces it (AD-14).
 
