@@ -76,7 +76,9 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 How to write the arc42 docs in `knowledge/architecture/`.
 
-- **Diagram first.** Show steps, branches and relationships as a Mermaid diagram that answers one question in about 12 nodes or fewer, and do not repeat it in prose. Dashed lines mark what is planned. A lookup table needs no diagram.
+- **Diagram first.** Show steps, interactions and relationships as a Mermaid diagram that answers one question in about 12 nodes or fewer, and do not repeat it in prose. A lookup table needs no diagram.
+- **The right kind of diagram.** Use the UML diagram that fits, where Mermaid supports it: sequence for calls between parts over time, state for a lifecycle, class for types and how they relate. Use an entity-relationship diagram for stored records, and a flowchart for decisions, pipelines and dependencies.
+- **Mark what is planned:** dashed lines in a flowchart, words in every other kind, where a dashed line already means something else.
 - **Keep** decisions with their reasons, consequences, rejected alternatives and revisit triggers; traps and limits the code does not make obvious; security and privacy rules; requirement ids; and what is built and what is planned.
 - **Leave out** walk-throughs of functions, fields and constants (`key_files` leads to them), text another doc owns (link to it), and the history of how something was tried.
 

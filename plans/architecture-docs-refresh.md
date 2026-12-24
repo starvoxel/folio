@@ -18,7 +18,7 @@ The 19 arc42 docs in `knowledge/architecture/` hold about 21,000 words and one d
 
 ## Approach
 
-**Diagrams** are Mermaid blocks, which GitHub renders, so they are reviewed and diffed as text and add no dependency. Each answers one question, has at most about 12 nodes, and replaces the text it covers. Dashed lines mark what is planned. A doc that is already a lookup table gets none.
+**Diagrams** are Mermaid blocks, which GitHub renders, so they are reviewed and diffed as text and add no dependency. Each answers one question, has at most about 12 nodes, and replaces the text it covers. The kind is the UML diagram that fits, where Mermaid supports it: sequence, state or class; an entity-relationship diagram for stored records; a flowchart for decisions, pipelines and dependencies. What is planned is dashed in a flowchart and said in words in the other kinds. A doc that is already a lookup table gets none.
 
 | Text                                                                             | What happens                   |
 | -------------------------------------------------------------------------------- | ------------------------------ |
@@ -117,4 +117,5 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 
 - Based on #219, the tip of the stack, not #220: the pull requests between them edit the same docs, and each would have had conflicts to resolve (Jeremy, 2026-12-24). If the stack grows before milestone 1 starts, ask again.
 - The rule in `project-standards.md` is in scope (Jeremy, 2026-12-24).
+- Use any UML diagram Mermaid supports where it fits, such as sequence diagrams (Jeremy, 2026-12-24). The milestone tables name the subject; the kind follows this rule.
 - AD-4's second check stays planned; it is described in the [month-end plan](month-end-review-and-locking.md), milestone 1 (Jeremy, 2026-12-24).
