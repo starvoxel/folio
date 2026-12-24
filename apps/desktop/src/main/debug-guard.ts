@@ -41,14 +41,24 @@ export function isAutomationEnabled(env: Readonly<Record<string, string | undefi
   return env['FOLIO_AUTOMATION'] === '1';
 }
 
+/** The paths that answer the file dialogs in place of a person; null shows the real dialog. */
+export interface DialogAnswers {
+  readonly open: string | null;
+  readonly save: string | null;
+}
+
 /**
- * The path that answers every file dialog without showing one, for end-to-end tests. It exists
+ * The paths that answer the file dialogs without showing one, for end-to-end tests. They exist
  * only while automation is on (AD-16), so a normal run can never skip the person's choice.
  * @param env - The environment the app runs with.
- * @returns The path, or null when automation is off or none is set.
+ * @returns One path for both dialogs, or another for the open dialog when that is set too.
  */
-export function automationDialogAnswer(
+export function automationDialogAnswers(
   env: Readonly<Record<string, string | undefined>>,
-): string | null {
-  return isAutomationEnabled(env) ? (env['FOLIO_AUTOMATION_DIALOG_PATH'] ?? null) : null;
+): DialogAnswers {
+  if (!isAutomationEnabled(env)) {
+    return { open: null, save: null };
+  }
+  const save = env['FOLIO_AUTOMATION_DIALOG_PATH'] ?? null;
+  return { open: env['FOLIO_AUTOMATION_OPEN_PATH'] ?? save, save };
 }
