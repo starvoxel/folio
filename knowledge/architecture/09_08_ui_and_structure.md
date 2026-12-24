@@ -15,7 +15,6 @@ key_files:
   - packages/renderer/src/layout/resolve-layout.ts
   - packages/renderer/src/layout/layout-registry.ts
   - packages/renderer/src/app/layout-context.tsx
-  - packages/renderer/src/settings/settings-registry.ts
   - packages/renderer/src/settings/settings-section.ts
   - tests/architecture/support/test-kinds.ts
 ---
@@ -71,7 +70,7 @@ _Decision._ Use `@fluentui/react-components` v9 with its light and dark themes a
 4. No Fluent import appears outside `renderer/src/ui/fluent/`. An architecture test enforces this.
 5. Charts read colours from the same tokens and redraw on theme change.
 
-_The Settings page._ The page shows the sections of `settings/settings-registry.ts` in order and holds none itself. A plan that adds settings adds a section there: `machine` for this computer's settings, always shown, or `budget` for settings kept in the file (AD-11), shown while a budget with its module is open.
+_The Settings page._ The page shows this computer's settings always and, while a budget is open, the sections of the modules it has on, in between. A plan that adds settings to a module registers a section with the UI host (`addSettingsSection`, 09.04); a section kept in the budget gets the model, the id source and a function that runs a command (`settings/settings-section.ts`).
 
 _Component mapping._ The prototype's controls map to Fluent UI React v9 components as follows.
 

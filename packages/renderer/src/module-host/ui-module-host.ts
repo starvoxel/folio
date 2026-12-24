@@ -16,6 +16,7 @@ import type { ComponentType } from 'react';
 import type { BudgetModel, Id, IdSource } from '@folio/core';
 
 import type { AccountFormIds } from '../app/test-ids.js';
+import type { ModuleSettingsSection } from '../settings/settings-section.js';
 import type {
   AccountInput,
   AccountSettingsInput,
@@ -75,6 +76,8 @@ export interface UiModuleHost {
   readonly addAccountFact: (fact: AccountFact) => void;
   /** A dialog the app draws over every page; it shows nothing until the app state opens it. */
   readonly addDialog: (component: ComponentType) => void;
+  /** A section of the Settings page, shown while the module is on in the open budget. */
+  readonly addSettingsSection: (section: ModuleSettingsSection) => void;
 }
 
 /** A module's user interface: the name its core half has, its label, and how it registers. */
@@ -99,6 +102,7 @@ export interface UiRegistry extends SetupModules {
   readonly accounts: readonly ModuleAccountForm[];
   readonly accountFacts: readonly AccountFact[];
   readonly dialogs: readonly ModuleDialog[];
+  readonly settingsSections: readonly (ModuleSettingsSection & { readonly module: string })[];
 }
 
 /**
@@ -112,6 +116,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const accounts: ModuleAccountForm[] = [];
   const accountFacts: AccountFact[] = [];
   const dialogs: ModuleDialog[] = [];
+  const settingsSections: UiRegistry['settingsSections'][number][] = [];
   for (const { name, register } of modules) {
     register({
       addSetupScreen: (screen) => {
@@ -129,6 +134,9 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
       addDialog: (component) => {
         dialogs.push({ key: `${name}-${String(dialogs.length)}`, component });
       },
+      addSettingsSection: (section) => {
+        settingsSections.push({ ...section, module: name });
+      },
     });
   }
   return {
@@ -138,5 +146,6 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
     accounts,
     accountFacts,
     dialogs,
+    settingsSections,
   };
 }

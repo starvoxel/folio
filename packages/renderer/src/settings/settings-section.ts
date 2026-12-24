@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** What a section of the Settings page is given, and how a plan registers one. */
+/** What a section of the Settings page is given, and how a module describes one. */
 
 import type { ReactElement } from 'react';
 
@@ -21,21 +21,8 @@ export interface BudgetSectionProps {
   readonly onCommand: (command: Command) => CommandFailure | null;
 }
 
-/** Where a section's settings are kept (AD-11). */
-export const SETTINGS_HOME = { machine: 'machine', budget: 'budget' } as const;
-
-/** One section: a card, or a few, on the Settings page. */
-export type SettingsSection =
-  | {
-      readonly id: string;
-      /** Shown always. */
-      readonly home: typeof SETTINGS_HOME.machine;
-      readonly component: () => ReactElement;
-    }
-  | {
-      readonly id: string;
-      /** Shown while a budget is open that has `module` switched on. */
-      readonly home: typeof SETTINGS_HOME.budget;
-      readonly module: string;
-      readonly component: (props: BudgetSectionProps) => ReactElement;
-    };
+/** One section a module adds: a card, or a few, on the Settings page. */
+export interface ModuleSettingsSection {
+  readonly id: string;
+  readonly component: (props: BudgetSectionProps) => ReactElement;
+}

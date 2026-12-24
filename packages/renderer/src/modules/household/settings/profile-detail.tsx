@@ -12,7 +12,7 @@ import { useState, type ReactElement } from 'react';
 
 import { isOwnProfile, type ProviderProfile } from '@folio/core';
 
-import { testIds } from '../app/test-ids.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -20,7 +20,7 @@ import {
   ConfirmDialog,
   DetailList,
   ErrorBanner,
-} from '../ui/fluent/index.js';
+} from '../../../ui/fluent/index.js';
 import { profileItems } from './profile-text.js';
 import { PROFILE_TEXT } from './settings-messages.js';
 

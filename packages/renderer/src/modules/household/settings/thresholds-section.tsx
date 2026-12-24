@@ -17,7 +17,7 @@ import {
   type ThresholdName,
 } from '@folio/core';
 
-import { testIds } from '../app/test-ids.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -27,14 +27,14 @@ import {
   FieldGroup,
   SecondaryText,
   TextField,
-} from '../ui/fluent/index.js';
+} from '../../../ui/fluent/index.js';
 import {
   settingsRefusalText,
   THRESHOLD_LABEL,
   THRESHOLD_PROBLEM,
   THRESHOLD_TEXT,
 } from './settings-messages.js';
-import type { BudgetSectionProps } from './settings-section.js';
+import type { BudgetSectionProps } from '../../../settings/settings-section.js';
 import { readThresholdFields, thresholdFields, type ThresholdFields } from './threshold-form.js';
 
 const GROUPS: readonly { readonly title: string; readonly names: readonly ThresholdName[] }[] = [

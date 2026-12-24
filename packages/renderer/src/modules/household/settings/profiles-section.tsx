@@ -23,20 +23,20 @@ import {
   type ProviderProfile,
 } from '@folio/core';
 
-import { testIds } from '../app/test-ids.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   Card,
   DataTable,
   SecondaryText,
   type DataColumn,
   type DataRow,
-} from '../ui/fluent/index.js';
+} from '../../../ui/fluent/index.js';
 import { ProfileDetail } from './profile-detail.js';
 import { ProfileEditor, type SaveOutcome } from './profile-editor.js';
 import { PROFILE_PROBLEM } from './profile-form.js';
 import { copyName, profileSource } from './profile-text.js';
 import { PROFILE_TEXT, settingsRefusalText } from './settings-messages.js';
-import type { BudgetSectionProps } from './settings-section.js';
+import type { BudgetSectionProps } from '../../../settings/settings-section.js';
 
 const COLUMNS: readonly DataColumn[] = [
   { key: 'name', title: PROFILE_TEXT.columnName },

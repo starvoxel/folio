@@ -18,7 +18,7 @@ import {
   type ProviderProfile,
 } from '@folio/core';
 
-import { testIds } from '../app/test-ids.js';
+import { testIds } from '../../../app/test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -31,7 +31,7 @@ import {
   SwitchField,
   TextField,
   type SelectOption,
-} from '../ui/fluent/index.js';
+} from '../../../ui/fluent/index.js';
 import {
   DATE_KIND,
   formColumns,

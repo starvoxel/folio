@@ -16,8 +16,8 @@ import {
   type ProviderProfile,
 } from '@folio/core';
 
-import { testIds } from '../app/test-ids.js';
-import type { DetailItem } from '../ui/fluent/index.js';
+import { testIds } from '../../../app/test-ids.js';
+import type { DetailItem } from '../../../ui/fluent/index.js';
 import { MONEY_OUT_LABEL, PROFILE_TEXT } from './settings-messages.js';
 
 const SEPARATOR = ', ';

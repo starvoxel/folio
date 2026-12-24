@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { run } from '#tests/support/run-command.js';
 import { click, showSection, type } from '#tests/support/show-section.js';
-import { testIds } from '../app/test-ids.js';
+import { testIds } from '../../../app/test-ids.js';
 import { PROFILE_PROBLEM } from './profile-form.js';
 import { ProfilesSection } from './profiles-section.js';
 import { PROFILE_PROBLEM_TEXT, PROFILE_TEXT } from './settings-messages.js';
