@@ -43,8 +43,6 @@ export interface AccountsContentProps {
   readonly ids: IdSource;
   /** Runs a command on the open budget; returns why it was refused, or null. */
   readonly onCommand: (command: Command) => CommandFailure | null;
-  /** Opens the import dialog with an account chosen. */
-  readonly onImport: (accountId: Id<'Account'>) => void;
 }
 
 // The modules' other facts are left to the detail view: they are not needed day to day.
@@ -97,12 +95,10 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   if (view !== null) {
     return (
       <AccountDetail
+        model={props.model}
         view={view}
         today={props.today}
         onCommand={props.onCommand}
-        onImport={() => {
-          props.onImport(view.account.id);
-        }}
         onBack={() => {
           setOpenId(null);
         }}

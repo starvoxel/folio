@@ -84,6 +84,9 @@ export const CLOSE_TARGET = { app: 'app', file: 'file' } as const;
 /** What a close request closes. */
 export type CloseTarget = (typeof CLOSE_TARGET)[keyof typeof CLOSE_TARGET];
 
+/** One change of the UI state. */
+export type StateMove = (state: AppState) => AppState;
+
 /** The store that holds `AppState`. */
 export type AppStore = Store<AppState>;
 
