@@ -30,6 +30,7 @@ import type { Command, CommandContext } from './command.js';
 const AT = 1_798_000_000_000;
 const clock = fixedClock(localDate('2026-12-19'), AT);
 const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const PROVIDER_ID = 'maple-bank';
 const NOTE = 'Not my purchase';
 const context: CommandContext = {
   lockedMonths: [],
@@ -47,13 +48,20 @@ const balance = {
 const withAccount = unwrapResult(
   applyCommand(
     createBudget('Household 2027', clock),
-    { kind: COMMAND_KIND.addAccount, id: ACCOUNT_ID, name: 'Everyday', type: 'chequing' },
+    {
+      kind: COMMAND_KIND.addAccount,
+      id: ACCOUNT_ID,
+      name: 'Everyday',
+      type: 'chequing',
+      household: { provider: PROVIDER_ID },
+    },
     context,
   ),
 ).model;
 const confirm: Command = {
   kind: TRANSACTION_COMMAND.confirmImport,
   accountId: ACCOUNT_ID,
+  providerId: PROVIDER_ID,
   transactions: [transaction],
   knownBalances: [balance],
 };
@@ -103,6 +111,7 @@ describe('auditEntryFor', () => {
     const spread: Command = {
       kind: TRANSACTION_COMMAND.confirmImport,
       accountId: ACCOUNT_ID,
+      providerId: PROVIDER_ID,
       transactions: [
         inventedTransaction(1, ACCOUNT_ID, localDate('2026-10-03')),
         inventedTransaction(2, ACCOUNT_ID, localDate('2026-11-04')),

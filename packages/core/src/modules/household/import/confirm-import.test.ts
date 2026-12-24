@@ -20,7 +20,13 @@ import { FAILURE } from '../../../commands/failure.js';
 import { checkLocks } from '../../../commands/lock-guard.js';
 import { fixedClock } from '../../../domain/clock.js';
 import { id, type IdSource } from '../../../domain/id.js';
-import { localDate, yearMonth, yearMonthOf, type YearMonth } from '../../../domain/local-date.js';
+import {
+  dayBefore,
+  localDate,
+  yearMonth,
+  yearMonthOf,
+  type YearMonth,
+} from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
 import { SHIPPED_REGISTRY } from '../../../file/module-registry.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
@@ -292,6 +298,49 @@ describe('applyCommand', () => {
 
     it('movesCoveredThroughToTheLatestRow', () => {
       expect(coveredThrough(accountActivity(confirmed.model, ACCOUNT_ID))).toBe('2026-12-23');
+    });
+  });
+
+  describe('anAccountWithAnUndatedStartingBalance', () => {
+    const start = run(withAccount, {
+      kind: COMMAND_KIND.setStartingBalance,
+      id: ACCOUNT_ID,
+      entered: money(100_000),
+    });
+    const outcome = unwrapResult(applyCommand(start, command, contextWith()));
+
+    it('datesItTheDayBeforeTheFirstRow', () => {
+      const first = command.transactions.map((row) => row.date).sort()[0];
+      const dated = outcome.model.accounts[0]?.startingBalance?.on;
+      expect(dated).toBe(first === undefined ? null : dayBefore(first));
+    });
+
+    it('losesTheDateAgainWhenUndone', () => {
+      expect(applyChangeSet(outcome.model, invertChangeSet(outcome.changeSet))).toEqual(start);
+    });
+
+    it('keepsTheDateWhenTheFirstMonthClosedBeforeTheUndo', () => {
+      const undo = invertChangeSet(withoutMonths(outcome.changeSet, [NOVEMBER]));
+      expect(applyChangeSet(outcome.model, undo).accounts).toEqual(outcome.model.accounts);
+    });
+
+    it('staysUndatedWhenNoRowIsAdded', () => {
+      const none = run(start, { ...command, transactions: [] });
+      expect(none.accounts).toEqual(start.accounts);
+    });
+  });
+
+  describe('anAccountWithNoProvider', () => {
+    it('takesTheFilesProvider', () => {
+      const bare = {
+        ...withAccount,
+        householdAccounts: withAccount.householdAccounts.map((settings) => ({
+          ...settings,
+          provider: null,
+        })),
+      };
+      const after = run(bare, command);
+      expect(after.householdAccounts).toEqual(withAccount.householdAccounts);
     });
   });
 
