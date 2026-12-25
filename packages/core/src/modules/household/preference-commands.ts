@@ -9,7 +9,7 @@
 /** The commands on the household's preferences, with their refusal codes and planners. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import type { ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
@@ -98,7 +98,7 @@ function change(
   const before = model.householdPreferences;
   const part: ChangePart = {
     kind: HOUSEHOLD_CHANGE.householdPreferences,
-    scope: 'global',
+    scope: GLOBAL_SCOPE,
     before,
     after: { ...before, ...changes },
   };
@@ -222,7 +222,7 @@ function withProvider(
     const index = model.householdAccounts.indexOf(account);
     return {
       kind: HOUSEHOLD_CHANGE.householdAccount,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index, value: account },
       after: { index, value: { ...account, provider } },
     };
