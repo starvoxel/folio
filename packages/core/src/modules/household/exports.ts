@@ -11,6 +11,7 @@
 export {
   TRANSFER_TREATMENT,
   accountDefaults,
+  type CountsAs,
   type AccountDefaults,
   type HouseholdAccount,
   type TransferTreatment,
@@ -32,6 +33,39 @@ export {
   type KnownBalance,
   type PostedAmount,
 } from './account-balance.js';
+export {
+  PREFERENCE_COMMAND,
+  PREFERENCE_FAILURE,
+  type PreferenceCommand,
+} from './preference-commands.js';
+export {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  MAX_TRANSFER_WINDOW_DAYS,
+  type HouseholdPreferences,
+} from './household-preferences.js';
+export {
+  TRANSFER_COMMAND,
+  TRANSFER_FAILURE,
+  type TransferCommand,
+  type TransferFailureCode,
+} from './transfer-commands.js';
+export {
+  TRANSFER_DECISION,
+  TRANSFER_DESTINATION,
+  type PairDecision,
+  type TransferDecision,
+  type TransferDestination,
+  type TransferOut,
+} from './transfer-decision.js';
+export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
+export {
+  suggestPairs,
+  undecidedLines,
+  type FileLine,
+  type PairableLine,
+  type PairSearch,
+  type PairSuggestion,
+} from './suggest-pairs.js';
 export { CATEGORY_COMMAND, CATEGORY_FAILURE, type CategoryCommand } from './category-commands.js';
 export {
   TRANSACTION_COMMAND,
@@ -43,7 +77,6 @@ export {
   TREATMENT,
   classifyMonth,
   type ClassifiedLine,
-  type CountsAs,
   type ExcludedReason,
   type Treatment,
 } from './classify.js';
