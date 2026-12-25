@@ -16,9 +16,10 @@ import {
   categoriesPartSchema,
   preferencesPartSchema,
   transactionLineSchema,
+  transferLineSchema,
 } from './part-schemas.js';
 
-/** The household module: account settings, preferences, categories, transactions and rules. */
+/** The household module: account settings, preferences, categories, transactions, transfers and rules. */
 export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
   {
     name: 'account-settings',
@@ -49,6 +50,14 @@ export const HOUSEHOLD_DECLARATIONS: readonly PartDeclaration[] = [
     field: 'transactions',
     kind: 'jsonl',
     schema: transactionLineSchema,
+    carried: false,
+    empty: [],
+  },
+  {
+    name: 'transfers',
+    field: 'transfers',
+    kind: 'jsonl',
+    schema: transferLineSchema,
     carried: false,
     empty: [],
   },

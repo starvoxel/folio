@@ -25,17 +25,28 @@ import {
   type TransactionCommand,
   type TransactionFailureCode,
 } from './transaction-commands.js';
+import {
+  TRANSFER_PLANNERS,
+  type TransferCommand,
+  type TransferFailureCode,
+} from './transfer-commands.js';
 
 /** Every household command. */
-export type HouseholdCommand = CategoryCommand | PreferenceCommand | TransactionCommand;
+export type HouseholdCommand =
+  CategoryCommand | PreferenceCommand | TransactionCommand | TransferCommand;
 
 /** Every refusal code only the household module gives. */
 export type HouseholdFailureCode =
-  AccountSettingsFailureCode | CategoryFailureCode | PreferenceFailureCode | TransactionFailureCode;
+  | AccountSettingsFailureCode
+  | CategoryFailureCode
+  | PreferenceFailureCode
+  | TransactionFailureCode
+  | TransferFailureCode;
 
 /** The planning functions the module registers. */
 export const HOUSEHOLD_PLANNERS: Planners<HouseholdCommand, HouseholdFailureCode> = {
   ...CATEGORY_PLANNERS,
   ...PREFERENCE_PLANNERS,
   ...TRANSACTION_PLANNERS,
+  ...TRANSFER_PLANNERS,
 };
