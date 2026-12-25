@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { IMPORT_FAILURE_CODE } from '@folio/core';
+import { BUNDLED_PROFILES, IMPORT_FAILURE_CODE } from '@folio/core';
 import { createMockHost, type FileRef } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
@@ -25,7 +25,7 @@ describe('readChosenFile', () => {
       const host = createMockHost();
       const bytes = asciiBytes(eqBankCsv);
       host.controls.putFile(FILE.path, bytes);
-      const read = await readChosenFile(host, webDigest, FILE);
+      const read = await readChosenFile(host, webDigest, FILE, BUNDLED_PROFILES);
       expect(read.ok && read.value).toMatchObject({
         name: FILE.name,
         hash: await webDigest(bytes),
@@ -36,7 +36,7 @@ describe('readChosenFile', () => {
 
   describe('aFileThatIsGone', () => {
     it('saysItWasNotFound', async () => {
-      const read = await readChosenFile(createMockHost(), webDigest, FILE);
+      const read = await readChosenFile(createMockHost(), webDigest, FILE, BUNDLED_PROFILES);
       expect(!read.ok && read.error).toEqual({ kind: FILE_PROBLEM_KIND.notFound });
     });
   });
@@ -44,7 +44,7 @@ describe('readChosenFile', () => {
   describe('aFileTheHostCannotRead', () => {
     it('saysItIsUnreadable', async () => {
       const host = { readFile: () => Promise.reject(new Error('denied')) };
-      const read = await readChosenFile(host, webDigest, FILE);
+      const read = await readChosenFile(host, webDigest, FILE, BUNDLED_PROFILES);
       expect(!read.ok && read.error).toEqual({ kind: FILE_PROBLEM_KIND.unreadable });
     });
   });
@@ -53,7 +53,7 @@ describe('readChosenFile', () => {
     it('saysWhy', async () => {
       const host = createMockHost();
       host.controls.putFile(FILE.path, asciiBytes(unmatchedCsv));
-      const read = await readChosenFile(host, webDigest, FILE);
+      const read = await readChosenFile(host, webDigest, FILE, BUNDLED_PROFILES);
       expect(!read.ok && read.error).toEqual({
         kind: FILE_PROBLEM_KIND.invalid,
         failure: { code: IMPORT_FAILURE_CODE.unknownLayout },

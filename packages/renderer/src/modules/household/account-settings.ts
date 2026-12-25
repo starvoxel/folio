@@ -9,8 +9,9 @@
 /** What the household module makes of an account: the settings it sends and the facts it shows. */
 
 import {
-  BUNDLED_PROFILES,
   profileOfProvider,
+  profilesOf,
+  type BudgetModel,
   type HouseholdAccount,
   type ModuleAccountInput,
 } from '@folio/core';
@@ -42,21 +43,24 @@ export function settledSettings(input: AccountInput): ModuleAccountInput {
  * @returns The fact's text, or "not tracked" for an account without settings, as in a file with
  *   only Net worth on.
  */
-function tracked(textOf: (settings: HouseholdAccount) => string): AccountFact['valueOf'] {
+function tracked(
+  textOf: (settings: HouseholdAccount, model: BudgetModel) => string,
+): AccountFact['valueOf'] {
   return (model, accountId) => {
     const settings = model.householdAccounts.find((held) => held.id === accountId);
-    return settings === undefined ? HOUSEHOLD_TEXT.notTracked : textOf(settings);
+    return settings === undefined ? HOUSEHOLD_TEXT.notTracked : textOf(settings, model);
   };
 }
 
 /**
- * @param provider - An account's provider, which an import sets to a profile's id.
+ * @param settings - An account's settings; an import sets the provider to a profile's id.
+ * @param settings.provider - The provider.
+ * @param model - The model, for the household's own profiles.
  * @returns The profile's name, or what the person typed when no profile matches.
  */
-function providerText(provider: string | null): string {
-  return (
-    profileOfProvider(provider, BUNDLED_PROFILES)?.name ?? provider ?? HOUSEHOLD_TEXT.noProvider
-  );
+function providerText({ provider }: HouseholdAccount, model: BudgetModel): string {
+  const profile = profileOfProvider(provider, profilesOf(model.householdPreferences));
+  return profile?.name ?? provider ?? HOUSEHOLD_TEXT.noProvider;
 }
 
 const ANALYSIS_SECTION = {
@@ -71,7 +75,7 @@ export const HOUSEHOLD_FACTS: readonly AccountFact[] = [
     title: HOUSEHOLD_TEXT.columnProvider,
     testId: testIds.accounts.detail.provider,
     section: null,
-    valueOf: tracked((settings) => providerText(settings.provider)),
+    valueOf: tracked(providerText),
   },
   {
     key: 'analysis',

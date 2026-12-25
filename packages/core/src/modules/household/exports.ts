@@ -38,6 +38,7 @@ export {
   PREFERENCE_COMMAND,
   PREFERENCE_FAILURE,
   type PreferenceCommand,
+  type PreferenceFailureCode,
 } from './preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
@@ -82,15 +83,18 @@ export {
   type Treatment,
 } from './classify.js';
 export type { LineRef, Transaction } from './transaction.js';
-export { BUNDLED_PROFILES } from './import/bundled-profiles.js';
+export { BUNDLED_PROFILES, profilesOf } from './import/bundled-profiles.js';
 export { confirmImportCommand } from './import/confirm-import.js';
 export {
+  accountsUsing,
   importAccounts,
   profileOfProvider,
   stageForAccount,
   suggestAccount,
   type ImportAccount,
 } from './import/import-account.js';
+export { sameColumn } from './import/header-matching.js';
+export { formatNameList, parseNameList } from './import/name-list.js';
 export { readImportFile, type ImportFile } from './import/import-file.js';
 export {
   IMPORT_FAILURE_CODE,
@@ -101,7 +105,18 @@ export {
   type StagingFailure,
 } from './import/import-failures.js';
 export { NULL_SEAMS } from './import/import-seams.js';
-export type { ProviderProfile } from './import/provider-profile.js';
+export {
+  AMOUNT_KIND,
+  copyProfile,
+  DATE_FORMAT,
+  isOwnProfile,
+  originOf,
+  LAYOUT_KIND,
+  layoutColumns,
+  MONEY_OUT_SIGN,
+  type DateFormat,
+  type ProviderProfile,
+} from './import/provider-profile.js';
 export {
   COVERAGE_KIND,
   includeRow,
@@ -112,7 +127,11 @@ export {
 } from './import/stage-import.js';
 export {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
+  MAX_THRESHOLD,
   SUSPICIOUS_CODE,
+  thresholdProblems,
+  type SuspiciousThresholds,
+  type ThresholdName,
   type SuspiciousCode,
 } from './import/suspicious-checks.js';
 export {
