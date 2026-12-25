@@ -27,6 +27,7 @@ export const IMPORT_FAILURE_CODE = {
   badAmount: 'badAmount',
   tooManyDecimals: 'tooManyDecimals',
   noAmount: 'noAmount',
+  unknownLayout: 'unknownLayout',
 } as const;
 
 /** One of the codes in `IMPORT_FAILURE_CODE`. */
@@ -56,6 +57,7 @@ export const IMPORT_FAILURE_MESSAGES: Readonly<Record<ImportFailureCode, string>
   badAmount: 'An amount could not be read.',
   tooManyDecimals: 'An amount has more than two decimals, so it would have to be rounded.',
   noAmount: 'A row has neither a debit nor a credit.',
+  unknownLayout: 'Folio does not recognise the columns in this file.',
 };
 
 /**

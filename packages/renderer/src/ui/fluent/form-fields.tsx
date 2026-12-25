@@ -14,6 +14,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import {
+  Checkbox,
   Dropdown,
   Field,
   Input,
@@ -71,6 +72,29 @@ export interface TextFieldProps {
   readonly autoFocus?: boolean;
 }
 
+/** The line under a field, as Fluent's `Field` takes it. */
+interface FieldMessage {
+  readonly hint?: string;
+  readonly validationState?: 'error';
+  readonly validationMessage?: string;
+}
+
+/**
+ * @param props - A field's error and hint.
+ * @param props.error - Why the value cannot be used.
+ * @param props.hint - Help with filling it in.
+ * @returns The one line shown under the field: the error, else the hint.
+ */
+function messageOf(props: {
+  readonly error?: string | undefined;
+  readonly hint?: string | undefined;
+}): FieldMessage {
+  if (props.error !== undefined) {
+    return { validationState: 'error', validationMessage: props.error };
+  }
+  return props.hint === undefined ? {} : { hint: props.hint };
+}
+
 /**
  * A labelled text box with an optional hint and error message.
  * @param props - The label, the value, the handlers and the messages.
@@ -82,10 +106,7 @@ export function TextField(props: TextFieldProps): ReactElement {
     <Field
       className={props.width === 'short' ? styles.short : undefined}
       label={props.label}
-      {...(props.hint === undefined || props.error !== undefined ? {} : { hint: props.hint })}
-      {...(props.error === undefined
-        ? {}
-        : { validationState: 'error' as const, validationMessage: props.error })}
+      {...messageOf(props)}
     >
       <Input
         value={props.value}
@@ -134,6 +155,33 @@ export function SwitchField(props: SwitchFieldProps): ReactElement {
   );
 }
 
+/** Properties of `RowCheckbox`. */
+export interface RowCheckboxProps {
+  /** The accessible name, which names the row, since the column title is the only visible label. */
+  readonly label: string;
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+  readonly testId: string;
+}
+
+/**
+ * A checkbox in a table cell, named for screen readers by its row.
+ * @param props - The name, the state and the handler.
+ * @returns The checkbox element.
+ */
+export function RowCheckbox(props: RowCheckboxProps): ReactElement {
+  return (
+    <Checkbox
+      aria-label={props.label}
+      checked={props.checked}
+      onChange={(_event, data) => {
+        props.onChange(data.checked === true);
+      }}
+      data-testid={props.testId}
+    />
+  );
+}
+
 /** One option of a `SelectField`. */
 export interface SelectOption<Value extends string> {
   readonly value: Value;
@@ -144,9 +192,15 @@ export interface SelectOption<Value extends string> {
 export interface SelectFieldProps<Value extends string> {
   readonly label: string;
   readonly options: readonly SelectOption<Value>[];
-  readonly value: Value;
+  /** Null while nothing is chosen, which shows the placeholder. */
+  readonly value: Value | null;
   readonly onChange: (value: Value) => void;
   readonly testId: string;
+  readonly placeholder?: string;
+  /** Shown under the field when the choice cannot be used. */
+  readonly error?: string | undefined;
+  /** Hidden while an error shows. */
+  readonly hint?: string | undefined;
 }
 
 /**
@@ -157,10 +211,11 @@ export interface SelectFieldProps<Value extends string> {
 export function SelectField<Value extends string>(props: SelectFieldProps<Value>): ReactElement {
   const selected = props.options.find((option) => option.value === props.value);
   return (
-    <Field label={props.label}>
+    <Field label={props.label} {...messageOf(props)}>
       <Dropdown
         value={selected?.label ?? ''}
-        selectedOptions={[props.value]}
+        {...(props.placeholder === undefined ? {} : { placeholder: props.placeholder })}
+        selectedOptions={props.value === null ? [] : [props.value]}
         onOptionSelect={(_event, data) => {
           const chosen = props.options.find((option) => option.value === data.optionValue);
           if (chosen !== undefined) {

@@ -12,12 +12,12 @@
  */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
-import { yearMonthOf, type YearMonth } from '../../domain/local-date.js';
-import { isArchived } from '../../shared/account.js';
+import { dayBefore, yearMonthOf, type YearMonth } from '../../domain/local-date.js';
+import { isArchived, type Account } from '../../shared/account.js';
 import { OBSERVATION_SOURCE, type Observation } from '../../shared/observation.js';
 import { err, ok, type Result } from '../../support/result.js';
 import type { Transaction } from './transaction.js';
@@ -47,6 +47,8 @@ export type TransactionCommand =
       /** Built from an `ImportDraft` by `confirmImportCommand`, so it adds what the preview showed. */
       readonly kind: typeof TRANSACTION_COMMAND.confirmImport;
       readonly accountId: Id<'Account'>;
+      /** The provider profile that read the file; the account keeps it (I1.6). */
+      readonly providerId: string;
       readonly transactions: readonly Transaction[];
       /** The file's balance column as imported observations of the account (I1.17). */
       readonly knownBalances: readonly Observation[];
@@ -67,9 +69,9 @@ export const TRANSACTION_PLANNERS: Planners<TransactionCommand, TransactionFailu
 };
 
 /**
- * Add an import's transactions and known balances, each part tagged with its month (AD-5), so
- * undo after a month closes removes only the open months' records (I1.15). A known balance the
- * file already gave, same day and value, is not added twice.
+ * Add an import's transactions and known balances, each part tagged with its month (AD-5), so undo
+ * after a month closes removes only the open months' records (I1.15). A known balance the file
+ * already gave is not added twice. The account keeps the file's provider and a starting balance.
  * @param model - The model.
  * @param command - The confirm command.
  * @returns The plan; the lock guard then refuses it if any record falls in a locked month.
@@ -112,9 +114,60 @@ function planConfirmImport(
       before: null,
       after: { index: model.observations.length + offset, value },
     })),
+    ...accountParts(model, account, command),
   ];
   const months = [...command.transactions, ...balances].map((record) => yearMonthOf(record.date));
   return ok({ parts, touchedMonths: [...new Set<YearMonth>(months)].sort() });
+}
+
+/**
+ * What an import changes on its account: the provider and the account's place among the imports, for
+ * the next file's suggestion (I1.6), and the date of a starting balance that has none: the day
+ * before the first row (S1.5).
+ * @param model - The model.
+ * @param account - The account.
+ * @param command - The confirm command.
+ * @returns The parts. The date belongs to the first row's month, so undo after that
+ *   month closed keeps both.
+ */
+function accountParts(
+  model: BudgetModel,
+  account: Account,
+  command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.confirmImport }>,
+): readonly ChangePart[] {
+  const parts: ChangePart[] = [];
+  const settingsIndex = model.householdAccounts.findIndex(
+    (candidate) => candidate.id === account.id,
+  );
+  const settings = model.householdAccounts[settingsIndex];
+  if (settings !== undefined) {
+    const imports = model.householdAccounts.map((candidate) => candidate.importOrder ?? 0);
+    const importOrder = Math.max(...imports) + 1;
+    parts.push({
+      kind: HOUSEHOLD_CHANGE.householdAccount,
+      scope: GLOBAL_SCOPE,
+      before: { index: settingsIndex, value: settings },
+      after: {
+        index: settingsIndex,
+        value: { ...settings, provider: command.providerId, importOrder },
+      },
+    });
+  }
+  const firstDate = command.transactions.map((row) => row.date).sort()[0];
+  const { startingBalance } = account;
+  if (startingBalance?.on === null && firstDate !== undefined) {
+    const index = model.accounts.indexOf(account);
+    parts.push({
+      kind: PART_KIND.account,
+      scope: yearMonthOf(firstDate),
+      before: { index, value: account },
+      after: {
+        index,
+        value: { ...account, startingBalance: { ...startingBalance, on: dayBefore(firstDate) } },
+      },
+    });
+  }
+  return parts;
 }
 
 /**

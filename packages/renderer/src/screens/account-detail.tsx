@@ -259,7 +259,11 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
         )}
       </Card>
       <Card title={ACCOUNTS_TEXT.transactionsTitle}>
-        <SecondaryText>{ACCOUNTS_TEXT.transactionsEmpty}</SecondaryText>
+        <SecondaryText>
+          {view.transactionCount === 0
+            ? ACCOUNTS_TEXT.transactionsEmpty
+            : ACCOUNTS_TEXT.transactionsImported(view.transactionCount)}
+        </SecondaryText>
       </Card>
       <ConfirmDialog
         open={confirmingDelete}

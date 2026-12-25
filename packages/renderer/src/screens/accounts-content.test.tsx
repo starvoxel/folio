@@ -289,7 +289,7 @@ describe('AccountsContent', () => {
     it('saysWhyThereAreNoTransactions', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
-      expect(screen.getByText(/Importing a CSV file is not available yet/u)).toBeDefined();
+      expect(screen.getByText(ACCOUNTS_TEXT.transactionsEmpty)).toBeDefined();
     });
   });
 

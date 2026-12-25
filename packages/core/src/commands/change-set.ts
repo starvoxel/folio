@@ -48,7 +48,8 @@ export type PartScope = typeof GLOBAL_SCOPE | YearMonth;
 type CoreChangePart =
   | ({
       readonly kind: typeof PART_KIND.account;
-      readonly scope: typeof GLOBAL_SCOPE;
+      /** A month only for the starting balance date an import sets, which stays with its rows. */
+      readonly scope: PartScope;
     } & EntityChange<Account>)
   | ({
       readonly kind: typeof PART_KIND.observation;

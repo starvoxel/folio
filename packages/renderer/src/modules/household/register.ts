@@ -8,7 +8,7 @@
 
 /**
  * Registers the household module's user interface: the categories screen, its fields in the account
- * form and its facts on the Accounts page.
+ * form, its facts on the Accounts page and the import dialog.
  */
 
 import { CATEGORY_COMMAND, HOUSEHOLD_MODULE } from '@folio/core';
@@ -18,6 +18,7 @@ import { SETUP_STEP_ID } from '../../setup/setup-draft.js';
 import { AnalysisField, analysisProblem, ProviderField } from './account-fields.js';
 import { HOUSEHOLD_FACTS, settledSettings } from './account-settings.js';
 import { CategoriesStep } from './categories-step.js';
+import { ImportLauncher } from './import/import-launcher.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
 import { CATEGORIES_STEP, chosenCategories, NO_CATEGORIES } from './setup-categories.js';
 
@@ -49,5 +50,6 @@ export const householdUi: UiModule = {
       inputOf: (account, isOn) => ({ household: isOn ? (account.household ?? {}) : null }),
     });
     HOUSEHOLD_FACTS.forEach(host.addAccountFact);
+    host.addDialog(ImportLauncher);
   },
 };

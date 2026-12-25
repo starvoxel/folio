@@ -191,6 +191,20 @@ export function lastDayOf(value: YearMonth): LocalDate {
 }
 
 /**
+ * Find the day before a date.
+ * @param date - The date.
+ * @returns The previous day.
+ * @throws {RangeError} When the result is outside years 1 to 9999.
+ */
+export function dayBefore(date: LocalDate): LocalDate {
+  const { day } = localDateParts(date);
+  const month = yearMonthOf(date);
+  return day === 1
+    ? lastDayOf(addMonths(month, -1))
+    : (`${month}-${String(day - 1).padStart(2, '0')}` as LocalDate);
+}
+
+/**
  * Count the days from a fixed origin to a date, so the gap between two dates is a subtraction.
  * Uses the proleptic Gregorian calendar (Hinnant's days-from-civil).
  * @param date - The date.
