@@ -61,7 +61,8 @@ async function setup() {
   if (!created.ok) {
     throw new Error('Expected the file to be created');
   }
-  return { host, session, document: createBudgetDocument(session, created.value, () => context) };
+  const opened = created.value;
+  return { host, session, opened, document: createBudgetDocument(session, opened, () => context) };
 }
 
 describe('BudgetDocument', () => {

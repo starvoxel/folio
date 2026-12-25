@@ -16,7 +16,6 @@ import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 import {
   confirmImportCommand,
   importAccounts,
-  NULL_SEAMS,
   profilesOf,
   stageForAccount,
   suggestAccount,
@@ -30,6 +29,7 @@ import { useAppState } from '../../../app/use-app-state.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import type { OpenBudget } from '../../../session/open-budget.js';
 import { webDigest } from '../../../session/web-digest.js';
+import { importSeamsOf } from '../transfer-matching.js';
 import { ImportDialog } from './import-dialog.js';
 import {
   chooseAccount,
@@ -91,11 +91,13 @@ function OpenImport(props: {
     stageForAccount(state.model, file.contents, into, {
       lockedMonths: document.lockedMonths(),
       thresholds: preferences.suspiciousThresholds,
-      seams: NULL_SEAMS,
+      seams: importSeamsOf(document),
     });
 
   const move = (step: (flow: ImportFlow) => ImportFlow): void => {
-    setQueue((before) => moveFile(before, step));
+    // Staging searches and logs, so it runs here, once; React may run an updater twice.
+    const next = step(flow);
+    setQueue((before) => moveFile(before, (current) => (current === flow ? next : current)));
   };
   const take = (files: readonly FileRef[]): void => {
     setQueue((before) => addFiles(before, files));
@@ -167,7 +169,7 @@ function OpenImport(props: {
         }
       }}
       onChooseRow={(line, isIncluded) => {
-        move((before) => chooseRow(before, line, isIncluded));
+        move((before) => chooseRow(before, line, isIncluded, importSeamsOf(document).transfers));
       }}
       onBack={() => {
         move(() => IMPORT_START);

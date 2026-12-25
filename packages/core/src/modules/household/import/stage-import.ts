@@ -22,7 +22,7 @@ import { ZERO_MONEY, addMoney, type Money } from '../../../domain/money.js';
 import { lockedAmong } from '../../../commands/lock-guard.js';
 import { err, ok, type Result } from '../../../support/result.js';
 import { STAGING_FAILURE, type StagingFailure } from './import-failures.js';
-import type { ImportSeams, TransferSuggestion } from './import-seams.js';
+import type { ImportSeams, SeamRow, TransfersSeam, TransferSuggestion } from './import-seams.js';
 import { merchantKey } from './merchant-key.js';
 import type { ProviderProfile } from './provider-profile.js';
 import { STATEMENT_ROW_KIND, type PostedRow, type StatementRow } from './read-statement.js';
@@ -134,9 +134,8 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     earlier.map((row) => ({ ...row, currency: null })),
     thresholds,
   );
-  const rows = checked.map((row, index): DraftRow => {
+  const unmatched = checked.map((row, index): DraftRow => {
     const { line, raw, date, description, amount, balance, currency, isDuplicate } = row;
-    const seamRow = { accountId: account.id, date, description, amount };
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     return {
       line,
@@ -151,10 +150,11 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
       isInLockedMonth,
       isIncluded: !isDuplicate && !isInLockedMonth,
       suspicious: flags[index] ?? [],
-      suggestedCategory: seams.rules.suggestCategory(seamRow),
-      transferSuggestion: seams.transfers.suggestTransfer(seamRow),
+      suggestedCategory: seams.rules.suggestCategory(seamRowOf(row, account.id)),
+      transferSuggestion: null,
     };
   });
+  const rows = withTransfers(unmatched, account.id, seams.transfers);
   return ok({
     accountId: account.id,
     providerId: profile.id,
@@ -166,19 +166,59 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
 }
 
 /**
- * Keep or skip one row of a draft (I1.8) and count its month again. A row in a locked month stays
+ * @param row - A posted row.
+ * @param accountId - The account it is imported into.
+ * @returns What a seam is told about it.
+ */
+function seamRowOf(
+  row: Pick<PostedRow, 'date' | 'description' | 'amount'>,
+  accountId: Id<'Account'>,
+): SeamRow {
+  const { date, description, amount } = row;
+  return { accountId, date, description, amount };
+}
+
+/**
+ * Suggest transfers for the rows that will be added. A skipped row moves no money, so it is never
+ * one side of a transfer.
+ * @param rows - The draft's rows.
+ * @param accountId - The account they are imported into.
+ * @param transfers - Transfer matching's part in staging.
+ * @returns The rows with the suggestions of this selection.
+ */
+function withTransfers(
+  rows: readonly DraftRow[],
+  accountId: Id<'Account'>,
+  transfers: TransfersSeam,
+): readonly DraftRow[] {
+  const added = rows.filter((row) => row.isIncluded);
+  const suggested = transfers.suggestTransfers(added.map((row) => seamRowOf(row, accountId)));
+  const byLine = new Map(added.map((row, index) => [row.line, suggested[index] ?? null]));
+  return rows.map((row) => ({ ...row, transferSuggestion: byLine.get(row.line) ?? null }));
+}
+
+/**
+ * Keep or skip one row of a draft (I1.8), count its month again and search for transfers again,
+ * since the row can be the better match of another one's other side. A row in a locked month stays
  * skipped (I1.11).
  * @param draft - The draft.
  * @param line - The row's line in the file.
  * @param isIncluded - True to add the row when the import is confirmed.
+ * @param transfers - Transfer matching's part in staging.
  * @returns The new draft; the same one when nothing changes.
  */
-export function includeRow(draft: ImportDraft, line: number, isIncluded: boolean): ImportDraft {
+export function includeRow(
+  draft: ImportDraft,
+  line: number,
+  isIncluded: boolean,
+  transfers: TransfersSeam,
+): ImportDraft {
   const row = draft.rows.find((candidate) => candidate.line === line);
   if (row === undefined || row.isInLockedMonth || row.isIncluded === isIncluded) {
     return draft;
   }
-  const rows = draft.rows.map((other) => (other === row ? { ...row, isIncluded } : other));
+  const chosen = draft.rows.map((other) => (other === row ? { ...row, isIncluded } : other));
+  const rows = withTransfers(chosen, draft.accountId, transfers);
   return {
     ...draft,
     rows,

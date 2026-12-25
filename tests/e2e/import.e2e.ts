@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -19,6 +19,9 @@ import { launchApp, type LaunchedApp } from './support/launch-app.js';
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
 const BANK_FILE = join(FIXTURES, 'providers', 'eq-bank.csv');
 const CARD_FILE = join(FIXTURES, 'providers', 'td.csv');
+// The first row is the other side of a payment in `BANK_FILE`.
+const TRANSFER_CSV = `12,5,2026,PAYMENT RECEIVED,,489.31,989.31
+12,6,2026,EXAMPLE STORE,12.00,,977.31`;
 const MALFORMED_FILE = join(FIXTURES, 'malformed-date.csv');
 
 /**
@@ -93,6 +96,33 @@ test.describe('packagedAppImport', () => {
       await expect(page.getByTestId('dialog-import-next')).toBeEnabled();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('dialog-import')).toHaveCount(0);
+    });
+  });
+
+  test.describe('theFileOfASecondAccount', () => {
+    test('marksTheOtherSideOfATransferAsLikely', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
+      });
+      const { page } = running;
+      await createBudget(page, 'EQ Bank');
+      await page.getByTestId('nav-accounts').click();
+      await page.getByTestId('accounts-add').click();
+      await page.getByTestId('accounts-new-name').fill('Everyday');
+      await page.getByTestId('accounts-new-provider').fill('TD Canada Trust');
+      await page.getByTestId('accounts-new-add').click();
+      await dropFiles(page, [BANK_FILE]);
+      await expect(page.getByTestId('import-row-2')).not.toContainText('Likely transfer');
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('dialog-import-next').click();
+
+      const cardFile = join(folder, 'card.csv');
+      await writeFile(cardFile, TRANSFER_CSV);
+      await dropFiles(page, [cardFile]);
+      await expect(page.getByTestId('import-account')).toHaveText('Everyday');
+      await expect(page.getByTestId('import-row-1')).toContainText('Likely transfer');
+      await expect(page.getByTestId('import-row-2')).not.toContainText('Likely transfer');
     });
   });
 

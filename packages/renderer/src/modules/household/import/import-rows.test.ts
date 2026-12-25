@@ -13,6 +13,7 @@ import {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   importAccounts,
   includeRow,
+  id,
   localDate,
   NULL_SEAMS,
   stageForAccount,
@@ -33,6 +34,7 @@ import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 import {
   canChoose,
   dataThroughAfter,
+  IMPORT_WARNING,
   monthTexts,
   rowMarks,
   rowTexts,
@@ -84,7 +86,34 @@ const imported = run(importBudget(), confirmImportCommand(fresh, CHOSEN_FILE.has
 const again = stage(imported);
 const closed = stage(importBudget(), [NOVEMBER]);
 
+const suggestion = {
+  counterpart: {
+    transactionId: id<'Transaction'>('dddddddd-0000-4000-8000-000000000001'),
+    line: 0,
+  },
+  date: localDate('2026-11-28'),
+  lockedMonth: null,
+};
+const transferRow = firstRow(fresh, { transferSuggestion: suggestion });
+const lockedRow = firstRow(fresh, {
+  transferSuggestion: { ...suggestion, lockedMonth: NOVEMBER },
+});
+
 describe('rowMarks', () => {
+  describe('aLikelyTransfer', () => {
+    it('isMarkedWithTheDayOfTheOtherSide', () => {
+      const [, mark] = rowMarks(transferRow);
+      expect(mark?.label).toBe(ROW_MARK_TEXT.transfer);
+      expect(mark?.detail).toContain(formatDayLabel(suggestion.date));
+    });
+  });
+
+  describe('aLikelyTransferWithItsOtherSideInAClosedMonth', () => {
+    it('isMarkedAsClosed', () => {
+      expect(rowMarks(lockedRow)[1]?.label).toBe(ROW_MARK_TEXT.transferLocked);
+    });
+  });
+
   describe('eachFateOfARow', () => {
     it('hasItsOwnBadge', () => {
       const duplicate = firstRow(again);
@@ -157,6 +186,18 @@ describe('monthTexts', () => {
 });
 
 describe('warningsOf', () => {
+  describe('likelyTransfers', () => {
+    it('warnNamingEachClosedMonthOnceAndNotForOpenOnes', () => {
+      expect(warningsOf({ ...fresh, rows: [transferRow] })).toEqual([]);
+      expect(warningsOf({ ...fresh, rows: [lockedRow, lockedRow] })).toEqual([
+        {
+          id: IMPORT_WARNING.lockedTransfers,
+          text: IMPORT_TEXT.lockedTransfers(2, formatMonthLabel(NOVEMBER)),
+        },
+      ]);
+    });
+  });
+
   describe('aPlainFirstImport', () => {
     it('hasNone', () => {
       expect(warningsOf(fresh)).toEqual([]);
@@ -194,7 +235,9 @@ describe('dataThroughAfter', () => {
     it('staysWhereItWas', () => {
       const [first] = again.rows;
       expect(dataThroughAfter(again, null)).toBeNull();
-      expect(dataThroughAfter(includeRow(again, first?.line ?? 0, true), null)).toBe(first?.date);
+      expect(
+        dataThroughAfter(includeRow(again, first?.line ?? 0, true, NULL_SEAMS.transfers), null),
+      ).toBe(first?.date);
     });
   });
 });

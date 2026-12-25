@@ -104,7 +104,13 @@ export {
   type ImportFailure,
   type StagingFailure,
 } from './import/import-failures.js';
-export { NULL_SEAMS } from './import/import-seams.js';
+export {
+  NULL_SEAMS,
+  type ImportSeams,
+  type TransfersSeam,
+  type TransferSuggestion,
+} from './import/import-seams.js';
+export { findTransfers, transfersSeam, type TransferMatch } from './match-transfers.js';
 export {
   AMOUNT_KIND,
   copyProfile,
