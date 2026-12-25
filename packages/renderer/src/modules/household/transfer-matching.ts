@@ -36,7 +36,10 @@ export interface TransferSearch {
 
 /** The searches of one open budget. */
 export interface TransferMatching {
-  /** Every likely transfer in the budget now. */
+  /**
+   * Every likely transfer in a state of the budget. The last answer is kept, so asking again
+   * about the same state neither searches nor logs again.
+   */
   find(model: BudgetModel, lockedMonths: readonly YearMonth[]): readonly TransferMatch[];
   /** The transfers part of staging an import. */
   seam(model: BudgetModel, lockedMonths: readonly YearMonth[]): TransfersSeam;
@@ -73,8 +76,19 @@ export function createTransferMatching(
       return whenFailed;
     }
   };
+  let last: {
+    readonly model: BudgetModel;
+    readonly months: string;
+    readonly found: readonly TransferMatch[];
+  } | null = null;
   return {
-    find: (model, lockedMonths) => measured(() => search.find(model, lockedMonths), []),
+    find: (model, lockedMonths) => {
+      const months = lockedMonths.join();
+      if (last?.model !== model || last.months !== months) {
+        last = { model, months, found: measured(() => search.find(model, lockedMonths), []) };
+      }
+      return last.found;
+    },
     seam: (model, lockedMonths) => ({
       suggestTransfers: (rows) =>
         measured(
@@ -85,16 +99,40 @@ export function createTransferMatching(
   };
 }
 
+// Kept with each open budget, so opening the Transfers view again does not search again.
+const matchings = new WeakMap<BudgetDocument, TransferMatching>();
+
+/**
+ * @param document - The open budget.
+ * @returns Its searches, logged through it.
+ */
+function matchingOf(document: BudgetDocument): TransferMatching {
+  const made =
+    matchings.get(document) ??
+    createTransferMatching((event) => {
+      document.report(event);
+    });
+  matchings.set(document, made);
+  return made;
+}
+
+/**
+ * @param document - The open budget.
+ * @param model - A state of it.
+ * @returns Every likely transfer in that state. Nothing about them is stored (T1.1).
+ */
+export function likelyTransfers(
+  document: BudgetDocument,
+  model: BudgetModel,
+): readonly TransferMatch[] {
+  return matchingOf(document).find(model, document.lockedMonths());
+}
+
 /**
  * @param document - The open budget.
  * @returns What staging an import into it asks the rest of the household (I1.14).
  */
 export function importSeamsOf(document: BudgetDocument): ImportSeams {
   const { model } = document.store.getState();
-  return {
-    ...NULL_SEAMS,
-    transfers: createTransferMatching((event) => {
-      document.report(event);
-    }).seam(model, document.lockedMonths()),
-  };
+  return { ...NULL_SEAMS, transfers: matchingOf(document).seam(model, document.lockedMonths()) };
 }

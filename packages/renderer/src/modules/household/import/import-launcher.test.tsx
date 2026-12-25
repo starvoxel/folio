@@ -108,7 +108,7 @@ async function openBudget(): Promise<Opened> {
   const host = createMockHost();
   const store = createAppStore(clock);
   const timer = handTimer();
-  const documents = createDocumentController(createHostSession(host), timer.timing);
+  const documents = createDocumentController(createHostSession(host), [], timer.timing);
   host.controls.queueSaveDialog(BUDGET_FILE);
   const made = await documents.createBudget(
     'Household 2027',

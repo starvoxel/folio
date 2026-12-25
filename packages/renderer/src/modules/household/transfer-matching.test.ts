@@ -43,7 +43,12 @@ import { unwrapResult } from '../../../../core/src/support/result.js';
 import { createBudgetDocument, type BudgetDocument } from '../../session/budget-document.js';
 import { createFileSession } from '../../session/file-session.js';
 import { webDigest } from '../../session/web-digest.js';
-import { createTransferMatching, importSeamsOf, type TransferSearch } from './transfer-matching.js';
+import {
+  createTransferMatching,
+  importSeamsOf,
+  likelyTransfers,
+  type TransferSearch,
+} from './transfer-matching.js';
 
 const model = createBudget('Household 2027', fixedClock(localDate('2026-12-24')));
 const LOCKED = yearMonth('2026-10');
@@ -98,18 +103,7 @@ async function openDocument(held: BudgetModel): Promise<BudgetDocument> {
     report: () => undefined,
   });
   const opened = unwrapResult(await session.create('Household 2027'));
-  return createBudgetDocument(session, { ...opened, model: held }, contextWith);
-}
-
-/**
- * @param document - The open budget.
- * @returns Every likely transfer in it now.
- */
-function findNow(document: BudgetDocument): readonly TransferMatch[] {
-  return createTransferMatching(() => undefined).find(
-    document.store.getState().model,
-    document.lockedMonths(),
-  );
+  return createBudgetDocument(session, { ...opened, model: held }, contextWith, []);
 }
 
 describe('createTransferMatching', () => {
@@ -122,6 +116,18 @@ describe('createTransferMatching', () => {
         { kind: FILE_EVENT_KIND.transfersMatched, suggested: 1, locked: 1 },
       ]);
       expect(logged.map((line) => Object.keys(line).length)).toEqual([4]);
+    });
+  });
+
+  describe('theSameBudgetAskedAgain', () => {
+    it('isSearchedAndLoggedOnceUntilItOrTheLocksChange', () => {
+      const { logged, matching } = setup({ find: () => [match] });
+      matching.find(model, []);
+      matching.find(model, []);
+      expect(logged).toHaveLength(1);
+      matching.find(model, [LOCKED]);
+      matching.find({ ...model }, [LOCKED]);
+      expect(logged).toHaveLength(3);
     });
   });
 
@@ -163,10 +169,10 @@ describe('importSeamsOf', () => {
         { transactionId: other.id, line: 0 },
       ]);
       expect(document.store.getState().model).toBe(model);
-      expect(findNow(document)).toEqual([]);
+      expect(likelyTransfers(document, document.store.getState().model)).toEqual([]);
 
       document.dispatch(confirmImportCommand(draft, CHOSEN_FILE.hash, countingIds()));
-      expect(findNow(document)).toHaveLength(1);
+      expect(likelyTransfers(document, document.store.getState().model)).toHaveLength(1);
       expect(document.store.getState().model.transfers).toEqual([]);
     });
   });

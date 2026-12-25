@@ -12,6 +12,7 @@ import { join } from 'node:path';
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { bankFileOf, TRANSFER_ACCOUNT } from '../support/transfer-budget.js';
 import { findPackagedApp } from './support/app-path.js';
 import { dropFiles } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
@@ -468,6 +469,55 @@ test.describe('screens', () => {
       await captureBothThemes(page, 'import-2-another-file-waiting');
       await page.getByTestId('dialog-import-next').click();
       await captureBothThemes(page, 'import-3-next-file');
+    });
+  });
+
+  test.describe('transfers', () => {
+    test('capturesTheListTheChoicesAndTheWindow', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Sample household.folio') },
+      });
+      const { page } = running;
+      await page.getByTestId('nav-transactions').click();
+      await captureBothThemes(page, 'transfers-no-budget');
+      const accounts = Object.values(TRANSFER_ACCOUNT);
+      await createBudget(
+        page,
+        accounts.map(({ name }) => [name, 'Savings'] as const),
+      );
+      await captureBothThemes(page, 'transfers-none-yet');
+      for (const { id, name } of accounts) {
+        const bankFile = join(folder, 'bank.csv');
+        await writeFile(bankFile, bankFileOf(id));
+        await dropFiles(page, [bankFile]);
+        await page.getByTestId('import-account').click();
+        await page.getByRole('option', { name, exact: true }).click();
+        await page.getByTestId('dialog-import-next').click();
+        await page.getByTestId('dialog-import-next').click();
+      }
+      await expect(page.getByTestId('transfers-list')).toBeVisible();
+      await page.getByTestId('topbar-month').click();
+      await page.getByRole('option', { name: 'November 2026' }).click();
+      await captureBothThemes(page, 'transfers-suggested');
+
+      await page.getByTestId('transfers-open-5').click();
+      await captureBothThemes(page, 'transfers-mark-out');
+      await page.getByTestId('transfers-counts-as-spending').click();
+      await page.getByTestId('transfers-mark').click();
+      await page.getByTestId('transfers-confirm-1').click();
+      await captureBothThemes(page, 'transfers-decided');
+      await page.getByTestId('transfers-open-1').click();
+      await captureBothThemes(page, 'transfers-pair-by-hand');
+
+      await page.getByTestId('nav-settings').click();
+      await page.getByTestId('settings-transfer-window').fill('90');
+      await page.getByTestId('settings-transfer-window-save').click();
+      await page.getByTestId('settings-transfer-window').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'settings-transfer-window-error');
+      await page.getByTestId('settings-transfer-window').fill('1');
+      await page.getByTestId('settings-transfer-window-save').click();
+      await captureBothThemes(page, 'settings-transfer-window-saved');
     });
   });
 

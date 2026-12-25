@@ -60,6 +60,8 @@ export {
   type TextFieldProps,
 } from './form-fields.js';
 export {
+  CellActions,
+  CellText,
   RowMarks,
   VirtualTable,
   type RowMark,

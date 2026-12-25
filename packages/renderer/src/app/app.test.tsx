@@ -89,7 +89,7 @@ async function renderApp(
         : host.writeFileAtomic(file, bytes, expected),
   };
   const store = createAppStore(fixedClock(localDate('2026-11-13')));
-  const documents = createDocumentController(createHostSession(services));
+  const documents = createDocumentController(createHostSession(services), []);
   render(
     <AppServicesProvider
       services={{

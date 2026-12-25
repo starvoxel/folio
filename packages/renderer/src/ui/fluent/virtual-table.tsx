@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * A read-only table that draws only the rows in view, for lists of thousands of rows such as the
- * import preview (AD-15). Rows may differ in height.
+ * A table that draws only the rows in view, for lists of thousands of rows such as the import
+ * preview (AD-15). Rows may differ in height.
  */
 
 import { useRef, type ReactElement, type ReactNode } from 'react';
@@ -55,8 +55,10 @@ const useStyles = makeStyles({
     paddingBottom: tokens.spacingVerticalXS,
     overflowWrap: 'anywhere',
   },
+  // An amount broken over two lines reads as another amount.
   end: {
     textAlign: 'end',
+    whiteSpace: 'nowrap',
   },
   // A header cell lays its text out in a flex button, which `textAlign` does not move.
   endHeader: {
@@ -74,6 +76,14 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     alignItems: 'flex-start',
     rowGap: tokens.spacingVerticalXXS,
+  },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalXS,
+  },
+  badge: {
+    whiteSpace: 'nowrap',
   },
   detail: {
     display: 'block',
@@ -195,6 +205,33 @@ export function VirtualTable(props: VirtualTableProps): ReactElement {
   );
 }
 
+/**
+ * A cell's text with smaller text under it, such as an account and what moved in it.
+ * @param props - The texts.
+ * @param props.text - The main text.
+ * @param props.detail - The smaller text.
+ * @returns The cell's content.
+ */
+export function CellText(props: { readonly text: string; readonly detail: string }): ReactElement {
+  const styles = useStyles();
+  return (
+    <>
+      {props.text}
+      <span className={styles.detail}>{props.detail}</span>
+    </>
+  );
+}
+
+/**
+ * The buttons of one row, side by side while they fit.
+ * @param props - The buttons.
+ * @param props.children - The buttons.
+ * @returns The cell's content.
+ */
+export function CellActions(props: { readonly children: ReactNode }): ReactElement {
+  return <div className={useStyles().actions}>{props.children}</div>;
+}
+
 /** How much attention a mark asks for; its label carries the meaning. */
 export type MarkTone = 'plain' | 'warning';
 
@@ -220,7 +257,7 @@ export function RowMarks(props: { readonly marks: readonly RowMark[] }): ReactEl
     <div className={styles.marks}>
       {props.marks.map((mark) => (
         <div key={`${mark.label} ${mark.detail ?? ''}`}>
-          <Badge appearance="tint" color={BADGE_COLOR[mark.tone]}>
+          <Badge className={styles.badge} appearance="tint" color={BADGE_COLOR[mark.tone]}>
             {mark.label}
           </Badge>
           {mark.detail !== undefined && <span className={styles.detail}>{mark.detail}</span>}

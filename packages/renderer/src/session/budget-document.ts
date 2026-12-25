@@ -29,6 +29,9 @@ import type { FileEvent, SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
 
+/** What a module logs when a command was refused, or null when it is not one it logs. */
+export type RefusalEvent = (command: Command, failure: CommandFailure) => FileEvent | null;
+
 /** What screens read of the open budget. */
 export interface BudgetDocumentState {
   readonly model: BudgetModel;
@@ -92,12 +95,14 @@ export interface BudgetDocument {
  * @param session - The file session that holds the file.
  * @param opened - What the session returned.
  * @param context - Supplies the locked months and the checks a command needs, read on every command.
+ * @param refusalEvents - What the modules log of a refused command.
  * @returns The document, clean.
  */
 export function createBudgetDocument(
   session: FileSession,
   opened: OpenedFile,
   context: () => CommandContext,
+  refusalEvents: readonly RefusalEvent[],
 ): BudgetDocument {
   const store = createStore<BudgetDocumentState>({
     model: opened.model,
@@ -120,6 +125,13 @@ export function createBudgetDocument(
         command.kind === COMMAND_KIND.deleteAccount
       ) {
         session.reportReferenceRefused(command.id, result.error.modules);
+      } else {
+        for (const eventOf of refusalEvents) {
+          const event = eventOf(command, result.error);
+          if (event !== null) {
+            session.report(event);
+          }
+        }
       }
       return result;
     },

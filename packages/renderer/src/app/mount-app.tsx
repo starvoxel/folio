@@ -24,6 +24,7 @@ import { installAutomation } from './automation.js';
 import { readCspNonce } from './csp-nonce.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 /** Options of `mountApp`. */
 export interface MountOptions {
@@ -53,10 +54,14 @@ export async function mountApp(
   const info = await host.getInfo();
   const clock = options.clock ?? systemClock();
   const store = createAppStore(clock);
-  const documents = createDocumentController(createHostSession(host, clock), {
-    nowMs: () => clock.nowEpochMs(),
-    timing: () => saveTimingMs(store.getState().saveTiming),
-  });
+  const documents = createDocumentController(
+    createHostSession(host, clock),
+    UI_REGISTRY.refusalEvents,
+    {
+      nowMs: () => clock.nowEpochMs(),
+      timing: () => saveTimingMs(store.getState().saveTiming),
+    },
+  );
   if (info.automation) {
     installAutomation(window, store, documents);
   }
