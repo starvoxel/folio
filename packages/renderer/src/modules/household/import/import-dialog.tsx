@@ -36,6 +36,7 @@ import {
   StepDialog,
   VirtualTable,
   WarningBanner,
+  type StepDialogProps,
   type VirtualColumn,
 } from '../../../ui/fluent/index.js';
 import {
@@ -45,7 +46,7 @@ import {
   type ImportFlow,
   type PreviewStep,
 } from './import-flow.js';
-import { fileProblemText, IMPORT_TEXT, refusalText } from './import-messages.js';
+import { IMPORT_TEXT, refusalText, unreadFileText } from './import-messages.js';
 import {
   canChoose,
   dataThroughAfter,
@@ -58,6 +59,8 @@ import {
 /** Properties of `ImportDialog`. */
 export interface ImportDialogProps {
   readonly flow: ImportFlow;
+  /** How many more files are to be checked after this one. */
+  readonly waiting: number;
   /** The accounts a file can go into. */
   readonly accounts: readonly ImportAccount[];
   readonly categories: readonly Category[];
@@ -65,6 +68,8 @@ export interface ImportDialogProps {
   readonly onChooseAccount: (accountId: Id<'Account'>) => void;
   readonly onChooseRow: (line: number, isIncluded: boolean) => void;
   readonly onBack: () => void;
+  /** Leaves this file and reads the next one. */
+  readonly onNextFile: () => void;
   readonly onImport: () => void;
   readonly onClose: () => void;
 }
@@ -108,18 +113,14 @@ function ChooseStep(props: ImportDialogProps): ReactElement {
     <>
       <SecondaryText>{IMPORT_TEXT.intro}</SecondaryText>
       <SecondaryText>{reading ? IMPORT_TEXT.reading : IMPORT_TEXT.privacy}</SecondaryText>
-      {flow.kind === IMPORT_FLOW_KIND.choosing && flow.problem !== null && (
-        <ErrorBanner
-          message={fileProblemText(flow.problem)}
-          testId={testIds.importCsv.fileProblem}
-        />
+      {flow.kind === IMPORT_FLOW_KIND.choosing && flow.unread !== null && (
+        <ErrorBanner message={unreadFileText(flow.unread)} testId={testIds.importCsv.fileProblem} />
       )}
       <div>
         <ActionButton
           label={IMPORT_TEXT.chooseFile}
           icon="import"
           onClick={props.onChooseFile}
-          disabled={reading}
           testId={testIds.importCsv.chooseFile}
           autoFocus
         />
@@ -277,39 +278,79 @@ function CheckStep(props: {
 }
 
 /**
+ * @param props - The dialog's properties.
+ * @returns What the filled button says and does: Import in the preview, otherwise the next file,
+ *   or closing the dialog once there is none.
+ */
+function nextButton(
+  props: ImportDialogProps,
+): Pick<StepDialogProps, 'nextLabel' | 'nextDisabled' | 'lastStep' | 'onNext'> {
+  const { flow, waiting } = props;
+  if (flow.kind === IMPORT_FLOW_KIND.preview) {
+    const draft = draftOf(flow);
+    return {
+      nextLabel: IMPORT_TEXT.import,
+      nextDisabled: draft === null || addedCount(draft) === 0,
+      lastStep: true,
+      onNext: props.onImport,
+    };
+  }
+  if (waiting > 0) {
+    return {
+      nextLabel: IMPORT_TEXT.nextFile,
+      nextDisabled: flow.kind === IMPORT_FLOW_KIND.reading,
+      lastStep: false,
+      onNext: props.onNextFile,
+    };
+  }
+  const done = flow.kind === IMPORT_FLOW_KIND.done;
+  return {
+    nextLabel: done ? IMPORT_TEXT.done : IMPORT_TEXT.next,
+    nextDisabled: !done,
+    lastStep: done,
+    onNext: props.onClose,
+  };
+}
+
+/**
  * The import dialog at one step of its flow. Nothing it shows is in the budget until Import.
  * @param props - The step, the budget's accounts and categories, and the handlers.
  * @returns The dialog element.
  */
 export function ImportDialog(props: ImportDialogProps): ReactElement {
   const { flow } = props;
-  const draft = draftOf(flow);
   const done = flow.kind === IMPORT_FLOW_KIND.done;
   const checking = flow.kind === IMPORT_FLOW_KIND.preview;
+  const choosing = !done && !checking;
+  const finished = done && props.waiting === 0;
   return (
+    // Reading keeps Close and the file button on: neither harms it, and a dialog that opens with
+    // nothing to focus would leave the keyboard on the page behind it.
     <StepDialog
       title={IMPORT_TEXT.title}
       progress={PROGRESS[flow.kind]}
       width="wide"
       backLabel={IMPORT_TEXT.back}
-      nextLabel={done ? IMPORT_TEXT.done : checking ? IMPORT_TEXT.import : IMPORT_TEXT.next}
-      lastStep={checking || done}
-      closeLabel={done ? null : IMPORT_TEXT.close}
-      closeNote={done ? null : IMPORT_TEXT.closeNote}
+      {...nextButton(props)}
+      closeLabel={finished ? null : IMPORT_TEXT.close}
+      closeNote={finished ? null : IMPORT_TEXT.closeNote}
       onBack={checking ? props.onBack : null}
-      nextDisabled={!done && (draft === null || addedCount(draft) === 0)}
-      busy={flow.kind === IMPORT_FLOW_KIND.reading}
-      onNext={done ? props.onClose : props.onImport}
+      busy={false}
       onClose={props.onClose}
       testId={testIds.importCsv.dialog}
     >
+      {props.waiting > 0 && (
+        <div role="status" data-testid={testIds.importCsv.waiting}>
+          {IMPORT_TEXT.waiting(props.waiting)}
+        </div>
+      )}
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
-        <p role="status" data-testid={testIds.importCsv.added}>
+        <div role="status" data-testid={testIds.importCsv.added}>
           {IMPORT_TEXT.added(flow.added)}
-        </p>
+        </div>
       )}
-      {!checking && !done && <ChooseStep {...props} />}
+      {choosing && <ChooseStep {...props} />}
     </StepDialog>
   );
 }

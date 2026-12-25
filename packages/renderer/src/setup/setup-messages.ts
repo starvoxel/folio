@@ -50,16 +50,12 @@ export const SETUP_TEXT = {
   editNamed: (name: string): string => `Edit ${name}`,
   creating: 'Making your budget file…',
   failed: 'Your budget file could not be made. Nothing was changed. Try again.',
-  importTitle: 'Import transactions',
-  importDisabled:
-    'Choose Finish to open your budget. Then choose Import CSV to add your transactions.',
 } as const;
 
 /** The heading of each of the dialog's own screens. */
 export const STEP_TITLE: Readonly<Record<OwnSetupStepId, string>> = {
   [SETUP_STEP_ID.basics]: 'Name your budget',
   [SETUP_STEP_ID.accounts]: 'Add your accounts',
-  [SETUP_STEP_ID.import]: SETUP_TEXT.importTitle,
 };
 
 /** The label of each account type. */

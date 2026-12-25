@@ -6,11 +6,11 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Every text the import dialog shows, so wording changes in one place. */
+/** Every text of importing: the dialog and the places it opens from, so wording changes in one place. */
 
 import { describeImportFailure, FAILURE, type CommandFailure } from '@folio/core';
 
-import { FILE_PROBLEM_KIND, type FileProblem } from './import-flow.js';
+import { FILE_PROBLEM_KIND, type FileProblem, type UnreadFile } from './import-flow.js';
 
 /**
  * @param count - How many transactions.
@@ -20,6 +20,19 @@ function transactions(count: number): string {
   return count === 1 ? '1 transaction' : `${String(count)} transactions`;
 }
 
+/** The texts of the setup dialog's import screen and of an account's Transactions card. */
+export const IMPORT_ENTRY_TEXT = {
+  setupTitle: 'Import transactions',
+  setupNote:
+    'Add your transactions from the CSV files your bank gives you. Your budget is made first, and you can also import later.',
+  setupNow: 'Finish and import CSV files',
+  cardTitle: 'Transactions',
+  importCsv: 'Import CSV files',
+  empty: 'No transactions yet. Import a CSV file to add them.',
+  imported: (count: number): string =>
+    `Transactions in this account: ${String(count)}. A list of them is not available yet.`,
+} as const;
+
 /** Every fixed text of the import dialog. */
 export const IMPORT_TEXT = {
   title: 'Import a CSV file',
@@ -27,17 +40,20 @@ export const IMPORT_TEXT = {
   progressCheck: 'Step 2 of 2: Check what will be added',
   progressDone: 'Import finished',
   intro:
-    'Choose a CSV file you downloaded from your bank. You see every row before anything is added.',
-  privacy: 'The file is read on this computer only.',
-  chooseFile: 'Choose a CSV file',
+    'Choose the CSV files you downloaded from your bank, or drop them on this window. You see every row before anything is added.',
+  privacy: 'Files are read on this computer only.',
+  chooseFile: 'Choose CSV files',
   dialogFilter: 'CSV files',
   reading: 'Reading the file…',
   next: 'Next',
   back: 'Back',
   close: 'Close',
-  closeNote: 'Closing adds nothing.',
+  closeNote: 'Nothing is added until you choose Import.',
   import: 'Import',
   done: 'Done',
+  nextFile: 'Next file',
+  waiting: (count: number): string =>
+    count === 1 ? '1 more file to check.' : `${String(count)} more files to check.`,
   file: 'File',
   provider: 'Provider',
   account: 'Account',
@@ -92,14 +108,18 @@ const HOST_PROBLEM_TEXT: Readonly<
 };
 
 /**
- * Say why a file was not read (I1.16): the reason and the row or column, never a cell's content.
- * @param problem - The problem.
+ * Say which file was not read and why (I1.16): the reason and the row or column, never a cell's
+ * content.
+ * @param unread - The file and its problem.
  * @returns The sentences to show.
  */
-export function fileProblemText(problem: FileProblem): string {
-  return problem.kind === FILE_PROBLEM_KIND.invalid
-    ? `${describeImportFailure(problem.failure)} Nothing was added.`
-    : HOST_PROBLEM_TEXT[problem.kind];
+export function unreadFileText(unread: UnreadFile): string {
+  const { name, problem } = unread;
+  const reason =
+    problem.kind === FILE_PROBLEM_KIND.invalid
+      ? `${describeImportFailure(problem.failure)} Nothing was added.`
+      : HOST_PROBLEM_TEXT[problem.kind];
+  return `${name}: ${reason}`;
 }
 
 const REFUSAL_TEXT: Readonly<Partial<Record<CommandFailure['code'], string>>> = {

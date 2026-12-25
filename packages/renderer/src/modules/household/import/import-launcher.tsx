@@ -11,7 +11,7 @@
  * against the open budget, and applies the import when the person confirms it.
  */
 
-import { useState, type ReactElement } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 
 import {
   confirmImportCommand,
@@ -20,10 +20,12 @@ import {
   NULL_SEAMS,
   stageForAccount,
   suggestAccount,
+  type Result,
 } from '@folio/core';
+import { SAVE_TRIGGER, type FileRef } from '@folio/host-api';
 
 import { useAppServices } from '../../../app/app-services.js';
-import { closeImport } from '../../../app/app-state.js';
+import { closeImport, openImport, type ImportRequest } from '../../../app/app-state.js';
 import { useAppState } from '../../../app/use-app-state.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import type { OpenBudget } from '../../../session/open-budget.js';
@@ -37,34 +39,50 @@ import {
   IMPORT_START,
   settleImport,
   settleReading,
+  type ChosenFile,
+  type FileProblem,
   type ImportFlow,
   type StageFile,
 } from './import-flow.js';
 import { IMPORT_TEXT } from './import-messages.js';
+import { addFiles, moveFile, nextFile, startQueue } from './import-queue.js';
 import { IMPORT_PROFILES, readChosenFile } from './read-chosen-file.js';
+import { useDroppedFiles } from './use-dropped-files.js';
 
 /**
- * Shows the import dialog while it is open and a budget is.
+ * Shows the import dialog while it is open and a budget is, and opens it when CSV files are dropped
+ * on the window (I1.1).
  * @returns The dialog while open, nothing otherwise.
  */
 export function ImportLauncher(): ReactElement | null {
   const { store } = useAppServices();
-  const { importOpen } = useAppState(store);
+  const { importRequest } = useAppState(store);
   const open = useOpenBudget();
-  return importOpen && open !== null ? <OpenImport open={open} /> : null;
+  // While a dialog is open this changes nothing; an open import dialog takes the files itself.
+  useDroppedFiles((files) => {
+    store.setState((state) => openImport(state, { files, accountId: null }));
+  });
+  return importRequest !== null && open !== null ? (
+    <OpenImport open={open} request={importRequest} />
+  ) : null;
 }
 
 /**
  * The dialog over one budget. Its step is kept here rather than in the app state, because the rows
  * of the file are household data; it is dropped when the dialog closes.
- * @param props - The open budget.
+ * @param props - The open budget and what the dialog opened with.
  * @param props.open - The document and its state.
+ * @param props.request - The files and account to start with.
  * @returns The dialog element.
  */
-function OpenImport(props: { readonly open: OpenBudget }): ReactElement {
-  const { host, store, ids } = useAppServices();
+function OpenImport(props: {
+  readonly open: OpenBudget;
+  readonly request: ImportRequest;
+}): ReactElement {
+  const { host, store, ids, documents } = useAppServices();
   const { document, state } = props.open;
-  const [flow, setFlow] = useState<ImportFlow>(IMPORT_START);
+  const [queue, setQueue] = useState(() => startQueue(props.request.files));
+  const { flow } = queue;
   const accounts = importAccounts(state.model, IMPORT_PROFILES);
 
   const stage: StageFile = (file, into) =>
@@ -74,18 +92,45 @@ function OpenImport(props: { readonly open: OpenBudget }): ReactElement {
       seams: NULL_SEAMS,
     });
 
-  const chooseFile = async (): Promise<void> => {
-    const chosen = await host.showOpenDialog({
-      title: IMPORT_TEXT.chooseFile,
-      filters: [{ name: IMPORT_TEXT.dialogFilter, extensions: ['csv'] }],
-    });
-    if (chosen === null) {
-      return;
-    }
-    setFlow({ kind: IMPORT_FLOW_KIND.reading });
-    const read = await readChosenFile(host, webDigest, chosen);
+  const move = (step: (flow: ImportFlow) => ImportFlow): void => {
+    setQueue((before) => moveFile(before, step));
+  };
+  const take = (files: readonly FileRef[]): void => {
+    setQueue((before) => addFiles(before, files));
+  };
+  useDroppedFiles(take);
+
+  const settle = useEffectEvent((read: Result<ChosenFile, FileProblem>): void => {
+    const asked = accounts.find(({ account }) => account.id === props.request.accountId) ?? null;
     const suggested = read.ok ? suggestAccount(accounts, read.value.contents.profile) : null;
-    setFlow(settleReading(read, suggested, stage));
+    move((before) => settleReading(before, read, asked ?? suggested, stage));
+  });
+  // Reading follows from the step, so a file is read once however it was added.
+  useEffect(() => {
+    if (flow.kind !== IMPORT_FLOW_KIND.reading) {
+      return undefined;
+    }
+    let isCurrent = true;
+    const read = async (file: FileRef): Promise<void> => {
+      const result = await readChosenFile(host, webDigest, file);
+      if (isCurrent) {
+        settle(result);
+      }
+    };
+    void read(flow.file);
+    return () => {
+      isCurrent = false;
+    };
+  }, [host, flow]);
+
+  const chooseFiles = async (): Promise<void> => {
+    take(
+      await host.showOpenDialog({
+        title: IMPORT_TEXT.chooseFile,
+        filters: [{ name: IMPORT_TEXT.dialogFilter, extensions: ['csv'] }],
+        multiple: true,
+      }),
+    );
   };
 
   const confirm = (): void => {
@@ -94,28 +139,36 @@ function OpenImport(props: { readonly open: OpenBudget }): ReactElement {
       return;
     }
     const applied = document.dispatch(confirmImportCommand(draft, flow.file.hash, ids));
-    setFlow(settleImport(flow, applied.ok ? null : applied.error));
+    if (applied.ok) {
+      // Timed, so several imports in a row become one save (H1.6.4); the top bar shows a failure.
+      void documents.requestSave(SAVE_TRIGGER.import);
+    }
+    move((before) => settleImport(before, applied.ok ? null : applied.error));
   };
 
   return (
     <ImportDialog
       flow={flow}
+      waiting={queue.waiting.length}
       accounts={accounts}
       categories={state.model.categories}
       onChooseFile={() => {
-        void chooseFile();
+        void chooseFiles();
       }}
       onChooseAccount={(accountId) => {
         const into = accounts.find(({ account }) => account.id === accountId);
         if (into !== undefined) {
-          setFlow(chooseAccount(flow, into, stage));
+          move((before) => chooseAccount(before, into, stage));
         }
       }}
       onChooseRow={(line, isIncluded) => {
-        setFlow(chooseRow(flow, line, isIncluded));
+        move((before) => chooseRow(before, line, isIncluded));
       }}
       onBack={() => {
-        setFlow(IMPORT_START);
+        move(() => IMPORT_START);
+      }}
+      onNextFile={() => {
+        setQueue(nextFile);
       }}
       onImport={confirm}
       onClose={() => {

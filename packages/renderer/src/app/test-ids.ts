@@ -89,7 +89,7 @@ export const testIds = {
     newCategoryName: 'setup-new-category-name',
     newCategoryParent: 'setup-new-category-parent',
     newCategoryAdd: 'setup-new-category-add',
-    importNote: 'setup-import-note',
+    importNow: 'setup-import-now',
     error: 'setup-error',
   },
   importCsv: {
@@ -107,6 +107,7 @@ export const testIds = {
     row: (line: number): string => `import-row-${String(line)}`,
     keep: (line: number): string => `import-keep-${String(line)}`,
     added: 'import-added',
+    waiting: 'import-waiting',
   },
   accounts: {
     add: 'accounts-add',
@@ -118,6 +119,7 @@ export const testIds = {
     archivedList: 'accounts-archived-list',
     detail: {
       back: 'account-back',
+      importCsv: 'account-import-csv',
       error: 'account-error',
       type: 'account-type',
       balance: 'account-balance',

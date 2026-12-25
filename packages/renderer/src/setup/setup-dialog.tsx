@@ -7,7 +7,7 @@
 // ------------------------------
 
 /**
- * The setup dialog: its own screens for the name and modules, accounts and the import, and those
+ * The setup dialog: its own screens for the name and modules and the accounts, and those
  * the modules add, editing a draft that the launcher turns into a file.
  */
 
@@ -15,14 +15,15 @@ import { useState, type ReactElement } from 'react';
 
 import type { IdSource, YearMonth } from '@folio/core';
 
+import type { StateMove } from '../app/app-state.js';
 import { testIds } from '../app/test-ids.js';
-import { ErrorBanner, SecondaryText, StepDialog } from '../ui/fluent/index.js';
+import { ErrorBanner, StepDialog } from '../ui/fluent/index.js';
 import {
-  canGoNext,
   finishCurrent,
   goBack,
   goNext,
   initialDraft,
+  isStepReady,
   ownStepOf,
   SETUP_STEP_ID,
   stepsOf,
@@ -40,8 +41,11 @@ export interface SetupDialogProps {
   readonly month: YearMonth;
   /** Supplies the ids of what is entered. */
   readonly ids: IdSource;
-  /** Called with everything entered when the person finishes or closes the dialog (S1.11). */
-  readonly onDone: (draft: SetupDraft, exit: SetupExit) => void;
+  /**
+   * Called with everything entered when the person finishes or closes the dialog (S1.11), and what
+   * to do to the app state once the budget is open.
+   */
+  readonly onDone: (draft: SetupDraft, exit: SetupExit, next?: StateMove) => void;
   /** True while the file is being made; the dialog's buttons are off. */
   readonly busy: boolean;
   /** Why the last attempt to make the file failed, shown in the dialog; null when it did not. */
@@ -49,8 +53,8 @@ export interface SetupDialogProps {
 }
 
 /**
- * The dialog that sets up a new budget: name and modules, accounts, the modules' own
- * screens and the import step. Closing it at any point keeps what was entered so far.
+ * The dialog that sets up a new budget: name and modules, accounts and the modules'
+ * own screens. Closing it at any point keeps what was entered so far.
  * @param props - The month, the id source, the handler and the last error.
  * @returns The dialog element.
  */
@@ -80,7 +84,7 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
               setDraft((before) => goBack(before, UI_REGISTRY));
             }
       }
-      nextDisabled={!canGoNext(draft, UI_REGISTRY) && !last}
+      nextDisabled={!isStepReady(draft, UI_REGISTRY)}
       onNext={() => {
         if (last) {
           props.onDone(finishCurrent(draft), SETUP_EXIT.finish);
@@ -99,10 +103,15 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
         <AccountsStep draft={draft} ids={props.ids} onChange={setDraft} />
       )}
       {AddedScreen !== undefined && (
-        <AddedScreen draft={draft} ids={props.ids} onChange={setDraft} />
-      )}
-      {draft.step === SETUP_STEP_ID.import && (
-        <SecondaryText>{SETUP_TEXT.importDisabled}</SecondaryText>
+        <AddedScreen
+          draft={draft}
+          ids={props.ids}
+          busy={props.busy}
+          onChange={setDraft}
+          onFinishThen={(next) => {
+            props.onDone(finishCurrent(draft), SETUP_EXIT.finish, next);
+          }}
+        />
       )}
       {props.error !== null && <ErrorBanner message={props.error} testId={testIds.setup.error} />}
     </StepDialog>

@@ -51,10 +51,6 @@ export const ACCOUNTS_TEXT = {
   correctBalance: 'Starting balance',
   correctBalanceHint:
     'Such as 1250.50. For a credit card, what you owed. It can be changed until your first import.',
-  transactionsTitle: 'Transactions',
-  transactionsEmpty: 'No transactions yet. Import a CSV file to add them.',
-  transactionsImported: (count: number): string =>
-    `Transactions in this account: ${String(count)}. A list of them is not available yet.`,
   deleteTitle: 'Delete this account?',
   deleteMessage: 'The account and its settings are removed. It has no transactions.',
   deleteConfirm: 'Delete',

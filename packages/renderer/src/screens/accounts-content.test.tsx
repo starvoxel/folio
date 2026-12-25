@@ -24,13 +24,19 @@ import {
   HOUSEHOLD_MODULE,
   NETWORTH_MODULE,
 } from '@folio/core';
+import { createMockHost } from '@folio/host-api';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useRef, useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ACCOUNT_ACTION, BALANCE_INPUT_FAILURE } from '../accounts/account-view.js';
 import { ACCOUNTS_TEXT, BALANCE_FAILURE_TEXT } from '../accounts/accounts-messages.js';
+import { AppServicesProvider } from '../app/app-services.js';
+import { createAppStore, showOpenFile, type AppStore } from '../app/app-state.js';
 import { testIds } from '../app/test-ids.js';
+import { IMPORT_ENTRY_TEXT } from '../modules/household/import/import-messages.js';
+import { createDocumentController } from '../session/document-controller.js';
+import { createHostSession } from '../session/host-session.js';
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { AccountsContent } from './accounts-content.js';
 
@@ -122,13 +128,34 @@ function Harness(props: {
  * @param model - The budget to show.
  * @param context - What commands are checked against.
  * @param idSource - Supplies the ids of added accounts.
+ * @returns The app state, which an import is asked for through.
  */
 function show(
   model: BudgetModel,
   context: CommandContext = contextWith(),
   idSource: IdSource = nextIds,
-): void {
-  render(<Harness initial={model} context={context} ids={idSource} />);
+): AppStore {
+  const clock = fixedClock(today);
+  const host = createMockHost();
+  const store = createAppStore(clock);
+  store.setState((state) => showOpenFile(state, 'Plan.folio'));
+  render(
+    <AppServicesProvider
+      services={{
+        host,
+        store,
+        cspNonce: undefined,
+        formFactor: 'desktop',
+        input: { pointer: 'fine', hover: true },
+        clock,
+        ids: idSource,
+        documents: createDocumentController(createHostSession(host, clock)),
+      }}
+    >
+      <Harness initial={model} context={context} ids={idSource} />
+    </AppServicesProvider>,
+  );
+  return store;
 }
 
 /**
@@ -289,7 +316,7 @@ describe('AccountsContent', () => {
     it('saysWhyThereAreNoTransactions', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
-      expect(screen.getByText(ACCOUNTS_TEXT.transactionsEmpty)).toBeDefined();
+      expect(screen.getByText(IMPORT_ENTRY_TEXT.empty)).toBeDefined();
     });
   });
 
@@ -320,6 +347,21 @@ describe('AccountsContent', () => {
     });
   });
 
+  describe('importingFromTheDetail', () => {
+    it('asksForAnImportIntoThatAccount', () => {
+      const store = show(modelAfter([addEveryday]));
+      press(ids.row(everyday));
+      press(ids.detail.importCsv);
+      expect(store.getState().importRequest).toEqual({ files: [], accountId: everyday });
+    });
+
+    it('isLeftOutWhileHouseholdIsOff', () => {
+      show(modelAfter([{ ...addEveryday, household: null }], [NETWORTH_MODULE]));
+      press(ids.row(everyday));
+      expect(screen.queryByTestId(ids.detail.importCsv)).toBeNull();
+    });
+  });
+
   describe('anArchivedAccountsDetail', () => {
     it('offersOnlyUnarchive', () => {
       show(modelAfter([addCard, archiveCard]));
@@ -329,6 +371,7 @@ describe('AccountsContent', () => {
         .getAllByRole('button')
         .map((button) => button.getAttribute('data-testid'));
       expect(buttons).toContain(ids.detail.action(ACCOUNT_ACTION.unarchive));
+      expect(buttons).not.toContain(ids.detail.importCsv);
       expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.archive));
       expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.delete));
       expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();

@@ -7,13 +7,21 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { fixedClock, localDate, STAGING_FAILURE_MESSAGES, HOUSEHOLD_MODULE } from '@folio/core';
-import { createMockHost, type FileRef, type MockHost } from '@folio/host-api';
+import {
+  decodeFolio,
+  fixedClock,
+  localDate,
+  STAGING_FAILURE_MESSAGES,
+  type Id,
+  HOUSEHOLD_MODULE,
+} from '@folio/core';
+import { createMockHost, SAVE_TRIGGER, type FileRef, type MockHost } from '@folio/host-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
+import tdCsv from '#tests/fixtures/csv/providers/td.csv?raw';
 import {
   asciiBytes,
   countingIds,
@@ -21,14 +29,23 @@ import {
   IMPORT_ACCOUNT_COMMANDS,
 } from '#tests/support/import-budget.js';
 import { AppServicesProvider } from '../../../app/app-services.js';
-import { createAppStore, openImport, showOpenFile, type AppStore } from '../../../app/app-state.js';
+import {
+  closeImport,
+  createAppStore,
+  openImport,
+  showOpenFile,
+  type AppStore,
+} from '../../../app/app-state.js';
 import { formatDayLabel } from '../../../app/month-label.js';
 import { testIds } from '../../../app/test-ids.js';
 import {
   createDocumentController,
   type DocumentController,
+  type SaveTimingDeps,
 } from '../../../session/document-controller.js';
 import { createHostSession } from '../../../session/host-session.js';
+import { minutesToMs } from '../../../session/save-timing.js';
+import { webDigest } from '../../../session/web-digest.js';
 import { AppRoot } from '../../../ui/fluent/index.js';
 import { ImportLauncher } from './import-launcher.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
@@ -36,24 +53,55 @@ import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 const ids = testIds.importCsv;
 const BANK_FILE: FileRef = { path: '/data/eq-bank.csv', name: 'eq-bank.csv' };
 const BUDGET_FILE: FileRef = { path: '/data/Household.folio', name: 'Household.folio' };
+const TD_FILE: FileRef = { path: '/data/td.csv', name: 'td.csv' };
 const clock = fixedClock(localDate('2026-12-24'));
 const ROW_COUNT = eqBankCsv.trim().split('\n').length - 1;
 const NEXT = `${ids.dialog}-next`;
+const GAP_MS = minutesToMs(5);
 
 interface Opened {
   readonly host: MockHost;
   readonly store: AppStore;
   readonly documents: DocumentController;
+  /** Moves the clock the saves use, running the timer that comes due. */
+  readonly passTime: (ms: number) => void;
+}
+
+/** The clock and the one timer that saves are timed with, moved by hand. */
+function handTimer(): { readonly timing: SaveTimingDeps; readonly pass: (ms: number) => void } {
+  let now = 0;
+  let due: { readonly at: number; readonly run: () => void } | null = null;
+  return {
+    timing: {
+      nowMs: () => now,
+      startTimer: (run, delayMs) => {
+        due = { at: now + delayMs, run };
+        return () => {
+          due = null;
+        };
+      },
+      timing: () => ({ autosaveMs: GAP_MS, minGapMs: GAP_MS }),
+    },
+    pass: (ms) => {
+      now += ms;
+      if (due !== null && due.at <= now) {
+        const { run } = due;
+        due = null;
+        run();
+      }
+    },
+  };
 }
 
 /**
- * Show the import dialog over a budget with the three accounts of the import budget.
- * @returns The host, the app state and the open budget.
+ * Show the launcher over a budget with the three accounts of the import budget.
+ * @returns The host, the app state and the open budget, with the dialog closed.
  */
-async function openDialog(): Promise<Opened> {
+async function openBudget(): Promise<Opened> {
   const host = createMockHost();
   const store = createAppStore(clock);
-  const documents = createDocumentController(createHostSession(host));
+  const timer = handTimer();
+  const documents = createDocumentController(createHostSession(host), timer.timing);
   host.controls.queueSaveDialog(BUDGET_FILE);
   const made = await documents.createBudget(
     'Household 2027',
@@ -61,7 +109,7 @@ async function openDialog(): Promise<Opened> {
     IMPORT_ACCOUNT_COMMANDS,
   );
   expect(made.ok).toBe(true);
-  store.setState((state) => openImport(showOpenFile(state, BUDGET_FILE.name)));
+  store.setState((state) => showOpenFile(state, BUDGET_FILE.name));
   render(
     <AppServicesProvider
       services={{
@@ -80,7 +128,44 @@ async function openDialog(): Promise<Opened> {
       </AppRoot>
     </AppServicesProvider>,
   );
-  return { host, store, documents };
+  return { host, store, documents, passTime: timer.pass };
+}
+
+/**
+ * Show the import dialog, as Import CSV does.
+ * @param accountId - The account to start with, as the account detail does.
+ * @returns The host, the app state and the open budget.
+ */
+async function openDialog(accountId: Id<'Account'> | null = null): Promise<Opened> {
+  const opened = await openBudget();
+  act(() => {
+    opened.store.setState((state) => openImport(state, { files: [], accountId }));
+  });
+  return opened;
+}
+
+/**
+ * Drop files on the window.
+ * @param opened - The app.
+ * @param files - The files' references and texts.
+ */
+function drop(opened: Opened, files: readonly (readonly [FileRef, string])[]): void {
+  files.forEach(([file, text]) => {
+    opened.host.controls.putFile(file.path, asciiBytes(text));
+  });
+  act(() => {
+    opened.host.controls.emitFilesDropped(files.map(([file]) => file));
+  });
+}
+
+/**
+ * @param opened - The app.
+ * @returns The saves an import asked for, as the host logged them.
+ */
+function importSaves(opened: Opened): number {
+  return opened.host.controls.fileEvents.filter(
+    (event) => 'trigger' in event && event.trigger === SAVE_TRIGGER.import,
+  ).length;
 }
 
 /**
@@ -90,7 +175,7 @@ async function openDialog(): Promise<Opened> {
  */
 async function chooseFile(opened: Opened, text: string): Promise<void> {
   opened.host.controls.putFile(BANK_FILE.path, asciiBytes(text));
-  opened.host.controls.queueOpenDialog(BANK_FILE);
+  opened.host.controls.queueOpenDialog([BANK_FILE]);
   fireEvent.click(screen.getByTestId(ids.chooseFile));
   await waitFor(() => {
     expect(screen.queryByTestId(ids.file) ?? screen.queryByTestId(ids.fileProblem)).not.toBeNull();
@@ -141,7 +226,7 @@ describe('ImportLauncher', () => {
       await chooseFile(opened, eqBankCsv);
       fireEvent.click(screen.getByTestId(`${ids.dialog}-close`));
       unchanged();
-      expect(opened.store.getState().importOpen).toBe(false);
+      expect(opened.store.getState().importRequest).toBeNull();
       expect(screen.queryByTestId(ids.dialog)).toBeNull();
     });
   });
@@ -165,7 +250,7 @@ describe('ImportLauncher', () => {
       const model = opened.documents.current?.store.getState().model;
       expect(model?.transactions).toHaveLength(ROW_COUNT);
       fireEvent.click(screen.getByTestId(NEXT));
-      expect(opened.store.getState().importOpen).toBe(false);
+      expect(opened.store.getState().importRequest).toBeNull();
     });
   });
 
@@ -175,10 +260,10 @@ describe('ImportLauncher', () => {
       await chooseFile(opened, eqBankCsv);
       fireEvent.click(importButton());
       act(() => {
-        opened.store.setState((state) => ({ ...state, importOpen: false }));
+        opened.store.setState(closeImport);
       });
       act(() => {
-        opened.store.setState(openImport);
+        opened.store.setState((state) => openImport(state));
       });
       await chooseFile(opened, eqBankCsv);
       expect(importButton().disabled).toBe(true);
@@ -232,12 +317,86 @@ describe('ImportLauncher', () => {
   describe('cancellingTheFileDialog', () => {
     it('staysOnTheFirstStep', async () => {
       const opened = await openDialog();
-      opened.host.controls.queueOpenDialog(null);
+      opened.host.controls.queueOpenDialog([]);
       fireEvent.click(screen.getByTestId(ids.chooseFile));
       await act(async () => {
         await Promise.resolve();
       });
       expect(screen.getByTestId<HTMLButtonElement>(ids.chooseFile).disabled).toBe(false);
+    });
+  });
+
+  describe('twoFilesDroppedOnTheWindow', () => {
+    it('openOneDialogThatChecksOneAfterTheOther', async () => {
+      const opened = await openBudget();
+      drop(opened, [
+        [BANK_FILE, eqBankCsv],
+        [TD_FILE, tdCsv],
+      ]);
+      expect((await screen.findByTestId(ids.file)).textContent).toBe(BANK_FILE.name);
+      expect(screen.getByTestId(ids.waiting).textContent).toBe(IMPORT_TEXT.waiting(1));
+      fireEvent.click(importButton());
+      expect(importButton().textContent).toBe(IMPORT_TEXT.nextFile);
+      fireEvent.click(importButton());
+      expect((await screen.findByTestId(ids.file)).textContent).toBe(TD_FILE.name);
+      expect(screen.queryByTestId(ids.waiting)).toBeNull();
+      expect(screen.getByTestId(ids.account).textContent).toContain(IMPORT_ACCOUNT.other.name);
+    });
+  });
+
+  describe('aFileDroppedWhileAnotherIsChecked', () => {
+    it('waitsAndCanBeReachedByGoingBack', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, eqBankCsv);
+      drop(opened, [[TD_FILE, tdCsv]]);
+      expect(screen.getByTestId(ids.file).textContent).toBe(BANK_FILE.name);
+      fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
+      fireEvent.click(importButton());
+      expect((await screen.findByTestId(ids.file)).textContent).toBe(TD_FILE.name);
+    });
+  });
+
+  describe('openedFromAnAccount', () => {
+    it('startsWithThatAccountWhateverTheProviderSuggests', async () => {
+      const opened = await openDialog(IMPORT_ACCOUNT.unset.id);
+      await chooseFile(opened, eqBankCsv);
+      expect(screen.getByTestId(ids.account).textContent).toContain(IMPORT_ACCOUNT.unset.name);
+    });
+  });
+
+  describe('anImportAfterTheMinimumGap', () => {
+    it('isInTheFileOnDiskAtOnce', async () => {
+      const opened = await openDialog();
+      opened.passTime(GAP_MS);
+      await chooseFile(opened, eqBankCsv);
+      fireEvent.click(importButton());
+      await opened.documents.settled();
+      expect(importSaves(opened)).toBe(1);
+      const written = opened.host.controls.fileBytes(BUDGET_FILE.path) ?? new Uint8Array();
+      const decoded = await decodeFolio(written, { digest: webDigest });
+      expect(decoded.ok && decoded.value.model.transactions).toHaveLength(ROW_COUNT);
+    });
+  });
+
+  describe('twoImportsInsideTheGap', () => {
+    it('areSavedOnceWhenItEnds', async () => {
+      const opened = await openBudget();
+      drop(opened, [
+        [BANK_FILE, eqBankCsv],
+        [TD_FILE, tdCsv],
+      ]);
+      await screen.findByTestId(ids.file);
+      fireEvent.click(importButton());
+      fireEvent.click(importButton());
+      await screen.findByTestId(ids.file);
+      fireEvent.click(importButton());
+      opened.passTime(GAP_MS - 1);
+      await opened.documents.settled();
+      expect(importSaves(opened)).toBe(0);
+      opened.passTime(1);
+      await opened.documents.settled();
+      expect(importSaves(opened)).toBe(1);
+      expect(opened.documents.current?.store.getState().dirty).toBe(false);
     });
   });
 

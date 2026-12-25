@@ -51,7 +51,11 @@ const problem: FileProblem = {
 if (matching === undefined || other === undefined) {
   throw new Error('The test budget has two accounts');
 }
-const previewed = settleReading(ok(CHOSEN_FILE), matching, stage);
+const READING = {
+  kind: IMPORT_FLOW_KIND.reading,
+  file: { path: '/data/eq-bank.csv', name: 'eq-bank.csv' },
+} as const;
+const previewed = settleReading(READING, ok(CHOSEN_FILE), matching, stage);
 
 /**
  * @param flow - A step that must have a draft.
@@ -65,9 +69,9 @@ function includedLines(flow: ImportFlow): readonly number[] {
 describe('settleReading', () => {
   describe('aFileThatCouldNotBeRead', () => {
     it('goesBackToTheFirstStepWithTheProblem', () => {
-      expect(settleReading(err(problem), null, stage)).toEqual({
+      expect(settleReading(READING, err(problem), null, stage)).toEqual({
         kind: IMPORT_FLOW_KIND.choosing,
-        problem,
+        unread: { name: READING.file.name, problem },
       });
     });
   });
@@ -80,9 +84,15 @@ describe('settleReading', () => {
 
   describe('aFileWithNoSuggestion', () => {
     it('waitsForAnAccount', () => {
-      const flow = settleReading(ok(CHOSEN_FILE), null, stage);
+      const flow = settleReading(READING, ok(CHOSEN_FILE), null, stage);
       expect(flow).toMatchObject({ kind: IMPORT_FLOW_KIND.preview, accountId: null, staged: null });
       expect(draftOf(flow)).toBeNull();
+    });
+  });
+
+  describe('aFileThatIsNoLongerBeingRead', () => {
+    it('changesNothing', () => {
+      expect(settleReading(IMPORT_START, ok(CHOSEN_FILE), null, stage)).toBe(IMPORT_START);
     });
   });
 });
