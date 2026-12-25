@@ -22,6 +22,7 @@ Exact versions live in the `package.json` files and the lockfile, never here, an
 | `@fluentui/react-components`, `@fluentui/react-icons` | The design system and icons (AD-15)                   |
 | zod                                                   | Validating untrusted input at the boundaries          |
 | fflate                                                | Zip reading and writing for the budget file           |
+| re2js                                                 | Running rule patterns in linear time (AD-9)           |
 | `@tanstack/react-virtual`                             | Drawing only the rows in view of a long table (AD-15) |
 | ws                                                    | Bridging the debugging pipe to Playwright             |
 | Vitest                                                | Unit, integration and architecture tests              |

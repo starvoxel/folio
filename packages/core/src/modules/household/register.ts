@@ -23,6 +23,7 @@ import type { HouseholdPreferences } from './household-preferences.js';
 import { checkHousehold } from './model-check.js';
 import { HOUSEHOLD_MODULE } from './module-name.js';
 import { HOUSEHOLD_DECLARATIONS } from './parts.js';
+import type { Rule } from './rules/rule.js';
 import type { Transaction } from './transaction.js';
 import type { TransferDecision } from './transfer-decision.js';
 
@@ -44,6 +45,8 @@ declare module '../../module-host/module-types.js' {
     readonly transactions: readonly Transaction[];
     /** What was decided about transfers, oldest first; suggestions are never stored. */
     readonly transfers: readonly TransferDecision[];
+    /** The categorization rules, in no particular order (C1.3); `orderRules` ranks them. */
+    readonly rules: readonly Rule[];
   }
 
   interface ModuleAccountInput {

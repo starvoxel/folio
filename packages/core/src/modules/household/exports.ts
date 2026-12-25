@@ -60,6 +60,28 @@ export {
   type TransferDestination,
   type TransferOut,
 } from './transfer-decision.js';
+export {
+  compilePattern,
+  MAX_PATTERN_LENGTH,
+  PATTERN_FAILURE,
+  type PatternFailure,
+} from './rules/pattern.js';
+export {
+  CONDITION_KIND,
+  TEXT_MATCH,
+  type Rule,
+  type RuleCondition,
+  type TextMatch,
+} from './rules/rule.js';
+export {
+  createRuleEngine,
+  type RuleEngine,
+  type RuleLine,
+  type RuleMatch,
+  type RuleOutcome,
+  type UnusableRule,
+} from './rules/rule-engine.js';
+export { orderRules, shadowedRules } from './rules/rule-order.js';
 export { lineKey } from './transaction.js';
 export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
 export {
