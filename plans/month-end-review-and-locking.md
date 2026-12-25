@@ -26,6 +26,7 @@ Decisions are AD-3 (close stores each line's treatment and the month's totals), 
 5. _Re-confirmation:_ closing a reopened month with changed balances flags every later locked month; the flagged month shows Re-confirm and its net worth is not trusted until then (M1.11). The balance comparison goes through the net worth seam, so it is inert until N ships.
 6. _The queue is a computed list_ of new merchants, uncategorized lines, unusually large amounts, undismissed suspicious flags and unresolved transfer suggestions, with thresholds in the file (M1.1). Resolving an item recomputes the list; an item sent back to categorizing returns when fixed (M1.3).
 7. _The month tag on every part makes the lock guard real:_ import, rule changes and edits touching a locked month are refused by the guard (M1.7), proven by the existing stub tests becoming real ones.
+8. _A second check backs up the lock guard (AD-4)._ The guard compares the locked months with the months a change set lists in `touchedMonths`, so a planner that leaves one out would change a closed month unnoticed. The domain types therefore refuse on their own to add, change or remove a line dated in a locked month, whatever the change set lists. A refusal here means a planner has a bug; the guard stays the check that people normally meet. Built in milestone 1.
 
 ## Milestones
 
@@ -33,9 +34,9 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ### 1. Month state and the real lock guard
 
-- Does: the shared `months` part schema (state, note, history), the household closed-months part (frozen treatments and totals), the household `CloseParticipant` of the foundation plan (checklist items and `freeze`), and `checkLocks` reading the calendar.
-- Acceptance criteria: a command touching a locked month is refused whatever its source (import, rule save, edit); a file with locked months round-trips byte-identical; domain types also refuse a locked-line edit (AD-4).
-- Verified by: unit tests and the property test over generated change sets.
+- Does: the shared `months` part schema (state, note, history), the household closed-months part (frozen treatments and totals), the household `CloseParticipant` of the foundation plan (checklist items and `freeze`), `checkLocks` reading the calendar, and the second check in the domain types (Approach, point 8).
+- Acceptance criteria: a command touching a locked month is refused whatever its source (import, rule save, edit); a file with locked months round-trips byte-identical; the second check refuses adding, changing or removing a line in a locked month even when the change set leaves that month out of `touchedMonths`, and the model stays unchanged (AD-4).
+- Verified by: unit tests, including one with a deliberately incomplete `touchedMonths`, and the property test over generated change sets.
 
 ### 2. The checklist
 

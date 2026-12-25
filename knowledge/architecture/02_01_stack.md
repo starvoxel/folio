@@ -9,7 +9,7 @@ key_files:
 
 > What each direct dependency is for, and the stack choices not yet installed.
 
-Exact versions live in the `package.json` files and the lockfile, never here, and Dependabot moves them ([02_02_repository_automation.md](02_02_repository_automation.md)). This section names what each direct dependency is for. Add a row when a package of a new kind arrives; a version bump needs no edit.
+Exact versions live in the `package.json` files and the lockfile, and Dependabot moves them ([02_02_repository_automation.md](02_02_repository_automation.md)). Add a row when a package of a new kind arrives; a version bump needs no edit.
 
 ## Installed
 
@@ -40,4 +40,4 @@ Exact versions live in the `package.json` files and the lockfile, never here, an
 
 ## Node and npm
 
-Tooling runs on Node 26 LTS (`.node-version`), always the newest release of that line because Node ships its security fixes as point releases. `engines` accepts Node 22.23.4 and later within npm 12's supported ranges.
+Tooling runs on the newest release of Node 26 LTS (`.node-version`), because Node ships its security fixes as point releases. `engines` accepts Node 22.23.4 and later within npm 12's supported ranges.
