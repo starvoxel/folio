@@ -8,6 +8,7 @@
 
 /** The commands on the household's preferences, with their refusal codes and planners. */
 
+import { GLOBAL_SCOPE } from '../../commands/change-set.js';
 import type { BudgetModel } from '../../budget/model.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
@@ -54,7 +55,7 @@ function planSetTransferWindow(
     parts: [
       {
         kind: HOUSEHOLD_CHANGE.householdPreferences,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before,
         after: { ...before, transferWindowDays: command.days },
       },
