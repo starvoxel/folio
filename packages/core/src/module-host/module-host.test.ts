@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createBudget } from '../budget/create-budget.js';
-import { applyChangeSet, PART_KIND, type ChangeSet } from '../commands/change-set.js';
+import { GLOBAL_SCOPE, PART_KIND, applyChangeSet, type ChangeSet } from '../commands/change-set.js';
 import { auditEntryFor } from '../commands/audit.js';
 import { fixedClock } from '../domain/clock.js';
 import { localDate } from '../domain/local-date.js';
@@ -100,7 +100,9 @@ describe('startModules', () => {
       const registry = startModules([networthModule]);
       const model = createBudget('Home', clock, undefined, registry);
       const changeSet: ChangeSet = {
-        parts: [{ kind: HOUSEHOLD_CHANGE.category, scope: 'global', before: null, after: null }],
+        parts: [
+          { kind: HOUSEHOLD_CHANGE.category, scope: GLOBAL_SCOPE, before: null, after: null },
+        ],
         touchedMonths: [],
       };
       expect(() => applyChangeSet(model, changeSet, registry)).toThrow('category');

@@ -9,7 +9,7 @@
 /** The commands on categories, with their refusal codes and the functions that plan them. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import type { ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
@@ -103,7 +103,7 @@ function planAddCategory(
   return globalChange([
     {
       kind: HOUSEHOLD_CHANGE.category,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: null,
       after: { index: model.categories.length, value: category },
     },
@@ -131,7 +131,7 @@ function planRenameCategory(
   return globalChange([
     {
       kind: HOUSEHOLD_CHANGE.category,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index, value: before },
       after: { index, value: { ...before, name } },
     },
@@ -159,7 +159,7 @@ function planRemoveCategory(
     if (category.id === command.id || category.parentId === command.id) {
       parts.push({
         kind: HOUSEHOLD_CHANGE.category,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: { index, value: category },
         after: null,
       });
@@ -256,7 +256,7 @@ function categoryPart(
 ): ChangePart {
   return {
     kind: HOUSEHOLD_CHANGE.category,
-    scope: 'global',
+    scope: GLOBAL_SCOPE,
     before: before === null || beforeIndex === null ? null : { index: beforeIndex, value: before },
     after: after === null || afterIndex === null ? null : { index: afterIndex, value: after },
   };
