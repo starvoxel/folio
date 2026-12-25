@@ -14,9 +14,10 @@ import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate, yearMonth, yearMonthOf } from '../domain/local-date.js';
 import {
+  GLOBAL_SCOPE,
+  PART_KIND,
   applyChangeSet,
   invertChangeSet,
-  PART_KIND,
   withoutMonths,
   type ChangeSet,
 } from './change-set.js';
@@ -93,7 +94,7 @@ describe('withoutMonths', () => {
         parts: [
           {
             kind: PART_KIND.enabledModules,
-            scope: 'global',
+            scope: GLOBAL_SCOPE,
             before: [],
             after: ['household'],
           },
