@@ -11,6 +11,7 @@
  * analysis flag and transfer treatment beside it (S1.2, S1.4).
  */
 
+import { GLOBAL_SCOPE } from '../../commands/change-set.js';
 import type { BudgetModel } from '../../budget/model.js';
 import type { AccountParticipant, AccountPlan } from '../../commands/account-participant.js';
 import type { Id } from '../../domain/id.js';
@@ -53,7 +54,14 @@ export const HOUSEHOLD_ACCOUNTS: AccountParticipant = {
     const held = settingsOf(model, id);
     return held === null
       ? []
-      : [{ kind: HOUSEHOLD_CHANGE.householdAccount, scope: 'global', before: held, after: null }];
+      : [
+          {
+            kind: HOUSEHOLD_CHANGE.householdAccount,
+            scope: GLOBAL_SCOPE,
+            before: held,
+            after: null,
+          },
+        ];
   },
 };
 
@@ -86,7 +94,7 @@ function planAdd(model: BudgetModel, account: Account, input: HouseholdAccountIn
   return ok([
     {
       kind: HOUSEHOLD_CHANGE.householdAccount,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: null,
       after: { index: model.householdAccounts.length, value },
     },
@@ -121,7 +129,7 @@ function planEdit(
   return ok([
     {
       kind: HOUSEHOLD_CHANGE.householdAccount,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before,
       after: { index: before.index, value: { ...before.value, provider, ...settled.value } },
     },

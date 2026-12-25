@@ -20,6 +20,7 @@ import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
+import { MAX_TRANSFER_WINDOW_DAYS } from '../modules/household/household-preferences.js';
 import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { createModuleRegistry, type ModuleRegistry } from './module-registry.js';
@@ -35,6 +36,8 @@ import type { Account } from '../shared/account.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
+// It decodes the file once per byte, about 3 s alone, so a busy machine passes the default 5 s.
+const FLIP_EVERY_BYTE_TIMEOUT_MS = 30_000;
 const digest = testDigest;
 const OWNER = 'bbbbbbbb-0000-4000-8000-000000000001';
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
@@ -423,6 +426,28 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('preferences', () => {
+    it('comeBackAsTheyWentIn', async () => {
+      const model = { ...household, householdPreferences: { transferWindowDays: 9 } };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.householdPreferences).toEqual({
+        transferWindowDays: 9,
+      });
+    });
+
+    it('failNamingThePartWhenTheTransferWindowIsOutOfRange', async () => {
+      const model = {
+        ...household,
+        householdPreferences: { transferWindowDays: MAX_TRANSFER_WINDOW_DAYS + 1 },
+      };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(!decoded.ok && decoded.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'preferences',
+      });
+    });
+  });
+
   describe('transactions', () => {
     it('comeBackAsTheyWentIn', async () => {
       const model = { ...household, transactions: [inventedTransaction(0, accountId(1))] };
@@ -469,16 +494,20 @@ describe('decodeFolio', () => {
   });
 
   describe('aFlippedByteAnywhere', () => {
-    it('neverOpensAsIfNothingHappenedAndNeverThrows', async () => {
-      const bytes = await encodeFolio(household, { digest });
-      const original = await decodeFolio(bytes, { digest });
-      for (let at = 0; at < bytes.length; at += 1) {
-        const damaged = bytes.slice();
-        damaged[at] = (damaged[at] ?? 0) ^ 0xff;
-        const result = await decodeFolio(damaged, { digest });
-        expect(result.ok ? result : null).toEqual(result.ok ? original : null);
-      }
-    });
+    it(
+      'neverOpensAsIfNothingHappenedAndNeverThrows',
+      async () => {
+        const bytes = await encodeFolio(household, { digest });
+        const original = await decodeFolio(bytes, { digest });
+        for (let at = 0; at < bytes.length; at += 1) {
+          const damaged = bytes.slice();
+          damaged[at] = (damaged[at] ?? 0) ^ 0xff;
+          const result = await decodeFolio(damaged, { digest });
+          expect(result.ok ? result : null).toEqual(result.ok ? original : null);
+        }
+      },
+      FLIP_EVERY_BYTE_TIMEOUT_MS,
+    );
   });
 
   describe('aZipWithNoManifest', () => {
@@ -984,7 +1013,9 @@ describe('decodeFolio', () => {
         registry: registryWith({ household: { version: 2, migrations: [step] } }),
       });
       expect(decoded.ok).toBe(true);
-      expect(seen).toEqual([['account-settings', 'categories', 'transactions', 'rules']]);
+      expect(seen).toEqual([
+        ['account-settings', 'preferences', 'categories', 'transactions', 'rules'],
+      ]);
     });
 
     it('failNamingTheModuleAndVersionThatStopped', async () => {

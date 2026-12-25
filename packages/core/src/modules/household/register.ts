@@ -19,6 +19,7 @@ import {
 } from './commands.js';
 import { enableHousehold } from './enable-household.js';
 import type { HouseholdAccount } from './household-account.js';
+import type { HouseholdPreferences } from './household-preferences.js';
 import { checkHousehold } from './model-check.js';
 import { HOUSEHOLD_MODULE } from './module-name.js';
 import { HOUSEHOLD_DECLARATIONS } from './parts.js';
@@ -36,6 +37,7 @@ declare module '../../module-host/module-types.js' {
   interface ModuleFields {
     /** Household settings by account id; an account may have none. */
     readonly householdAccounts: readonly HouseholdAccount[];
+    readonly householdPreferences: HouseholdPreferences;
     readonly categories: readonly Category[];
     /** The transactions (AD-6), in the order they were added. */
     readonly transactions: readonly Transaction[];

@@ -8,26 +8,35 @@
 
 /** The household module's kinds of change part: what each holds, and how it is applied and audited. */
 
-import { recorded } from '../../commands/audited-entity.js';
+import { recorded, unrecorded } from '../../commands/audited-entity.js';
 import type { ModuleChangeHandlers } from '../../commands/change-handler.js';
-import { replaceIn, type EntityChange } from '../../commands/change-set.js';
+import { replaceIn, type EntityChange, type GLOBAL_SCOPE } from '../../commands/change-set.js';
 import type { YearMonth } from '../../domain/local-date.js';
 import type { Money } from '../../domain/money.js';
 import type { Category } from './category.js';
 import type { HouseholdAccount, TransferTreatment } from './household-account.js';
+import type { HouseholdPreferences } from './household-preferences.js';
 import type { Transaction } from './transaction.js';
 
 /** The kinds of the module's change parts. */
 export const HOUSEHOLD_CHANGE = {
   householdAccount: 'householdAccount',
+  householdPreferences: 'householdPreferences',
   category: 'category',
   transaction: 'transaction',
 } as const;
 
-/** What each kind holds. Categories and account settings are global; a transaction has a month. */
+/** What each kind holds. Only a transaction has a month; the others are global. */
 export interface HouseholdChanges {
-  readonly householdAccount: { readonly scope: 'global' } & EntityChange<HouseholdAccount>;
-  readonly category: { readonly scope: 'global' } & EntityChange<Category>;
+  readonly householdAccount: {
+    readonly scope: typeof GLOBAL_SCOPE;
+  } & EntityChange<HouseholdAccount>;
+  readonly householdPreferences: {
+    readonly scope: typeof GLOBAL_SCOPE;
+    readonly before: HouseholdPreferences;
+    readonly after: HouseholdPreferences;
+  };
+  readonly category: { readonly scope: typeof GLOBAL_SCOPE } & EntityChange<Category>;
   readonly transaction: { readonly scope: YearMonth } & EntityChange<Transaction>;
 }
 
@@ -52,6 +61,10 @@ export const HOUSEHOLD_CHANGES: Pick<ModuleChangeHandlers, keyof HouseholdChange
         includeInAnalysis: settings.includeInAnalysis,
         transferTreatment: settings.transferTreatment,
       })),
+  },
+  [HOUSEHOLD_CHANGE.householdPreferences]: {
+    apply: (model, part) => ({ ...model, householdPreferences: part.after }),
+    audit: unrecorded,
   },
   [HOUSEHOLD_CHANGE.category]: {
     apply: (model, part) => ({ ...model, categories: replaceIn(model.categories, part) }),

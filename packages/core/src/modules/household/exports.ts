@@ -32,6 +32,24 @@ export {
   type KnownBalance,
   type PostedAmount,
 } from './account-balance.js';
+export {
+  PREFERENCE_COMMAND,
+  PREFERENCE_FAILURE,
+  type PreferenceCommand,
+} from './preference-commands.js';
+export {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  MAX_TRANSFER_WINDOW_DAYS,
+  type HouseholdPreferences,
+} from './household-preferences.js';
+export {
+  suggestPairs,
+  undecidedLines,
+  type FileLine,
+  type PairableLine,
+  type PairSearch,
+  type PairSuggestion,
+} from './suggest-pairs.js';
 export { CATEGORY_COMMAND, CATEGORY_FAILURE, type CategoryCommand } from './category-commands.js';
 export {
   TRANSACTION_COMMAND,
