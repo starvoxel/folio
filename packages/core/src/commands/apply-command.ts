@@ -19,7 +19,13 @@ import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok, type Result } from '../support/result.js';
 import type { AccountParticipant, AccountPlan } from './account-participant.js';
-import { applyChangeSet, PART_KIND, type ChangePart, type ChangeSet } from './change-set.js';
+import {
+  GLOBAL_SCOPE,
+  PART_KIND,
+  applyChangeSet,
+  type ChangePart,
+  type ChangeSet,
+} from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
 import type {
   Command,
@@ -204,7 +210,7 @@ function planAddAccount(
   const parts: ChangePart[] = [
     {
       kind: PART_KIND.account,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: null,
       after: { index: model.accounts.length, value: account },
     },
@@ -249,7 +255,7 @@ function planUpdateAccount(
   const parts: ChangePart[] = [
     {
       kind: PART_KIND.account,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index, value: before },
       after: { index, value: after },
     },
@@ -301,7 +307,7 @@ function planArchive(
     [
       {
         kind: PART_KIND.account,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: { index, value: before },
         after: { index, value: { ...before, archivePeriods } },
       },
@@ -344,7 +350,7 @@ function planDeleteAccount(
     return err({ code: FAILURE.referencedByModule, modules });
   }
   const parts: ChangePart[] = [
-    { kind: PART_KIND.account, scope: 'global', before: { index, value: before }, after: null },
+    { kind: PART_KIND.account, scope: GLOBAL_SCOPE, before: { index, value: before }, after: null },
   ];
   const removed = context.registry.definitions.flatMap(
     ({ accounts }) => accounts?.remove(model, before.id) ?? [],
@@ -397,7 +403,7 @@ function planSetStartingBalance(
   return changeSet([
     {
       kind: PART_KIND.account,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index, value: account },
       after: { index, value: { ...account, startingBalance } },
     },
@@ -429,7 +435,7 @@ function planDateStartingBalance(
     [
       {
         kind: PART_KIND.account,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: { index, value: account },
         after: {
           index,
