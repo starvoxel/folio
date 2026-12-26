@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, type ReactElement } from 'react';
 
-import { describeImportFailure } from '@folio/core';
+import { describeImportFailure, hasUnlistedColumn } from '@folio/core';
 
 import { testIds } from '../../../app/test-ids.js';
 import {
@@ -101,6 +101,9 @@ export function MappingContent(props: MappingContentProps): ReactElement {
         }}
         testId={ids.samples}
       />
+      {form.hasHeaderRow && hasUnlistedColumn(table) && (
+        <SecondaryText>{MAPPING_TEXT.unlisted}</SecondaryText>
+      )}
       <DateFields {...fields} />
       <DescriptionFields {...fields} />
       <AmountFields {...fields} />

@@ -101,6 +101,8 @@ export const MAPPING_TEXT = {
   samples: 'What the columns hold',
   column: 'Column',
   sampleRows: ['First row', 'Second row', 'Third row'],
+  unlisted:
+    'Some columns are not listed, because they have no name or share one. To use one of them, give it its own name in the file, then choose the file again.',
   columnAt: (position: number): string => `Column ${String(position)}`,
   notReady: 'Correct the fields marked above to go on.',
   unreadable: (reason: string): string =>

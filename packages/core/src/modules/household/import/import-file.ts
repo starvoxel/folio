@@ -12,6 +12,7 @@
  */
 
 import { err, ok, type Result } from '../../../support/result.js';
+import { seemsToNameColumns } from './column-mapping.js';
 import { readCsv, type CsvTable } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider } from './detect-provider.js';
 import { IMPORT_FAILURE_CODE, importFailure, type ImportFailure } from './import-failures.js';
@@ -56,9 +57,23 @@ export function readImportFile(
  * @param bytes - The file's bytes.
  * @returns The file as a table, or why it is not one.
  */
-export function readImportTable(bytes: Uint8Array): Result<CsvTable, ImportFailure> {
+function readImportTable(bytes: Uint8Array): Result<CsvTable, ImportFailure> {
   const text = decodeCsvBytes(bytes);
   return text.ok ? readCsv(text.value) : text;
+}
+
+/**
+ * Read a file no profile fits, for a person to say what its columns are (I1.4). Without a line of
+ * column names, what is above the first full row may be text or a transaction, so it is refused
+ * rather than left out.
+ * @param bytes - The file's bytes.
+ * @returns The file as a table, or why its columns cannot be matched.
+ */
+export function readTableToMatch(bytes: Uint8Array): Result<CsvTable, ImportFailure> {
+  const table = readImportTable(bytes);
+  return table.ok && table.value.preamble.length > 0 && !seemsToNameColumns(table.value)
+    ? err(importFailure(IMPORT_FAILURE_CODE.textAboveRows))
+    : table;
 }
 
 /**

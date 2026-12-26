@@ -12,7 +12,7 @@ import {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   IMPORT_FAILURE_CODE,
   NULL_SEAMS,
-  readImportTable,
+  readTableToMatch,
   stageForAccount,
 } from '@folio/core';
 import { describe, expect, it } from 'vitest';
@@ -60,7 +60,7 @@ const BUDGET: MappingBudget = {
  * @returns The step that asks what its columns are.
  */
 function mappingOf(text: string): MappingStep {
-  const table = readImportTable(asciiBytes(text));
+  const table = readTableToMatch(asciiBytes(text));
   const file = { path: '/data/bank.csv', name: 'bank.csv' };
   const flow = !table.ok
     ? IMPORT_START

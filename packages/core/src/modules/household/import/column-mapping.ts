@@ -17,9 +17,6 @@ import { parseDateCell } from './date-parsing.js';
 import { collapseSpaces, sameColumn } from './header-matching.js';
 import { DATE_FORMAT } from './provider-profile.js';
 
-/** How many rows of the file show what a column holds. */
-export const SAMPLE_ROWS = 3;
-
 /** A column a person can choose. */
 export interface FileColumn {
   readonly name: string;
@@ -29,36 +26,59 @@ export interface FileColumn {
 
 /**
  * Tell whether a file seems to name its columns. A first line that holds a date or an amount is a
- * transaction; a file with other text above its columns is taken to name them.
+ * transaction.
  * @param table - The file.
  * @returns True when its first line reads as column names.
  */
 export function seemsToNameColumns(table: CsvTable): boolean {
-  return table.preamble.length > 0 || !table.header.fields.some(isValue);
+  return !table.header.fields.some(isValue);
 }
 
 /**
- * List the columns a person can choose from. An empty name, or one that repeats, is left out, since
- * a profile finds a column by the first header with its name.
+ * List the columns a person can choose from, without those `hasUnlistedColumn` looks for.
  * @param table - The file.
  * @param hasHeaderRow - Whether its first line names the columns.
+ * @param sampleCount - How many of the first rows to show cells from.
  * @param nameOf - Names the column at a position, counted from 1, when the file does not.
  * @returns The columns, in the order of the file.
  */
 export function fileColumns(
   table: CsvTable,
   hasHeaderRow: boolean,
+  sampleCount: number,
   nameOf: (position: number) => string,
 ): readonly FileColumn[] {
   const names = table.header.fields.map((cell, index) =>
     hasHeaderRow ? collapseSpaces(cell) : nameOf(index + 1),
   );
-  const rows = (hasHeaderRow ? table.rows : [table.header, ...table.rows]).slice(0, SAMPLE_ROWS);
+  const rows = (hasHeaderRow ? table.rows : [table.header, ...table.rows]).slice(0, sampleCount);
   return names.flatMap((name, index) =>
-    name === '' || names.findIndex((other) => sameColumn(other, name)) !== index
-      ? []
-      : [{ name, samples: rows.map((row) => row.fields[index] ?? '') }],
+    isListed(names, index) ? [{ name, samples: rows.map((row) => row.fields[index] ?? '') }] : [],
   );
+}
+
+/**
+ * Tell whether a file that names its columns has one a person cannot choose: a profile finds a
+ * column by the first header with its name, so one with no name or a repeated one is never found.
+ * @param table - The file.
+ * @returns True when such a column has something in it.
+ */
+export function hasUnlistedColumn(table: CsvTable): boolean {
+  const names = table.header.fields.map(collapseSpaces);
+  return names.some(
+    (_name, index) =>
+      !isListed(names, index) && table.rows.some((row) => row.fields[index]?.trim() !== ''),
+  );
+}
+
+/**
+ * @param names - The names of a file's columns.
+ * @param index - The place of one, from 0.
+ * @returns True when it has a name and is the first with it.
+ */
+function isListed(names: readonly string[], index: number): boolean {
+  const name = names[index] ?? '';
+  return name !== '' && names.findIndex((other) => sameColumn(other, name)) === index;
 }
 
 /**

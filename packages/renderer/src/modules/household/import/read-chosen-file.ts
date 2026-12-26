@@ -16,7 +16,7 @@ import {
   IMPORT_FAILURE_CODE,
   ok,
   readImportFile,
-  readImportTable,
+  readTableToMatch,
   type Digest,
   type ProviderProfile,
   type Result,
@@ -61,10 +61,10 @@ export async function readChosenFile(
     return ok({ name: file.name, hash: await digest(bytes), contents: contents.value });
   }
   if (contents.error.code === IMPORT_FAILURE_CODE.unknownLayout) {
-    const table = readImportTable(bytes);
-    if (table.ok) {
-      return ok({ name: file.name, hash: await digest(bytes), table: table.value });
-    }
+    const table = readTableToMatch(bytes);
+    return table.ok
+      ? ok({ name: file.name, hash: await digest(bytes), table: table.value })
+      : err({ kind: FILE_PROBLEM_KIND.invalid, failure: table.error });
   }
   return err({ kind: FILE_PROBLEM_KIND.invalid, failure: contents.error });
 }
