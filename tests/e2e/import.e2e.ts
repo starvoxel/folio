@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { findPackagedApp } from './support/app-path.js';
-import { dropFiles } from './support/drop-files.js';
+import { dragFilesOver, dropFiles, endDrag } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
 
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
@@ -214,14 +214,23 @@ test.describe('packagedAppImport', () => {
   });
 
   test.describe('aFileDroppedWithNoDialogOpen', () => {
-    test('opensTheDialogWithFocusInIt', async () => {
+    test('isAnnouncedWhileDraggedThenOpensTheDialogWithFocusInIt', async () => {
       running = await launchApp(findPackagedApp(), {
         userDataDirectory,
         environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
       });
       const { page } = running;
+      const overlay = page.getByTestId('import-drop-overlay');
+      await dragFilesOver(page, [BANK_FILE]);
+      await expect(overlay).toContainText('No budget is open');
+      await endDrag(page);
+      await expect(overlay).toHaveCount(0);
+
       await createBudget(page, 'EQ Bank');
+      await dragFilesOver(page, [BANK_FILE]);
+      await expect(overlay).toContainText('Drop CSV files to import them');
       await dropFiles(page, [BANK_FILE]);
+      await expect(overlay).toHaveCount(0);
       await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
       await page.keyboard.press('Tab');
       expect(await page.evaluate(() => window.__folio?.getState().dialog.focusInside)).toBe(true);

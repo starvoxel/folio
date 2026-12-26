@@ -91,7 +91,7 @@ export interface UiModuleHost {
   readonly addAccountFact: (fact: AccountFact) => void;
   /** A card under an account's own on its detail view, shown while the module is on. */
   readonly addAccountCard: (component: ComponentType<AccountCardProps>) => void;
-  /** A dialog the app draws over every page; it shows nothing until the app state opens it. */
+  /** A layer the app draws over every page, such as a dialog; it shows nothing until needed. */
   readonly addDialog: (component: ComponentType) => void;
   /** A section of the Settings page, shown while the module is on in the open budget. */
   readonly addSettingsSection: (section: ModuleSettingsSection) => void;
