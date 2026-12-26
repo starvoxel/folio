@@ -48,7 +48,8 @@ import { MAPPING_TEXT } from './import-messages.js';
  * @returns The columns, with what their first rows hold.
  */
 export function shownColumns(table: CsvTable, hasHeaderRow: boolean): readonly FileColumn[] {
-  return fileColumns(table, hasHeaderRow, MAPPING_TEXT.columnAt);
+  const { sampleRows, columnAt } = MAPPING_TEXT;
+  return fileColumns(table, hasHeaderRow, sampleRows.length, columnAt);
 }
 
 /**

@@ -11,10 +11,14 @@ import { describe, expect, it } from 'vitest';
 import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
-import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import {
+  DEBIT_CREDIT_CSV,
+  SIGNED_CSV,
+  SIGNED_PROFILE,
+} from '#tests/support/csv-import-profiles.js';
 import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
-import { readImportFile, readImportTable, readWithProfile } from './import-file.js';
+import { readImportFile, readTableToMatch, readWithProfile } from './import-file.js';
 import { IMPORT_FAILURE_CODE } from './import-failures.js';
 import {
   AMOUNT_KIND,
@@ -71,7 +75,7 @@ describe('readImportFile', () => {
 });
 
 describe('readWithProfile', () => {
-  const table = unwrapResult(readImportTable(bytesOf(unmatchedCsv)));
+  const table = unwrapResult(readTableToMatch(bytesOf(unmatchedCsv)));
   const mapped = ownProfile('own-1', {
     name: 'My credit union',
     layout: { kind: LAYOUT_KIND.header, headers: ['Posting', 'Details', 'Value'] },
@@ -99,6 +103,26 @@ describe('readWithProfile', () => {
         ok: false,
         error: { code: IMPORT_FAILURE_CODE.badDate, row: 2, column: 'Posting' },
       });
+    });
+  });
+});
+
+describe('readTableToMatch', () => {
+  describe('otherLinesAboveUnnamedColumns', () => {
+    it.each([
+      ['aTitle', 'Account 1234\n2026-01-02,Cafe,-1.00\n2026-01-03,Shop,2.00\n'],
+      ['aShorterRow', '2026-01-02,Cafe\n2026-01-02,Cafe,-1.00\n2026-01-03,Shop,2.00\n'],
+    ])('isRefusedSoThatNoRowGoesMissing', (_name, text) => {
+      expect(readTableToMatch(bytesOf(text))).toEqual({
+        ok: false,
+        error: { code: IMPORT_FAILURE_CODE.textAboveRows },
+      });
+    });
+  });
+
+  describe('otherLinesAboveNamedColumns', () => {
+    it('isRead', () => {
+      expect(readTableToMatch(bytesOf(DEBIT_CREDIT_CSV)).ok).toBe(true);
     });
   });
 });

@@ -425,6 +425,55 @@ describe('ImportLauncher', () => {
       chooseAccount(IMPORT_ACCOUNT.unset.name);
       fireEvent.click(importButton());
       expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      drop(opened, [[TD_FILE, NO_HEADER_CSV.replaceAll('2026-12-0', '2026-12-1')]]);
+      fireEvent.click(importButton());
+      expect((await screen.findByTestId(ids.provider)).textContent).toBe(NEW_FORMAT);
+    });
+
+    it('readsOneWithTextAboveItsColumnNames', async () => {
+      await chooseFile(await openDialog(), `Account 1234\n${unmatchedCsv}`);
+      expect(screen.queryByTestId(mapping.field('hasHeaderRow'))).toBeNull();
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.provider).textContent).toContain(NEW_FORMAT);
+    });
+
+    it('refusesOneWithTextAboveATransactionRatherThanLosingIt', async () => {
+      await chooseFile(await openDialog(), `Account 1234\n${NO_HEADER_CSV}`);
+      const text = screen.getByTestId(ids.fileProblem).textContent;
+      expect(text).toContain('no line with the column names');
+    });
+
+    it('saysWhenAColumnCannotBeChosen', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, unmatchedCsv);
+      expect(screen.queryByText(MAPPING_TEXT.unlisted)).toBeNull();
+      fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
+      await chooseFile(opened, 'When,What,Amount,Amount\n2026-12-01,Cafe,1.00,2.00\n');
+      expect(screen.getByText(MAPPING_TEXT.unlisted)).toBeDefined();
+    });
+
+    it('canBeImportedAgainAfterARefusalWithTheFormatSavedOnce', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, unmatchedCsv);
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      chooseAccount(IMPORT_ACCOUNT.unset.name);
+      const { id } = IMPORT_ACCOUNT.unset;
+      const on = localDate('2026-12-24');
+      act(() => {
+        opened.documents.current?.dispatch({ kind: COMMAND_KIND.archiveAccount, id, on });
+      });
+      fireEvent.click(importButton());
+      expect(screen.queryByTestId(ids.added)).toBeNull();
+      act(() => {
+        opened.documents.current?.dispatch({ kind: COMMAND_KIND.unarchiveAccount, id, on });
+      });
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      const model = opened.documents.current?.store.getState().model;
+      expect(model?.householdPreferences.providerProfiles).toHaveLength(1);
+      expect(model?.transactions).toHaveLength(2);
     });
 
     it('saysWhatToCorrectUnderTheFields', async () => {
