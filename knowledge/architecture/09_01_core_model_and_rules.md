@@ -28,6 +28,7 @@ key_files:
   - packages/core/src/modules/household/import/confirm-import.ts
   - packages/renderer/src/modules/household/import/import-flow.ts
   - packages/renderer/src/modules/household/import/mapping-step.ts
+  - packages/renderer/src/modules/household/import/drop-outcome.ts
   - packages/renderer/src/modules/household/import/import-launcher.tsx
   - packages/renderer/src/modules/household/import/import-queue.ts
   - packages/renderer/src/modules/household/import/import-step.tsx

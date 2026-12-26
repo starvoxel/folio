@@ -19,6 +19,7 @@ key_files:
   - apps/desktop/src/main/menu-automation.ts
   - apps/desktop/src/main/dropped-files.ts
   - apps/desktop/src/preload/file-drops.ts
+  - packages/renderer/src/modules/household/import/use-file-drag.ts
   - apps/desktop/src/main/close-guard.ts
 ---
 
