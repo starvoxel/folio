@@ -37,6 +37,7 @@ export {
 export {
   PREFERENCE_COMMAND,
   PREFERENCE_FAILURE,
+  isProfileNameTaken,
   type PreferenceCommand,
   type PreferenceFailureCode,
 } from './preference-commands.js';
@@ -95,7 +96,14 @@ export {
 } from './import/import-account.js';
 export { sameColumn } from './import/header-matching.js';
 export { formatNameList, parseNameList } from './import/name-list.js';
-export { readImportFile, type ImportFile } from './import/import-file.js';
+export {
+  readImportFile,
+  readImportTable,
+  readWithProfile,
+  type ImportFile,
+} from './import/import-file.js';
+export { fileColumns, seemsToNameColumns, type FileColumn } from './import/column-mapping.js';
+export type { CsvTable } from './import/csv-reader.js';
 export {
   IMPORT_FAILURE_CODE,
   STAGING_FAILURE_MESSAGES,
@@ -111,10 +119,13 @@ export {
   DATE_FORMAT,
   isOwnProfile,
   originOf,
+  ownProfile,
+  ownProfileId,
   LAYOUT_KIND,
   layoutColumns,
   MONEY_OUT_SIGN,
   type DateFormat,
+  type ProfileContents,
   type ProviderProfile,
 } from './import/provider-profile.js';
 export {
