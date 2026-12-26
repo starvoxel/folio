@@ -14,10 +14,19 @@
  * @returns The folded name.
  */
 export function foldHeader(name: string): string {
+  return collapseSpaces(name.toLowerCase());
+}
+
+/**
+ * Trim a name and collapse its inner whitespace, line breaks included, to one space.
+ * @param name - A header cell.
+ * @returns The name on one line.
+ */
+export function collapseSpaces(name: string): string {
   const words: string[] = [];
   let word = '';
   // A character loop, not a regular expression: header cells are untrusted file text.
-  for (const char of name.toLowerCase()) {
+  for (const char of name) {
     if (char.trim() === '') {
       words.push(word);
       word = '';

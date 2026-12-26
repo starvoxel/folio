@@ -119,6 +119,27 @@ export function isOwnProfile(profile: Pick<ProviderProfile, 'id'>): boolean {
   return profile.id.startsWith(OWN_PROFILE_PREFIX);
 }
 
+/** A profile without its identity and origin, which editing never changes. */
+export type ProfileContents = Omit<ProviderProfile, 'id' | 'version' | 'copiedFrom'>;
+
+/**
+ * @param ids - Supplies the random part.
+ * @returns The id of a new profile of the household's own.
+ */
+export function ownProfileId(ids: IdSource): string {
+  return `${OWN_PROFILE_PREFIX}${ids()}`;
+}
+
+/**
+ * Make a profile of the household's own that copies none.
+ * @param id - Its id, from `ownProfileId`.
+ * @param contents - Its name and how it reads a file.
+ * @returns The profile.
+ */
+export function ownProfile(id: string, contents: ProfileContents): ProviderProfile {
+  return { version: PROFILE_FORMAT_VERSION, id, ...contents };
+}
+
 /**
  * Copy a profile for the household to change.
  * @param profile - The profile to copy.
@@ -133,7 +154,7 @@ export function copyProfile(
 ): ProviderProfile {
   return {
     ...profile,
-    id: `${OWN_PROFILE_PREFIX}${ids()}`,
+    id: ownProfileId(ids),
     name,
     copiedFrom: originOf(profile),
   };
