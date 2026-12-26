@@ -63,7 +63,7 @@ export const IMPORT_FAILURE_MESSAGES: Readonly<Record<ImportFailureCode, string>
   severalLayouts:
     'More than one bank file format fits this file. Delete or change one of them in Settings, then import again.',
   textAboveRows:
-    'The file has other lines above its transactions and no line with the column names. Delete those lines from the file, then import it again.',
+    'The file has other lines above its transactions and no line with the column names. Correct any of those lines that is a transaction, delete the others, then import the file again.',
 };
 
 /**
