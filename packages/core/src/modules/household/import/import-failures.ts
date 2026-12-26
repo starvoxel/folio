@@ -29,6 +29,7 @@ export const IMPORT_FAILURE_CODE = {
   noAmount: 'noAmount',
   unknownLayout: 'unknownLayout',
   severalLayouts: 'severalLayouts',
+  textAboveRows: 'textAboveRows',
 } as const;
 
 /** One of the codes in `IMPORT_FAILURE_CODE`. */
@@ -61,6 +62,8 @@ export const IMPORT_FAILURE_MESSAGES: Readonly<Record<ImportFailureCode, string>
   unknownLayout: 'Folio does not recognise the columns in this file.',
   severalLayouts:
     'More than one bank file format fits this file. Delete or change one of them in Settings, then import again.',
+  textAboveRows:
+    'The file has other lines above its transactions and no line with the column names. Delete those lines from the file, then import it again.',
 };
 
 /**

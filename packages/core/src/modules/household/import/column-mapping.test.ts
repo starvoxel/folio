@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEBIT_CREDIT_CSV } from '#tests/support/csv-import-profiles.js';
 import { unwrapResult } from '../../../support/result.js';
-import { fileColumns, SAMPLE_ROWS, seemsToNameColumns } from './column-mapping.js';
+import { fileColumns, hasUnlistedColumn, seemsToNameColumns } from './column-mapping.js';
 import { readCsv, type CsvTable } from './csv-reader.js';
 
 const NAMED = 'When,How  much,When,\n2026-01-02,-1.00,x,y\n2026-01-03,2.00,x,y\n';
@@ -47,8 +47,9 @@ describe('seemsToNameColumns', () => {
   });
 
   describe('otherTextAboveTheColumns', () => {
-    it('isTrue', () => {
+    it('changesNothing', () => {
       expect(seemsToNameColumns(tableOf(DEBIT_CREDIT_CSV))).toBe(true);
+      expect(seemsToNameColumns(tableOf(`Account 1234\n${UNNAMED}`))).toBe(false);
     });
   });
 });
@@ -56,7 +57,7 @@ describe('seemsToNameColumns', () => {
 describe('fileColumns', () => {
   describe('aFileThatNamesThem', () => {
     it('listsEachNameOnceWithItsFirstCells', () => {
-      expect(fileColumns(tableOf(NAMED), true, placeName)).toEqual([
+      expect(fileColumns(tableOf(NAMED), true, 3, placeName)).toEqual([
         { name: 'When', samples: ['2026-01-02', '2026-01-03'] },
         { name: 'How much', samples: ['-1.00', '2.00'] },
       ]);
@@ -65,15 +66,34 @@ describe('fileColumns', () => {
 
   describe('aFileThatDoesNot', () => {
     it('namesThemByPlaceAndSamplesTheFirstLineToo', () => {
-      const [first] = fileColumns(tableOf(UNNAMED), false, placeName);
+      const [first] = fileColumns(tableOf(UNNAMED), false, 3, placeName);
       expect(first).toEqual({ name: 'Column 1', samples: ['2026-01-02', '2026-01-03'] });
     });
   });
 
   describe('aLongFile', () => {
     it('samplesOnlyTheFirstRows', () => {
-      const long = `A,B\n${'1,2\n'.repeat(SAMPLE_ROWS + 1)}`;
-      expect(fileColumns(tableOf(long), true, placeName)[0]?.samples).toHaveLength(SAMPLE_ROWS);
+      const long = `A,B\n${'1,2\n'.repeat(4)}`;
+      expect(fileColumns(tableOf(long), true, 3, placeName)[0]?.samples).toHaveLength(3);
+    });
+  });
+});
+
+describe('hasUnlistedColumn', () => {
+  describe('aRepeatedOrMissingName', () => {
+    it('isTrueWhenTheColumnHoldsSomething', () => {
+      expect(hasUnlistedColumn(tableOf('When,Amount,Amount\n1,2,3\n'))).toBe(true);
+      expect(hasUnlistedColumn(tableOf('When,Amount,\n1,2,3\n'))).toBe(true);
+    });
+
+    it('isFalseWhenTheColumnIsEmpty', () => {
+      expect(hasUnlistedColumn(tableOf('When,Amount,\n1,2,\n'))).toBe(false);
+    });
+  });
+
+  describe('aNameForEachColumn', () => {
+    it('isFalse', () => {
+      expect(hasUnlistedColumn(tableOf('When,Amount\n1,2\n'))).toBe(false);
     });
   });
 });

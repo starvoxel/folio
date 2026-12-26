@@ -98,11 +98,16 @@ export { sameColumn } from './import/header-matching.js';
 export { formatNameList, parseNameList } from './import/name-list.js';
 export {
   readImportFile,
-  readImportTable,
+  readTableToMatch,
   readWithProfile,
   type ImportFile,
 } from './import/import-file.js';
-export { fileColumns, seemsToNameColumns, type FileColumn } from './import/column-mapping.js';
+export {
+  fileColumns,
+  hasUnlistedColumn,
+  seemsToNameColumns,
+  type FileColumn,
+} from './import/column-mapping.js';
 export type { CsvTable } from './import/csv-reader.js';
 export {
   IMPORT_FAILURE_CODE,
