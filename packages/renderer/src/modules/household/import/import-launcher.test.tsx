@@ -8,10 +8,12 @@
 
 // @vitest-environment jsdom
 import {
+  COMMAND_KIND,
   decodeFolio,
   fixedClock,
   localDate,
   STAGING_FAILURE_MESSAGES,
+  type BudgetModel,
   type Id,
   HOUSEHOLD_MODULE,
 } from '@folio/core';
@@ -29,6 +31,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import tdCsv from '#tests/fixtures/csv/providers/td.csv?raw';
+import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
 import {
   asciiBytes,
   countingIds,
@@ -54,10 +57,14 @@ import { createHostSession } from '../../../session/host-session.js';
 import { minutesToMs } from '../../../session/save-timing.js';
 import { webDigest } from '../../../session/web-digest.js';
 import { AppRoot } from '../../../ui/fluent/index.js';
+import { PROFILE_PROBLEM_TEXT } from '../settings/settings-messages.js';
 import { ImportLauncher } from './import-launcher.js';
-import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
+import { IMPORT_TEXT, MAPPING_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 
 const ids = testIds.importCsv;
+const { mapping } = ids;
+const NEW_FORMAT = 'My credit union';
+const NO_HEADER_CSV = '2026-12-03,Cafe,-4.50\n2026-12-04,Shop,-12.00\n';
 const BANK_FILE: FileRef = { path: '/data/eq-bank.csv', name: 'eq-bank.csv' };
 const BUDGET_FILE: FileRef = { path: '/data/Household.folio', name: 'Household.folio' };
 const TD_FILE: FileRef = { path: '/data/td.csv', name: 'td.csv' };
@@ -197,8 +204,29 @@ async function chooseFile(opened: Opened, text: string): Promise<void> {
  * @param name - The account's name.
  */
 function chooseAccount(name: string): void {
-  fireEvent.click(screen.getByTestId(ids.account));
+  choose(ids.account, name);
+}
+
+/**
+ * Choose an option in a list.
+ * @param testId - The list's test id.
+ * @param name - The option's label.
+ */
+function choose(testId: string, name: string): void {
+  fireEvent.click(screen.getByTestId(testId));
   fireEvent.click(screen.getByRole('option', { name }));
+}
+
+/**
+ * Say what each column of a file Folio does not know is, without going on.
+ * @param columns - The names of its date, description and amount columns.
+ */
+function matchColumns(columns: readonly [string, string, string]): void {
+  const [date, description, amount] = columns;
+  fireEvent.change(screen.getByTestId(mapping.field('name')), { target: { value: NEW_FORMAT } });
+  choose(mapping.field('dateColumn'), date);
+  fireEvent.click(screen.getByLabelText(description));
+  choose(mapping.field('amountColumn'), amount);
 }
 
 /** @returns The dialog's Import button. */
@@ -210,6 +238,7 @@ beforeEach(() => {
   // jsdom lays nothing out; without heights the table would have no rows in view.
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(34);
+  Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
@@ -333,6 +362,167 @@ describe('ImportLauncher', () => {
       expect(text).toContain('Row 4');
       expect(text).not.toContain('2026/12-15');
       expect(importButton().disabled).toBe(true);
+    });
+  });
+
+  describe('aFileFolioDoesNotKnow', () => {
+    const COLUMNS = ['Posting', 'Details', 'Value'] as const;
+
+    it('asksWhatItsColumnsAreAndSavesTheFormatOnlyAtImport', async () => {
+      const opened = await openDialog();
+      const current = (): BudgetModel | undefined =>
+        opened.documents.current?.store.getState().model;
+      const before = current();
+      await chooseFile(opened, unmatchedCsv);
+      expect(screen.getByText(MAPPING_TEXT.progress)).toBeDefined();
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.provider).textContent).toContain(NEW_FORMAT);
+      expect(screen.getByText(MAPPING_TEXT.progressCheck)).toBeDefined();
+      chooseAccount(IMPORT_ACCOUNT.unset.name);
+      expect(current()).toBe(before);
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      expect(current()?.householdPreferences.providerProfiles).toMatchObject([
+        { name: NEW_FORMAT },
+      ]);
+      expect(current()?.transactions).toHaveLength(2);
+    });
+
+    it('isKnownTheNextTime', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, unmatchedCsv);
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      chooseAccount(IMPORT_ACCOUNT.unset.name);
+      fireEvent.click(importButton());
+      drop(opened, [[TD_FILE, unmatchedCsv.replaceAll('2026-12-0', '2026-12-1')]]);
+      fireEvent.click(importButton());
+      expect((await screen.findByTestId(ids.provider)).textContent).toBe(NEW_FORMAT);
+      expect(screen.getByTestId(ids.account).textContent).toContain(IMPORT_ACCOUNT.unset.name);
+    });
+
+    it('keepsTheAnswersWhenComingBackFromThePreview', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, unmatchedCsv);
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
+      const name = screen.getByTestId<HTMLInputElement>(mapping.field('name'));
+      expect(name.value).toBe(NEW_FORMAT);
+      expect(screen.getByTestId(mapping.field('dateColumn')).textContent).toContain('Posting');
+      fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
+      expect(screen.getByTestId(ids.chooseFile)).toBeDefined();
+    });
+
+    it('readsOneThatStartsWithATransaction', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, NO_HEADER_CSV);
+      const isNamed = screen.getByTestId<HTMLInputElement>(mapping.field('hasHeaderRow'));
+      expect(isNamed.checked).toBe(false);
+      matchColumns(['Column 1', 'Column 2', 'Column 3']);
+      fireEvent.click(importButton());
+      chooseAccount(IMPORT_ACCOUNT.unset.name);
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      drop(opened, [[TD_FILE, NO_HEADER_CSV.replaceAll('2026-12-0', '2026-12-1')]]);
+      fireEvent.click(importButton());
+      expect((await screen.findByTestId(ids.provider)).textContent).toBe(NEW_FORMAT);
+    });
+
+    it('readsOneWithTextAboveItsColumnNames', async () => {
+      await chooseFile(await openDialog(), `Account 1234\n${unmatchedCsv}`);
+      expect(screen.queryByTestId(mapping.field('hasHeaderRow'))).toBeNull();
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.provider).textContent).toContain(NEW_FORMAT);
+    });
+
+    it('refusesOneWithTextAboveATransactionRatherThanLosingIt', async () => {
+      await chooseFile(await openDialog(), `Account 1234\n${NO_HEADER_CSV}`);
+      const text = screen.getByTestId(ids.fileProblem).textContent;
+      expect(text).toContain('no line with the column names');
+    });
+
+    it('saysWhenAColumnCannotBeChosen', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, unmatchedCsv);
+      expect(screen.queryByText(MAPPING_TEXT.unlisted)).toBeNull();
+      fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
+      await chooseFile(opened, 'When,What,Amount,Amount\n2026-12-01,Cafe,1.00,2.00\n');
+      expect(screen.getByText(MAPPING_TEXT.unlisted)).toBeDefined();
+    });
+
+    it('canBeImportedAgainAfterARefusalWithTheFormatSavedOnce', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, unmatchedCsv);
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      chooseAccount(IMPORT_ACCOUNT.unset.name);
+      const { id } = IMPORT_ACCOUNT.unset;
+      const on = localDate('2026-12-24');
+      act(() => {
+        opened.documents.current?.dispatch({ kind: COMMAND_KIND.archiveAccount, id, on });
+      });
+      fireEvent.click(importButton());
+      expect(screen.queryByTestId(ids.added)).toBeNull();
+      act(() => {
+        opened.documents.current?.dispatch({ kind: COMMAND_KIND.unarchiveAccount, id, on });
+      });
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      const model = opened.documents.current?.store.getState().model;
+      expect(model?.householdPreferences.providerProfiles).toHaveLength(1);
+      expect(model?.transactions).toHaveLength(2);
+    });
+
+    it('saysWhatToCorrectUnderTheFields', async () => {
+      await chooseFile(await openDialog(), unmatchedCsv);
+      fireEvent.click(importButton());
+      expect(screen.getByText(PROFILE_PROBLEM_TEXT.required)).toBeDefined();
+      expect(screen.getByTestId(mapping.notReady).textContent).toBe(MAPPING_TEXT.notReady);
+      matchColumns(COLUMNS);
+      fireEvent.change(screen.getByTestId(mapping.field('name')), { target: { value: 'eq bank' } });
+      fireEvent.click(importButton());
+      expect(screen.getByText(PROFILE_PROBLEM_TEXT.nameTaken)).toBeDefined();
+    });
+
+    it('namesTheRowThatCannotBeReadAndQuotesNothingFromIt', async () => {
+      const opened = await openDialog();
+      await chooseFile(opened, `${unmatchedCsv.trim()}\n12 of May,Cafe,-1.00\n`);
+      matchColumns(COLUMNS);
+      fireEvent.click(importButton());
+      const text = screen.getByTestId(mapping.unreadable).textContent;
+      expect(text).toContain('Row 4');
+      expect(text).not.toContain('12 of May');
+    });
+
+    it('hasAnAccessibleNameOnEveryControl', async () => {
+      await chooseFile(await openDialog(), unmatchedCsv);
+      const dialog = within(screen.getByTestId(ids.dialog));
+      for (const role of ['button', 'combobox', 'table', 'textbox', 'switch'] as const) {
+        const found = dialog.getAllByRole(role);
+        expect(dialog.queryAllByRole(role, { name: /\S/u })).toHaveLength(found.length);
+      }
+    });
+  });
+
+  describe('aNewBankOfTheAccountItOpenedFrom', () => {
+    it('suggestsTheNameTheAccountHasAndKeepsTheAccount', async () => {
+      const opened = await openDialog(IMPORT_ACCOUNT.unset.id);
+      const typed = opened.documents.current?.dispatch({
+        kind: COMMAND_KIND.updateAccount,
+        id: IMPORT_ACCOUNT.unset.id,
+        changes: { household: { provider: NEW_FORMAT } },
+      });
+      expect(typed?.ok).toBe(true);
+      await chooseFile(opened, unmatchedCsv);
+      const name = screen.getByTestId<HTMLInputElement>(mapping.field('name'));
+      expect(name.value).toBe(NEW_FORMAT);
+      matchColumns(['Posting', 'Details', 'Value']);
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.account).textContent).toContain(IMPORT_ACCOUNT.unset.name);
+      expect(importButton().disabled).toBe(false);
     });
   });
 

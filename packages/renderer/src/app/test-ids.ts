@@ -46,6 +46,23 @@ function accountFormIds(prefix: string): AccountFormIds {
   };
 }
 
+/** The ids of the fields of a provider profile, which Settings and the import dialog both show. */
+export interface ProfileFieldIds {
+  readonly field: (name: string) => string;
+  readonly descriptionColumn: (index: number) => string;
+}
+
+/**
+ * @param prefix - The area and the form, such as `settings-profile`.
+ * @returns The ids of the fields of one form.
+ */
+function profileFieldIds(prefix: string): ProfileFieldIds {
+  return {
+    field: (name) => `${prefix}-field-${kebab(name)}`,
+    descriptionColumn: (index) => `${prefix}-description-column-${String(index)}`,
+  };
+}
+
 /**
  * @param name - A camelCase name, such as a field's.
  * @returns The name in kebab-case.
@@ -97,9 +114,7 @@ export const testIds = {
       back: 'settings-profile-back',
       source: 'settings-profile-source',
       fact: (name: string): string => `settings-profile-fact-${name}`,
-      field: (name: string): string => `settings-profile-field-${kebab(name)}`,
-      descriptionColumn: (index: number): string =>
-        `settings-profile-description-column-${String(index)}`,
+      ...profileFieldIds('settings-profile'),
       copy: 'settings-profile-copy',
       edit: 'settings-profile-edit',
       delete: 'settings-profile-delete',
@@ -135,6 +150,12 @@ export const testIds = {
     chooseFile: 'import-choose-file',
     fileProblem: 'import-file-problem',
     file: 'import-file',
+    mapping: {
+      ...profileFieldIds('import-format'),
+      samples: 'import-format-samples',
+      unreadable: 'import-format-unreadable',
+      notReady: 'import-format-not-ready',
+    },
     provider: 'import-provider',
     account: 'import-account',
     noAccounts: 'import-no-accounts',
