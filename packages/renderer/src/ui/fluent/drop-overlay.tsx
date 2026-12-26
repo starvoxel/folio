@@ -13,8 +13,6 @@ import type { ReactElement } from 'react';
 import { makeStyles, mergeClasses, Portal, Text, tokens } from '@fluentui/react-components';
 import { DocumentAdd48Regular, DocumentDismiss48Regular } from '@fluentui/react-icons';
 
-// Fluent draws dialogs at 1000000, and files can be dropped while one is open.
-const ABOVE_DIALOGS = 1000001;
 const ICON_SIZE = '96px';
 
 const useStyles = makeStyles({
@@ -22,7 +20,6 @@ const useStyles = makeStyles({
   layer: {
     position: 'fixed',
     inset: 0,
-    zIndex: ABOVE_DIALOGS,
     pointerEvents: 'none',
     boxSizing: 'border-box',
     padding: tokens.spacingHorizontalXXL,
@@ -67,8 +64,9 @@ export interface DropOverlayProps {
 }
 
 /**
- * Cover the window while files are dragged over it, above any dialog. It takes no clicks or drops
- * itself.
+ * Cover the window while files are dragged over it. Mount it when the drag starts: Fluent stacks
+ * its portals in the order they appear, so it then lies over a dialog that was already open. It
+ * takes no clicks or drops itself.
  * @param props - The texts and whether the drop is taken.
  * @returns The layer element.
  */
@@ -77,7 +75,7 @@ export function DropOverlay(props: DropOverlayProps): ReactElement {
   const Icon = props.accepts ? DocumentAdd48Regular : DocumentDismiss48Regular;
   return (
     <Portal>
-      <div className={styles.layer} role="status" data-testid={props.testId}>
+      <div className={styles.layer} data-testid={props.testId}>
         <div className={mergeClasses(styles.frame, props.accepts && styles.accepted)}>
           <Icon
             aria-hidden
