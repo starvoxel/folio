@@ -12,9 +12,17 @@ import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
 import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { unwrapResult } from '../../../support/result.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
-import { readImportFile } from './import-file.js';
+import { readImportFile, readImportTable, readWithProfile } from './import-file.js';
 import { IMPORT_FAILURE_CODE } from './import-failures.js';
+import {
+  AMOUNT_KIND,
+  DATE_FORMAT,
+  LAYOUT_KIND,
+  MONEY_OUT_SIGN,
+  ownProfile,
+} from './provider-profile.js';
 
 /**
  * @param text - Plain ASCII text, as every fixture here is.
@@ -58,6 +66,39 @@ describe('readImportFile', () => {
       ['openQuote', '"Posting', IMPORT_FAILURE_CODE.unclosedQuote],
     ])('returnsItsCode', (_name, text, code) => {
       expect(failureOf(text)).toBe(code);
+    });
+  });
+});
+
+describe('readWithProfile', () => {
+  const table = unwrapResult(readImportTable(bytesOf(unmatchedCsv)));
+  const mapped = ownProfile('own-1', {
+    name: 'My credit union',
+    layout: { kind: LAYOUT_KIND.header, headers: ['Posting', 'Details', 'Value'] },
+    columns: {
+      date: { column: 'Posting', format: DATE_FORMAT.isoDate },
+      description: ['Details'],
+      amount: { kind: AMOUNT_KIND.signed, column: 'Value', moneyOut: MONEY_OUT_SIGN.negative },
+    },
+  });
+
+  describe('aProfileMadeForTheFile', () => {
+    it('readsItNowAndRecognisesItNextTime', () => {
+      const read = unwrapResult(readWithProfile(table, mapped));
+      const later = readImportFile(bytesOf(unmatchedCsv), [...BUNDLED_PROFILES, mapped]);
+      expect(read.rows).toHaveLength(2);
+      expect(later).toEqual({ ok: true, value: read });
+    });
+  });
+
+  describe('aProfileWithTheWrongDateFormat', () => {
+    it('namesTheRowAndColumn', () => {
+      const date = { column: 'Posting', format: DATE_FORMAT.slashDayFirst };
+      const wrong = { ...mapped, columns: { ...mapped.columns, date } };
+      expect(readWithProfile(table, wrong)).toEqual({
+        ok: false,
+        error: { code: IMPORT_FAILURE_CODE.badDate, row: 2, column: 'Posting' },
+      });
     });
   });
 });

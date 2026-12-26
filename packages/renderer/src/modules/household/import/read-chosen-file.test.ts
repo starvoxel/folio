@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
+import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { asciiBytes } from '#tests/support/import-budget.js';
 import { webDigest } from '../../../session/web-digest.js';
 import { FILE_PROBLEM_KIND } from './import-flow.js';
@@ -50,13 +51,28 @@ describe('readChosenFile', () => {
   });
 
   describe('aLayoutNoProfileKnows', () => {
+    it('keepsItsTableAndTheHashOfItsBytes', async () => {
+      const host = createMockHost();
+      const bytes = asciiBytes(unmatchedCsv);
+      host.controls.putFile(FILE.path, bytes);
+      const read = await readChosenFile(host, webDigest, FILE, BUNDLED_PROFILES);
+      expect(read.ok && read.value).toMatchObject({
+        name: FILE.name,
+        hash: await webDigest(bytes),
+        table: { header: { fields: ['Posting', 'Details', 'Value'] } },
+      });
+    });
+  });
+
+  describe('aLayoutTwoProfilesKnowEqually', () => {
     it('saysWhy', async () => {
       const host = createMockHost();
-      host.controls.putFile(FILE.path, asciiBytes(unmatchedCsv));
-      const read = await readChosenFile(host, webDigest, FILE, BUNDLED_PROFILES);
+      host.controls.putFile(FILE.path, asciiBytes(SIGNED_CSV));
+      const twins = [SIGNED_PROFILE, { ...SIGNED_PROFILE, id: 'invented-twin' }];
+      const read = await readChosenFile(host, webDigest, FILE, twins);
       expect(!read.ok && read.error).toEqual({
         kind: FILE_PROBLEM_KIND.invalid,
-        failure: { code: IMPORT_FAILURE_CODE.unknownLayout },
+        failure: { code: IMPORT_FAILURE_CODE.severalLayouts },
       });
     });
   });

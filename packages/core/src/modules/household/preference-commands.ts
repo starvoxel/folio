@@ -137,6 +137,22 @@ function planSetSuspiciousThresholds(
 }
 
 /**
+ * Tell whether another profile already has a profile's name, or has it as its id.
+ * @param preferences - The household's preferences.
+ * @param profile - The profile.
+ * @returns True when it cannot be saved under that name.
+ */
+export function isProfileNameTaken(
+  preferences: HouseholdPreferences,
+  profile: Pick<ProviderProfile, 'id' | 'name'>,
+): boolean {
+  const wanted = foldHeader(profile.name);
+  return profilesOf(preferences).some(
+    ({ id, name }) => id !== profile.id && [id, name].map(foldHeader).includes(wanted),
+  );
+}
+
+/**
  * Add a profile of the household's own, or replace the one with its id. No two profiles may share a
  * name, since an account can name its provider by hand. Accounts that name the profile that way
  * follow it when it is renamed.
@@ -155,14 +171,11 @@ function planSaveProviderProfile(
   if (!providerProfileSchema.safeParse(profile).success) {
     return err({ code: PREFERENCE_FAILURE.invalidProfile });
   }
-  const wanted = foldHeader(profile.name);
-  const known = profilesOf(model.householdPreferences);
-  const isTaken = known.some(
-    ({ id, name }) => id !== profile.id && [id, name].map(foldHeader).includes(wanted),
-  );
-  if (isTaken) {
+  if (isProfileNameTaken(model.householdPreferences, profile)) {
     return err({ code: PREFERENCE_FAILURE.profileNameTaken });
   }
+  const wanted = foldHeader(profile.name);
+  const known = profilesOf(model.householdPreferences);
   const { providerProfiles } = model.householdPreferences;
   const before = providerProfiles.find((candidate) => candidate.id === profile.id);
   const replaced = known.find((candidate) => candidate.id === command.takesAccountsOf);
