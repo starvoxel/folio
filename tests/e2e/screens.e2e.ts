@@ -421,6 +421,36 @@ test.describe('screens', () => {
       await expect(page.getByTestId('import-file-problem')).toBeVisible();
       await captureBothThemes(page, 'import-1-file-error');
 
+      await useFile('unmatched-layout.csv');
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-format-samples')).toBeVisible();
+      await captureBothThemes(page, 'import-2-match-columns');
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('import-format-field-amount-column').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'import-2-match-columns-errors');
+      await page.getByTestId('import-format-field-name').fill('My credit union');
+      for (const [field, column] of [
+        ['date-column', 'Posting'],
+        ['amount-column', 'Value'],
+      ] as const) {
+        await page.getByTestId(`import-format-field-${field}`).click();
+        await page.getByRole('option', { name: column, exact: true }).click();
+      }
+      await page.getByTestId('import-format-description-column-1').click();
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').nth(1).click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-format-unreadable')).toBeInViewport();
+      await captureBothThemes(page, 'import-2-match-columns-unreadable');
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').first().click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-provider')).toBeVisible();
+      await chooseAccount('Rainy day savings');
+      await captureBothThemes(page, 'import-3-new-format');
+      await page.getByTestId('dialog-import-back').click();
+      await page.getByTestId('dialog-import-back').click();
+
       await useFile(join('providers', 'eq-bank.csv'));
       await chooseFile();
       await captureBothThemes(page, 'import-2-no-account');
