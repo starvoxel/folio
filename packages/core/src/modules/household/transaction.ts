@@ -72,6 +72,14 @@ export interface LineRef {
 }
 
 /**
+ * @param ref - A line.
+ * @returns A key that two references to the same line share.
+ */
+export function lineKey(ref: LineRef): string {
+  return `${ref.transactionId}#${String(ref.line)}`;
+}
+
+/**
  * @param transactions - Every transaction.
  * @param accountId - An account.
  * @returns True when any transaction belongs to the account.

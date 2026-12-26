@@ -223,6 +223,24 @@ function invertPart<P extends ChangePart>(part: P): P {
 }
 
 /**
+ * Find the closed months that stop undo at a change set (AD-5): one of its parts is also in an open
+ * month, such as a transfer pair across two months, so it cannot be undone for that month alone.
+ * @param changeSet - A change set from the undo history.
+ * @param months - The months that are closed.
+ * @returns The closed months to name in the message, in order; empty when undo may go on.
+ */
+export function monthsStoppingUndo(
+  changeSet: ChangeSet,
+  months: readonly YearMonth[],
+): readonly YearMonth[] {
+  const closed = new Set<PartScope>(months);
+  const split = changeSet.parts
+    .map(monthsOf)
+    .filter((scopes) => !scopes.every((scope) => closed.has(scope)));
+  return months.filter((month) => split.some((scopes) => scopes.includes(month))).sort();
+}
+
+/**
  * Take a closed month's parts out of a change set (AD-5), so undoing the rest leaves that month as
  * it was frozen. Undo removes an added record by id, so the parts left need no renumbering.
  * @param changeSet - A change set from the undo history.
@@ -232,7 +250,22 @@ function invertPart<P extends ChangePart>(part: P): P {
 export function withoutMonths(changeSet: ChangeSet, months: readonly YearMonth[]): ChangeSet {
   const closed = new Set<PartScope>(months);
   return {
-    parts: changeSet.parts.filter((part) => !closed.has(part.scope)),
+    parts: changeSet.parts.filter((part) => !monthsOf(part).some((month) => closed.has(month))),
     touchedMonths: changeSet.touchedMonths.filter((month) => !closed.has(month)),
   };
+}
+
+/** What a part belongs to; a kind may give it a second month. */
+interface PartMonths {
+  readonly scope: PartScope;
+  readonly otherMonth?: YearMonth | null;
+}
+
+/**
+ * @param part - One part.
+ * @returns What it belongs to: one month or `global`, or both months of a part across two.
+ */
+function monthsOf(part: PartMonths): readonly PartScope[] {
+  const other = part.otherMonth ?? null;
+  return other === null ? [part.scope] : [part.scope, other];
 }

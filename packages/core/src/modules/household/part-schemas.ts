@@ -6,7 +6,10 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Validation schemas for the household module's parts: account settings, categories, transactions. */
+/**
+ * Validation schemas for the household module's parts: account settings, preferences, categories,
+ * transactions and transfers.
+ */
 
 import { z } from 'zod';
 
@@ -15,6 +18,11 @@ import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js'
 import { TRANSFER_TREATMENT } from './household-account.js';
 import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
 import { SUSPICIOUS_CODE, type SuspiciousCode } from './import/suspicious-checks.js';
+import {
+  TRANSFER_DECISION,
+  TRANSFER_DESTINATION,
+  type TransferDecision,
+} from './transfer-decision.js';
 import {
   CATEGORY_SET_BY,
   type CategorySetBy,
@@ -78,6 +86,34 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
   .refine((transaction) => sumOfLines(transaction.lines) === transaction.amount, {
     error: 'Lines do not sum to the amount',
   });
+
+const lineRefSchema = z.object({
+  transactionId: idSchema<'Transaction'>(),
+  line: z.number().int().nonnegative(),
+});
+const decisionId = idSchema<'TransferDecision'>();
+
+/** One line of the `transfers` part: a decision about a transfer (T1.2, T1.13). */
+export const transferLineSchema: z.ZodType<TransferDecision> = z.discriminatedUnion('kind', [
+  z.object({
+    id: decisionId,
+    kind: z.enum([TRANSFER_DECISION.confirmed, TRANSFER_DECISION.dismissed]),
+    from: lineRefSchema,
+    to: lineRefSchema,
+  }),
+  z.object({
+    id: decisionId,
+    kind: z.literal(TRANSFER_DECISION.markedOut),
+    from: lineRefSchema,
+    destination: z.discriminatedUnion('kind', [
+      z.object({ kind: z.enum([TRANSFER_DESTINATION.savings, TRANSFER_DESTINATION.spending]) }),
+      z.object({
+        kind: z.literal(TRANSFER_DESTINATION.investment),
+        entryId: idSchema<'Entry'>(),
+      }),
+    ]),
+  }),
+]);
 
 /**
  * @param lines - A transaction's lines, already valid amounts.

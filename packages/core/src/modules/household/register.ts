@@ -24,6 +24,7 @@ import { checkHousehold } from './model-check.js';
 import { HOUSEHOLD_MODULE } from './module-name.js';
 import { HOUSEHOLD_DECLARATIONS } from './parts.js';
 import type { Transaction } from './transaction.js';
+import type { TransferDecision } from './transfer-decision.js';
 
 declare module '../../module-host/module-types.js' {
   interface ModuleCommands {
@@ -41,6 +42,8 @@ declare module '../../module-host/module-types.js' {
     readonly categories: readonly Category[];
     /** The transactions (AD-6), in the order they were added. */
     readonly transactions: readonly Transaction[];
+    /** What was decided about transfers, oldest first; suggestions are never stored. */
+    readonly transfers: readonly TransferDecision[];
   }
 
   interface ModuleAccountInput {

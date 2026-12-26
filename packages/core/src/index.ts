@@ -101,6 +101,7 @@ export {
 export {
   applyChangeSet,
   invertChangeSet,
+  monthsStoppingUndo,
   PART_KIND,
   type ChangePart,
   type ChangeSet,
