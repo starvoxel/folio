@@ -59,7 +59,8 @@ import { webDigest } from '../../../session/web-digest.js';
 import { AppRoot } from '../../../ui/fluent/index.js';
 import { PROFILE_PROBLEM_TEXT } from '../settings/settings-messages.js';
 import { ImportLauncher } from './import-launcher.js';
-import { IMPORT_TEXT, MAPPING_TEXT, ROW_MARK_TEXT } from './import-messages.js';
+import { DROP_TEXT, IMPORT_TEXT, MAPPING_TEXT, ROW_MARK_TEXT } from './import-messages.js';
+import { ImportDropOverlay } from './import-drop-overlay.js';
 
 const ids = testIds.importCsv;
 const { mapping } = ids;
@@ -141,6 +142,7 @@ async function openBudget(): Promise<Opened> {
       >
         <AppRoot themePreference="light" cspNonce={undefined}>
           <ImportLauncher />
+          <ImportDropOverlay />
         </AppRoot>
       </AppServicesProvider>
     </StrictMode>,
@@ -523,6 +525,55 @@ describe('ImportLauncher', () => {
       fireEvent.click(importButton());
       expect(screen.getByTestId(ids.account).textContent).toContain(IMPORT_ACCOUNT.unset.name);
       expect(importButton().disabled).toBe(false);
+    });
+  });
+
+  describe('aDragOverTheWindow', () => {
+    const FILES = { dataTransfer: { types: ['Files'] } };
+    // jsdom has no drag events, so the one that says where the drag went is a mouse event.
+    const leaveFor = (relatedTarget: Element | null): void => {
+      const init = { bubbles: true, relatedTarget };
+      fireEvent(document.body, new MouseEvent('dragleave', init));
+    };
+
+    it('saysFilesWillBeImportedUntilTheyLeave', async () => {
+      await openBudget();
+      fireEvent.dragOver(document.body, FILES);
+      expect(screen.getByTestId(ids.dropOverlay).textContent).toContain(DROP_TEXT.import.title);
+      leaveFor(document.documentElement);
+      expect(screen.queryByTestId(ids.dropOverlay)).not.toBeNull();
+      leaveFor(null);
+      expect(screen.queryByTestId(ids.dropOverlay)).toBeNull();
+    });
+
+    it('endsAtTheDrop', async () => {
+      await openDialog();
+      fireEvent.dragOver(document.body, FILES);
+      expect(screen.queryByTestId(ids.dropOverlay)).not.toBeNull();
+      fireEvent.drop(document.body, FILES);
+      expect(screen.queryByTestId(ids.dropOverlay)).toBeNull();
+    });
+
+    it('neverStaysOnceTheMouseMovesAgain', async () => {
+      await openBudget();
+      fireEvent.dragOver(document.body, FILES);
+      fireEvent.pointerMove(document.body);
+      expect(screen.queryByTestId(ids.dropOverlay)).toBeNull();
+    });
+
+    it('promisesNoImportWithNoBudgetOpen', async () => {
+      const { store } = await openBudget();
+      act(() => {
+        store.setState((state) => ({ ...state, fileName: null }));
+      });
+      fireEvent.dragOver(document.body, FILES);
+      expect(screen.getByTestId(ids.dropOverlay).textContent).toContain(DROP_TEXT.noBudget.title);
+    });
+
+    it('ignoresWhatIsNotAFile', async () => {
+      await openBudget();
+      fireEvent.dragOver(document.body, { dataTransfer: { types: ['text/plain'] } });
+      expect(screen.queryByTestId(ids.dropOverlay)).toBeNull();
     });
   });
 

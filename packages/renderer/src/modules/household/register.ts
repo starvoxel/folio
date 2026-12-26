@@ -20,6 +20,7 @@ import { AnalysisField, analysisProblem, ProviderField } from './account-fields.
 import { HOUSEHOLD_FACTS, settledSettings } from './account-settings.js';
 import { CategoriesStep } from './categories-step.js';
 import { AccountTransactions } from './import/account-transactions.js';
+import { ImportDropOverlay } from './import/import-drop-overlay.js';
 import { ImportLauncher } from './import/import-launcher.js';
 import { IMPORT_ENTRY_TEXT } from './import/import-messages.js';
 import { ImportStep } from './import/import-step.js';
@@ -72,5 +73,6 @@ export const householdUi: UiModule = {
     host.addDialog(ImportLauncher);
     host.addSettingsSection({ id: 'profiles', component: ProfilesSection });
     host.addSettingsSection({ id: 'thresholds', component: ThresholdsSection });
+    host.addDialog(ImportDropOverlay);
   },
 };
