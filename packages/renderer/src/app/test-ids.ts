@@ -147,6 +147,7 @@ export const testIds = {
   },
   importCsv: {
     dialog: 'dialog-import',
+    dropOverlay: 'import-drop-overlay',
     chooseFile: 'import-choose-file',
     fileProblem: 'import-file-problem',
     file: 'import-file',

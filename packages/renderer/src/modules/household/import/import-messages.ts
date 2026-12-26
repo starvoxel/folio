@@ -10,6 +10,7 @@
 
 import { describeImportFailure, FAILURE, type CommandFailure } from '@folio/core';
 
+import { DROP_OUTCOME, type DropOutcome } from './drop-outcome.js';
 import { FILE_PROBLEM_KIND, type FileProblem, type UnreadFile } from './import-flow.js';
 
 /**
@@ -32,6 +33,24 @@ export const IMPORT_ENTRY_TEXT = {
   imported: (count: number): string =>
     `Transactions in this account: ${String(count)}. A list of them is not available yet.`,
 } as const;
+
+/** What the overlay says while files are dragged over the window. */
+export const DROP_TEXT: Readonly<
+  Record<DropOutcome, { readonly title: string; readonly note: string }>
+> = {
+  [DROP_OUTCOME.import]: {
+    title: 'Drop CSV files to import them',
+    note: 'You check every transaction before anything is added.',
+  },
+  [DROP_OUTCOME.noBudget]: {
+    title: 'No budget is open',
+    note: 'Imported transactions go into the open budget, so there is nowhere to put them yet.',
+  },
+  [DROP_OUTCOME.busy]: {
+    title: 'Finish setting up first',
+    note: 'Then drop the files again to import them.',
+  },
+};
 
 /** Every fixed text of the import dialog. */
 export const IMPORT_TEXT = {
