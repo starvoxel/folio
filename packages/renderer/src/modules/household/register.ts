@@ -19,6 +19,7 @@ import { AnalysisField, analysisProblem, ProviderField } from './account-fields.
 import { HOUSEHOLD_FACTS, settledSettings } from './account-settings.js';
 import { CategoriesStep } from './categories-step.js';
 import { AccountTransactions } from './import/account-transactions.js';
+import { ImportDropOverlay } from './import/import-drop-overlay.js';
 import { ImportLauncher } from './import/import-launcher.js';
 import { IMPORT_ENTRY_TEXT } from './import/import-messages.js';
 import { ImportStep } from './import/import-step.js';
@@ -67,5 +68,6 @@ export const householdUi: UiModule = {
     HOUSEHOLD_FACTS.forEach(host.addAccountFact);
     host.addAccountCard(AccountTransactions);
     host.addDialog(ImportLauncher);
+    host.addDialog(ImportDropOverlay);
   },
 };
