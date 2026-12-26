@@ -8,7 +8,12 @@
 
 /** What the household module makes of an account: the settings it sends and the facts it shows. */
 
-import type { HouseholdAccount, ModuleAccountInput } from '@folio/core';
+import {
+  BUNDLED_PROFILES,
+  profileOfProvider,
+  type HouseholdAccount,
+  type ModuleAccountInput,
+} from '@folio/core';
 
 import { testIds } from '../../app/test-ids.js';
 import type { AccountFact } from '../../module-host/ui-module-host.js';
@@ -44,6 +49,16 @@ function tracked(textOf: (settings: HouseholdAccount) => string): AccountFact['v
   };
 }
 
+/**
+ * @param provider - An account's provider, which an import sets to a profile's id.
+ * @returns The profile's name, or what the person typed when no profile matches.
+ */
+function providerText(provider: string | null): string {
+  return (
+    profileOfProvider(provider, BUNDLED_PROFILES)?.name ?? provider ?? HOUSEHOLD_TEXT.noProvider
+  );
+}
+
 const ANALYSIS_SECTION = {
   testId: testIds.accounts.detail.analysisSettings,
   title: HOUSEHOLD_TEXT.analysisTitle,
@@ -56,7 +71,7 @@ export const HOUSEHOLD_FACTS: readonly AccountFact[] = [
     title: HOUSEHOLD_TEXT.columnProvider,
     testId: testIds.accounts.detail.provider,
     section: null,
-    valueOf: tracked((settings) => settings.provider ?? HOUSEHOLD_TEXT.noProvider),
+    valueOf: tracked((settings) => providerText(settings.provider)),
   },
   {
     key: 'analysis',

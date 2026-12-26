@@ -23,6 +23,7 @@ import {
   type CommandOutcome,
   type Result,
   type Store,
+  type YearMonth,
 } from '@folio/core';
 import type { SaveTrigger } from '@folio/host-api';
 
@@ -73,6 +74,8 @@ export function saveStatusOf(state: BudgetDocumentState): SaveStatus {
  */
 export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
+  /** The months a command must not change, which an import lists and skips (I1.11). */
+  lockedMonths(): readonly YearMonth[];
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /**
@@ -102,6 +105,7 @@ export function createBudgetDocument(
   });
   return {
     store,
+    lockedMonths: () => context().lockedMonths,
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {

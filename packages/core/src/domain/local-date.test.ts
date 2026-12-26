@@ -10,6 +10,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  dayBefore,
   addMonths,
   dayNumber,
   daysInMonth,
@@ -260,6 +261,27 @@ describe('lastDayOf', () => {
           expect(last.ok && yearMonthOf(last.value)).toBe(value);
         }),
       );
+    });
+  });
+});
+
+describe('dayBefore', () => {
+  describe('aDayInsideAMonth', () => {
+    it('staysInTheMonth', () => {
+      expect(dayBefore(localDate('2026-11-10'))).toBe('2026-11-09');
+    });
+  });
+
+  describe('marchFirst', () => {
+    it('knowsLeapYears', () => {
+      expect(dayBefore(localDate('2028-03-01'))).toBe('2028-02-29');
+      expect(dayBefore(localDate('2026-03-01'))).toBe('2026-02-28');
+    });
+  });
+
+  describe('newYearsDay', () => {
+    it('isTheLastDayOfTheYearBefore', () => {
+      expect(dayBefore(localDate('2027-01-01'))).toBe('2026-12-31');
     });
   });
 });

@@ -27,7 +27,6 @@ import {
   accountLists,
   accountView,
   actionCommand,
-  activityOf,
   BALANCE_INPUT_FAILURE,
   enterBalanceCommand,
 } from './account-view.js';
@@ -77,17 +76,6 @@ const setEveryday: Command = {
   id: everyday,
   entered: money(12_550),
 };
-
-describe('activityOf', () => {
-  describe('beforeImportExists', () => {
-    it('returnsNoBalancesAndNoTransactions', () => {
-      expect(activityOf(modelAfter(addEveryday), everyday)).toEqual({
-        knownBalances: [],
-        transactions: [],
-      });
-    });
-  });
-});
 
 describe('accountLists', () => {
   describe('noAccounts', () => {

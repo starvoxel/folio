@@ -68,6 +68,7 @@ describe('applyCommand', () => {
           provider: 'RBC',
           includeInAnalysis: true,
           transferTreatment: 'notApplicable',
+          importOrder: null,
         },
       ]);
     });

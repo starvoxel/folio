@@ -20,6 +20,7 @@ export { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME, type Category } from './categ
 export {
   BALANCE_KIND,
   BALANCE_SOURCE,
+  accountActivity,
   accountDetail,
   coveredThrough,
   currentBalance,
@@ -81,6 +82,39 @@ export {
   type Treatment,
 } from './classify.js';
 export type { LineRef } from './transaction.js';
+export { BUNDLED_PROFILES } from './import/bundled-profiles.js';
+export { confirmImportCommand } from './import/confirm-import.js';
+export {
+  importAccounts,
+  profileOfProvider,
+  stageForAccount,
+  suggestAccount,
+  type ImportAccount,
+} from './import/import-account.js';
+export { readImportFile, type ImportFile } from './import/import-file.js';
+export {
+  IMPORT_FAILURE_CODE,
+  STAGING_FAILURE_MESSAGES,
+  SUSPICIOUS_MESSAGES,
+  describeImportFailure,
+  type ImportFailure,
+  type StagingFailure,
+} from './import/import-failures.js';
+export { NULL_SEAMS } from './import/import-seams.js';
+export type { ProviderProfile } from './import/provider-profile.js';
+export {
+  COVERAGE_KIND,
+  includeRow,
+  type Coverage,
+  type DraftRow,
+  type ImportDraft,
+  type MonthSummary,
+} from './import/stage-import.js';
+export {
+  DEFAULT_SUSPICIOUS_THRESHOLDS,
+  SUSPICIOUS_CODE,
+  type SuspiciousCode,
+} from './import/suspicious-checks.js';
 export {
   CATEGORY_TEMPLATES,
   TEMPLATE_IDS,

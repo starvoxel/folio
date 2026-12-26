@@ -73,6 +73,8 @@ export interface UiModuleHost {
   readonly joinAccounts: (settings: Omit<ModuleAccountForm, 'module'>) => void;
   /** A fact about each account on the Accounts page. */
   readonly addAccountFact: (fact: AccountFact) => void;
+  /** A dialog the app draws over every page; it shows nothing until the app state opens it. */
+  readonly addDialog: (component: ComponentType) => void;
 }
 
 /** A module's user interface: the name its core half has, its label, and how it registers. */
@@ -83,6 +85,12 @@ export interface UiModule {
   readonly register: (host: UiModuleHost) => void;
 }
 
+/** A dialog of a module, with a key of its own. */
+export interface ModuleDialog {
+  readonly key: string;
+  readonly component: ComponentType;
+}
+
 /** What the started modules added. */
 export interface UiRegistry extends SetupModules {
   /** The modules a new budget can switch on, in order. */
@@ -90,6 +98,7 @@ export interface UiRegistry extends SetupModules {
   readonly steps: readonly (ModuleSetupScreen & { readonly module: string })[];
   readonly accounts: readonly ModuleAccountForm[];
   readonly accountFacts: readonly AccountFact[];
+  readonly dialogs: readonly ModuleDialog[];
 }
 
 /**
@@ -102,6 +111,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const steps: UiRegistry['steps'][number][] = [];
   const accounts: ModuleAccountForm[] = [];
   const accountFacts: AccountFact[] = [];
+  const dialogs: ModuleDialog[] = [];
   for (const { name, register } of modules) {
     register({
       addSetupScreen: (screen) => {
@@ -116,6 +126,9 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
       addAccountFact: (fact) => {
         accountFacts.push(fact);
       },
+      addDialog: (component) => {
+        dialogs.push({ key: `${name}-${String(dialogs.length)}`, component });
+      },
     });
   }
   return {
@@ -124,5 +137,6 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
     steps,
     accounts,
     accountFacts,
+    dialogs,
   };
 }

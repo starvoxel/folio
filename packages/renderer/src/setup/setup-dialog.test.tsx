@@ -160,7 +160,7 @@ describe('SetupDialog', () => {
       expect(screen.getByTestId('setup-categories').children.length).toBeGreaterThan(0);
       press('dialog-setup-next');
       expect(screen.getByRole('button', { name: 'Finish' })).toBeDefined();
-      expect(screen.getByText(/not available yet/u)).toBeDefined();
+      expect(screen.getByText(SETUP_TEXT.importDisabled)).toBeDefined();
       press('dialog-setup-next');
       expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.finish);
       const draft = onDone.mock.calls[0]?.[0];

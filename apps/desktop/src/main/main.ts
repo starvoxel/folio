@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu } from 'electron';
 
 import { createCloseGuard, guardWindow, holdForPage, type CloseGuard } from './close-guard.js';
-import { automationDialogAnswer, findRefusedSwitches } from './debug-guard.js';
+import { automationDialogAnswers, findRefusedSwitches } from './debug-guard.js';
 import { createDesktopFileHost } from './desktop-file-host.js';
 import { applyDevEnvFile } from './dev-env.js';
 import { installErrorHandlers } from './error-handlers.js';
@@ -142,7 +142,7 @@ async function openWhenReady(): Promise<void> {
       logger,
       settings: createSettingsStore(app.getPath('userData')),
       files,
-      dialogs: createFileDialogs(grants, automationDialogAnswer(devEnv.env)),
+      dialogs: createFileDialogs(grants, automationDialogAnswers(devEnv.env)),
       grants,
       env: devEnv.env,
       closeGuard,

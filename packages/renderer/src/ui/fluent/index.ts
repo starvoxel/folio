@@ -30,6 +30,7 @@ export {
   CollapsedSection,
   DetailList,
   ErrorBanner,
+  WarningBanner,
   type CollapsedSectionProps,
   type DetailItem,
 } from './details.js';
@@ -48,14 +49,24 @@ export {
   FieldGrid,
   FieldGroup,
   type FieldGroupProps,
+  RowCheckbox,
   SelectField,
   SwitchField,
   TextField,
+  type RowCheckboxProps,
   type SelectFieldProps,
   type SelectOption,
   type SwitchFieldProps,
   type TextFieldProps,
 } from './form-fields.js';
+export {
+  RowMarks,
+  VirtualTable,
+  type RowMark,
+  type VirtualColumn,
+  type VirtualRow,
+  type VirtualTableProps,
+} from './virtual-table.js';
 export { StepDialog, type StepDialogProps } from './step-dialog.js';
 export {
   ItemTable,

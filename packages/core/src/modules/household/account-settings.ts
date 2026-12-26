@@ -90,7 +90,12 @@ function planAdd(model: BudgetModel, account: Account, input: HouseholdAccountIn
   if (!settled.ok) {
     return settled;
   }
-  const value = { id: account.id, provider: input.provider ?? null, ...settled.value };
+  const value = {
+    id: account.id,
+    provider: input.provider ?? null,
+    ...settled.value,
+    importOrder: null,
+  };
   return ok([
     {
       kind: HOUSEHOLD_CHANGE.householdAccount,

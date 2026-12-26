@@ -14,7 +14,15 @@
 import type { MenuCommand } from '@folio/host-api';
 
 import { openSetup } from '../setup/setup-flow.js';
-import { CLOSE_TARGET, navigateTo, requestClose, updateSetup, type AppStore } from './app-state.js';
+import {
+  CLOSE_TARGET,
+  isDialogOpen,
+  navigateTo,
+  openImport,
+  requestClose,
+  updateSetup,
+  type AppStore,
+} from './app-state.js';
 
 /** The entries of the hamburger menu, in order (H1.14). */
 export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly label: string }[] = [
@@ -40,7 +48,7 @@ type MenuHandler = (store: AppStore, actions: MenuActions) => void;
 // Null marks a command whose feature is not built yet; its menu entry and button show disabled.
 const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
   new: (store) => {
-    store.setState((state) => updateSetup(state, openSetup));
+    store.setState((state) => (isDialogOpen(state) ? state : updateSetup(state, openSetup)));
   },
   open: null,
   save: (_store, actions) => {
@@ -53,20 +61,26 @@ const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
   },
   undo: null,
   redo: null,
-  importCsv: null,
+  importCsv: (store) => {
+    store.setState(openImport);
+  },
   settings: (store) => {
     store.setState((state) => navigateTo(state, 'settings'));
   },
   about: null,
 };
 
+// Commands that change nothing without a budget, so their entry and button are off until one opens.
+const NEEDS_OPEN_FILE: ReadonlySet<MenuCommand> = new Set(['importCsv']);
+
 /**
- * Tell whether a menu command does anything yet.
+ * Tell whether a menu command can do anything now.
  * @param command - The command.
- * @returns True when its feature is built.
+ * @param hasOpenFile - Whether a budget is open.
+ * @returns True when its feature is built and has what it needs.
  */
-export function isMenuCommandAvailable(command: MenuCommand): boolean {
-  return MENU_HANDLERS[command] !== null;
+export function isMenuCommandAvailable(command: MenuCommand, hasOpenFile: boolean): boolean {
+  return MENU_HANDLERS[command] !== null && (hasOpenFile || !NEEDS_OPEN_FILE.has(command));
 }
 
 /**

@@ -36,6 +36,11 @@ export interface HouseholdAccount {
   readonly provider: string | null;
   readonly includeInAnalysis: boolean;
   readonly transferTreatment: TransferTreatment;
+  /**
+   * Where the account's latest import comes among all imports, higher being later; null before its
+   * first. A count, so the account last used with a provider is known without a clock (I1.6).
+   */
+  readonly importOrder: number | null;
 }
 
 /** The analysis and transfer settings an account of a type starts with (S1.4). */

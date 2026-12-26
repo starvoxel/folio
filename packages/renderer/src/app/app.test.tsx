@@ -177,7 +177,7 @@ describe('App', () => {
     });
   });
 
-  describe('commandsWhoseFeatureIsNotBuilt', () => {
+  describe('commandsThatCannotRun', () => {
     it('showTheirButtonsAndMenuEntriesDisabled', async () => {
       await renderApp();
       for (const [testId, command] of [
@@ -186,13 +186,13 @@ describe('App', () => {
         ['topbar-import-csv', 'importCsv'],
       ] as const) {
         expect(screen.getByTestId<HTMLButtonElement>(testId).disabled).toBe(
-          !isMenuCommandAvailable(command),
+          !isMenuCommandAvailable(command, false),
         );
       }
       fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
       const entries = await screen.findAllByRole('menuitem');
       expect(entries.map((entry) => entry.getAttribute('aria-disabled') === 'true')).toEqual(
-        MENU_ENTRIES.map((entry) => !isMenuCommandAvailable(entry.command)),
+        MENU_ENTRIES.map((entry) => !isMenuCommandAvailable(entry.command, false)),
       );
     });
   });

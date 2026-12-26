@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -18,6 +18,16 @@ import { PAGES } from './support/pages.js';
 
 /** Where the PNGs go; `test-results/` is ignored by git. */
 const SCREENS_DIRECTORY = join(import.meta.dirname, '..', '..', 'test-results', 'screens');
+
+const CSV_FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
+
+/** An EQ Bank file that starts late and trips the repeated-charge and new-merchant checks. */
+const SUSPICIOUS_CSV = `Transfer date,Description,Amount,Balance
+2027-01-12,Example Furniture Barn,-$1849.00,$1500.00
+2027-01-09,Example Streaming,-$19.99,$3349.00
+2027-01-08,Example Streaming,-$19.99,$3368.99
+2027-01-07,Example Streaming,-$19.99,$3388.98
+`;
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -374,6 +384,71 @@ test.describe('screens', () => {
       await page.getByTestId('accounts-new-add').click();
       await expect(page.getByTestId('accounts-list')).toBeVisible();
       await captureBothThemes(page, 'accounts-list-after-add');
+    });
+  });
+
+  test.describe('importDialog', () => {
+    test('capturesEachStepItsWarningsAndErrors', async () => {
+      const bankFile = join(folder, 'bank.csv');
+      const useFile = (fixture: string): Promise<void> =>
+        copyFile(join(CSV_FIXTURES, fixture), bankFile);
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: {
+          FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Sample household.folio'),
+          FOLIO_AUTOMATION_OPEN_PATH: bankFile,
+        },
+      });
+      const { page } = running;
+      await createBudget(page, [
+        ['Everyday chequing', 'Chequing'],
+        ['Rainy day savings', 'Savings'],
+      ]);
+      const chooseFile = async (): Promise<void> => {
+        await page.getByTestId('import-choose-file').click();
+        await expect(page.getByTestId('import-provider')).toBeVisible();
+      };
+      const chooseAccount = async (name: string): Promise<void> => {
+        await page.getByTestId('import-account').click();
+        await page.getByRole('option', { name, exact: true }).click();
+      };
+
+      await page.getByTestId('topbar-import-csv').click();
+      await captureBothThemes(page, 'import-1-choose');
+      await useFile('malformed-date.csv');
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-file-problem')).toBeVisible();
+      await captureBothThemes(page, 'import-1-file-error');
+
+      await useFile(join('providers', 'eq-bank.csv'));
+      await chooseFile();
+      await captureBothThemes(page, 'import-2-no-account');
+      await chooseAccount('Rainy day savings');
+      await captureBothThemes(page, 'import-2-preview');
+      await page.getByTestId('dialog-import-next').click();
+      await captureBothThemes(page, 'import-3-done');
+      await page.getByTestId('dialog-import-next').click();
+
+      await page.getByTestId('topbar-import-csv').click();
+      await chooseFile();
+      await page.getByTestId('import-keep-2').click();
+      await captureBothThemes(page, 'import-2-duplicates-one-kept');
+      await page.getByTestId('dialog-import-back').click();
+
+      await writeFile(bankFile, SUSPICIOUS_CSV);
+      await chooseFile();
+      await captureBothThemes(page, 'import-2-gap-and-suspicious');
+      await page.getByTestId('dialog-import-back').click();
+
+      await useFile(join('providers', 'td.csv'));
+      await chooseFile();
+      await chooseAccount('Rainy day savings');
+      await captureBothThemes(page, 'import-2-provider-mismatch');
+      await page.keyboard.press('Escape');
+
+      await page.getByTestId('nav-accounts').click();
+      await openAccount(page, 'Rainy day savings');
+      await captureBothThemes(page, 'accounts-detail-after-import');
     });
   });
 });

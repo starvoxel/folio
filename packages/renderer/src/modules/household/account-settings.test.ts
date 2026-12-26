@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  BUNDLED_PROFILES,
   createBudget,
   fixedClock,
   id,
@@ -35,6 +36,7 @@ const settings: HouseholdAccount = {
   provider: null,
   includeInAnalysis: true,
   transferTreatment: 'notApplicable',
+  importOrder: null,
 };
 
 describe('HOUSEHOLD_FACTS', () => {
@@ -45,6 +47,15 @@ describe('HOUSEHOLD_FACTS', () => {
         HOUSEHOLD_TEXT.included,
         TREATMENT_LABEL.notApplicable,
       ]);
+    });
+  });
+
+  describe('aProviderSetByAnImport', () => {
+    it('isShownByTheProfilesName', () => {
+      const [profile] = BUNDLED_PROFILES;
+      const provider = profile?.id ?? null;
+      const facts = factsOf({ ...empty, householdAccounts: [{ ...settings, provider }] });
+      expect(facts[0]).toBe(profile?.name);
     });
   });
 

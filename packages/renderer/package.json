@@ -17,6 +17,7 @@
     "@fluentui/react-icons": "2.0.348",
     "@folio/core": "0.0.0",
     "@folio/host-api": "0.0.0",
+    "@tanstack/react-virtual": "3.15.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

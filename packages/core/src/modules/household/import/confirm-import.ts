@@ -49,6 +49,7 @@ export function confirmImportCommand(
   return {
     kind: TRANSACTION_COMMAND.confirmImport,
     accountId: draft.accountId,
+    providerId: draft.providerId,
     transactions: draft.rows
       .filter((row) => row.isIncluded)
       .map((row) => transactionOf(row, draft, fileHash, newId<'Transaction'>(ids))),

@@ -166,6 +166,29 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
 }
 
 /**
+ * Keep or skip one row of a draft (I1.8) and count its month again. A row in a locked month stays
+ * skipped (I1.11).
+ * @param draft - The draft.
+ * @param line - The row's line in the file.
+ * @param isIncluded - True to add the row when the import is confirmed.
+ * @returns The new draft; the same one when nothing changes.
+ */
+export function includeRow(draft: ImportDraft, line: number, isIncluded: boolean): ImportDraft {
+  const row = draft.rows.find((candidate) => candidate.line === line);
+  if (row === undefined || row.isInLockedMonth || row.isIncluded === isIncluded) {
+    return draft;
+  }
+  const rows = draft.rows.map((other) => (other === row ? { ...row, isIncluded } : other));
+  return {
+    ...draft,
+    rows,
+    months: draft.months.map((summary) =>
+      summary.month === row.month ? summarise(row.month, rows) : summary,
+    ),
+  };
+}
+
+/**
  * The key two rows share when one duplicates the other: date, amount and merchant.
  * @param row - A row of the account.
  * @returns The key.

@@ -32,7 +32,7 @@ _Implementation._ `applyCommand` in `packages/core/src/commands/` looks the comm
 
 _Context._ Undo must survive saving (H1.7), must never alter a locked month (H1.8), and close is not undoable (M1.14). Example to support: Jan, Feb and Mar are open; you work in Feb, close Jan, then work in Feb again. Undo must walk back through all of the Feb work.
 
-_Decision._ Each undo entry is a change set whose parts are tagged with the month they belong to, or "global" for accounts, rules and categories. Undo applies the inverse of each part.
+_Decision._ Each undo entry is a change set whose parts are tagged with the month they belong to, or "global" for accounts, rules and categories. The one account change with a month is the starting balance date an import sets, which stays with the import's first row. Undo applies the inverse of each part.
 
 - Closing a month removes that month's parts from every entry and keeps the rest. Undo then walks back through other months' work as normal.
 - A rule change is a global part (the rule definition) plus per-month parts (recategorizations). After January closes, undoing it reverts the rule and February's recategorizations; January keeps its frozen values.
