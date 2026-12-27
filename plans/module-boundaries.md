@@ -69,13 +69,13 @@ One PR each, in order. Milestones 1 to 5 land before app shell milestone 3, whic
 ### 5. Pages, menu commands and dialogs belong to modules
 
 - Does: `addPage` takes the title and icon, with the screen optional so a page not built yet keeps its placeholder, and the shell keeps the fixed order; `addMenuCommand` covers the menu and the command bar. Module commands stay in the page: `importCsv` leaves the bridge's list, since the native menu never sends it. The shell knows only that a module's dialog is open, so `importRequest` moves to Household. `automation.ts` reports the pages shown. H1.4, H1.5 and H1.14 change to say that a module's pages and commands show while it is on.
-- Acceptance criteria: with Household off, no Household page or command shows; a page whose module goes off while it is open gives way to Overview; no shared file names `importCsv` (fixes #221).
+- Acceptance criteria: with Household off, no Household page or command shows; with no budget open, only Overview, Accounts and Settings show; a page whose module goes off while it is open gives way to Overview; no shared file names `importCsv` (fixes #221).
 
-| Page                                        | Owner                                  |
-| ------------------------------------------- | -------------------------------------- |
-| Overview, Accounts, Settings                | The app; modules add cards or sections |
-| Transactions, Reporting, Rules & categories | Household                              |
-| Net worth                                   | Net worth                              |
+| Page                                        | Owner                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Overview, Accounts, Settings                | The app; modules add cards or sections. Overview is the hub; its cards are only a concept here, and nothing is built for them |
+| Transactions, Reporting, Rules & categories | Household                                                                                                                     |
+| Net worth                                   | Net worth                                                                                                                     |
 
 - Verified by: component tests, the menu end-to-end test, and light and dark screenshots with Household on and off.
 
@@ -149,10 +149,9 @@ Answered by Jeremy, 2026-12-26 and 2026-12-27:
 4. With Household data from a newer Folio, Household is hidden with a note and the rest of the file works. Deleting an account that data mentions is refused.
 5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints.
 6. Where the work starts, on the open stack or after it merges, is decided when it is implemented.
+7. With no budget open, only the app's own pages show: Overview, Accounts and Settings.
+8. Overview is the hub, owned by the app, and modules can add cards to it. For now this is only a concept: the plan that builds the first card adds the way to register one.
 
 ## Open questions
 
-For Jeremy:
-
-1. With no budget open, which pages show? Recommended: only the app's own (Overview, Accounts, Settings), since no module is on.
-2. Is Overview the app's page, with each module adding its cards, as in the table of milestone 5? Recommended: yes, so it works with only net worth on.
+None.
