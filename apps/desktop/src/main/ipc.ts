@@ -31,10 +31,11 @@ import { IPC_CHANNELS, type IpcResult } from '../shared/ipc.js';
 import {
   parseBackUpRequest,
   parseFileEvent,
-  parseDialogOptions,
   parseFileRef,
   parseLockRequest,
   parseMenuPath,
+  parseOpenDialogOptions,
+  parseSaveDialogOptions,
   parseWriteRequest,
 } from '../shared/ipc-requests.js';
 
@@ -147,13 +148,13 @@ export function registerIpcHandlers(services: IpcServices): void {
   handleChecked(
     IPC_CHANNELS.showOpenDialog,
     'showOpenDialog',
-    (payload) => parseDialogOptions(payload, false),
+    parseOpenDialogOptions,
     (options, event): Promise<readonly FileRef[]> => dialogs.open(event.sender, options),
   );
   handleChecked(
     IPC_CHANNELS.showSaveDialog,
     'showSaveDialog',
-    (payload) => parseDialogOptions(payload, true),
+    parseSaveDialogOptions,
     (options, event): Promise<FileRef | null> => dialogs.save(event.sender, options),
   );
   handleChecked(IPC_CHANNELS.readFile, 'readFile', parseFileRef, (file): Promise<FileContents> =>
