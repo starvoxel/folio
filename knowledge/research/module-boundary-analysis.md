@@ -4,7 +4,7 @@
 - _Requested by:_ Jeremy
 - _Code analysed:_ the head of PR #223 (`e094c98`), which contains the whole open stack (#208 to #223). `main` had 10 commits the stack lacked, all merges of the lower PRs and their fixes; they were not analysed.
 - _Question:_ which systems are still wired directly to each other, and what belongs to a module but is not split out and added only when that module starts or is switched on?
-- _Status:_ analysis only. Nothing here is approved work.
+- _Status:_ analysis only. The decisions at the end were answered on 2026-12-26 and 2026-12-27; they and the work are in the [module boundaries plan](../../plans/module-boundaries.md).
 
 _Measured_ means a throwaway test or a real build ran it on this code. _Read_ means it follows from the source.
 
