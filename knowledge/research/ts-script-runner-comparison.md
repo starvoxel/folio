@@ -46,3 +46,5 @@ Spike option 1 first: it adds nothing to the supply chain and the repo already r
 
 ## Outcome
 Jeremy chose `tsx` because `runnerImport` is experimental. It runs `@folio/core` with `esbuild`'s install script denied in `allowScripts`, checked in the fixtures PR.
+
+Since 2026-12-28 the script also loads `tests/support/glob-outside-vite.ts`, because core finds the built-in bank formats with Vite's `import.meta.glob`. It uses Node's `registerHooks`, which the installed Node types mark experimental; `tsx` itself uses it too.

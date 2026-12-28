@@ -48,7 +48,7 @@ describe('writeFixtures', () => {
         '--import',
         'tsx',
         '--import',
-        new URL('../support/vite-glob-for-tsx.ts', import.meta.url).href,
+        new URL('../support/glob-outside-vite.ts', import.meta.url).href,
         '--input-type=module',
         '--eval',
         load,
