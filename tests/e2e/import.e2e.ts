@@ -10,7 +10,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { findPackagedApp } from './support/app-path.js';
 import { dragFilesOver, dropFiles, endDrag } from './support/drop-files.js';
@@ -19,6 +19,7 @@ import { launchApp, type LaunchedApp } from './support/launch-app.js';
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
 const BANK_FILE = join(FIXTURES, 'providers', 'eq-bank.csv');
 const CARD_FILE = join(FIXTURES, 'providers', 'td.csv');
+const UNKNOWN_FILE = join(FIXTURES, 'unmatched-layout.csv');
 const MALFORMED_FILE = join(FIXTURES, 'malformed-date.csv');
 
 /**
@@ -93,6 +94,86 @@ test.describe('packagedAppImport', () => {
       await expect(page.getByTestId('dialog-import-next')).toBeEnabled();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('dialog-import')).toHaveCount(0);
+    });
+  });
+
+  test.describe('aCopiedBankFormat', () => {
+    test('readsTheNextFileForAnAccountThatNamesTheBuiltInOne', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: {
+          FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio'),
+          FOLIO_AUTOMATION_OPEN_PATH: BANK_FILE,
+        },
+      });
+      const { page } = running;
+      await createBudget(page, 'EQ Bank');
+      await page.getByTestId('nav-settings').click();
+      await page.getByTestId('settings-profile-eq-bank').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('settings-profile-back')).toBeFocused();
+      await page.getByTestId('settings-profile-copy').click();
+      await expect(page.getByTestId('settings-profile-field-name')).toBeFocused();
+      await page.getByTestId('settings-profile-field-name').fill('Savings export');
+      await page.getByTestId('settings-profile-save').click();
+      await expect(page.getByTestId('settings-profile-edit')).toBeVisible();
+
+      await page.getByTestId('topbar-import-csv').click();
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-provider')).toHaveText('Savings export');
+      await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
+      await expect(page.getByTestId('dialog-import-next')).toBeEnabled();
+    });
+  });
+
+  test.describe('aFileWithUnknownColumns', () => {
+    test('isMatchedByKeyboardOnceThenKnown', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: {
+          FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio'),
+          FOLIO_AUTOMATION_OPEN_PATH: UNKNOWN_FILE,
+        },
+      });
+      const { page } = running;
+      const field = (name: string): Locator => page.getByTestId(`import-format-field-${name}`);
+      const choose = async (name: string, option: string, key?: string): Promise<void> => {
+        await field(name).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('option', { name: option, exact: true })).toBeVisible();
+        await page.keyboard.press(key ?? option.charAt(0));
+        await page.keyboard.press('Enter');
+        await expect(field(name)).toHaveText(option);
+      };
+      await createBudget(page, 'My credit union');
+
+      await page.getByTestId('topbar-import-csv').click();
+      await page.getByTestId('import-choose-file').click();
+      await expect(field('name')).toBeFocused();
+      await page.keyboard.type('My credit union');
+      await choose('date-column', 'Posting');
+      await page.getByTestId('import-format-description-column-1').focus();
+      await page.keyboard.press('Space');
+      await choose('amount-column', 'Value');
+      await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
+      await choose('date-format', 'MM/DD/YYYY');
+      await page.getByTestId('import-format-samples').scrollIntoViewIfNeeded();
+      await page.getByTestId('dialog-import-next').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('import-format-unreadable')).toBeInViewport();
+      await choose('date-format', 'YYYY-MM-DD', 'Home');
+      await page.getByTestId('dialog-import-next').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
+      await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-added')).toHaveText(/^2 transactions/u);
+      await page.getByTestId('dialog-import-next').click();
+
+      await page.getByTestId('topbar-import-csv').click();
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-provider')).toHaveText('My credit union');
+      await expect(page.getByTestId('import-keep-2')).toBeVisible();
     });
   });
 

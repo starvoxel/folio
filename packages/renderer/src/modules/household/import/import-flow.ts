@@ -7,13 +7,15 @@
 // ------------------------------
 
 /**
- * The state machine of the import dialog: choose a file, read it, check the preview, import. Each
- * move is a pure function, so what each step may do is tested without a screen.
+ * The state machine of the import dialog: choose a file, read it, say what its columns are when no
+ * format fits (`mapping-step.ts`), check the preview, import. Each move is a pure function, so what
+ * each step may do is tested without a screen.
  */
 
 import {
   includeRow,
   type CommandFailure,
+  type CsvTable,
   type Id,
   type ImportAccount,
   type ImportDraft,
@@ -24,10 +26,13 @@ import {
 } from '@folio/core';
 import type { FileRef } from '@folio/host-api';
 
+import type { ProfileForm, ProfileProblems } from '../settings/profile-form.js';
+
 /** The steps of the import dialog. */
 export const IMPORT_FLOW_KIND = {
   choosing: 'choosing',
   reading: 'reading',
+  mapping: 'mapping',
   preview: 'preview',
   done: 'done',
 } as const;
@@ -59,6 +64,26 @@ export interface ChosenFile {
   readonly contents: ImportFile;
 }
 
+/** A chosen file whose columns no format knows. */
+export interface UnknownFile {
+  readonly name: string;
+  readonly hash: string;
+  readonly table: CsvTable;
+}
+
+/** The step that asks what the columns of an unknown file are (I1.4). */
+export interface MappingStep {
+  readonly kind: typeof IMPORT_FLOW_KIND.mapping;
+  readonly file: UnknownFile;
+  /** The id the new format gets, kept when the person comes back to this step. */
+  readonly profileId: string;
+  readonly form: ProfileForm;
+  /** The answers to correct, from the last try. */
+  readonly problems: ProfileProblems;
+  /** Why the file could not be read with the answers when last tried; null otherwise. */
+  readonly unreadable: ImportFailure | null;
+}
+
 /** A file staged against an account: the draft, or why the account cannot take it. */
 export type Staged = Result<ImportDraft, StagingFailure>;
 
@@ -71,12 +96,15 @@ export interface PreviewStep {
   readonly staged: Staged | null;
   /** Why the import was refused when it was last tried; null otherwise. */
   readonly refused: CommandFailure | null;
+  /** The step that gave the file its format, to go back to; null for a file Folio knew. */
+  readonly mapping: MappingStep | null;
 }
 
 /** Where the import dialog is. It lives in the dialog, since the rows are household data. */
 export type ImportFlow =
   | { readonly kind: typeof IMPORT_FLOW_KIND.choosing; readonly unread: UnreadFile | null }
   | { readonly kind: typeof IMPORT_FLOW_KIND.reading; readonly file: FileRef }
+  | MappingStep
   | PreviewStep
   | {
       readonly kind: typeof IMPORT_FLOW_KIND.done;
@@ -109,7 +137,7 @@ export function settleReading(
     return flow;
   }
   return read.ok
-    ? preview(read.value, suggested, stage)
+    ? previewOf(read.value, suggested, stage, null)
     : {
         kind: IMPORT_FLOW_KIND.choosing,
         unread: { name: flow.file.name, problem: read.error },
@@ -125,7 +153,18 @@ export function settleReading(
  * @returns The preview for that account; the same step when it is not the preview.
  */
 export function chooseAccount(flow: ImportFlow, into: ImportAccount, stage: StageFile): ImportFlow {
-  return flow.kind === IMPORT_FLOW_KIND.preview ? preview(flow.file, into, stage) : flow;
+  return flow.kind === IMPORT_FLOW_KIND.preview
+    ? previewOf(flow.file, into, stage, flow.mapping)
+    : flow;
+}
+
+/**
+ * Go one step back.
+ * @param flow - The current step.
+ * @returns The step that asked for the file's columns, with the answers, or the first step.
+ */
+export function goBack(flow: ImportFlow): ImportFlow {
+  return (flow.kind === IMPORT_FLOW_KIND.preview ? flow.mapping : null) ?? IMPORT_START;
 }
 
 /**
@@ -180,14 +219,21 @@ export function addedCount(draft: ImportDraft): number {
  * @param file - The file that was read.
  * @param into - The account, or null when none is chosen.
  * @param stage - Stages the file against an account.
+ * @param mapping - The step that gave the file its format, or null.
  * @returns The preview step.
  */
-function preview(file: ChosenFile, into: ImportAccount | null, stage: StageFile): PreviewStep {
+export function previewOf(
+  file: ChosenFile,
+  into: ImportAccount | null,
+  stage: StageFile,
+  mapping: MappingStep | null,
+): PreviewStep {
   return {
     kind: IMPORT_FLOW_KIND.preview,
     file,
     accountId: into?.account.id ?? null,
     staged: into === null ? null : stage(file, into),
     refused: null,
+    mapping,
   };
 }

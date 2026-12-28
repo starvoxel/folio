@@ -10,6 +10,7 @@
 
 import {
   AMOUNT_KIND,
+  copyProfile,
   DATE_FORMAT,
   LAYOUT_KIND,
   MONEY_OUT_SIGN,
@@ -34,6 +35,13 @@ export const SIGNED_PROFILE: ProviderProfile = providerProfileSchema.parse({
   },
   pending: { column: 'Status', values: ['Pending'] },
 });
+
+/** The household's own copy of `SIGNED_PROFILE`. */
+export const OWN_PROFILE: ProviderProfile = copyProfile(
+  SIGNED_PROFILE,
+  'My bank',
+  () => 'cccccccc-0000-4000-8000-000000000001',
+);
 
 /** A debit and credit layout with a balance column and month-first dates. */
 export const DEBIT_CREDIT_PROFILE: ProviderProfile = providerProfileSchema.parse({

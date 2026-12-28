@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  BUNDLED_PROFILES,
   confirmImportCommand,
   COVERAGE_KIND,
   DEFAULT_SUSPICIOUS_THRESHOLDS,
@@ -37,7 +38,6 @@ import {
   rowTexts,
   warningsOf,
 } from './import-rows.js';
-import { IMPORT_PROFILES } from './read-chosen-file.js';
 
 const NOVEMBER = yearMonth('2026-11');
 const LAST_ROW = localDate('2026-12-23');
@@ -50,7 +50,7 @@ const LAST_ROW = localDate('2026-12-23');
  * @throws {Error} When it is refused, which is a mistake in the test.
  */
 function stage(model: BudgetModel, lockedMonths: readonly YearMonth[] = []): ImportDraft {
-  const [into] = importAccounts(model, IMPORT_PROFILES);
+  const [into] = importAccounts(model, BUNDLED_PROFILES);
   if (into === undefined) {
     throw new Error('No account');
   }

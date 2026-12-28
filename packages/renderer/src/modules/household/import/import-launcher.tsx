@@ -15,11 +15,18 @@ import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 
 import {
   confirmImportCommand,
-  DEFAULT_SUSPICIOUS_THRESHOLDS,
   importAccounts,
+  isProfileNameTaken,
   NULL_SEAMS,
+  ownProfileId,
+  PREFERENCE_COMMAND,
+  ok,
+  profilesOf,
   stageForAccount,
   suggestAccount,
+  type ImportAccount,
+  type ImportFile,
+  type ProviderProfile,
   type Result,
 } from '@folio/core';
 import { SAVE_TRIGGER, type FileRef } from '@folio/host-api';
@@ -35,18 +42,20 @@ import {
   chooseAccount,
   chooseRow,
   draftOf,
+  goBack,
   IMPORT_FLOW_KIND,
-  IMPORT_START,
   settleImport,
   settleReading,
   type ChosenFile,
   type FileProblem,
   type ImportFlow,
   type StageFile,
+  type UnknownFile,
 } from './import-flow.js';
 import { IMPORT_TEXT } from './import-messages.js';
 import { addFiles, moveFile, nextFile, startQueue } from './import-queue.js';
-import { IMPORT_PROFILES, readChosenFile } from './read-chosen-file.js';
+import { changeMapping, finishMapping, newProfileOf, startMapping } from './mapping-step.js';
+import { readChosenFile } from './read-chosen-file.js';
 import { useDroppedFiles } from './use-dropped-files.js';
 
 /**
@@ -83,12 +92,24 @@ function OpenImport(props: {
   const { document, state } = props.open;
   const [queue, setQueue] = useState(() => startQueue(props.request.files));
   const { flow } = queue;
-  const accounts = importAccounts(state.model, IMPORT_PROFILES);
+  const preferences = state.model.householdPreferences;
+  const profiles = profilesOf(preferences);
+  /**
+   * @param added - The format made for this file, which the budget does not hold until the import.
+   * @returns The accounts, each with the format its provider names.
+   */
+  const accountsWith = (added: ProviderProfile | null): readonly ImportAccount[] =>
+    importAccounts(
+      state.model,
+      added === null ? profiles : [...profiles.filter(({ id }) => id !== added.id), added],
+    );
+  const accounts = accountsWith(newProfileOf(flow));
+  const asked = accounts.find(({ account }) => account.id === props.request.accountId) ?? null;
 
   const stage: StageFile = (file, into) =>
     stageForAccount(state.model, file.contents, into, {
       lockedMonths: document.lockedMonths(),
-      thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
+      thresholds: preferences.suspiciousThresholds,
       seams: NULL_SEAMS,
     });
 
@@ -100,11 +121,36 @@ function OpenImport(props: {
   };
   useDroppedFiles(take);
 
-  const settle = useEffectEvent((read: Result<ChosenFile, FileProblem>): void => {
-    const asked = accounts.find(({ account }) => account.id === props.request.accountId) ?? null;
-    const suggested = read.ok ? suggestAccount(accounts, read.value.contents.profile) : null;
-    move((before) => settleReading(before, read, asked ?? suggested, stage));
+  const settle = useEffectEvent((read: Result<ChosenFile | UnknownFile, FileProblem>): void => {
+    if (!read.ok) {
+      move((before) => settleReading(before, read, null, stage));
+      return;
+    }
+    const file = read.value;
+    if ('table' in file) {
+      // The account already says which bank it is with, in words no format has.
+      const name = asked?.profile === null ? (asked.provider ?? '') : '';
+      const id = ownProfileId(ids);
+      move((before) => startMapping(before, file, { id, name }));
+      return;
+    }
+    const into = asked ?? suggestAccount(accounts, file.contents);
+    move((before) => settleReading(before, ok(file), into, stage));
   });
+  const finish = (): void => {
+    const accountFor = (file: ImportFile): ImportAccount | null => {
+      const known = accountsWith(file.profile);
+      return (
+        known.find(({ account }) => account.id === asked?.account.id) ?? suggestAccount(known, file)
+      );
+    };
+    const isNameTaken = (profile: ProviderProfile): boolean =>
+      isProfileNameTaken(preferences, profile);
+    move((before) => finishMapping(before, { isNameTaken, accountFor, stage }));
+  };
+  const readFile = useEffectEvent((file: FileRef) =>
+    readChosenFile(host, webDigest, file, profiles),
+  );
   // Reading follows from the step, so a file is read once however it was added.
   useEffect(() => {
     if (flow.kind !== IMPORT_FLOW_KIND.reading) {
@@ -112,7 +158,7 @@ function OpenImport(props: {
     }
     let isCurrent = true;
     const read = async (file: FileRef): Promise<void> => {
-      const result = await readChosenFile(host, webDigest, file);
+      const result = await readFile(file);
       if (isCurrent) {
         settle(result);
       }
@@ -121,7 +167,7 @@ function OpenImport(props: {
     return () => {
       isCurrent = false;
     };
-  }, [host, flow]);
+  }, [flow]);
 
   const chooseFiles = async (): Promise<void> => {
     take(
@@ -137,6 +183,17 @@ function OpenImport(props: {
     const draft = draftOf(flow);
     if (flow.kind !== IMPORT_FLOW_KIND.preview || draft === null) {
       return;
+    }
+    const added = newProfileOf(flow);
+    if (added !== null && !profiles.includes(added)) {
+      const saved = document.dispatch({
+        kind: PREFERENCE_COMMAND.saveProviderProfile,
+        profile: added,
+      });
+      if (!saved.ok) {
+        move((before) => settleImport(before, saved.error));
+        return;
+      }
     }
     const applied = document.dispatch(confirmImportCommand(draft, flow.file.hash, ids));
     if (applied.ok) {
@@ -155,6 +212,10 @@ function OpenImport(props: {
       onChooseFile={() => {
         void chooseFiles();
       }}
+      onChangeMapping={(changes) => {
+        move((before) => changeMapping(before, changes));
+      }}
+      onFinishMapping={finish}
       onChooseAccount={(accountId) => {
         const into = accounts.find(({ account }) => account.id === accountId);
         if (into !== undefined) {
@@ -165,7 +226,7 @@ function OpenImport(props: {
         move((before) => chooseRow(before, line, isIncluded));
       }}
       onBack={() => {
-        move(() => IMPORT_START);
+        move(goBack);
       }}
       onNextFile={() => {
         setQueue(nextFile);

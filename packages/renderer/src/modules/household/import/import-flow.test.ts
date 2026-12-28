@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  BUNDLED_PROFILES,
   FAILURE,
   IMPORT_FAILURE_CODE,
   importAccounts,
@@ -33,10 +34,9 @@ import {
   type ImportFlow,
   type StageFile,
 } from './import-flow.js';
-import { IMPORT_PROFILES } from './read-chosen-file.js';
 
 const model = importBudget();
-const [matching, other] = importAccounts(model, IMPORT_PROFILES);
+const [matching, other] = importAccounts(model, BUNDLED_PROFILES);
 const stage: StageFile = (file, into) =>
   stageForAccount(model, file.contents, into, {
     lockedMonths: [],

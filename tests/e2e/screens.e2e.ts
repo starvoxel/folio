@@ -444,6 +444,36 @@ test.describe('screens', () => {
       await expect(page.getByTestId('import-file-problem')).toBeVisible();
       await captureBothThemes(page, 'import-1-file-error');
 
+      await useFile('unmatched-layout.csv');
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-format-samples')).toBeVisible();
+      await captureBothThemes(page, 'import-2-match-columns');
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('import-format-field-amount-column').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'import-2-match-columns-errors');
+      await page.getByTestId('import-format-field-name').fill('My credit union');
+      for (const [field, column] of [
+        ['date-column', 'Posting'],
+        ['amount-column', 'Value'],
+      ] as const) {
+        await page.getByTestId(`import-format-field-${field}`).click();
+        await page.getByRole('option', { name: column, exact: true }).click();
+      }
+      await page.getByTestId('import-format-description-column-1').click();
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').nth(1).click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-format-unreadable')).toBeInViewport();
+      await captureBothThemes(page, 'import-2-match-columns-unreadable');
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').first().click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-provider')).toBeVisible();
+      await chooseAccount('Rainy day savings');
+      await captureBothThemes(page, 'import-3-new-format');
+      await page.getByTestId('dialog-import-back').click();
+      await page.getByTestId('dialog-import-back').click();
+
       await useFile(join('providers', 'eq-bank.csv'));
       await chooseFile();
       await captureBothThemes(page, 'import-2-no-account');
@@ -482,6 +512,52 @@ test.describe('screens', () => {
       await captureBothThemes(page, 'import-2-another-file-waiting');
       await page.getByTestId('dialog-import-next').click();
       await captureBothThemes(page, 'import-3-next-file');
+    });
+  });
+
+  test.describe('budgetSettings', () => {
+    test('capturesTheFormatsTheEditorAndTheLimits', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Sample household.folio') },
+      });
+      const { page } = running;
+      await createBudget(page, [['Everyday chequing', 'Chequing']]);
+      await page.getByTestId('nav-accounts').click();
+      await page.getByTestId('accounts-add').click();
+      await page.getByTestId('accounts-new-name').fill('Rainy day savings');
+      await page.getByTestId('accounts-new-provider').fill('EQ Bank');
+      await page.getByTestId('accounts-new-add').click();
+      await page.getByTestId('nav-settings').click();
+      await captureBothThemes(page, 'settings-budget-open');
+
+      await page.getByTestId('settings-profile-eq-bank').click();
+      await captureBothThemes(page, 'settings-format-built-in');
+      await page.getByTestId('settings-profile-copy').click();
+      await captureBothThemes(page, 'settings-format-edit');
+      await page.getByTestId('settings-profile-takes-accounts').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'settings-format-edit-end');
+      await page.getByTestId('settings-profile-field-column-names').fill('Posted,Details');
+      await page.getByTestId('settings-profile-field-name').fill('');
+      await page.getByTestId('settings-profile-save').click();
+      await captureBothThemes(page, 'settings-format-errors');
+      await page.getByTestId('settings-profile-cancel').click();
+      await page.getByTestId('settings-profile-copy').click();
+      await page.getByTestId('settings-profile-save').click();
+      await captureBothThemes(page, 'settings-format-own');
+      await page.getByTestId('settings-profile-delete').click();
+      await expect(page.getByTestId('dialog-delete-profile')).toBeVisible();
+      await captureBothThemes(page, 'settings-format-delete');
+      await page.keyboard.press('Escape');
+      await page.getByTestId('settings-profile-back').click();
+
+      await page.getByTestId('settings-threshold-repeat-count').fill('1');
+      await page.getByTestId('settings-threshold-save').click();
+      await captureBothThemes(page, 'settings-limits-error');
+      await page.getByTestId('settings-threshold-repeat-count').fill('5');
+      await page.getByTestId('settings-threshold-save').click();
+      await expect(page.getByTestId('settings-threshold-saved')).not.toBeEmpty();
+      await captureBothThemes(page, 'settings-limits-saved');
     });
   });
 });
