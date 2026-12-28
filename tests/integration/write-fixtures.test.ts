@@ -47,6 +47,8 @@ describe('writeFixtures', () => {
       const run = promisify(execFile)(process.execPath, [
         '--import',
         'tsx',
+        '--import',
+        new URL('../support/vite-glob-for-tsx.ts', import.meta.url).href,
         '--input-type=module',
         '--eval',
         load,
