@@ -7,16 +7,26 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { CATEGORY_TEMPLATES, yearMonth, type IdSource, HOUSEHOLD_MODULE } from '@folio/core';
+import {
+  CATEGORY_TEMPLATES,
+  fixedClock,
+  localDate,
+  yearMonth,
+  type IdSource,
+  HOUSEHOLD_MODULE,
+} from '@folio/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
-import { SetupDialog } from './setup-dialog.js';
+import { SetupDialog, type SetupDialogProps } from './setup-dialog.js';
 import { TEMPLATE_LABEL } from '../modules/household/messages.js';
+import { IMPORT_ENTRY_TEXT } from '../modules/household/import/import-messages.js';
+import { IMPORT_STEP } from '../modules/household/register.js';
+import { initialAppState, showOpenFile } from '../app/app-state.js';
 import { CATEGORIES_STEP } from '../modules/household/setup-categories.js';
-import { SETUP_STEP_ID, type SetupDraft } from './setup-draft.js';
-import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
+import { SETUP_STEP_ID } from './setup-draft.js';
+import { SETUP_EXIT } from './setup-flow.js';
 import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
 
 /**
@@ -38,8 +48,8 @@ function sequentialIds(): IdSource {
 function renderDialog(
   error: string | null = null,
   busy = false,
-): ReturnType<typeof vi.fn<(draft: SetupDraft, exit: SetupExit) => void>> {
-  const onDone = vi.fn<(draft: SetupDraft, exit: SetupExit) => void>();
+): ReturnType<typeof vi.fn<SetupDialogProps['onDone']>> {
+  const onDone = vi.fn<SetupDialogProps['onDone']>();
   render(
     <SetupDialog
       month={yearMonth('2026-12')}
@@ -148,7 +158,7 @@ describe('SetupDialog', () => {
   });
 
   describe('walkingThroughEveryScreen', () => {
-    it('handsOverEverythingEnteredWhenFinishIsChosen', () => {
+    it('handsOverEverythingEnteredWithFinishOrImport', () => {
       const onDone = renderDialog();
       press('dialog-setup-next');
       type('setup-account-name', 'Everyday');
@@ -160,16 +170,22 @@ describe('SetupDialog', () => {
       expect(screen.getByTestId('setup-categories').children.length).toBeGreaterThan(0);
       press('dialog-setup-next');
       expect(screen.getByRole('button', { name: 'Finish' })).toBeDefined();
-      expect(screen.getByText(SETUP_TEXT.importDisabled)).toBeDefined();
-      press('dialog-setup-next');
+      expect(screen.getByText(IMPORT_ENTRY_TEXT.setupNote)).toBeDefined();
+      press('setup-import-now');
       expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.finish);
-      const draft = onDone.mock.calls[0]?.[0];
+      const next = onDone.mock.calls[0]?.[2];
+      const open = showOpenFile(initialAppState(fixedClock(localDate('2026-12-24'))), 'Plan.folio');
+      expect(next?.(open).importRequest).toEqual({ files: [], accountId: null });
+      press('dialog-setup-next');
+      expect(onDone.mock.calls[1]?.slice(1)).toEqual([SETUP_EXIT.finish]);
+      const draft = onDone.mock.calls[1]?.[0];
+      expect(onDone.mock.calls[0]?.[0]).toEqual(draft);
       expect(draft?.accounts.map((account) => account.name)).toEqual(['Everyday']);
       expect(draft?.finished).toEqual([
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
         CATEGORIES_STEP,
-        SETUP_STEP_ID.import,
+        IMPORT_STEP,
       ]);
     });
   });
@@ -183,14 +199,24 @@ describe('SetupDialog', () => {
   });
 
   describe('householdSwitchedOff', () => {
-    it('skipsTheCategoriesScreen', () => {
+    it('skipsTheCategoriesAndImportScreens', () => {
       renderDialog();
       fireEvent.click(screen.getByTestId(`setup-module-${HOUSEHOLD_MODULE}`));
       press('dialog-setup-next');
       addAccount();
       press('dialog-setup-next');
-      expect(screen.getByText(/Step 3 of 3/u)).toBeDefined();
+      expect(screen.getByText(/Step 2 of 2/u)).toBeDefined();
+      expect(screen.queryByTestId('setup-import-now')).toBeNull();
       expect(screen.queryByTestId('setup-template')).toBeNull();
+    });
+  });
+
+  describe('theAccountsScreenAsTheLastWithNoAccount', () => {
+    it('disablesFinish', () => {
+      renderDialog();
+      fireEvent.click(screen.getByTestId(`setup-module-${HOUSEHOLD_MODULE}`));
+      press('dialog-setup-next');
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finish' }).disabled).toBe(true);
     });
   });
 

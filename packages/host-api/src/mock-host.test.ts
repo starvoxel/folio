@@ -58,7 +58,7 @@ describe('dialogs', () => {
   describe('noAnswerQueued', () => {
     it('returnsNullAsIfCancelled', async () => {
       const host = createMockHost();
-      expect(await host.showOpenDialog()).toBeNull();
+      expect(await host.showOpenDialog()).toEqual([]);
       expect(await host.showSaveDialog()).toBeNull();
     });
   });
@@ -66,11 +66,11 @@ describe('dialogs', () => {
   describe('answersQueued', () => {
     it('returnsThemInOrderOncePerCall', async () => {
       const host = createMockHost();
-      host.controls.queueOpenDialog(budget);
-      host.controls.queueOpenDialog(null);
-      expect(await host.showOpenDialog()).toEqual(budget);
-      expect(await host.showOpenDialog()).toBeNull();
-      expect(await host.showOpenDialog()).toBeNull();
+      host.controls.queueOpenDialog([budget]);
+      host.controls.queueOpenDialog([]);
+      expect(await host.showOpenDialog()).toEqual([budget]);
+      expect(await host.showOpenDialog()).toEqual([]);
+      expect(await host.showOpenDialog()).toEqual([]);
     });
   });
 });

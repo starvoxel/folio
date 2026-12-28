@@ -52,6 +52,7 @@ import {
   chooseTemplate,
   setCategoryEnabled,
 } from '../modules/household/setup-categories.js';
+import { IMPORT_STEP } from '../modules/household/register.js';
 import { UI_REGISTRY } from '../ui-startup.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
@@ -143,7 +144,7 @@ describe('stepsOf', () => {
         SETUP_STEP_ID.basics,
         SETUP_STEP_ID.accounts,
         CATEGORIES_STEP,
-        SETUP_STEP_ID.import,
+        IMPORT_STEP,
       ]);
     });
   });
@@ -189,7 +190,7 @@ describe('goNext', () => {
 
   describe('theLastScreen', () => {
     it('changesNothing', () => {
-      const last = { ...initialDraft(MONTH, UI_REGISTRY), step: SETUP_STEP_ID.import };
+      const last = { ...initialDraft(MONTH, UI_REGISTRY), step: IMPORT_STEP };
       expect(goNext(last, UI_REGISTRY)).toBe(last);
     });
   });

@@ -36,6 +36,8 @@ export interface FileFilter {
 export interface OpenDialogOptions {
   readonly title?: string;
   readonly filters?: readonly FileFilter[];
+  /** Whether several files can be chosen at once; one when omitted. */
+  readonly multiple?: boolean;
 }
 
 /** Options for the native save dialog. */
@@ -269,8 +271,8 @@ export function hostErrorCode(error: unknown): HostErrorCode | null {
 export interface HostApi {
   /** Report the platform, app version and whether automation is on. */
   getInfo(): Promise<HostInfo>;
-  /** Ask the user for a file to open; null when they cancel. */
-  showOpenDialog(options?: OpenDialogOptions): Promise<FileRef | null>;
+  /** Ask the user for files to open, one unless `multiple` is set; none when they cancel. */
+  showOpenDialog(options?: OpenDialogOptions): Promise<readonly FileRef[]>;
   /** Ask the user where to save; null when they cancel. */
   showSaveDialog(options?: SaveDialogOptions): Promise<FileRef | null>;
   /** Read a whole file. Rejects with a `HostError` when it is missing or unreadable. */

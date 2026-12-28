@@ -10,24 +10,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { findPackagedApp } from './support/app-path.js';
+import { dropFiles } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
-
-/**
- * Drop real files on the window through Chromium's drag protocol, which makes trusted events with
- * real file paths, the way the operating system does.
- * @param page - The app page.
- * @param paths - The files to drop.
- */
-async function dropFiles(page: Page, paths: string[]): Promise<void> {
-  const session = await page.context().newCDPSession(page);
-  const data = { items: [], files: paths, dragOperationsMask: 1 };
-  for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
-    await session.send('Input.dispatchDragEvent', { type, x: 400, y: 300, data });
-  }
-}
 
 test.describe('packagedAppDrops', () => {
   let folder = '';

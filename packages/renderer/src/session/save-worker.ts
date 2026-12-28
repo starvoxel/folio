@@ -9,7 +9,7 @@
 /** The save worker's entry: encodes each model the page sends and posts the bytes back. */
 
 import {
-  answerEncodeRequest,
+  encodeAnswerer,
   inlineEncoder,
   type EncodeReply,
   type EncodeRequest,
@@ -23,15 +23,18 @@ interface WorkerScope {
 }
 
 const scope = self as unknown as WorkerScope;
-const encode = inlineEncoder(webDigest);
+const answerTo = encodeAnswerer(inlineEncoder(webDigest));
 
 /**
- * Encode one request and post the reply. The bytes move to the page instead of being copied.
- * @param request - The request the page sent.
+ * Take one message and post the reply, if it asks for one. The bytes move to the page instead of
+ * being copied.
+ * @param request - The message the page sent.
  */
 async function reply(request: EncodeRequest): Promise<void> {
-  const answer = await answerEncodeRequest(request, encode);
-  scope.postMessage(answer, 'bytes' in answer ? [answer.bytes.buffer] : []);
+  const answer = await answerTo(request);
+  if (answer !== null) {
+    scope.postMessage(answer, 'bytes' in answer ? [answer.bytes.buffer] : []);
+  }
 }
 
 scope.addEventListener('message', (event) => {

@@ -14,7 +14,7 @@
 import type { ReactElement } from 'react';
 
 import { useAppServices } from '../app/app-services.js';
-import { showOpenFile, updateSetup } from '../app/app-state.js';
+import { showOpenFile, updateSetup, type StateMove } from '../app/app-state.js';
 import { useAppState } from '../app/use-app-state.js';
 import { UI_REGISTRY } from '../ui-startup.js';
 import { SetupDialog } from './setup-dialog.js';
@@ -41,7 +41,11 @@ export function SetupLauncher(): ReactElement | null {
     return null;
   }
 
-  const run = async (draft: SetupDraft, exit: SetupExit): Promise<void> => {
+  const run = async (
+    draft: SetupDraft,
+    exit: SetupExit,
+    next: StateMove = (state) => state,
+  ): Promise<void> => {
     const before = store.getState().setup;
     if (before.kind !== SETUP_FLOW_KIND.editing) {
       return;
@@ -57,7 +61,8 @@ export function SetupLauncher(): ReactElement | null {
           );
       store.setState((state) => {
         const opened = made.ok ? showOpenFile(state, made.value.fileName) : state;
-        return updateSetup(opened, (flow) => settleCreating(flow, made, exit));
+        const settled = updateSetup(opened, (flow) => settleCreating(flow, made, exit));
+        return made.ok ? next(settled) : settled;
       });
     } catch {
       store.setState((state) =>
@@ -66,8 +71,8 @@ export function SetupLauncher(): ReactElement | null {
     }
   };
 
-  const finish = (draft: SetupDraft, exit: SetupExit): void => {
-    void run(draft, exit);
+  const finish = (draft: SetupDraft, exit: SetupExit, next?: StateMove): void => {
+    void run(draft, exit, next);
   };
 
   return (

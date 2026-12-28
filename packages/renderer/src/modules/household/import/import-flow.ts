@@ -22,6 +22,7 @@ import {
   type Result,
   type StagingFailure,
 } from '@folio/core';
+import type { FileRef } from '@folio/host-api';
 
 /** The steps of the import dialog. */
 export const IMPORT_FLOW_KIND = {
@@ -43,6 +44,12 @@ export type FileProblem =
   | { readonly kind: typeof FILE_PROBLEM_KIND.notFound }
   | { readonly kind: typeof FILE_PROBLEM_KIND.unreadable }
   | { readonly kind: typeof FILE_PROBLEM_KIND.invalid; readonly failure: ImportFailure };
+
+/** A file that was not read, and why. */
+export interface UnreadFile {
+  readonly name: string;
+  readonly problem: FileProblem;
+}
 
 /** A chosen file that was read. */
 export interface ChosenFile {
@@ -68,8 +75,8 @@ export interface PreviewStep {
 
 /** Where the import dialog is. It lives in the dialog, since the rows are household data. */
 export type ImportFlow =
-  | { readonly kind: typeof IMPORT_FLOW_KIND.choosing; readonly problem: FileProblem | null }
-  | { readonly kind: typeof IMPORT_FLOW_KIND.reading }
+  | { readonly kind: typeof IMPORT_FLOW_KIND.choosing; readonly unread: UnreadFile | null }
+  | { readonly kind: typeof IMPORT_FLOW_KIND.reading; readonly file: FileRef }
   | PreviewStep
   | {
       readonly kind: typeof IMPORT_FLOW_KIND.done;
@@ -78,7 +85,7 @@ export type ImportFlow =
     };
 
 /** The step the dialog opens on. */
-export const IMPORT_START: ImportFlow = { kind: IMPORT_FLOW_KIND.choosing, problem: null };
+export const IMPORT_START: ImportFlow = { kind: IMPORT_FLOW_KIND.choosing, unread: null };
 
 /** Stages the file against an account of the open budget. */
 export type StageFile = (file: ChosenFile, into: ImportAccount) => Staged;
@@ -86,19 +93,27 @@ export type StageFile = (file: ChosenFile, into: ImportAccount) => Staged;
 /**
  * Show what became of reading a file: the preview, with the suggested account already staged, or
  * the first step again with the problem.
+ * @param flow - The current step.
  * @param read - The file, or why it was not read.
  * @param suggested - The account to start with, or null to let the person choose.
  * @param stage - Stages the file against an account.
- * @returns The next step.
+ * @returns The next step; the same one when no file was being read.
  */
 export function settleReading(
+  flow: ImportFlow,
   read: Result<ChosenFile, FileProblem>,
   suggested: ImportAccount | null,
   stage: StageFile,
 ): ImportFlow {
+  if (flow.kind !== IMPORT_FLOW_KIND.reading) {
+    return flow;
+  }
   return read.ok
     ? preview(read.value, suggested, stage)
-    : { kind: IMPORT_FLOW_KIND.choosing, problem: read.error };
+    : {
+        kind: IMPORT_FLOW_KIND.choosing,
+        unread: { name: flow.file.name, problem: read.error },
+      };
 }
 
 /**

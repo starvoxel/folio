@@ -136,7 +136,7 @@ const host: HostApi = {
       },
       listener,
     ),
-  showOpenDialog: (options) => call<FileRef | null>(IPC_CHANNELS.showOpenDialog, options),
+  showOpenDialog: (options) => call<readonly FileRef[]>(IPC_CHANNELS.showOpenDialog, options),
   showSaveDialog: (options) => call<FileRef | null>(IPC_CHANNELS.showSaveDialog, options),
   readFile: (file) => call<FileContents>(IPC_CHANNELS.readFile, file),
   writeFileAtomic: (file, bytes, expected) =>

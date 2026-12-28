@@ -32,11 +32,10 @@ import {
 
 import type { ModuleDrafts } from '../module-host/module-types.js';
 
-/** The setup dialog's own screens, in order; a module adds its screens between them. */
+/** The setup dialog's own screens, in order; a module adds its screens after one of them. */
 export const SETUP_STEP_ID = {
   basics: 'basics',
   accounts: 'accounts',
-  import: 'import',
 } as const;
 
 /** One of the dialog's own screens. */
@@ -93,11 +92,6 @@ const OWN_STEPS: readonly (SetupStepDefinition & { readonly id: OwnSetupStepId }
     isRecorded: true,
     // A budget with no account has nothing to import into or close.
     areRequirementsMet: (draft) => draft.accounts.length > 0,
-  },
-  {
-    id: SETUP_STEP_ID.import,
-    isRecorded: true,
-    areRequirementsMet: () => true,
   },
 ];
 
@@ -192,6 +186,16 @@ export function ownStepOf(draft: SetupDraft): OwnSetupStepId | undefined {
 }
 
 /**
+ * @param draft - The draft.
+ * @param modules - What the modules add.
+ * @returns True when the current screen has what it needs, so the person may go on or finish.
+ */
+export function isStepReady(draft: SetupDraft, modules: SetupModules): boolean {
+  const current = shownSteps(draft, modules).find((step) => step.id === draft.step);
+  return current?.areRequirementsMet(draft) === true;
+}
+
+/**
  * Whether the person may leave the current screen with Next: its own requirements are met and
  * another screen follows.
  * @param draft - The draft.
@@ -199,11 +203,8 @@ export function ownStepOf(draft: SetupDraft): OwnSetupStepId | undefined {
  * @returns False on the last screen, and while the current screen's requirements are not met.
  */
 export function canGoNext(draft: SetupDraft, modules: SetupModules): boolean {
-  const current = shownSteps(draft, modules).find((step) => step.id === draft.step);
   const steps = stepsOf(draft, modules);
-  return (
-    current?.areRequirementsMet(draft) === true && steps.indexOf(draft.step) < steps.length - 1
-  );
+  return isStepReady(draft, modules) && steps.indexOf(draft.step) < steps.length - 1;
 }
 
 /**

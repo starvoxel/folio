@@ -33,6 +33,7 @@ export const MAX_FILE_BYTES = 256 * 1024 * 1024;
 
 const MAX_PATH_LENGTH = 4096;
 const MAX_NAME_LENGTH = 255;
+const MAX_TITLE_LENGTH = 200;
 
 type Unknown = Record<string, unknown>;
 
@@ -209,40 +210,80 @@ function parseFilters(value: unknown): readonly FileFilter[] | null {
   return filters;
 }
 
+/** The options every native file dialog takes. */
+type CommonDialogOptions = Pick<OpenDialogOptions & SaveDialogOptions, 'title' | 'filters'>;
+
+/** The names of those options. */
+const COMMON_DIALOG_OPTIONS = ['title', 'filters'] as const;
+
 /**
- * Check the options of a native dialog. A missing argument means no options.
+ * Read a dialog's options as a record. A missing argument means no options.
  * @param value - Untrusted input.
- * @param withSuggestedName - Whether a suggested file name is accepted (the save dialog).
- * @returns Clean options, or null when malformed. A suggested name loses any folder part.
+ * @param ownNames - The options only this dialog takes, besides the common ones.
+ * @returns The record, or null when it is not one or gives an option the dialog does not take.
  */
-export function parseDialogOptions(
-  value: unknown,
-  withSuggestedName: boolean,
-): (OpenDialogOptions & SaveDialogOptions) | null {
-  if (value === undefined || value === null) {
-    return {};
-  }
-  if (!isRecord(value)) {
+function dialogOptionsRecord(value: unknown, ownNames: readonly string[]): Unknown | null {
+  const options = value ?? {};
+  if (!isRecord(options)) {
     return null;
   }
-  const { title, suggestedName } = value;
-  const filters = parseFilters(value['filters']);
-  if (
-    filters === null ||
-    (title !== undefined && (typeof title !== 'string' || title.length > 200)) ||
-    (suggestedName !== undefined && (!withSuggestedName || typeof suggestedName !== 'string'))
-  ) {
+  const names: readonly string[] = [...COMMON_DIALOG_OPTIONS, ...ownNames];
+  return Object.keys(options).every((name) => options[name] === undefined || names.includes(name))
+    ? options
+    : null;
+}
+
+/**
+ * Check the options every native file dialog takes.
+ * @param options - Untrusted options.
+ * @returns The title and filters that were given, or null when malformed.
+ */
+function parseCommonDialogOptions(options: Unknown): CommonDialogOptions | null {
+  const { title } = options;
+  const filters = parseFilters(options['filters']);
+  if (filters === null || (title !== undefined && typeof title !== 'string')) {
     return null;
   }
-  const justTheName =
-    typeof suggestedName === 'string' ? (suggestedName.split(/[\\/]/u).at(-1) ?? '') : '';
+  if (title !== undefined && title.length > MAX_TITLE_LENGTH) {
+    return null;
+  }
   return {
-    ...(typeof title === 'string' ? { title } : {}),
-    ...(justTheName.length > 0 && justTheName.length <= MAX_NAME_LENGTH
-      ? { suggestedName: justTheName }
-      : {}),
+    ...(title === undefined ? {} : { title }),
     ...(filters.length > 0 ? { filters } : {}),
   };
+}
+
+/**
+ * Check the options of the native open dialog.
+ * @param value - Untrusted input.
+ * @returns Clean options, or null when malformed.
+ */
+export function parseOpenDialogOptions(value: unknown): OpenDialogOptions | null {
+  const options = dialogOptionsRecord(value, ['multiple']);
+  const common = options === null ? null : parseCommonDialogOptions(options);
+  const multiple = options?.['multiple'];
+  if (common === null || (multiple !== undefined && typeof multiple !== 'boolean')) {
+    return null;
+  }
+  return { ...common, ...(multiple === undefined ? {} : { multiple }) };
+}
+
+/**
+ * Check the options of the native save dialog.
+ * @param value - Untrusted input.
+ * @returns Clean options, or null when malformed. A suggested name loses any folder part.
+ */
+export function parseSaveDialogOptions(value: unknown): SaveDialogOptions | null {
+  const options = dialogOptionsRecord(value, ['suggestedName']);
+  const common = options === null ? null : parseCommonDialogOptions(options);
+  const suggestedName = options?.['suggestedName'];
+  if (common === null || (suggestedName !== undefined && typeof suggestedName !== 'string')) {
+    return null;
+  }
+  const justTheName = suggestedName?.split(/[\\/]/u).at(-1) ?? '';
+  return justTheName.length > 0 && justTheName.length <= MAX_NAME_LENGTH
+    ? { ...common, suggestedName: justTheName }
+    : common;
 }
 
 /**

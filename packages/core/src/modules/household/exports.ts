@@ -81,7 +81,7 @@ export {
   type ExcludedReason,
   type Treatment,
 } from './classify.js';
-export type { LineRef } from './transaction.js';
+export type { LineRef, Transaction } from './transaction.js';
 export { BUNDLED_PROFILES } from './import/bundled-profiles.js';
 export { confirmImportCommand } from './import/confirm-import.js';
 export {

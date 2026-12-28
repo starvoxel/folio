@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Registers the household module's user interface: the categories screen, its fields in the account
- * form, its facts on the Accounts page and the import dialog.
+ * Registers the household module's user interface: its setup screens, its fields in the account
+ * form, what it shows of an account on the Accounts page, and the import dialog.
  */
 
 import { CATEGORY_COMMAND, HOUSEHOLD_MODULE } from '@folio/core';
@@ -18,9 +18,16 @@ import { SETUP_STEP_ID } from '../../setup/setup-draft.js';
 import { AnalysisField, analysisProblem, ProviderField } from './account-fields.js';
 import { HOUSEHOLD_FACTS, settledSettings } from './account-settings.js';
 import { CategoriesStep } from './categories-step.js';
+import { AccountTransactions } from './import/account-transactions.js';
+import { ImportDropOverlay } from './import/import-drop-overlay.js';
 import { ImportLauncher } from './import/import-launcher.js';
+import { IMPORT_ENTRY_TEXT } from './import/import-messages.js';
+import { ImportStep } from './import/import-step.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
 import { CATEGORIES_STEP, chosenCategories, NO_CATEGORIES } from './setup-categories.js';
+
+/** The id of the setup dialog's import screen, which a file records once it is finished. */
+export const IMPORT_STEP = 'import';
 
 /** The household module's user interface. */
 export const householdUi: UiModule = {
@@ -41,6 +48,15 @@ export const householdUi: UiModule = {
           : [{ kind: CATEGORY_COMMAND.applyTemplate, categories }];
       },
     });
+    host.addSetupScreen({
+      id: IMPORT_STEP,
+      title: IMPORT_ENTRY_TEXT.setupTitle,
+      after: SETUP_STEP_ID.accounts,
+      isRecorded: true,
+      areRequirementsMet: () => true,
+      component: ImportStep,
+      commandsOf: () => [],
+    });
     host.joinAccounts({
       Fields: ProviderField,
       Choices: AnalysisField,
@@ -50,6 +66,8 @@ export const householdUi: UiModule = {
       inputOf: (account, isOn) => ({ household: isOn ? (account.household ?? {}) : null }),
     });
     HOUSEHOLD_FACTS.forEach(host.addAccountFact);
+    host.addAccountCard(AccountTransactions);
     host.addDialog(ImportLauncher);
+    host.addDialog(ImportDropOverlay);
   },
 };

@@ -95,6 +95,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   if (view !== null) {
     return (
       <AccountDetail
+        model={props.model}
         view={view}
         today={props.today}
         onCommand={props.onCommand}

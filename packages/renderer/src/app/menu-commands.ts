@@ -62,7 +62,7 @@ const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
   undo: null,
   redo: null,
   importCsv: (store) => {
-    store.setState(openImport);
+    store.setState((state) => openImport(state));
   },
   settings: (store) => {
     store.setState((state) => navigateTo(state, 'settings'));

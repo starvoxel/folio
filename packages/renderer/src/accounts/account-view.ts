@@ -81,7 +81,6 @@ export interface AccountView extends AccountSummary {
    * the close flow records.
    */
   readonly canEnterBalance: boolean;
-  readonly transactionCount: number;
   /**
    * The starting balance as the person typed it, while it can still be corrected: until the first
    * import dates it (S1.5), and never on an archived account or one with transactions. Null
@@ -165,7 +164,6 @@ export function accountView(
   return {
     ...summary,
     actions,
-    transactionCount: activity.transactions.length,
     canEnterBalance: editable && summary.detail.balance.kind === BALANCE_KIND.unknown,
     correctableStartingBalance:
       editable && starting !== null && starting.on === null

@@ -20,11 +20,12 @@ import {
 import {
   knownValue,
   parseBackUpRequest,
-  parseDialogOptions,
   parseFileEvent,
   parseFileRef,
   parseLockRequest,
   parseMenuPath,
+  parseOpenDialogOptions,
+  parseSaveDialogOptions,
   parseStamp,
   parseWriteRequest,
 } from './ipc-requests.js';
@@ -131,48 +132,81 @@ describe('parseBackUpRequest', () => {
   });
 });
 
-describe('parseDialogOptions', () => {
+const PARSERS = [
+  ['parseOpenDialogOptions', parseOpenDialogOptions],
+  ['parseSaveDialogOptions', parseSaveDialogOptions],
+] as const;
+
+describe('fileDialogOptions', () => {
   describe('noOptions', () => {
-    it('meansEmptyOptions', () => {
-      expect(parseDialogOptions(undefined, false)).toEqual({});
+    it.each(PARSERS)('meansEmptyOptions', (_name, parse) => {
+      expect(parse(undefined)).toEqual({});
+      expect(parse(null)).toEqual({});
+      expect(parse({ title: undefined })).toEqual({});
     });
   });
 
-  describe('titleFiltersAndASuggestedName', () => {
-    it('keepsThemAndDropsTheFolderFromTheName', () => {
-      expect(
-        parseDialogOptions(
-          {
-            title: 'Save',
-            suggestedName: '../../etc/x.folio',
-            filters: [{ name: 'Budget', extensions: ['folio'] }],
-          },
-          true,
-        ),
-      ).toEqual({
-        title: 'Save',
-        suggestedName: 'x.folio',
-        filters: [{ name: 'Budget', extensions: ['folio'] }],
-      });
+  describe('aTitleAndFilters', () => {
+    it.each(PARSERS)('areKept', (_name, parse) => {
+      const options = { title: 'Budget', filters: [{ name: 'Budget', extensions: ['folio'] }] };
+      expect(parse(options)).toEqual(options);
     });
   });
 
-  describe('aSuggestedNameOnTheOpenDialog', () => {
-    it('isRejected', () => {
-      expect(parseDialogOptions({ suggestedName: 'a' }, false)).toBeNull();
-    });
-  });
-
-  describe('badFilters', () => {
-    it('areRejected', () => {
-      for (const filters of [
+  describe('badTitlesFiltersAndUnknownOptions', () => {
+    it.each(PARSERS)('areRejected', (_name, parse) => {
+      for (const bad of [
         'x',
-        [{ name: 1, extensions: [] }],
-        [{ name: 'a', extensions: ['*.folio'] }],
-        [{ name: 'a', extensions: 'folio' }],
+        [],
+        { title: 1 },
+        { title: 'x'.repeat(201) },
+        { filters: 'x' },
+        { filters: [{ name: 1, extensions: [] }] },
+        { filters: [{ name: 'a', extensions: ['*.folio'] }] },
+        { filters: [{ name: 'a', extensions: 'folio' }] },
+        { defaultPath: '/data' },
       ]) {
-        expect(parseDialogOptions({ filters }, false)).toBeNull();
+        expect(parse(bad)).toBeNull();
       }
+    });
+  });
+});
+
+describe('parseOpenDialogOptions', () => {
+  describe('severalFiles', () => {
+    it('isABoolean', () => {
+      expect(parseOpenDialogOptions({ multiple: true })).toEqual({ multiple: true });
+      expect(parseOpenDialogOptions({ multiple: 'yes' })).toBeNull();
+    });
+  });
+
+  describe('aSuggestedName', () => {
+    it('isRejected', () => {
+      expect(parseOpenDialogOptions({ suggestedName: 'a' })).toBeNull();
+    });
+  });
+});
+
+describe('parseSaveDialogOptions', () => {
+  describe('aSuggestedName', () => {
+    it('losesItsFolder', () => {
+      const options = { suggestedName: '../../etc/x.folio' };
+      expect(parseSaveDialogOptions(options)).toEqual({ suggestedName: 'x.folio' });
+    });
+
+    it('isLeftOutWhenEmptyOrTooLong', () => {
+      expect(parseSaveDialogOptions({ suggestedName: 'folder/' })).toEqual({});
+      expect(parseSaveDialogOptions({ suggestedName: 'x'.repeat(256) })).toEqual({});
+    });
+
+    it('isRejectedWhenNotText', () => {
+      expect(parseSaveDialogOptions({ suggestedName: 7 })).toBeNull();
+    });
+  });
+
+  describe('severalFiles', () => {
+    it('isRejected', () => {
+      expect(parseSaveDialogOptions({ multiple: true })).toBeNull();
     });
   });
 });
