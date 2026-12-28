@@ -1,5 +1,5 @@
 // ------------------------------
-// vite-glob-for-tsx.test.ts
+// glob-outside-vite.test.ts
 //
 // Author: Starvoxel AI Agent - 2026-12-28
 //
@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { globJson } from '../support/vite-glob-for-tsx.js';
+import { globJson } from '../support/glob-outside-vite.js';
 
 let directory = '';
 let moduleUrl = '';
