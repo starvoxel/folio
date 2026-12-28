@@ -1,5 +1,5 @@
 // ------------------------------
-// vite-glob-for-tsx.ts
+// glob-outside-vite.ts
 //
 // Author: Starvoxel AI Agent - 2026-12-28
 //
@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Gives scripts run by `tsx` the one form of Vite's `import.meta.glob` that core uses: every JSON
- * file of a folder. Load it with `--import` before the script.
+ * Gives code that loads core without Vite the one form of `import.meta.glob` core uses: every JSON
+ * file of a folder. Load it before core, with `--import` or from a test runner's config.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
