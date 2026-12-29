@@ -90,4 +90,4 @@ Answered by Jeremy, 2026-11-28:
 
 All six milestones are built. How a line is classified is in [AD-3](../knowledge/architecture/09_01_core_model_and_rules.md#ad-3-one-classification-entry-point-frozen-at-close), and how a transfer is decided and stored is in [Transfers](../knowledge/architecture/09_03_shared_records_and_household.md#transfers).
 
-Left to other plans: the first view that reads the classifier ([reporting](reporting.md)), and freezing treatments at close and the block on closing with open suggestions, T1.9 ([month-end review](month-end-review-and-locking.md)). Choosing an investment as the destination waits for net worth entries ([net worth](net-worth.md), decision 4), and no milestone has its screen yet.
+Left to other plans: the first view that reads the classifier ([reporting](reporting.md)); freezing treatments at close and blocking a close while suggestions are open, T1.9 ([month-end review](month-end-review-and-locking.md)). Choosing an investment as the destination waits for net worth entries ([net worth](net-worth.md), decision 4), and no milestone has its screen yet.
