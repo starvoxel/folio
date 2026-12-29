@@ -2,7 +2,7 @@
 
 | Field       | Value              |
 | ----------- | ------------------ |
-| Status      | Approved           |
+| Status      | Draft              |
 | Approved by | Jeremy, 2026-12-29 |
 | Created     | 2026-12-27         |
 | PR code     | J                  |
@@ -32,7 +32,7 @@ flowchart LR
 
 1. _One definition of active._ A module is active when it is in the build, switched on, and not carried (its data is not from a newer Folio). One function works this out; callers receive the result and never filter or import a registry. A module's `start` runs when it becomes active and returns its `stop`.
 2. _What does not depend on active:_ applying and auditing changes, because undo may reach back past a switch-off; file schemas, migrations and checks; and, for a module that is off but readable, the account guards and clean-up, because it still holds data. A carried module takes part in none of the hooks: its bytes are kept and scanned for ids.
-3. _APIs are the only way between modules._ Each module may offer one typed API in `modules/<name>/api.ts`, with as many read-only endpoints as others need. An API that is not active is absent, so the caller must handle it. A module declares which APIs it uses, and a circle is refused at start. An endpoint is added with its first consumer, never ahead of it. This replaces `publish()` and `published.ts`.
+3. _APIs are the only way between modules._ Each module may offer one typed API in `modules/<name>/api.ts`, with as many read-only endpoints as others need. An API can always be called. Every endpoint returns a `Result`: its value, or one shared "unavailable" error whose named reason is `moduleOff`, `moduleCarried` or `moduleNotInBuild`. The module host checks this before the endpoint runs, so no module repeats the check, and the type check makes the caller handle both outcomes. A module declares which APIs it uses, and a circle is refused at start. An endpoint is added with its first consumer, never ahead of it. This replaces `publish()` and `published.ts`.
 4. _No API changes data._ A module changes only its own records. A change that spans modules goes through the shared core and its hooks, as adding an account does, so undo and the month lock stay in one place.
 5. _The shell and the shared core get no special access._ They see what a module registers with its host, and nothing else.
 6. _Each check lands with its boundary,_ with a fixture that breaks it, as `tests/architecture/boundaries.test.ts` does now.
@@ -101,7 +101,7 @@ One PR each, in order. Milestones 1 to 5 land before app shell milestone 3, whic
 ### 9. Module APIs and entry points
 
 - Does: the API contract of approach 3; an entry point per module, so `@folio/core` no longer re-exports one; the desktop main process and preload stop including module code, apart from the event files of milestone 6 (#218). No shipped module needs an endpoint yet, so two test-only modules prove the contract.
-- Acceptance criteria: a module reads several endpoints of another; with that module off or carried the API is absent, and the type check fails a caller that ignores this; a circle is refused at start; the main and preload bundles contain no Household command, schema or import code.
+- Acceptance criteria: a module reads several endpoints of another; with that module off, carried or not in the build, every endpoint returns the matching reason and none of the module's code runs; the type check fails a caller that uses the value without checking the result; a circle is refused at start; the main and preload bundles contain no Household command, schema or import code.
 - Check: a module imports nothing of another except its `api.ts`, in the core and the UI; shared code imports no module's entry point.
 - Verified by: unit tests, a fixture per rule, and a check of the built bundles.
 
@@ -141,13 +141,13 @@ Made when this plan is approved, in the same PR as the approval:
 
 ## Decisions
 
-Answered by Jeremy, 2026-12-26 and 2026-12-27:
+Answered by Jeremy, 2026-12-26 and 2026-12-27 unless dated otherwise:
 
 1. Import shows in the command bar only while Household is on.
 2. Modules supply their own pages, menu commands, test ids and log events. The page order stays fixed and the event list closed.
 3. Switching Household on asks about accounts of type Other and can be deferred. A deferred account shows "Needs a choice" and is left out of imports and analysis until then.
 4. With Household data from a newer Folio, Household is hidden with a note and the rest of the file works. Deleting an account that data mentions is refused.
-5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints.
+5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints. A call to a module that is not active returns a named reason instead of a value; the reasons are named codes, not HTTP numbers (Jeremy, 2026-12-29).
 6. Where the work starts, on the open stack or after it merges, is decided when it is implemented.
 7. With no budget open, only the app's own pages show: Overview, Accounts and Settings.
 8. Overview is the hub, owned by the app, and modules can add cards to it. For now this is only a concept: the plan that builds the first card adds the way to register one.
