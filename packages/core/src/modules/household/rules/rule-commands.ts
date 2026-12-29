@@ -22,9 +22,9 @@ import { liveCategoryProblem, type CategoryFailureCode } from '../category-comma
 import { HOUSEHOLD_CHANGE } from '../changes.js';
 import { profilesOf } from '../import/bundled-profiles.js';
 import { PREFERENCE_FAILURE, type PreferenceFailureCode } from '../preference-commands.js';
-import { planWithLines, type RecategorizedLine } from '../recategorize.js';
+import { planWithLines } from '../recategorize.js';
 import { compilePattern } from './pattern.js';
-import { linesChangedByRules } from './rule-impact.js';
+import { linesChangedByRules, type RuleImpact } from './rule-impact.js';
 import { ruleSchema } from './rule-schema.js';
 import { CONDITION_KIND, TEXT_MATCH, type Rule } from './rule.js';
 
@@ -117,15 +117,16 @@ export const RULE_PLANNERS: Planners<RuleCommand, RuleRefusalCode> = {
  * @param model - The model.
  * @param command - The command.
  * @param lockedMonths - The locked months, whose lines never change.
- * @returns The lines before and after, or why the command would be refused.
+ * @returns The lines before and after, or why the command would be refused. The caller logs
+ *   `limited`.
  */
 export function previewRules(
   model: BudgetModel,
   command: RuleCommand,
   lockedMonths: readonly YearMonth[],
-): Checked<readonly RecategorizedLine[]> {
+): Checked<RuleImpact> {
   const change = changeOf(model, command);
-  return change.ok ? ok(linesOf(model, change.value, lockedMonths)) : change;
+  return change.ok ? ok(impactOf(model, change.value, lockedMonths)) : change;
 }
 
 /**
@@ -145,7 +146,7 @@ function planRules(
     ? planWithLines(
         model,
         ruleParts(model.rules, change.value.rules),
-        linesOf(model, change.value, context.lockedMonths),
+        impactOf(model, change.value, context.lockedMonths).lines,
       )
     : change;
 }
@@ -155,8 +156,6 @@ function planRules(
  * @param command - A command.
  * @returns What it does to the rules, or why it is refused.
  */
-// K ties the command to its function; without it the map lookup does not typecheck.
-
 function changeOf<K extends RuleCommand['kind']>(
   model: BudgetModel,
   command: CommandOf<K>,
@@ -168,14 +167,16 @@ function changeOf<K extends RuleCommand['kind']>(
  * @param model - The model.
  * @param change - What a command does to the rules.
  * @param lockedMonths - The locked months.
- * @returns The lines it recategorizes.
+ * @returns What it does to past lines.
  */
-function linesOf(
+function impactOf(
   model: BudgetModel,
   change: RuleChange,
   lockedMonths: readonly YearMonth[],
-): readonly RecategorizedLine[] {
-  return change.recategorizes ? linesChangedByRules(model, change.rules, lockedMonths) : [];
+): RuleImpact {
+  return change.recategorizes
+    ? linesChangedByRules(model, change.rules, lockedMonths)
+    : { lines: [], limited: [] };
 }
 
 /**

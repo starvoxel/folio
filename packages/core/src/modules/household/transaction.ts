@@ -10,7 +10,7 @@
 
 import type { Id } from '../../domain/id.js';
 import type { LocalDate } from '../../domain/local-date.js';
-import type { Money } from '../../domain/money.js';
+import { sumMoney, type Money } from '../../domain/money.js';
 import type { SuspiciousCode } from './import/suspicious-checks.js';
 
 /** How a line's category was set (AD-6). */
@@ -123,4 +123,18 @@ export function hasTransactions(
   accountId: Id<'Account'>,
 ): boolean {
   return transactions.some((transaction) => transaction.accountId === accountId);
+}
+
+/**
+ * Add up lines. Every partial sum is checked, so the command that splits and the schema that reads
+ * the file always agree.
+ * @param lines - The lines, each a valid amount.
+ * @returns Their total, or null when it is not a safe amount.
+ */
+export function sumOfLines(lines: readonly Pick<TransactionLine, 'amount'>[]): Money | null {
+  try {
+    return sumMoney(lines.map((line) => line.amount));
+  } catch {
+    return null;
+  }
 }

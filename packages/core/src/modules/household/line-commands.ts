@@ -14,11 +14,11 @@
 import type { BudgetModel } from '../../budget/model.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
-import { money, type Money } from '../../domain/money.js';
+import type { Money } from '../../domain/money.js';
 import { err, ok } from '../../support/result.js';
 import { liveCategoryProblem, type CategoryFailureCode } from './category-commands.js';
 import { editTransaction, type TransactionFailureCode } from './transaction-commands.js';
-import { lineByHand, type LineRef, type Transaction } from './transaction.js';
+import { lineByHand, sumOfLines, type LineRef, type Transaction } from './transaction.js';
 import { transferAnswers } from './transfer-answers.js';
 import { TRANSFER_FAILURE } from './transfer-commands.js';
 
@@ -131,22 +131,13 @@ function planSplit(
     return err({ code: LINE_FAILURE.splitLineEmpty });
   }
   return editTransaction<LineFailureCode>(model, id, (before) => {
-    if (lines.length === 0 || totalOf(lines) !== before.amount) {
+    if (lines.length === 0 || sumOfLines(lines) !== before.amount) {
       return err({ code: LINE_FAILURE.splitNotExact });
     }
     return keepsTransfers(model, before, lines)
       ? ok({ ...before, lines: lines.map((line) => lineByHand(line.amount, line.categoryId)) })
       : err({ code: LINE_FAILURE.splitChangesTransfer });
   });
-}
-
-/**
- * @param lines - The shares.
- * @returns Their total, or null when it is not a safe amount.
- */
-function totalOf(lines: readonly SplitLine[]): Money | null {
-  const cents = lines.reduce((sum, line) => sum + line.amount, 0);
-  return Number.isSafeInteger(cents) ? money(cents) : null;
 }
 
 /**

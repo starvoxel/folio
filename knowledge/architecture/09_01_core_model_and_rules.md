@@ -31,6 +31,7 @@ key_files:
   - packages/core/src/modules/household/rules/pattern.ts
   - packages/core/src/modules/household/rules/rule-commands.ts
   - packages/core/src/modules/household/rules/rule-impact.ts
+  - packages/core/src/modules/household/rules/remove-rules.ts
   - packages/core/src/modules/household/import/import-seams.ts
   - packages/core/src/modules/household/match-transfers.ts
   - packages/core/src/modules/household/import/confirm-import.ts
@@ -194,11 +195,11 @@ flowchart LR
   next -->|none fits| none["No category"]
 ```
 
-_Saving a rule_ also recategorizes past lines, in open months only (C1.12). Adding, editing, reordering or switching on a rule changes a line only when the rule that wins it changes, so lines that have nothing to do with the edit stay as they are:
+_Saving a rule_ also recategorizes past lines, in open months only (C1.12), when a rule is added, edited, reordered or switched on:
 
 ```mermaid
 flowchart TD
-  line["Line in an open month,<br/>not set by hand"] --> same{"Same winner<br/>as before?"}
+  line["Line in an open month,<br/>not set by hand"] --> same{"Same winning rule<br/>and category?"}
   same -->|yes| keep["Unchanged"]
   same -->|no| other{"Does a rule<br/>fit now?"}
   other -->|yes| set["That rule's category"]
@@ -207,7 +208,7 @@ flowchart TD
   mine -->|no| keep
 ```
 
-Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have. A rule cannot yet compare a provider's column on a past line, because the columns are not stored.
+Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account deletes the rules that name it. A rule cannot yet compare a provider's column on a past line, because the columns are not stored.
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
 

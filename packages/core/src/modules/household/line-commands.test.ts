@@ -126,6 +126,10 @@ describe('splitTransaction', () => {
       expect(why(split([Number.MAX_SAFE_INTEGER, groceries], [2, dining]))).toBe(
         LINE_FAILURE.splitNotExact,
       );
+      const max = Number.MAX_SAFE_INTEGER;
+      expect(why(split([max, null], [1, null], [-max, null], [-10_001, null]))).toBe(
+        LINE_FAILURE.splitNotExact,
+      );
       expect(why(split([-10_000, groceries], [0, dining]))).toBe(LINE_FAILURE.splitLineEmpty);
       expect(why(split([-10_000, inventedCategoryId(99)]))).toBe(CATEGORY_FAILURE.unknownCategory);
     });

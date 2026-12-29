@@ -24,11 +24,13 @@ import { describedAs, inventedCategoryId, inventedRuleId } from '#tests/support/
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
 import type { BudgetModel } from '../../../budget/model.js';
 import { applyCommand } from '../../../commands/apply-command.js';
-import { GLOBAL_SCOPE } from '../../../commands/change-set.js';
+import { GLOBAL_SCOPE, applyChangeSet, invertChangeSet } from '../../../commands/change-set.js';
+import { COMMAND_KIND } from '../../../commands/command-kind.js';
 import type { Command } from '../../../commands/command.js';
 import { FAILURE } from '../../../commands/failure.js';
 import { id } from '../../../domain/id.js';
 import { money } from '../../../domain/money.js';
+import { SHIPPED_REGISTRY } from '../../../startup.js';
 import { unwrapResult } from '../../../support/result.js';
 import { CATEGORY_COMMAND, CATEGORY_FAILURE } from '../category-commands.js';
 import { LINE_COMMAND } from '../line-commands.js';
@@ -278,11 +280,49 @@ describe('deleteRule', () => {
   });
 });
 
+describe('deleteAccount', () => {
+  describe('anAccountARuleNames', () => {
+    it('takesTheRuleWithItAndIsUndoneAsOneStep', () => {
+      const inTd = { kind: CONDITION_KIND.account, accountId: BANK_ACCOUNT.td };
+      const commands = [
+        addRule(1, CATEGORY.food, [inTd]),
+        addRule(2, CATEGORY.food, [grocer]),
+        addRule(3, CATEGORY.food, [grocer, inTd]),
+      ];
+      const model = commands.reduce<BudgetModel>((held, command) => run(held, command), {
+        ...CATEGORIZED_BUDGET,
+        transactions: [],
+      });
+      const deleted = unwrapResult(
+        applyCommand(
+          model,
+          { kind: COMMAND_KIND.deleteAccount, id: BANK_ACCOUNT.td },
+          contextWith(),
+        ),
+      );
+      expect(deleted.model.rules.map((rule) => rule.id)).toEqual([inventedRuleId(2)]);
+      const undo = invertChangeSet(deleted.changeSet);
+      expect(applyChangeSet(deleted.model, undo, SHIPPED_REGISTRY)).toEqual(model);
+    });
+  });
+});
+
 describe('previewRules', () => {
+  describe('aDescriptionTooLongForThePattern', () => {
+    it('isNotListedAndTheRuleIsReported', () => {
+      const [first] = CATEGORIZED_BUDGET.transactions;
+      const long = first === undefined ? [] : [{ ...first, description: 'maple'.repeat(101) }];
+      const command = addRule(1, CATEGORY.food, [describedAs('maple', TEXT_MATCH.pattern)]);
+      expect(
+        unwrapResult(previewRules({ ...CATEGORIZED_BUDGET, transactions: long }, command, [])),
+      ).toEqual({ lines: [], limited: [inventedRuleId(1)] });
+    });
+  });
+
   describe('aRuleNotSavedYet', () => {
     it('listsExactlyTheLinesSavingItChanges', () => {
       const onlyTd = [grocer, { kind: CONDITION_KIND.account, accountId: BANK_ACCOUNT.td }];
-      const lines = unwrapResult(
+      const { lines } = unwrapResult(
         previewRules(CATEGORIZED_BUDGET, addRule(1, CATEGORY.groceries, onlyTd), []),
       );
       expect(lines).toEqual([
@@ -301,7 +341,7 @@ describe('previewRules', () => {
 
     it('leavesOutLockedMonths', () => {
       const command = addRule(1, CATEGORY.groceries, [grocer]);
-      const lines = unwrapResult(previewRules(CATEGORIZED_BUDGET, command, [DECEMBER]));
+      const { lines } = unwrapResult(previewRules(CATEGORIZED_BUDGET, command, [DECEMBER]));
       expect(lines.map((line) => line.transactionId)).toEqual([
         lineOf(SHOP.grocerNovember).transactionId,
       ]);

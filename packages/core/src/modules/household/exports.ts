@@ -88,6 +88,7 @@ export {
   RULE_FAILURE,
   type RuleCommand,
 } from './rules/rule-commands.js';
+export type { RuleImpact } from './rules/rule-impact.js';
 export type { RecategorizedLine } from './recategorize.js';
 export { LINE_COMMAND, LINE_FAILURE, type LineCommand, type SplitLine } from './line-commands.js';
 export { lineKey } from './transaction.js';

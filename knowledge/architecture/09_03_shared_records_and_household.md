@@ -56,7 +56,7 @@ Accounts and observations belong to the shared core; the rest belong to the hous
 
 ## Accounts and their household settings
 
-An `Account` needs no module: its household settings are a separate record under the same id, so an account can exist and be archived with none. Editing the household fields of such an account is refused, and deleting an account removes its settings and observations in the same change set.
+An `Account` needs no module: its household settings are a separate record under the same id, so an account can exist and be archived with none. Editing the household fields of such an account is refused, and deleting an account removes its settings, its observations and the rules that name it in the same change set.
 
 - `owners` lists people's ids: none is the household, two make a joint account. No people record exists yet, so an unknown id is kept.
 - Investments, mortgages and other loans are net worth entries, never account types.

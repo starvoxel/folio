@@ -13,7 +13,6 @@
 
 import { z } from 'zod';
 
-import { sumMoney } from '../../domain/money.js';
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
 import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
@@ -31,9 +30,9 @@ import {
 } from './transfer-decision.js';
 import {
   CATEGORY_SET_BY,
+  sumOfLines,
   type CategorySetBy,
   type Transaction,
-  type TransactionLine,
 } from './transaction.js';
 
 const accountId = idSchema<'Account'>();
@@ -158,15 +157,3 @@ export const transferLineSchema: z.ZodType<TransferDecision> = z.discriminatedUn
     ]),
   }),
 ]);
-
-/**
- * @param lines - A transaction's lines, already valid amounts.
- * @returns Their total, or null when it is not a safe amount.
- */
-function sumOfLines(lines: readonly TransactionLine[]): number | null {
-  try {
-    return sumMoney(lines.map((line) => line.amount));
-  } catch {
-    return null;
-  }
-}

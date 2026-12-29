@@ -12,6 +12,7 @@
  */
 
 import type { BudgetModel } from '../../../budget/model.js';
+import type { Id } from '../../../domain/id.js';
 import type { YearMonth } from '../../../domain/local-date.js';
 import type { Category } from '../category.js';
 import { profilesOf } from '../import/bundled-profiles.js';
@@ -39,6 +40,13 @@ export function engineFor(rules: readonly Rule[], categories: readonly Category[
   return createRuleEngine(rules.filter((rule) => usable.has(rule.categoryId)));
 }
 
+/** What a change of the rules does to past lines. */
+export interface RuleImpact {
+  readonly lines: readonly RecategorizedLine[];
+  /** Changed rules with a pattern that some description was too long for, for the log. */
+  readonly limited: readonly Id<'Rule'>[];
+}
+
 /**
  * Find the lines that change when the rules do: those a different rule now wins, or the same rule
  * with another category. A line that loses the rule that categorized it, with no other to take over,
@@ -46,37 +54,39 @@ export function engineFor(rules: readonly Rule[], categories: readonly Category[
  * @param model - The model, with the rules as they are.
  * @param rules - The rules as they would be.
  * @param lockedMonths - The months left as they are (C1.12).
- * @returns The lines, before and after.
+ * @returns The lines, before and after, and what the log needs.
  */
 export function linesChangedByRules(
   model: BudgetModel,
   rules: readonly Rule[],
   lockedMonths: readonly YearMonth[],
-): readonly RecategorizedLine[] {
+): RuleImpact {
   const { categories } = model;
   const kept = new Set(rules);
   const held = new Set(model.rules);
   // Only a line that a changed rule fits can change, so the rest never run every rule.
-  const changed = [
-    engineFor(
-      model.rules.filter((rule) => !kept.has(rule)),
-      categories,
-    ),
-    engineFor(
-      rules.filter((rule) => !held.has(rule)),
-      categories,
-    ),
-  ];
+  const replaced = engineFor(
+    model.rules.filter((rule) => !kept.has(rule)),
+    categories,
+  );
+  const changed = engineFor(
+    rules.filter((rule) => !held.has(rule)),
+    categories,
+  );
   const before = engineFor(model.rules, categories);
   const after = engineFor(rules, categories);
   const profileOf = profilesByAccount(model);
-  return recategorizeOpenLines(model, lockedMonths, (line, transaction) => {
+  const limited = new Set<Id<'Rule'>>();
+  const lines = recategorizeOpenLines(model, lockedMonths, (line, transaction) => {
     const read = ruleLineOf(line, transaction, profileOf.get(transaction.accountId) ?? null);
-    if (changed.every((engine) => engine.evaluate(read).match === null)) {
+    const outcome = changed.evaluate(read);
+    outcome.limited.forEach((rule) => limited.add(rule));
+    if (outcome.match === null && replaced.evaluate(read).match === null) {
       return line;
     }
     return changedLine(line, before.evaluate(read).match, after.evaluate(read).match);
   });
+  return { lines, limited: [...limited] };
 }
 
 /**
