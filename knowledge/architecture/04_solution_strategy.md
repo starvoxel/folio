@@ -66,7 +66,7 @@ folio/
 
 ## Technology choices at a glance
 
-[02_01_stack.md](02_01_stack.md) lists every library and what it is used for. The decisions below say why.
+[02_01_stack.md](02_01_stack.md) lists the main libraries and what each is for. The decisions below say why.
 
 | Concern       | Choice                                                                         | Decision     |
 | ------------- | ------------------------------------------------------------------------------ | ------------ |
