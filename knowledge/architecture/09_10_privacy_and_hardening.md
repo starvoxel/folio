@@ -16,15 +16,54 @@ key_files:
 
 ## AD-18. The renderer is hardened and privacy is checked in CI
 
-_Context._ Nothing may leave the computer unless the household opts in (H1.12). Electron removes most of Chromium's background services but not all, and the selection spike found one default leak that a documented hardening set did not prevent: Chromium requested a spellcheck dictionary from Google's CDN.
+_Context._ Nothing may leave the computer unless the household opts in (H1.12). Electron removes most of Chromium's background services but not all. The selection spike found one leak that a documented hardening set did not prevent: Chromium requested a spellcheck dictionary from Google's CDN.
 
-_Decision._ Apply these from the first scaffold, and verify them with a capture:
+_Decision._ Block requests in layers, switch off what the layers cannot see, and prove it with a capture.
 
-- _Renderer._ Context isolation on, Node integration off, the Chromium sandbox on, a small preload bridge with schema-validated messages. The UI is served from a custom protocol with a per-load nonce and a strict content security policy (`default-src 'none'`, `script-src 'self'`, `connect-src 'none'`). No remote content. A deny-all request filter allows only the app protocol, devtools, `data:` and `blob:`. All permission requests, checks and device requests are denied. Navigation, redirects, new windows and `<webview>` are blocked, and external links open only on an explicit user action.
-- _Process._ Never start the crash reporter. No auto-updater and no update check by default (AD-20). `--no-proxy-server` before the app is ready. Spellcheck is disabled and its language list set to empty; this is the only change that stopped the dictionary request, and the request escapes the deny-all filter. `GOOGLE_API_KEY` and its sibling variables are removed from the environment.
-- _Fuses._ Run-as-Node off, Node options and Node CLI inspect arguments off in release builds, load-app-only-from-asar on, ASAR integrity on (worked on Windows in the spike; macOS untested), cookie encryption on, file-protocol privileges off.
-- _Known notice._ Chromium runs an IPv6 reachability check (a UDP `connect()` to a public Google DNS address, port 443) before every host-name resolution, even for an IP literal. It sends no packet and no flag switches it off. It is absent while the app makes no request at all. When a feature makes requests (a server-backed store, an online lookup), it will appear and the capture allowlist must name it.
-- _Capture._ A CI job runs the built app in an isolated network namespace on a Linux runner (the most rigorous setup: `strace` on every network syscall and `tcpdump`, with a sink route so an attempt would be seen, a positive control, and the DNS-name analyzer) through launch, every page and five minutes idle, and fails on any non-loopback `connect()` or external DNS query other than the known notice. It runs on every Electron update. Windows and macOS captures use per-process socket sampling. _Built._ The scenario is `tests/e2e/privacy-capture.e2e.ts`, run by `npm run test:capture` and by the `privacy-capture` workflow whenever the Electron version, the lockfile, the hardening or the capture itself changes (a separate workflow, so no required check waits on a path filter). On Linux, `tools/privacy-capture/run-linux.sh` builds the namespace (a veth pair with a permanent neighbour entry, so attempts are emitted and a resolver address that never answers), and the scenario runs the app under `strace -f -e trace=network` with `tcpdump` recording. The positive control is a process that connects to a non-routable address and looks up a name that does not exist; the run fails if either is not seen. Windows and macOS sample the app's process tree once a second (`Get-NetTCPConnection`, `lsof`) and use a control process whose child connects to the runner's own non-loopback address (so the process-tree walk is proved too), because the app refuses every outside request and so cannot navigate to one. The analyzers are pure modules in `tools/privacy-capture/src` with unit tests. Each report lists what the capture cannot observe, and is written to the job summary for a person to read.
-- _Dependencies._ Dependency install scripts are blocked unless allowlisted (npm 12's `allowScripts`), new releases wait a minimum age (`min-release-age`), CI installs from the lockfile and verifies signatures, third-party actions are pinned to commit SHAs, and a licence check enforces MIT-or-equivalent. The settings are in the scaffold plan.
+```mermaid
+flowchart TD
+  page["The page asks<br/>for something"] --> csp{"Content security policy:<br/>app's own files only,<br/>no connections"}
+  csp -- refused --> stop["Blocked"]
+  csp -- allowed --> filter{"Request filter:<br/>app protocol, devtools,<br/>data:, blob:"}
+  filter -- anything else --> stop
+  filter -- allowed --> local["Served from<br/>the app folder"]
+  browser["Chromium's own<br/>services"] --> off["Switched off<br/>at the source"]
+  browser --> notice["IPv6 check:<br/>no packet sent"]
+```
 
-_Consequences._ The Linux capture job exists even though Linux is not a shipped platform, because it is the strongest evidence available; it does not replace Windows and macOS checks. Electron updates can add request types, so the capture must stay in CI and someone must read its output.
+### The rules
+
+- _Renderer._ Context isolation on, Node integration off, the Chromium sandbox on, and a small preload bridge with schema-validated messages. No remote content.
+- _Page._ The UI is served from a custom protocol with a strict content security policy and a new nonce on every load (`default-src 'none'`, `script-src 'self'`, `connect-src 'none'`; [csp.ts](../../apps/desktop/src/main/csp.ts) has it all). Nothing outside the app folder is served.
+- _Refused outright._ Every permission request, permission check and device request; navigation and redirects away from the app; new windows; `<webview>`; and invalid certificates. An external link may only ever open on an explicit action by the person; no feature opens one yet.
+- _Switched off at the source._ The crash reporter, the auto-updater and any update check are never started (AD-20). `--no-proxy-server` is set before the app is ready. `GOOGLE_API_KEY` and its sibling variables are removed from the environment.
+- _Spellcheck_ is off **and** its language list is empty. The browser process makes the dictionary request, so it escapes the request filter; only the empty list stopped it.
+- _Fuses._ Off: run-as-Node, `NODE_OPTIONS`, Node inspect arguments, extra file-protocol privileges. On: load only from the asar, asar integrity (worked on Windows in the spike; macOS untested), cookie encryption.
+- _Dependencies._ [Install hardening](02_02_repository_automation.md#install-hardening), actions pinned to commit SHAs, and a licence check.
+
+_Known notice._ Before every host-name resolution, even for an IP literal, Chromium runs an IPv6 reachability check: a UDP `connect()` to a public Google DNS address on port 443. It sends no packet, no flag switches it off, and it is absent while the app makes no request. The capture allows exactly this one.
+
+### The capture
+
+```mermaid
+flowchart TD
+  change["Change to a dependency, the hardening,<br/>the window, the protocol or the capture"] --> pack["Package the app"]
+  pack --> control["Positive control:<br/>make a real attempt"]
+  control --> run["Launch the app, visit every<br/>page, five minutes idle"]
+  run --> find{"Control seen, and nothing<br/>from the app but the<br/>known notice?"}
+  find -- yes --> pass["Pass"]
+  find -- no --> fail["Fail"]
+  find --> report["Report for a<br/>person to read"]
+```
+
+|          | Linux                                                                                                                                                                                    | Windows and macOS                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| How      | An isolated network namespace, with `strace` on every network call and `tcpdump`. A sink route, a permanent neighbour entry and a resolver that never answers make every attempt visible | The app's process tree is sampled once a second (`Get-NetTCPConnection`, `lsof`)                                 |
+| Control  | A process that connects to a non-routable address and looks up a name that does not exist                                                                                                | A process whose child connects to the runner's own non-loopback address, which also proves the process-tree walk |
+| Can miss | No limit listed: every attempt is seen                                                                                                                                                   | Connections shorter than a second and, on Windows, UDP peers (R4)                                                |
+
+- The capture is its own workflow, so no required check waits on a path filter. The [workflow](../../.github/workflows/privacy-capture.yml) lists the paths. The content security policy file is not among them, so a change to it alone runs no capture.
+- It fails on any non-loopback destination or outside DNS query except the known notice.
+- `npm run test:capture` runs the scenario locally. The analyzers are pure modules with unit tests.
+
+_Consequences._ Linux is captured although it is not shipped, because it gives the strongest evidence; it does not replace the Windows and macOS checks. An Electron update can add request types, so the capture must stay in CI and a person must read each report.
