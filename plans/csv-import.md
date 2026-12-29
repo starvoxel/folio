@@ -1,10 +1,11 @@
 # Plan: CSV import
 
-| Field       | Value                                                |
-| ----------- | ---------------------------------------------------- |
-| Status      | Approved for milestones 1 to 7; milestone 8 is Draft |
-| Approved by | Jeremy, 2026-12-02                                   |
-| Created     | 2026-11-21                                           |
+| Field       | Value                                       |
+| ----------- | ------------------------------------------- |
+| Status      | Approved                                    |
+| Approved by | Jeremy, 2026-12-02; milestone 8, 2026-12-29 |
+| Created     | 2026-11-21                                  |
+| PR code     | I                                           |
 
 ## Goal
 
@@ -79,8 +80,6 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 - Verified by: CI.
 
 ### 8. Pending transactions
-
-Status: Draft, not approved. Until it is, pending rows stay skipped, as milestone 2 built them.
 
 - Depends on: milestones 3 to 5. Its settings go in the Settings page of milestone 6, which is built. It does not wait for 7. The close checklist and review queue sides belong to the [month-end plan](month-end-review-and-locking.md), milestones 2 and 5.
 - Why: a pending purchase has already happened and belongs to its own month. Skipping it can lose it for good: if its month is closed before it posts, the posted row is dated in a locked month and is skipped too (I1.11).
