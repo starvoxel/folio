@@ -59,14 +59,14 @@ _Tests_ come in four kinds, defined in [project-standards.md](../../project-stan
 
 _Enforcement._ Architecture tests run first in CI, because they are the cheapest.
 
-| Rule                                                                                                                                               | Checked by                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `core` imports nothing from Node, React, Electron or another package; the renderer no Electron or Node; the main process no React                  | dependency-cruiser                                           |
-| Fluent UI is imported only under `renderer/src/ui/fluent/`                                                                                         | dependency-cruiser                                           |
-| Only a startup list and the core's `index.ts` import from `modules/`; `shared/` never does; a module reads another only through its `published.ts` | dependency-cruiser                                           |
-| Unit tests import no Electron, Playwright or Node module that reaches the real file system, network or processes                                   | dependency-cruiser; subtler I/O (a global `fetch`) in review |
-| Each test file is in the right place and named in three levels                                                                                     | An architecture test                                         |
-| Every rule in `.dependency-cruiser.cjs` has a fixture that breaks it, so no rule ships unproven                                                    | An architecture test                                         |
+| Rule                                                                                                                                                 | Checked by                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `core` imports nothing from Node, React, Electron, the DOM or another workspace package; the renderer no Electron or Node; the main process no React | dependency-cruiser; the DOM by the type checker              |
+| Fluent UI is imported only under `renderer/src/ui/fluent/`                                                                                           | dependency-cruiser                                           |
+| Only a startup list and the core's `index.ts` import from `modules/`; `shared/` never does; a module reads another only through its `published.ts`   | dependency-cruiser                                           |
+| Unit tests import no Electron, Playwright or Node module that reaches the real file system, network or processes                                     | dependency-cruiser; subtler I/O (a global `fetch`) in review |
+| Each test file is in the right place and named in three levels                                                                                       | An architecture test                                         |
+| Every rule in `.dependency-cruiser.cjs` has a fixture that breaks it, so no rule ships unproven                                                      | An architecture test                                         |
 
 _Consequences._ One language covers domain, UI, host and tests, so the same core runs in the desktop app, a Node test and a browser.
 
@@ -113,6 +113,8 @@ _Tables._ Fluent supplies the markup. TanStack Virtual (MIT, founder-led) draws 
 | `ItemTable`                | Items being entered (setup)                                                                                 | A plain table with edit and remove buttons on each row, and a badge on the row being edited                                                                                                                     |
 | `VirtualTable`             | Thousands of rows, no selection (import preview, Transfers)                                                 | Sets `aria-rowcount` and `aria-rowindex`, measures each row, and takes focus itself so the arrow and page keys scroll it. A repeated row button names its item in its accessible name                           |
 | Transactions grid, planned | About 10,000 rows with sorting and selection ([categorization](../../plans/categorization.md), milestone 4) | `grid`, `row`, `gridcell` and `columnheader` roles; the scroll container takes focus and the arrow keys move the selection. Editing happens in a side panel, not in cells. Not a fully compliant ARIA grid (R6) |
+
+In every table, rows have accessible names. Every control in the app has a stable `data-testid`. Screen-reader behaviour is not polished (R6).
 
 _Revisit when_ a design review prefers another system, or Fluent UI's maintenance changes. The change stays inside `renderer/src/ui/fluent/`.
 

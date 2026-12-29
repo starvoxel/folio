@@ -75,5 +75,5 @@ flowchart TD
 - _Uncaught exceptions and unhandled rejections_ are logged the same way and shown once, in a box with fixed text. The app keeps running.
 - _Ids._ Every line carries a per-launch session id and a counter, such as `k7q2m9-0042`.
 - _Files._ 1 MB, with two rotated copies. Unpackaged runs use `logs-dev`.
-- _The unredacted line_ holds the raw message, raw stack, hidden words and private values. It needs `FOLIO_LOG_UNREDACTED=1` and is ignored in packaged builds. It goes to the terminal and to its own rotating file, `logs-dev/folio-unredacted.log`; the normal lines stay scrubbed.
+- _The unredacted line_ is written only for a line with an error or a private field. It holds the raw message, raw stack, hidden words and private values. It needs `FOLIO_LOG_UNREDACTED=1` and is ignored in packaged builds. It goes to the terminal and to its own rotating file, `logs-dev/folio-unredacted.log`; the normal lines stay scrubbed.
 - _Planned:_ a person can save raw details from memory to a file they choose, for errors a scrubbed line cannot explain ([logging plan](../../plans/logging.md), milestone 7).

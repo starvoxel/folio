@@ -47,22 +47,22 @@ _Known notice._ Before every host-name resolution, even for an IP literal, Chrom
 
 ```mermaid
 flowchart TD
-  change["Change to a dependency, the hardening,<br/>the window, the protocol or the capture"] --> pack["Package the app"]
+  change["Change to a file on the<br/>workflow's path list"] --> pack["Package the app"]
   pack --> control["Positive control:<br/>make a real attempt"]
   control --> run["Launch the app, visit every<br/>page, five minutes idle"]
   run --> find{"Control seen, and nothing<br/>from the app but the<br/>known notice?"}
   find -- yes --> pass["Pass"]
   find -- no --> fail["Fail"]
-  find --> report["Report for a<br/>person to read"]
+  find --> report["Report with its limits,<br/>for a person to read"]
 ```
 
-|          | Linux                                                                                                                                                                                    | Windows and macOS                                                                                                |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| How      | An isolated network namespace, with `strace` on every network call and `tcpdump`. A sink route, a permanent neighbour entry and a resolver that never answers make every attempt visible | The app's process tree is sampled once a second (`Get-NetTCPConnection`, `lsof`)                                 |
-| Control  | A process that connects to a non-routable address and looks up a name that does not exist                                                                                                | A process whose child connects to the runner's own non-loopback address, which also proves the process-tree walk |
-| Can miss | No limit listed: every attempt is seen                                                                                                                                                   | Connections shorter than a second and, on Windows, UDP peers (R4)                                                |
+|          | Linux                                                                                                                                                                                    | Windows and macOS                                                                                                                             |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| How      | An isolated network namespace, with `strace` on every network call and `tcpdump`. A sink route, a permanent neighbour entry and a resolver that never answers make every attempt visible | The app's process tree is sampled once a second (`Get-NetTCPConnection`, `lsof`)                                                              |
+| Control  | A process that connects to a non-routable address and looks up a name that does not exist                                                                                                | A process whose child connects to the runner's own non-loopback address, which also proves the process-tree walk                              |
+| Can miss | No limit listed: every attempt is seen                                                                                                                                                   | Connections shorter than a second; on Windows, UDP peers; DNS lookups a system service makes for the app; helpers another service starts (R4) |
 
-- The capture is its own workflow, so no required check waits on a path filter. The [workflow](../../.github/workflows/privacy-capture.yml) lists the paths. The content security policy file is not among them, so a change to it alone runs no capture.
+- The capture is its own workflow, so no required check waits on a path filter. The [workflow](../../.github/workflows/privacy-capture.yml) lists the paths. Three files that matter are not among them, so a change to one of them alone runs no capture: `csp.ts` (the content security policy), `app-origin.ts` (what the request filter allows) and `package.mjs` (the fuses).
 - It fails on any non-loopback destination or outside DNS query except the known notice.
 - `npm run test:capture` runs the scenario locally. The analyzers are pure modules with unit tests.
 

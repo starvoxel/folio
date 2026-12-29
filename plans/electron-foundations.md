@@ -13,7 +13,7 @@ Prove the parts of the Electron architecture that every feature will lean on, be
 ## Scope
 
 - In: the CI network capture and its analyzer; atomic save, lock file and backups in the main process; the macOS menu and file-drop import; domain scenario tests and the Playwright harness beyond the smoke test; the guard's early-attach check; a web build that reads a file in the browser; the Windows and macOS install experience.
-- Out: product features; signing and notarization; auto-update; Linux (a later plan, see AD-20); a server backend (AD-19).
+- Out: product features; signing and notarization; auto-update; Linux (Later in [PLANS.md](../PLANS.md)); a server backend (AD-19).
 
 ## Approach
 
