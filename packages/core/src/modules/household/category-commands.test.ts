@@ -8,6 +8,17 @@
 
 import { describe, expect, it } from 'vitest';
 
+import {
+  CATEGORIZED_BUDGET,
+  CATEGORY,
+  NOVEMBER,
+  SHOP,
+  addRule,
+  categoryOf,
+  lineOf,
+  linesOf,
+} from '#tests/support/categorized-budget.js';
+import { describedAs, inventedCategoryId } from '#tests/support/invented-rules.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
 import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
@@ -15,17 +26,40 @@ import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import type { Command } from '../../commands/command.js';
 import { FAILURE } from '../../commands/failure.js';
 import { fixedClock } from '../../domain/clock.js';
-import { id } from '../../domain/id.js';
+import { id, type Id } from '../../domain/id.js';
 import { localDate } from '../../domain/local-date.js';
 import { CATEGORY_COMMAND, CATEGORY_FAILURE } from './category-commands.js';
 import { instantiateTemplate } from './category-templates.js';
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
+import { LINE_COMMAND } from './line-commands.js';
+import { CATEGORY_SET_BY } from './transaction.js';
 import { SHIPPED_REGISTRY } from '../../startup.js';
 
 const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const noContext = contextWith();
 const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')));
+
+const { food, groceries, dining, travel } = CATEGORY;
+
+/**
+ * @param id - The category.
+ * @param moveTo - Where its lines go, or null.
+ * @returns The command that archives it.
+ */
+function archive(id: Id<'Category'>, moveTo: Id<'Category'> | null = null): Command {
+  return { kind: CATEGORY_COMMAND.archiveCategory, id, moveTo };
+}
+
+const COMMANDS: readonly Command[] = [
+  addRule(1, groceries, [describedAs('maple lane')]),
+  {
+    kind: LINE_COMMAND.setLineCategory,
+    line: lineOf(SHOP.cafeDecember),
+    categoryId: dining,
+  },
+];
+const used = COMMANDS.reduce((model, command) => run(model, command), CATEGORIZED_BUDGET);
 
 describe('applyCommand', () => {
   describe('categoryEdits', () => {
@@ -285,6 +319,86 @@ describe('applyTemplate', () => {
       expect(
         refusal(model, { kind: CATEGORY_COMMAND.removeCategory, id: income?.id ?? categoryId(0) }),
       ).toEqual({ code: CATEGORY_FAILURE.incomeProtected });
+    });
+  });
+});
+
+describe('archiveCategory', () => {
+  describe('withATarget', () => {
+    it('movesRulesAndOpenLinesAndLeavesLockedOnes', () => {
+      const merged = run(used, archive(groceries, travel), contextWith([NOVEMBER]));
+      expect(merged.rules.map((rule) => [rule.categoryId, rule.isDisabled])).toEqual([
+        [travel, false],
+      ]);
+      expect(categoryOf(merged, SHOP.grocerDecember)).toBe(travel);
+      expect(categoryOf(merged, SHOP.grocerNovember)).toBe(groceries);
+    });
+
+    it('keepsWhoSetEachLine', () => {
+      const merged = run(run(used, archive(groceries, dining)), archive(dining, travel));
+      expect(linesOf(merged, SHOP.grocerDecember)[0]?.setBy).toBe(CATEGORY_SET_BY.rule);
+      expect(linesOf(merged, SHOP.cafeDecember)[0]?.setBy).toBe(CATEGORY_SET_BY.manual);
+    });
+  });
+
+  describe('withNoTarget', () => {
+    it('uncategorizesOpenLinesAndSwitchesItsRulesOff', () => {
+      const archived = run(used, archive(groceries));
+      expect(archived.rules.map((rule) => rule.isDisabled)).toEqual([true]);
+      expect(linesOf(archived, SHOP.grocerDecember)[0]).toMatchObject({
+        categoryId: null,
+        setBy: CATEGORY_SET_BY.none,
+        ruleId: null,
+      });
+    });
+  });
+
+  describe('aMainCategory', () => {
+    it('takesItsSubcategoriesWithIt', () => {
+      const merged = run(used, archive(food, travel));
+      expect(
+        merged.categories.filter((category) => category.isArchived).map((each) => each.id),
+      ).toEqual([food, groceries, dining]);
+      expect(categoryOf(merged, SHOP.cafeDecember)).toBe(travel);
+    });
+  });
+
+  describe('aCategoryOrTargetThatCannotBeUsed', () => {
+    it('isRefusedWithTheReason', () => {
+      const archived = run(used, archive(travel));
+      const why = (command: Command): string => refusal(archived, command).code;
+      expect(why(archive(INCOME_CATEGORY_ID))).toBe(CATEGORY_FAILURE.incomeProtected);
+      expect(why(archive(inventedCategoryId(99)))).toBe(CATEGORY_FAILURE.unknownCategory);
+      expect(why(archive(travel))).toBe(CATEGORY_FAILURE.categoryArchived);
+      expect(why(archive(dining, travel))).toBe(CATEGORY_FAILURE.invalidTarget);
+      expect(why(archive(dining, dining))).toBe(CATEGORY_FAILURE.invalidTarget);
+      expect(why(archive(food, groceries))).toBe(CATEGORY_FAILURE.invalidTarget);
+    });
+  });
+});
+
+describe('addCategory', () => {
+  describe('underAnArchivedOne', () => {
+    it('isRefused', () => {
+      const command: Command = {
+        kind: CATEGORY_COMMAND.addCategory,
+        id: inventedCategoryId(5),
+        name: 'Trains',
+        parentId: travel,
+      };
+      expect(refusal(run(used, archive(travel)), command)).toEqual({
+        code: CATEGORY_FAILURE.categoryArchived,
+      });
+    });
+  });
+});
+
+describe('removeCategory', () => {
+  describe('aCategoryWhoseSubcategoryIsUsed', () => {
+    it('isRefusedSoNoLineLosesItsCategory', () => {
+      expect(refusal(used, { kind: CATEGORY_COMMAND.removeCategory, id: food })).toEqual({
+        code: CATEGORY_FAILURE.categoryInUse,
+      });
     });
   });
 });

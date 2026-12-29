@@ -82,6 +82,14 @@ export {
   type UnusableRule,
 } from './rules/rule-engine.js';
 export { orderRules, shadowedRules } from './rules/rule-order.js';
+export {
+  previewRules,
+  RULE_COMMAND,
+  RULE_FAILURE,
+  type RuleCommand,
+} from './rules/rule-commands.js';
+export type { RecategorizedLine } from './recategorize.js';
+export { LINE_COMMAND, LINE_FAILURE, type LineCommand, type SplitLine } from './line-commands.js';
 export { lineKey } from './transaction.js';
 export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
 export {
