@@ -24,12 +24,12 @@ Decisions are AD-1 (the file is a document in memory, so Discard is "drop the mo
 3. _Saving never blocks the person_ (H1.6.5). The model is immutable (AD-1), so a save takes the current version as a free snapshot, encodes it off the UI thread in a worker, and hands the bytes to `FileStore.save`, which is async in the main process. The person keeps editing, scrolling and importing throughout; edits made while a save runs leave the file dirty at a newer version and are picked up by the next save. One save runs at a time, and requests that arrive during one join a single follow-up. The indicator changes quietly (Saving, then Saved or Unsaved changes) with no modal, spinner over the page or lost focus; a failure appears as a non-blocking message bar and leaves the file dirty. This moves the encoding of saves off the renderer's main thread, which the [app scaffold plan](app-scaffold.md) left to the performance initiative; it applies to save only, not to open.
 4. _Machine settings_ (theme, autosave interval, minimum gap between saves, auto-open, recent files, backup location and interval) stay in the machine settings reader; file settings (AD-11) are edited as commands so they are undoable and audited.
 5. _The Settings page is a list of sections_ each owning plan registers; this plan adds Appearance, Saving and backups, and About, and the page's own shell. The sections keep their component tests in their own plans.
-6. _A corrupt, missing or unreadable file_ shows the error and offers the newest backup; choosing one opens it as a new session and never overwrites the damaged file (H1.11, building on the failure codes of the setup plan).
+6. _A corrupt, missing or unreadable file_ shows the error and offers the newest backup; choosing one opens it as a new session (H1.11, building on the failure codes of the setup plan). Before the first save writes anything, a prompt lets the person choose: replace the damaged file, or save to a new file. If the original is missing, the choices are its old place or a new file. The first save the person asks for opens the prompt, closing the app and closing a month included. Autosave and the save after an import never open it: they stay off, with the budget marked unsaved, until there is an answer. Cancelling writes nothing, and the next save asks again. Today `openBackup` binds the session to the damaged file, so a save replaces it without asking.
 7. _Backup policy_ replaces the interim of AD-12: a backup on open, then at an autosave that wrote changes when at least X minutes have passed since the last backup (default 15, a machine setting), the newest 20 kept (Decisions); the location stays a machine setting.
 
 ## Milestones
 
-Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSession`); [month-end review](month-end-review-and-locking.md) milestone 3 (month-tagged close, for the undo rule). Milestones 1 and 2 are pure and need only the command seam, so they can start once the month tags exist. Milestone 3 also needs [module boundaries](module-boundaries.md) milestones 1 to 5.
+Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSession`); [month-end review](month-end-review-and-locking.md) milestone 3 (month-tagged close, for the undo rule) and, for milestone 3 here, milestone 5 (the items to review on the start screen). Milestones 1 and 2 are pure and need only the command seam, so they can start once the month tags exist. Milestone 3 also needs [module boundaries](module-boundaries.md) milestones 1 to 5.
 
 ### 1. Undo and redo
 
@@ -53,14 +53,14 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 ### 4. The Settings page
 
 - Does: the Settings page shell, a Modules section (switch a module on or off; switching Household on asks about each account of type Other, with "Decide later", per [module boundaries](module-boundaries.md) milestone 4), and the section registry (adopting the minimal ones from CSV import milestone 6), the sections this plan owns (theme, autosave interval, minimum gap between saves, auto-open, backup interval and retention, About), and the registration of every other plan's section.
-- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; online lookups appear as planned and off (H1.9); switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable; an account left at "Decide later" shows "Needs a choice" on the Accounts page.
+- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable; an account left at "Decide later" shows "Needs a choice" on the Accounts page.
 - Verified by: component tests and an integration test.
 
 ### 5. Backups and the corrupt-file flow
 
-- Does: the backup policy in the host, the retention and location settings, listing backups for a file, and Open a backup from the error dialog and the start screen.
-- Acceptance criteria: a backup is made on open, and at an autosave that wrote changes only when at least the configured minutes (default 15) have passed since the last backup, tested with a fixed clock; a manual save never makes one by itself; retention deletes the oldest only and never the one just written; opening a backup leaves the damaged file untouched; the error names the failure code and never content.
-- Verified by: integration tests on real temporary folders on Windows and macOS.
+- Does: the backup policy in the host, the retention and location settings, listing backups for a file, Open a backup from the error dialog and the start screen, and the prompt before the first save after opening one (Approach, point 6).
+- Acceptance criteria: a backup is made on open, and at an autosave that wrote changes only when at least the configured minutes (default 15) have passed since the last backup, tested with a fixed clock; a manual save never makes one by itself; retention deletes the oldest only and never the one just written; opening a backup leaves the damaged file untouched; the first save the person asks for opens the prompt (Approach, point 6), for a damaged and for a missing original; a due autosave or import save before that neither opens it nor writes; cancelling writes nothing, leaves the budget unsaved and asks again at the next save; after the answer, every save, autosave included, goes to the chosen file without asking; the error names the failure code and never content.
+- Verified by: integration tests on real temporary folders on Windows and macOS, and component tests and an end-to-end scenario of the prompt.
 
 ### 6. Records and documents
 
@@ -89,3 +89,4 @@ Answered by Jeremy, 2026-11-28:
 3. The start screen shows whether other recent files are locked, by reading the sidecar lock read-only.
 4. A minimum gap between saves, a machine setting with a default of 5 minutes (H1.6.4, mechanism in item 2 under Approach). It narrows H1.6.2: imports no longer save at once; the PRD and the [CSV import plan](csv-import.md) now say so.
 5. Saves are asynchronous and seamless: encoding runs in a worker and the write is async, so a save never blocks the UI (item 3 under Approach; the long-task limit is a proposal to confirm at milestone 2).
+6. After opening a backup, a prompt lets the person choose between replacing the damaged file and saving to a new one, instead of a fixed rule (Jeremy, 2026-12-29; item 6 under Approach, built in milestone 5).
