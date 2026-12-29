@@ -29,6 +29,8 @@ key_files:
   - packages/core/src/modules/household/rules/rule-order.ts
   - packages/core/src/modules/household/rules/rule-engine.ts
   - packages/core/src/modules/household/rules/pattern.ts
+  - packages/core/src/modules/household/rules/rule-commands.ts
+  - packages/core/src/modules/household/rules/rule-impact.ts
   - packages/core/src/modules/household/import/import-seams.ts
   - packages/core/src/modules/household/match-transfers.ts
   - packages/core/src/modules/household/import/confirm-import.ts
@@ -72,7 +74,7 @@ _Consequences._ If fractions of a cent are ever needed, only the `Money` helpers
 
 ## AD-6. Transactions have lines
 
-_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (a rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only. [Records](09_03_shared_records_and_household.md#records) draws them.
+_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (by which rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only. [Records](09_03_shared_records_and_household.md#records) draws them.
 
 _Consequences._ Splits need no special handling in rules, classification or reporting (C1.13, A1.11).
 
@@ -192,13 +194,28 @@ flowchart LR
   next -->|none fits| none["No category"]
 ```
 
+_Saving a rule_ also recategorizes past lines, in open months only (C1.12). Adding, editing, reordering or switching on a rule changes a line only when the rule that wins it changes, so lines that have nothing to do with the edit stay as they are:
+
+```mermaid
+flowchart TD
+  line["Line in an open month,<br/>not set by hand"] --> same{"Same winner<br/>as before?"}
+  same -->|yes| keep["Unchanged"]
+  same -->|no| other{"Does a rule<br/>fit now?"}
+  other -->|yes| set["That rule's category"]
+  other -->|no| mine{"Was it set by the rule<br/>that no longer fits?"}
+  mine -->|yes| none["Uncategorized"]
+  mine -->|no| keep
+```
+
+Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have. A rule cannot yet compare a provider's column on a past line, because the columns are not stored.
+
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
 
 Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 
 _Logging._ The core does not log. The caller logs rule ids at Warn and counts and timings at Debug, never a pattern or a description.
 
-_Status._ The engine is built and nothing calls it. Commands, the import seam and the Rules screen come with the [categorization plan](../../plans/categorization.md), as do impact previews (C1.8, C1.9), which are a dry run of the same engine over open months. The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
+_Status._ The engine, the commands and the preview are built. The import seam and the Rules screen come with the [categorization plan](../../plans/categorization.md). The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
 
 _Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all 2,000 are patterns and none matches, it takes one to three seconds, so a run that large does not belong on the UI thread.
 

@@ -20,6 +20,8 @@ key_files:
   - packages/core/src/modules/household/transaction.ts
   - packages/core/src/modules/household/transaction-commands.ts
   - packages/core/src/modules/household/category-commands.ts
+  - packages/core/src/modules/household/line-commands.ts
+  - packages/core/src/modules/household/recategorize.ts
   - packages/core/src/modules/household/household-preferences.ts
   - packages/core/src/modules/household/preference-commands.ts
   - packages/core/src/modules/household/suggest-pairs.ts
@@ -46,6 +48,7 @@ erDiagram
   CATEGORY |o--o{ LINE : "categorizes"
   CATEGORY |o--o{ CATEGORY : "has subcategories"
   CATEGORY ||--o{ RULE : "is set by"
+  RULE |o--o{ LINE : "categorized"
   LINE }|--o{ TRANSFER-DECISION : "is decided by"
 ```
 
@@ -88,6 +91,8 @@ Fraud leaves every total (AD-3). The commands are built; the review queue that w
 
 An account with transactions cannot be deleted or change type.
 
+A person can set a line's category, split a transaction and write a note on it (C1.11, C1.13, C1.16). A split replaces all the lines, which must add up to the amount, and one line undoes it. A line that names a rule since deleted keeps its category.
+
 ## Transfers
 
 Only decisions are stored. Suggestions are worked out each time, so a new window or another import needs no migration.
@@ -115,7 +120,7 @@ stateDiagram-v2
 - **Marking out** is for money whose destination is not tracked: it names savings, spending or an investment. The investment's id is not checked, because another module owns it. No investment can be chosen yet, since the budget has no net worth entries.
 - **Locks:** a decision touches the month of every line it names, so a pair with a locked side is refused, naming the month (T1.11).
 
-A decision names a line by transaction and position. Splitting a transaction, when it is built, has to keep those positions true. When a damaged file has lost one side of a pair, the decision is ignored and the other line is undecided again.
+A decision names a line by transaction and position. A split is therefore refused when it moves or changes a line in a confirmed or marked transfer. When a damaged file has lost one side of a pair, the decision is ignored and the other line is undecided again.
 
 The Transfers view is on the Transactions page and searches again after every change. The review queue is to reuse its list ([transfers plan](../../plans/transfers-and-savings.md), decision 2).
 
@@ -140,8 +145,22 @@ The starting balance (S1.5) has no date until the first import is confirmed, whi
 
 The covered-through date (I1.12) is the account's latest transaction, so an import or its undo moves it with nothing stored. When closing is built, a month will freeze a copy of every account's analysis settings, out of reach of later edits.
 
+## Categories
+
+Archiving is how a used category goes away (C1.2). It takes a main category's subcategories with it, and Income cannot be archived. Merging is archiving with a target.
+
+```mermaid
+flowchart TD
+  archive["Archive a category"] --> locked["Lines in locked<br/>months keep it"]
+  archive --> target{"Target chosen?"}
+  target -->|"yes, a merge"| move["Open lines and rules<br/>move to the target"]
+  target -->|no| none["Open lines become uncategorized,<br/>its rules are switched off"]
+```
+
+An archived category stays in the file for the locked months and is refused for a line, a rule or a new subcategory. Only an unused one can be removed. No command brings an archived one back; undo does.
+
 ## Category templates and copying
 
 - The two starter sets, Simple and Detailed household, are bundled data that get fresh ids; Income keeps its fixed one.
 - Applying a set replaces every category, so it is refused once a line or a rule uses one. Setup lets the person switch categories off or edit them first.
-- Copying from another file takes only its categories, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).
+- Copying from another file takes only its categories that are not archived, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).
