@@ -41,14 +41,21 @@ import {
   DETECTION_KIND,
   detectProvider,
 } from '../../packages/core/src/modules/household/import/detect-provider.js';
-import { NULL_SEAMS } from '../../packages/core/src/modules/household/import/import-seams.js';
+import {
+  NULL_SEAMS,
+  type RulesSeam,
+} from '../../packages/core/src/modules/household/import/import-seams.js';
 import { readStatement } from '../../packages/core/src/modules/household/import/read-statement.js';
 import {
   stageImport,
   type ImportDraft,
 } from '../../packages/core/src/modules/household/import/stage-import.js';
 import { decodeCsvBytes } from '../../packages/core/src/modules/household/import/text-decoding.js';
+import { LINE_COMMAND } from '../../packages/core/src/modules/household/line-commands.js';
+import { runRules } from '../../packages/core/src/modules/household/rules/rule-impact.js';
 import { PREFERENCE_COMMAND } from '../../packages/core/src/modules/household/preference-commands.js';
+import { countingIds } from '#tests/support/import-budget.js';
+import { RULES_ACCOUNT_ID, rulesBudget } from '#tests/support/rules-budget.js';
 
 const FIXTURE = new URL('../fixtures/csv/providers/eq-bank.csv', import.meta.url);
 const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-0000000000aa');
@@ -86,10 +93,14 @@ afterEach(async () => {
 /**
  * Read the fixture from disk and stage it with the budget's own limits, as the dialog will.
  * @param model - The budget.
+ * @param accountId - The account it goes into.
+ * @param rules - The rules that run on it; none by default.
  * @returns The draft and the file's hash.
  */
 async function stageFixture(
   model: BudgetModel,
+  accountId = ACCOUNT_ID,
+  rules: RulesSeam = NULL_SEAMS.rules,
 ): Promise<{ readonly draft: ImportDraft; readonly hash: string }> {
   const bytes = new Uint8Array(await readFile(FIXTURE));
   const table = unwrapResult(readCsv(unwrapResult(decodeCsvBytes(bytes))));
@@ -99,13 +110,13 @@ async function stageFixture(
   }
   const draft = unwrapResult(
     stageImport({
-      account: { id: ACCOUNT_ID, provider: detection.profile.id, coveredThrough: null },
+      account: { id: accountId, provider: detection.profile.id, coveredThrough: null },
       profile: detection.profile,
       rows: unwrapResult(readStatement(table, detection.profile)),
       existing: model.transactions,
       lockedMonths: [],
       thresholds: model.householdPreferences.suspiciousThresholds,
-      seams: NULL_SEAMS,
+      seams: { ...NULL_SEAMS, rules },
     }),
   );
   return { draft, hash: await testDigest(bytes) };
@@ -181,6 +192,47 @@ describe('confirmImport', () => {
       );
       const { opened } = await saveAndOpen(undone, []);
       expect(opened.ok && opened.value.model.transactions).toEqual([]);
+    });
+  });
+
+  describe('aSavedBudgetWithRules', () => {
+    it('categorizesTheImportAndKeepsAChangeByHandThroughTheNextOne', async () => {
+      const reopen = async (saved: BudgetModel): Promise<BudgetModel> =>
+        unwrapResult((await saveAndOpen(saved, [])).opened).model;
+      const importInto = async (into: BudgetModel): Promise<BudgetModel> => {
+        const rules: RulesSeam = { suggestCategories: (rows) => runRules(into, rows).matches };
+        const { draft, hash } = await stageFixture(into, RULES_ACCOUNT_ID, rules);
+        const command = confirmImportCommand(draft, hash, countingIds());
+        return unwrapResult(applyCommand(into, command, context)).model;
+      };
+      const imported = await reopen(await importInto(await reopen(rulesBudget())));
+      const names = new Map(imported.categories.map((category) => [category.id, category.name]));
+      const counts = new Map<string, number>();
+      for (const { categoryId } of imported.transactions.flatMap((row) => row.lines)) {
+        const name = categoryId === null ? 'none' : (names.get(categoryId) ?? 'unknown');
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+      expect(Object.fromEntries(counts)).toEqual({
+        Pay: 2,
+        'Other income': 2,
+        Housing: 1,
+        none: 9,
+      });
+
+      const paid = imported.transactions.find((row) => row.description.startsWith('Direct'));
+      const housing = imported.categories.find((category) => category.name === 'Housing');
+      if (paid === undefined || housing === undefined) {
+        throw new Error('The fixture has a deposit and the budget a housing category');
+      }
+      const line = { transactionId: paid.id, line: 0 };
+      const byHand = unwrapResult(
+        applyCommand(
+          imported,
+          { kind: LINE_COMMAND.setLineCategory, line, categoryId: housing.id },
+          context,
+        ),
+      ).model;
+      expect((await importInto(byHand)).transactions).toEqual(byHand.transactions);
     });
   });
 

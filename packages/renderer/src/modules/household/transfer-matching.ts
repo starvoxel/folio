@@ -13,7 +13,6 @@
 
 import {
   findTransfers,
-  NULL_SEAMS,
   transfersSeam,
   type BudgetModel,
   type ImportSeams,
@@ -24,6 +23,7 @@ import {
 import { FILE_EVENT_KIND } from '@folio/host-api';
 
 import type { BudgetDocument } from '../../session/budget-document.js';
+import { loggedRulesSeam } from './import/rules-run.js';
 
 /** What every kind of match says about locks; null stands for a row with no match. */
 type Found = Pick<TransferMatch, 'lockedMonth'> | null;
@@ -134,5 +134,10 @@ export function likelyTransfers(
  */
 export function importSeamsOf(document: BudgetDocument): ImportSeams {
   const { model } = document.store.getState();
-  return { ...NULL_SEAMS, transfers: matchingOf(document).seam(model, document.lockedMonths()) };
+  return {
+    rules: loggedRulesSeam(model, (event) => {
+      document.report(event);
+    }),
+    transfers: matchingOf(document).seam(model, document.lockedMonths()),
+  };
 }

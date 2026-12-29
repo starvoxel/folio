@@ -18,6 +18,7 @@ import {
   type Category,
   type DraftRow,
   type Id,
+  type Rule,
   type ImportAccount,
   type ImportDraft,
 } from '@folio/core';
@@ -30,6 +31,7 @@ import {
   ErrorBanner,
   FieldGrid,
   RowCheckbox,
+  CellText,
   RowMarks,
   SecondaryText,
   SelectField,
@@ -57,6 +59,7 @@ import {
 } from './import-rows.js';
 import { MappingContent, type MappingContentProps } from './mapping-content.js';
 import { newProfileOf } from './mapping-step.js';
+import { ruleText } from '../rule-text.js';
 
 /** Properties of `ImportDialog`. */
 export interface ImportDialogProps {
@@ -66,6 +69,7 @@ export interface ImportDialogProps {
   /** The accounts a file can go into. */
   readonly accounts: readonly ImportAccount[];
   readonly categories: readonly Category[];
+  readonly rules: readonly Rule[];
   readonly onChooseFile: () => void;
   readonly onChangeMapping: MappingContentProps['onChange'];
   /** Reads the file with the columns the person matched. */
@@ -185,6 +189,15 @@ function DraftPreview(props: {
 }): ReactElement {
   const { draft, dialog } = props;
   const names = new Map(dialog.categories.map((category) => [category.id, category.name]));
+  const ruleTexts = new Map(
+    dialog.rules.map((rule) => [
+      rule.id,
+      ruleText(
+        rule,
+        dialog.accounts.map((each) => each.account),
+      ),
+    ]),
+  );
   const account = dialog.accounts.find((candidate) => candidate.account.id === draft.accountId);
   const through = dataThroughAfter(draft, account?.coveredThrough ?? null);
   const keepBox = (row: DraftRow, date: string): ReactElement => (
@@ -229,12 +242,20 @@ function DraftPreview(props: {
             return { id: String(index), cells: {} };
           }
           const texts = rowTexts(row, names);
+          const match = row.suggestedCategory;
+          const rule = match === null ? undefined : ruleTexts.get(match.ruleId);
           return {
             id: String(row.line),
             testId: testIds.importCsv.row(row.line),
             muted: !row.isIncluded,
             cells: {
               ...texts,
+              category:
+                rule === undefined ? (
+                  texts.category
+                ) : (
+                  <CellText text={texts.category} detail={rule} />
+                ),
               status: <RowMarks marks={rowMarks(row)} />,
               keep: canChoose(row) ? keepBox(row, texts.date) : null,
             },

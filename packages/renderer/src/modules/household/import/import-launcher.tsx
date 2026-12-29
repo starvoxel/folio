@@ -211,6 +211,7 @@ function OpenImport(props: {
       waiting={queue.waiting.length}
       accounts={accounts}
       categories={state.model.categories}
+      rules={state.model.rules}
       onChooseFile={() => {
         void chooseFiles();
       }}

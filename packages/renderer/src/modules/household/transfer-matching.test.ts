@@ -14,6 +14,7 @@ import {
   fixedClock,
   id,
   importAccounts,
+  INCOME_CATEGORY_ID,
   localDate,
   money,
   stageForAccount,
@@ -36,6 +37,7 @@ import {
   IMPORT_ACCOUNT,
   importBudget,
 } from '#tests/support/import-budget.js';
+import { describedAs, inventedRule } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { contextWith } from '#tests/support/run-command.js';
 import { STATEMENT_ROW_KIND } from '../../../../core/src/modules/household/import/read-statement.js';
@@ -143,6 +145,30 @@ describe('createTransferMatching', () => {
 });
 
 describe('importSeamsOf', () => {
+  describe('importingWhatARuleKnows', () => {
+    it('categorizesTheRowsItFitsAndNamesTheRule', async () => {
+      const rule = inventedRule(1, [describedAs('e')], { categoryId: INCOME_CATEGORY_ID });
+      const model = { ...importBudget(), rules: [rule] };
+      const [into] = importAccounts(model, BUNDLED_PROFILES);
+      if (into === undefined) {
+        throw new Error('The test budget is not empty');
+      }
+      const document = await openDocument(model);
+      const draft = unwrapResult(
+        stageForAccount(model, CHOSEN_FILE.contents, into, {
+          lockedMonths: [],
+          thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
+          seams: importSeamsOf(document),
+        }),
+      );
+      const match = { ruleId: rule.id, categoryId: INCOME_CATEGORY_ID };
+      expect(draft.rows.map((row) => row.suggestedCategory)).toEqual(
+        draft.rows.map((row) => (/e/iu.test(row.description) ? match : null)),
+      );
+      expect(draft.rows.some((row) => row.suggestedCategory !== null)).toBe(true);
+    });
+  });
+
   describe('importingTheOtherSideOfATransfer', () => {
     it('suggestsThePairInThePreviewAndStoresNothingAboutIt', async () => {
       const before = importBudget();
