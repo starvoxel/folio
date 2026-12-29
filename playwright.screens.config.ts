@@ -10,6 +10,9 @@
 
 import { defineConfig } from '@playwright/test';
 
+// The screens build their budgets with core, which finds its bank formats with Vite's glob.
+import './tests/support/glob-outside-vite.js';
+
 /**
  * The screen catalog: it drives the packaged app through every reachable state and writes a light
  * and a dark PNG of each to `test-results/screens`. It asserts little and takes a minute, so the

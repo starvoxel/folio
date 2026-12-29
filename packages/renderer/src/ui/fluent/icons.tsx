@@ -31,6 +31,8 @@ import {
   Dismiss24Regular,
   Edit24Regular,
   Home24Regular,
+  Link24Regular,
+  LinkDismiss24Regular,
   MoreHorizontal24Regular,
   Navigation24Regular,
   Receipt24Regular,
@@ -65,7 +67,9 @@ export type AppIconName =
   | 'delete'
   | 'archive'
   | 'unarchive'
-  | 'reset';
+  | 'reset'
+  | 'pair'
+  | 'unpair';
 
 /**
  * Draw one of the app's icons. Icons are decorative here: the control that holds one carries the
@@ -124,5 +128,9 @@ export function AppIcon(props: { readonly name: AppIconName }): ReactElement {
       return <ArchiveArrowBack24Regular aria-hidden />;
     case 'reset':
       return <ArrowReset24Regular aria-hidden />;
+    case 'pair':
+      return <Link24Regular aria-hidden />;
+    case 'unpair':
+      return <LinkDismiss24Regular aria-hidden />;
   }
 }

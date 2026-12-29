@@ -43,6 +43,7 @@ export {
 } from './preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
+  isTransferWindow,
   MAX_TRANSFER_WINDOW_DAYS,
   type HouseholdPreferences,
 } from './household-preferences.js';
@@ -60,6 +61,7 @@ export {
   type TransferDestination,
   type TransferOut,
 } from './transfer-decision.js';
+export { lineKey } from './transaction.js';
 export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
 export {
   suggestPairs,
@@ -123,7 +125,13 @@ export {
   type TransfersSeam,
   type TransferSuggestion,
 } from './import/import-seams.js';
-export { findTransfers, transfersSeam, type TransferMatch } from './match-transfers.js';
+export {
+  findTransfers,
+  openLines,
+  pairCandidates,
+  transfersSeam,
+  type TransferMatch,
+} from './match-transfers.js';
 export {
   AMOUNT_KIND,
   copyProfile,

@@ -15,6 +15,7 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  TRANSFER_REFUSAL_REASON,
   type FileEvent,
 } from '@folio/host-api';
 
@@ -81,6 +82,16 @@ describe('logFileEvent', () => {
       const failed = FILE_EVENT_LOG[FILE_EVENT_KIND.transferMatchFailed].message;
       expect(linesFor({ kind: FILE_EVENT_KIND.transferMatchFailed })).toEqual([
         `warn ${failed} {}`,
+      ]);
+    });
+  });
+
+  describe('aRefusedTransfer', () => {
+    it('logsOnlyTheReasonAtInfo', () => {
+      const { message } = FILE_EVENT_LOG[FILE_EVENT_KIND.transferRefused];
+      const reason = TRANSFER_REFUSAL_REASON.monthLocked;
+      expect(linesFor({ kind: FILE_EVENT_KIND.transferRefused, reason })).toEqual([
+        `info ${message} ${JSON.stringify({ reason })}`,
       ]);
     });
   });
