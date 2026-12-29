@@ -162,6 +162,13 @@ describe('importingPendingRowsThenThePostedOnes', () => {
       expect(again.model.transactions).toEqual(after.transactions);
     });
 
+    it('isNotUndoneByImportingTheFirstFileAgain', async () => {
+      const { model } = await importFile(start, FIRST);
+      const { model: after } = await importFile(model, POSTED);
+      const again = await importFile(after, FIRST);
+      expect(again.model.transactions).toEqual(after.transactions);
+    });
+
     it('isUndoneExactly', async () => {
       const { model } = await importFile(start, FIRST);
       const { model: after, changeSet } = await importFile(model, POSTED);

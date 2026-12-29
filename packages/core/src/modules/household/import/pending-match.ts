@@ -8,7 +8,7 @@
 
 /**
  * Finds which of an account's pending transactions the rows of a file are the later version of
- * (I1.26), one to one and with the same answer every time.
+ * (I1.26), and which of its pending rows posted already. One to one, always with the same answer.
  */
 
 import type { Id } from '../../../domain/id.js';
@@ -16,12 +16,16 @@ import { dayNumber, type LocalDate, type YearMonth } from '../../../domain/local
 import type { Money } from '../../../domain/money.js';
 import { merchantKey } from './merchant-key.js';
 
-/** A pending transaction of the account, as matching needs it. */
-export interface HeldPending {
-  readonly id: Id<'Transaction'>;
+/** What matching compares: a transaction already in the budget. */
+export interface MatchCandidate {
   readonly date: LocalDate;
   readonly description: string;
   readonly amount: Money;
+}
+
+/** A pending transaction of the account, as matching needs it. */
+export interface HeldPending extends MatchCandidate {
+  readonly id: Id<'Transaction'>;
   readonly isSplit: boolean;
   /** The locked month it is in, so it cannot change; null when open. */
   readonly lockedMonth: YearMonth | null;
@@ -30,11 +34,8 @@ export interface HeldPending {
 }
 
 /** A row of the file that may be a later version of a pending transaction. */
-export interface MatchableRow {
+export interface MatchableRow extends MatchCandidate {
   readonly line: number;
-  readonly date: LocalDate;
-  readonly description: string;
-  readonly amount: Money;
 }
 
 /** The pending transaction a row would replace. */
@@ -51,13 +52,18 @@ export interface PendingMatch {
   readonly changesSplit: boolean;
 }
 
-/** One row beside one pending transaction it could be. */
-interface Pair {
+/** One row beside one transaction it could be. */
+interface Pair<T extends MatchCandidate> {
   readonly row: MatchableRow;
-  readonly held: HeldPending;
+  readonly held: T;
   readonly days: number;
   /** True when both the amount and the merchant are the same. */
   readonly isExact: boolean;
+}
+
+/** A pair that was chosen. */
+interface ChosenPair<T extends MatchCandidate> extends Pair<T> {
+  readonly isSure: boolean;
 }
 
 /**
@@ -73,11 +79,49 @@ export function matchPending(
   held: readonly HeldPending[],
   windowDays: number,
 ): ReadonlyMap<number, PendingMatch> {
+  return new Map(choosePairs(rows, held, windowDays).map((pair) => [pair.row.line, matchOf(pair)]));
+}
+
+/**
+ * Find the pending rows of an older file whose purchase has posted since, by the same rule.
+ * @param rows - The pending rows.
+ * @param posted - The account's posted transactions that no other row accounts for.
+ * @param windowDays - How many days apart the two dates may be.
+ * @returns The lines of the rows that surely match one, one to one.
+ */
+export function alreadyPosted(
+  rows: readonly MatchableRow[],
+  posted: readonly MatchCandidate[],
+  windowDays: number,
+): ReadonlySet<number> {
+  const days = rows.map((row) => dayNumber(row.date));
+  const first = days.reduce((a, b) => Math.min(a, b), Infinity) - windowDays;
+  const last = days.reduce((a, b) => Math.max(a, b), -Infinity) + windowDays;
+  // Years of history hold many rows of one merchant, so only those in reach are paired.
+  const near = posted.filter(({ date }) => dayNumber(date) >= first && dayNumber(date) <= last);
+  return new Set(
+    choosePairs(rows, near, windowDays)
+      .filter((pair) => pair.isSure)
+      .map((pair) => pair.row.line),
+  );
+}
+
+/**
+ * @param rows - The rows.
+ * @param held - The transactions.
+ * @param windowDays - The window.
+ * @returns The best pairs, each row and transaction in one at most.
+ */
+function choosePairs<T extends MatchCandidate>(
+  rows: readonly MatchableRow[],
+  held: readonly T[],
+  windowDays: number,
+): readonly ChosenPair<T>[] {
   const pairs = pairsOf(rows, held, windowDays);
   const byRow = groupBy(pairs, (pair) => pair.row);
   const byHeld = groupBy(pairs, (pair) => pair.held);
-  const taken = new Set<MatchableRow | HeldPending>();
-  const matches = new Map<number, PendingMatch>();
+  const taken = new Set<MatchCandidate>();
+  const chosen: ChosenPair<T>[] = [];
   for (const pair of pairs) {
     if (taken.has(pair.row) || taken.has(pair.held)) {
       continue;
@@ -85,34 +129,34 @@ export function matchPending(
     const others = [...(byRow.get(pair.row) ?? []), ...(byHeld.get(pair.held) ?? [])].filter(
       (other) => !taken.has(other.row) && !taken.has(other.held),
     );
-    matches.set(pair.row.line, matchOf(pair, others));
+    chosen.push({ ...pair, isSure: pair.isExact && !hasRival(pair, others) });
     taken.add(pair.row).add(pair.held);
   }
-  return matches;
+  return chosen;
 }
 
 /**
  * @param rows - The rows.
- * @param held - The pending transactions.
+ * @param held - The transactions.
  * @param windowDays - The window.
  * @returns Every pair that could be one transaction, best first. Sorting keeps ties in file order.
  */
-function pairsOf(
+function pairsOf<T extends MatchCandidate>(
   rows: readonly MatchableRow[],
-  held: readonly HeldPending[],
+  held: readonly T[],
   windowDays: number,
-): readonly Pair[] {
-  const byAmount = groupBy(held, (pending) => pending.amount);
-  const byMerchant = groupBy(held, (pending) => merchantKey(pending.description));
+): readonly Pair<T>[] {
+  const byAmount = groupBy(held, (candidate) => candidate.amount);
+  const byMerchant = groupBy(held, (candidate) => merchantKey(candidate.description));
   return rows
     .flatMap((row) => {
       const sameAmount = byAmount.get(row.amount) ?? [];
       const sameMerchant = byMerchant.get(merchantKey(row.description)) ?? [];
-      return [...new Set([...sameAmount, ...sameMerchant])].map((pending): Pair => ({
+      return [...new Set([...sameAmount, ...sameMerchant])].map((candidate): Pair<T> => ({
         row,
-        held: pending,
-        days: Math.abs(dayNumber(row.date) - dayNumber(pending.date)),
-        isExact: sameAmount.includes(pending) && sameMerchant.includes(pending),
+        held: candidate,
+        days: Math.abs(dayNumber(row.date) - dayNumber(candidate.date)),
+        isExact: sameAmount.includes(candidate) && sameMerchant.includes(candidate),
       }));
     })
     .filter(
@@ -125,23 +169,32 @@ function pairsOf(
 /**
  * @param pair - The chosen pair.
  * @param others - The pairs still possible for either side, itself included.
- * @returns The match. Two identical purchases are not rivals: either may settle either.
+ * @returns True when another is as close. Two identical purchases are not rivals: either may settle
+ *   either.
  */
-function matchOf(pair: Pair, others: readonly Pair[]): PendingMatch {
-  const { row, held, days, isExact } = pair;
-  const hasRival = others.some(
+function hasRival<T extends MatchCandidate>(pair: Pair<T>, others: readonly Pair<T>[]): boolean {
+  const { row, held, days } = pair;
+  return others.some(
     (other) =>
       other.isExact &&
       other.days === days &&
       (other.held.date !== held.date || other.row.date !== row.date),
   );
+}
+
+/**
+ * @param pair - The chosen pair.
+ * @returns The match.
+ */
+function matchOf(pair: ChosenPair<HeldPending>): PendingMatch {
+  const { row, held, isSure } = pair;
   const changesAmount = row.amount !== held.amount;
   return {
     transactionId: held.id,
     date: held.date,
     description: held.description,
     amount: held.amount,
-    isSure: isExact && !hasRival,
+    isSure,
     lockedMonth: held.lockedMonth ?? (changesAmount ? held.pairLockedMonth : null),
     changesSplit: changesAmount && held.isSplit,
   };

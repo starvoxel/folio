@@ -25,7 +25,12 @@ import { STAGING_FAILURE, type StagingFailure } from './import-failures.js';
 import type { ImportSeams, SeamRow, TransfersSeam, TransferSuggestion } from './import-seams.js';
 import { merchantKey } from './merchant-key.js';
 import type { ProviderProfile } from './provider-profile.js';
-import { matchPending, type HeldPending, type PendingMatch } from './pending-match.js';
+import {
+  alreadyPosted,
+  matchPending,
+  type HeldPending,
+  type PendingMatch,
+} from './pending-match.js';
 import {
   isTransactionRow,
   STATEMENT_ROW_KIND,
@@ -157,15 +162,14 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     return {
       ...row,
       isInLockedMonth,
-      // A closed month already counts the pending transaction a sure match is.
-      isIncluded: !row.isDuplicate && !isInLockedMonth && !(isSure && isMatchLocked),
+      // A closed month already counts the pending transaction the row matches.
+      isIncluded: !row.isDuplicate && !isInLockedMonth && !isMatchLocked,
       isReplacing: isSure && !isMatchLocked && !isInLockedMonth,
     };
   });
-  const replaced = new Set(
-    checked.flatMap((row) => (row.isReplacing ? [row.pendingMatch?.transactionId] : [])),
-  );
-  const earlier = [...posted, ...input.held.filter(({ id }) => !replaced.has(id))];
+  // A row and the pending transaction it matches are likely one purchase, so the checks see one.
+  const matched = new Set(checked.map((row) => row.pendingMatch?.transactionId));
+  const earlier = [...posted, ...input.held.filter(({ id }) => !matched.has(id))];
   const flags = flagSuspicious(
     checked,
     earlier.map((row) => ({ ...row, currency: null })),
@@ -228,49 +232,56 @@ function settle(
   posted: readonly ExistingTransaction[],
   input: Pick<StagingInput, 'held' | 'pendingMatchDays'>,
 ): readonly SettledRow[] {
-  const postedKeys = countByKey(posted);
-  const pendingKeys = new Map(input.held.map((row) => [duplicateKey(row), [] as HeldPending[]]));
-  input.held.forEach((row) => pendingKeys.get(duplicateKey(row))?.push(row));
-  const isStillPending = new Set<HeldPending>();
+  const postedKeys = listByKey(posted);
+  const pendingKeys = listByKey(input.held);
   const isKnown = (row: TransactionRow): boolean =>
     postedKeys.has(duplicateKey(row)) ||
     (row.kind === STATEMENT_ROW_KIND.pending && pendingKeys.has(duplicateKey(row)));
   const open = rows.filter((row) => {
     const key = duplicateKey(row);
-    const left = postedKeys.get(key) ?? 0;
-    if (left > 0) {
-      postedKeys.set(key, left - 1);
-      return false;
-    }
     const same =
-      row.kind === STATEMENT_ROW_KIND.pending ? pendingKeys.get(key)?.shift() : undefined;
-    if (same !== undefined) {
-      isStillPending.add(same);
-    }
+      postedKeys.get(key)?.pop() ??
+      (row.kind === STATEMENT_ROW_KIND.pending ? pendingKeys.get(key)?.pop() : undefined);
     return same === undefined;
   });
-  const matches = matchPending(
-    open,
-    input.held.filter((row) => !isStillPending.has(row)),
-    input.pendingMatchDays,
+  const isLeft = new Set([...pendingKeys.values()].flat());
+  const held = input.held.filter((row) => isLeft.has(row));
+  const days = input.pendingMatchDays;
+  const first = matchPending(open, held, days);
+  const unsettled = open.filter(
+    (row) => row.kind === STATEMENT_ROW_KIND.pending && first.get(row.line)?.isSure !== true,
   );
+  const old = alreadyPosted(unsettled, [...postedKeys.values()].flat(), days);
+  const matches =
+    old.size === 0
+      ? first
+      : matchPending(
+          open.filter((row) => !old.has(row.line)),
+          held,
+          days,
+        );
   return rows.map((row) => {
     const pendingMatch = matches.get(row.line) ?? null;
-    return { ...row, pendingMatch, isDuplicate: pendingMatch === null && isKnown(row) };
+    const isDuplicate = pendingMatch === null && (isKnown(row) || old.has(row.line));
+    return { ...row, pendingMatch, isDuplicate };
   });
 }
 
 /**
  * @param rows - Transactions.
- * @returns How many share each duplicate key.
+ * @returns Those that share each duplicate key.
  */
-function countByKey(rows: readonly ExistingTransaction[]): Map<string, number> {
-  const counts = new Map<string, number>();
+function listByKey<T extends Parameters<typeof duplicateKey>[0]>(
+  rows: readonly T[],
+): ReadonlyMap<string, T[]> {
+  const lists = new Map<string, T[]>();
   for (const row of rows) {
     const key = duplicateKey(row);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const list = lists.get(key) ?? [];
+    list.push(row);
+    lists.set(key, list);
   }
-  return counts;
+  return lists;
 }
 
 /**

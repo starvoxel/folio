@@ -411,6 +411,38 @@ describe('settlingPendingTransactions', () => {
     });
   });
 
+  describe('aPendingRowThatPostedOnALaterDate', () => {
+    const old = pending(posted('2026-12-03', 'Corner Cafe', -450));
+    const fatesOf = (rows: readonly TransactionRow[], held: readonly HeldPending[] = []) =>
+      settle(held, rows, { existing: asExisting([later]) }).rows.map((row) => [
+        row.isDuplicate,
+        rowFate(row),
+      ]);
+
+    it('isADuplicateOnceForEachPostedOne', () => {
+      expect(fatesOf([old, old])).toEqual([
+        [true, ROW_FATE.skip],
+        [false, ROW_FATE.add],
+      ]);
+    });
+
+    it('isNewWhenTheFileAlsoHoldsThePostedOne', () => {
+      expect(fatesOf([later, old])).toEqual([
+        [true, ROW_FATE.skip],
+        [false, ROW_FATE.add],
+      ]);
+    });
+
+    it('isNewOutsideTheWindow', () => {
+      expect(fatesOf([{ ...old, date: localDate('2026-11-20') }])).toEqual([[false, ROW_FATE.add]]);
+    });
+
+    it('winsOverAPossibleMatchWithAnotherPendingOne', () => {
+      const reworded = { ...HELD, description: 'Example Bistro' };
+      expect(fatesOf([old], [reworded])).toEqual([[true, ROW_FATE.skip]]);
+    });
+  });
+
   describe('anIdenticalPurchaseAlreadyPosted', () => {
     it('isTheDuplicateWhileTheOtherRowSettlesThePendingOne', () => {
       const row = posted('2026-12-03', 'Corner Cafe', -450);
@@ -423,8 +455,11 @@ describe('settlingPendingTransactions', () => {
     const locked = { ...HELD, date: localDate('2026-11-30'), lockedMonth: NOVEMBER };
     const lockedMonths = [NOVEMBER];
 
-    it('isAlreadyCountedSoASureMatchIsSkippedUntilKept', () => {
-      const draft = settle([locked], [later], { lockedMonths });
+    it.each([
+      ['sure', later],
+      ['possible', tipped],
+    ])('isAlreadyCountedSoAnyMatchIsSkippedUntilKept', (_kind, row) => {
+      const draft = settle([locked], [row], { lockedMonths });
       expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.skip]);
       const kept = includeRow(draft, 2, true, NULL_SEAMS.transfers);
       expect(kept.rows.map(rowFate)).toEqual([ROW_FATE.add]);
@@ -432,7 +467,6 @@ describe('settlingPendingTransactions', () => {
 
     it('isNeverReplaced', () => {
       const draft = settle([locked], [tipped], { lockedMonths });
-      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.add]);
       expect(replaceWithRow(draft, 2, true, NULL_SEAMS.transfers)).toBe(draft);
     });
   });
@@ -458,13 +492,15 @@ describe('settlingPendingTransactions', () => {
     });
   });
 
-  describe('theChargeItReplaces', () => {
+  describe('thePendingChargeARowMatches', () => {
     it('doesNotCountTowardsRepeatedCharges', () => {
       const thresholds = { ...DEFAULT_SUSPICIOUS_THRESHOLDS, repeatCount: 2 };
       const flagsOf = (held: readonly HeldPending[], row: TransactionRow) =>
         settle(held, [row], { thresholds }).rows[0]?.suspicious;
       expect(flagsOf([HELD], later)).toEqual([]);
-      expect(flagsOf([HELD], tipped)).toHaveLength(1);
+      expect(flagsOf([HELD], tipped)).toEqual([]);
+      const unrelated = { ...HELD, id: id<'Transaction'>('00000000-0000-4000-8000-0000000000a2') };
+      expect(flagsOf([HELD, unrelated], later)).toHaveLength(1);
     });
   });
 

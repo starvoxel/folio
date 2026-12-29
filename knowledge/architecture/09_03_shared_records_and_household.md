@@ -107,7 +107,7 @@ stateDiagram-v2
 - **Counts** in spending and income like any other. It is left out of the account's balance and covered-through date, because the bank's balance leaves it out and it can still change.
 - **Replacing** keeps the id, categories, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
 - **Unresolved** (I1.27) is worked out, never stored: the account's data runs more than the waiting time (10 days by default) past the transaction's date. The account's page lists the pending ones and offers both commands.
-- **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. Removing one also removes the transfer decisions that name it, so it touches their months.
+- **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. The same holds for a split's line in a dismissed pair, because the new amount may remove that line and the decision with it. Removing one also removes the transfer decisions that name it, so it touches their months.
 
 ## Transfers
 

@@ -86,6 +86,24 @@ describe('heldPending', () => {
   });
 });
 
+describe('heldPendingWithADismissedPair', () => {
+  describe('itsOtherSideInALockedMonth', () => {
+    it('locksOnlyALineANewAmountMayRemove', () => {
+      const lockOf = (line: number) => {
+        const decision = {
+          id: id<'TransferDecision'>('dddddddd-0000-4000-8000-0000000000d1'),
+          kind: TRANSFER_DECISION.dismissed,
+          from: { transactionId: hold.id, line },
+          to: { transactionId: other.id, line: 0 },
+        };
+        return heldPending({ ...model, transfers: [decision] }, ACCOUNT, [DECEMBER])[0]
+          ?.pairLockedMonth;
+      };
+      expect([lockOf(0), lockOf(1)]).toEqual([null, DECEMBER]);
+    });
+  });
+});
+
 describe('keepingTheOnlyTransaction', () => {
   describe('anUndatedStartingBalance', () => {
     it('isDatedSoTheBalanceStaysKnown', () => {

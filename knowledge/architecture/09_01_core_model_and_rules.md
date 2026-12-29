@@ -114,15 +114,14 @@ _Reading._
 
 _Staging._
 
-- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). It is skipped unless the person keeps it (I1.8). Identical rows within one file are kept.
+- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). It is skipped unless the person keeps it (I1.8). Identical rows within one file are kept. A pending row is also a duplicate when it surely matches (below) a posted transaction no other row accounts for, so importing an older file again adds nothing.
 - **Match:** a row that may be the later version of a pending transaction of the account: same sign, dates within the household's window (10 days by default), and the same amount or description. Matching is one to one and always gives the same answer. The preview names the transaction and lets the person choose:
 
-  | Match                                                     | Its month | Starts as                                                 |
-  | --------------------------------------------------------- | --------- | --------------------------------------------------------- |
-  | Sure: same amount and description, no other date as close | Open      | Replacing it                                              |
-  | Sure                                                      | Locked    | Skipped, since the closed month already counts it         |
-  | Possible: anything less                                   | Open      | Added beside it                                           |
-  | Possible                                                  | Locked    | Added beside it, with a warning that recommends reopening |
+  | Match                                                     | Its month | Starts as                                                                                              |
+  | --------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+  | Sure: same amount and description, no other date as close | Open      | Replacing it                                                                                           |
+  | Possible: anything less                                   | Open      | Added beside it                                                                                        |
+  | Either                                                    | Locked    | Skipped, since the closed month already counts it; for a possible match a warning recommends reopening |
 
 - **Locked month:** the row is listed and can never be included (I1.11).
 - **Coverage gap:** the file's posted rows start more than a day after the account's last posted transaction.

@@ -96,7 +96,8 @@ export function heldPending(
 /**
  * @param model - The model.
  * @param lockedMonthOf - Gives the locked month a transaction is in, or null.
- * @returns For each side of a confirmed pair whose other side is locked, that side's month.
+ * @returns For each side of a pair whose other side is locked, that side's month. A dismissed pair
+ *   counts only on a line of a split, which a new amount may remove along with the decision.
  */
 function pairLocksOf(
   model: BudgetModel,
@@ -105,14 +106,15 @@ function pairLocksOf(
   const byId = new Map(model.transactions.map((transaction) => [transaction.id, transaction]));
   const locks = new Map<Id<'Transaction'>, YearMonth>();
   for (const decision of model.transfers) {
-    if (decision.kind === TRANSFER_DECISION.confirmed) {
+    if (decision.kind !== TRANSFER_DECISION.markedOut) {
+      const isConfirmed = decision.kind === TRANSFER_DECISION.confirmed;
       const [from, to] = [decision.from.transactionId, decision.to.transactionId];
       const fromMonth = lockedMonthOf(byId.get(from));
       const toMonth = lockedMonthOf(byId.get(to));
-      if (toMonth !== null) {
+      if (toMonth !== null && (isConfirmed || decision.from.line > 0)) {
         locks.set(from, toMonth);
       }
-      if (fromMonth !== null) {
+      if (fromMonth !== null && (isConfirmed || decision.to.line > 0)) {
         locks.set(to, fromMonth);
       }
     }
