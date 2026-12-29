@@ -54,7 +54,7 @@ These come before the features. J-M1 starts either on the open pull requests or 
 
 ### Features
 
-After the high-priority work, the top row is next.
+The top row is next once the high-priority work is done. Ready here means nothing else is missing.
 
 | #   | Milestone | What                                    | Status    | Needs                                 | In parallel with                        |
 | --- | --------- | --------------------------------------- | --------- | ------------------------------------- | --------------------------------------- |
