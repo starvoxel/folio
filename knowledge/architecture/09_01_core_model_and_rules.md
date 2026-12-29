@@ -160,22 +160,22 @@ _The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the
 
 ```mermaid
 stateDiagram-v2
-  direction LR
   [*] --> Choosing
   [*] --> Reading: opened with files
   Choosing --> Reading: file chosen, or next file
   Reading --> Choosing: could not be read
   Reading --> Preview: read
   Reading --> Matching: no profile fits
-  Matching --> Preview: file read with the answers
-  Preview --> Matching: back, if matched
-  Preview --> Preview: change account or rows, or import refused
-  Preview --> Choosing: back
+  Matching --> Preview: matched
+  Preview --> Matching: back
+  Preview --> Choosing: back, if not matched
   Matching --> Choosing: back
   Preview --> Done: imported
   Done --> Reading: next file
   Done --> [*]
 ```
+
+A wrong answer or an unreadable row stays on Matching. A refused import, or a change of account or rows, stays on Preview.
 
 _Consequences._ Each stage is testable with CSV fixtures.
 
