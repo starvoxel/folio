@@ -13,6 +13,9 @@
 
 import { defineConfig } from '@playwright/test';
 
+// Tests that read a saved file load core, which finds its bank formats with Vite's glob.
+import './tests/support/glob-outside-vite.js';
+
 /**
  * End-to-end tests (AD-14, AD-16): they drive the packaged release binary, which `npm run package`
  * builds. Traces are off because recording every test is costly; turn them on for one failing

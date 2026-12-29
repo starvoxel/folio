@@ -101,10 +101,8 @@ const lockedRow = firstRow(fresh, {
 
 describe('rowMarks', () => {
   describe('aLikelyTransfer', () => {
-    it('isMarkedWithTheDayOfTheOtherSide', () => {
-      const [, mark] = rowMarks(transferRow);
-      expect(mark?.label).toBe(ROW_MARK_TEXT.transfer);
-      expect(mark?.detail).toContain(formatDayLabel(suggestion.date));
+    it('hasOnlyABadge', () => {
+      expect(rowMarks(transferRow)[1]).toEqual({ label: ROW_MARK_TEXT.transfer, tone: 'plain' });
     });
   });
 

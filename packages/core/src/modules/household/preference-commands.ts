@@ -9,7 +9,7 @@
 /** The commands on the household's preferences, with their refusal codes and planners. */
 
 import type { BudgetModel } from '../../budget/model.js';
-import type { ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
@@ -98,7 +98,7 @@ function change(
   const before = model.householdPreferences;
   const part: ChangePart = {
     kind: HOUSEHOLD_CHANGE.householdPreferences,
-    scope: 'global',
+    scope: GLOBAL_SCOPE,
     before,
     after: { ...before, ...changes },
   };
@@ -137,6 +137,22 @@ function planSetSuspiciousThresholds(
 }
 
 /**
+ * Tell whether another profile already has a profile's name, or has it as its id.
+ * @param preferences - The household's preferences.
+ * @param profile - The profile.
+ * @returns True when it cannot be saved under that name.
+ */
+export function isProfileNameTaken(
+  preferences: HouseholdPreferences,
+  profile: Pick<ProviderProfile, 'id' | 'name'>,
+): boolean {
+  const wanted = foldHeader(profile.name);
+  return profilesOf(preferences).some(
+    ({ id, name }) => id !== profile.id && [id, name].map(foldHeader).includes(wanted),
+  );
+}
+
+/**
  * Add a profile of the household's own, or replace the one with its id. No two profiles may share a
  * name, since an account can name its provider by hand. Accounts that name the profile that way
  * follow it when it is renamed.
@@ -155,14 +171,11 @@ function planSaveProviderProfile(
   if (!providerProfileSchema.safeParse(profile).success) {
     return err({ code: PREFERENCE_FAILURE.invalidProfile });
   }
-  const wanted = foldHeader(profile.name);
-  const known = profilesOf(model.householdPreferences);
-  const isTaken = known.some(
-    ({ id, name }) => id !== profile.id && [id, name].map(foldHeader).includes(wanted),
-  );
-  if (isTaken) {
+  if (isProfileNameTaken(model.householdPreferences, profile)) {
     return err({ code: PREFERENCE_FAILURE.profileNameTaken });
   }
+  const wanted = foldHeader(profile.name);
+  const known = profilesOf(model.householdPreferences);
   const { providerProfiles } = model.householdPreferences;
   const before = providerProfiles.find((candidate) => candidate.id === profile.id);
   const replaced = known.find((candidate) => candidate.id === command.takesAccountsOf);
@@ -222,7 +235,7 @@ function withProvider(
     const index = model.householdAccounts.indexOf(account);
     return {
       kind: HOUSEHOLD_CHANGE.householdAccount,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index, value: account },
       after: { index, value: { ...account, provider } },
     };

@@ -22,7 +22,7 @@ import {
 import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel, formatMonthLabel } from '../../../app/month-label.js';
 import type { RowMark } from '../../../ui/fluent/index.js';
-import { IMPORT_TEXT, ROW_MARK_TEXT, transferDetail } from './import-messages.js';
+import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 
 /**
  * Say what happens to a row and why: skipped, kept or new, then any suspicious flag with its
@@ -51,15 +51,8 @@ function transferMarks({ transferSuggestion }: DraftRow): readonly RowMark[] {
   if (transferSuggestion === null) {
     return [];
   }
-  const { date, lockedMonth } = transferSuggestion;
-  return lockedMonth === null
-    ? [
-        {
-          label: ROW_MARK_TEXT.transfer,
-          tone: 'plain',
-          detail: transferDetail(formatDayLabel(date)),
-        },
-      ]
+  return transferSuggestion.lockedMonth === null
+    ? [{ label: ROW_MARK_TEXT.transfer, tone: 'plain' }]
     : [{ label: ROW_MARK_TEXT.transferLocked, tone: 'warning' }];
 }
 

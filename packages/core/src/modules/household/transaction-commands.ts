@@ -12,7 +12,7 @@
  */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { PART_KIND, type ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
@@ -145,7 +145,7 @@ function accountParts(
     const importOrder = Math.max(...imports) + 1;
     parts.push({
       kind: HOUSEHOLD_CHANGE.householdAccount,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index: settingsIndex, value: settings },
       after: {
         index: settingsIndex,

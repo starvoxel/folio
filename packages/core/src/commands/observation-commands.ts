@@ -15,7 +15,7 @@ import type { BudgetModel } from '../budget/model.js';
 import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok } from '../support/result.js';
-import { PART_KIND, type ChangePart } from './change-set.js';
+import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from './change-set.js';
 import type { COMMAND_KIND } from './command-kind.js';
 import type { Command } from './command.js';
 import { FAILURE } from './failure.js';
@@ -47,7 +47,7 @@ export function planAddObservation(
     parts: [
       {
         kind: PART_KIND.observation,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: null,
         after: { index: model.observations.length, value: observation },
       },
@@ -75,7 +75,7 @@ export function planRemoveObservation(
     parts: [
       {
         kind: PART_KIND.observation,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: { index, value: before },
         after: null,
       },
@@ -101,7 +101,7 @@ export function removeObservationsOf(
   return {
     parts: found.map(({ value, index }) => ({
       kind: PART_KIND.observation,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       before: { index, value },
       after: null,
     })),

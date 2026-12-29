@@ -38,8 +38,11 @@ export const PART_KIND = {
   modulePart: 'modulePart',
 } as const;
 
-/** What a part belongs to (AD-5): a month, or `global` for records no month owns. */
-export type PartScope = 'global' | YearMonth;
+/** The scope of a part no month owns. */
+export const GLOBAL_SCOPE = 'global';
+
+/** What a part belongs to (AD-5): a month, or `GLOBAL_SCOPE`. */
+export type PartScope = typeof GLOBAL_SCOPE | YearMonth;
 
 /** A change part of the shared core. */
 type CoreChangePart =
@@ -54,19 +57,19 @@ type CoreChangePart =
     } & EntityChange<Observation>)
   | {
       readonly kind: typeof PART_KIND.enabledModules;
-      readonly scope: 'global';
+      readonly scope: typeof GLOBAL_SCOPE;
       readonly before: readonly string[];
       readonly after: readonly string[];
     }
   | {
       readonly kind: typeof PART_KIND.setupProgress;
-      readonly scope: 'global';
+      readonly scope: typeof GLOBAL_SCOPE;
       readonly before: readonly SetupStep[];
       readonly after: readonly SetupStep[];
     }
   | {
       readonly kind: typeof PART_KIND.modulePart;
-      readonly scope: 'global';
+      readonly scope: typeof GLOBAL_SCOPE;
       /** The part's name. */
       readonly name: string;
       readonly before: { readonly value: unknown } | null;
