@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Reads another budget file for its categories and rules, without locking or changing it (S1.6), and reports
- * why it could not.
+ * Reads another budget file for its categories and rules, without locking or changing it (S1.6),
+ * and reports why it could not.
  */
 
 import {
@@ -37,8 +37,8 @@ export type CopyFailure =
   | { readonly kind: typeof COPY_FAILURE_KIND.invalidFile; readonly failure: DecodeFailure };
 
 /**
- * Read another budget file and take its categories and rules (S1.6). The file is only read: it is not locked
- * and not backed up, and nothing else of it is kept.
+ * Read another budget file and take its categories and rules (S1.6). The file is only read: it is
+ * not locked and not backed up, and nothing else of it is kept.
  * @param store - Where files are read from.
  * @param file - The other file, chosen by the person.
  * @param options - The digest and the source of new ids.

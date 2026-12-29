@@ -208,7 +208,7 @@ flowchart TD
   mine -->|no| keep
 ```
 
-Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it. A rule cannot yet compare a provider's column on a past line, because the columns are not stored.
+Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it. A rule on a provider's column (C1.4) compares only columns the profile does not read, since only those are kept, and never fits a transaction imported before they were.
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
 
@@ -218,7 +218,7 @@ _Logging._ The core does not log. The caller logs what a run returns ([the log](
 
 _Status._ The engine, the commands, the preview of a change and the run on imports are built. The Rules screen comes with the [categorization plan](../../plans/categorization.md). The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
 
-_Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all 2,000 are patterns and none matches, it takes one to three seconds, so a run that large does not belong on the UI thread.
+_Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all 2,000 are patterns and none matches, it takes one to three seconds, and an import holds the page for that long, since it runs the rules on the UI thread. A household has far fewer: 300 patterns on 1,000 rows take about 0.2 seconds.
 
 ## AD-3. One classification entry point, frozen at close
 
