@@ -32,7 +32,7 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 
 ## Milestones, in build order
 
-Unfinished milestones only. **Ready** can start now; **Waiting** needs the milestones under "Needs" first. Milestones of one section run in order, except E-M6, which waits for nothing.
+Unfinished milestones only. **Ready** can start now; **Waiting** needs the milestones under "Needs" first. Milestones of one section run in order, except E-M6, which waits for nothing. Module boundaries (J) is not listed until its plan is approved; its M1 to M5 then come before H-M3 and its M7 to M9 before N.
 
 ### Features
 
