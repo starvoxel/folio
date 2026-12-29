@@ -135,8 +135,15 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     earlier.map((row) => ({ ...row, currency: null })),
     thresholds,
   );
+  const suggested = seams.rules.suggestCategories(
+    checked.map((row) => ({
+      ...seamRowOf(row, account.id),
+      profileId: profile.id,
+      cells: row.cells,
+    })),
+  );
   const unmatched = checked.map((row, index): DraftRow => {
-    const { line, raw, date, description, amount, balance, currency, isDuplicate } = row;
+    const { line, raw, date, description, amount, balance, currency, cells, isDuplicate } = row;
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     return {
       line,
@@ -146,12 +153,13 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
       amount,
       balance,
       currency,
+      cells,
       month: yearMonthOf(date),
       isDuplicate,
       isInLockedMonth,
       isIncluded: !isDuplicate && !isInLockedMonth,
       suspicious: flags[index] ?? [],
-      suggestedCategory: seams.rules.suggestCategory(seamRowOf(row, account.id)),
+      suggestedCategory: suggested[index] ?? null,
       transferSuggestion: null,
     };
   });

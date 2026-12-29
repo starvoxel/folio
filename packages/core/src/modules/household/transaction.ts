@@ -69,6 +69,18 @@ export interface SourceFingerprint {
   /** The row's line number in that file. */
   readonly line: number;
   readonly raw: string;
+  /**
+   * What the row held in the columns its profile does not read, such as a merchant category code,
+   * so a rule on one (C1.4) can also run on past transactions. Empty cells are left out.
+   */
+  readonly cells: readonly SourceCell[];
+}
+
+/** One cell of an imported row. */
+export interface SourceCell {
+  /** The column's name in the file's header. */
+  readonly column: string;
+  readonly value: string;
 }
 
 /** The suspicious checks a row tripped at import (I1.20), and whether the person dismissed them. */

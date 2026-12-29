@@ -14,7 +14,7 @@
 import type { Id } from '../../../domain/id.js';
 import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Money } from '../../../domain/money.js';
-import type { LineRef, RuleMatch } from '../transaction.js';
+import type { LineRef, RuleMatch, SourceCell } from '../transaction.js';
 
 /** What a seam is told about one staged row. */
 export interface SeamRow {
@@ -32,10 +32,17 @@ export interface TransferSuggestion {
   readonly lockedMonth: YearMonth | null;
 }
 
+/** What the rules are told about one staged row. */
+export interface RuleRow extends SeamRow {
+  /** The profile that read the file, whose own rules run on it (C1.5). */
+  readonly profileId: string;
+  readonly cells: readonly SourceCell[];
+}
+
 /** The rules engine's part in staging. */
 export interface RulesSeam {
-  /** The rule that fits and its category, or null when none does. */
-  readonly suggestCategory: (row: SeamRow) => RuleMatch | null;
+  /** The rule that fits each row, in their order; null where none does. */
+  readonly suggestCategories: (rows: readonly RuleRow[]) => readonly (RuleMatch | null)[];
 }
 
 /** Transfer matching's part in staging. */
@@ -52,6 +59,6 @@ export interface ImportSeams {
 
 /** Seams that suggest nothing, so rows arrive uncategorized (plan decision 6). */
 export const NULL_SEAMS: ImportSeams = {
-  rules: { suggestCategory: () => null },
+  rules: { suggestCategories: (rows) => rows.map(() => null) },
   transfers: { suggestTransfers: (rows) => rows.map(() => null) },
 };

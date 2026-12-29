@@ -92,6 +92,7 @@ function posted(date: string, description: string, cents: number): PostedRow {
     amount: money(cents),
     balance: null,
     currency: null,
+    cells: [],
   };
 }
 
@@ -253,7 +254,7 @@ describe('stageImport', () => {
   describe('seams', () => {
     it('carriesTheirSuggestions', () => {
       const seams: ImportSeams = {
-        rules: { suggestCategory: () => MATCH },
+        rules: { suggestCategories: (rows) => rows.map(() => MATCH) },
         transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
       };
       const [row] = unwrapResult(stageImport(input({ seams }))).rows;

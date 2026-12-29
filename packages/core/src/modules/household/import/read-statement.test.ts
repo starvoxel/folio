@@ -33,6 +33,19 @@ function readSigned(rows: readonly string[], profile: ProviderProfile = SIGNED_P
 }
 
 describe('readStatement', () => {
+  describe('columnsTheProfileDoesNotRead', () => {
+    it('areKeptByNameUnlessEmptyForRulesToRead', () => {
+      const lines = [
+        `${HEADER},Merchant Code,,Branch`,
+        '2026-01-02,Corner Cafe,Card 1,-4.50,Posted, 5812 ,unnamed,',
+      ];
+      const table = unwrapResult(readCsv(lines.join('\n')));
+      expect(unwrapResult(readStatement(table, SIGNED_PROFILE))).toMatchObject([
+        { cells: [{ column: 'Merchant Code', value: '5812' }] },
+      ]);
+    });
+  });
+
   describe('signedFile', () => {
     it('readsPostedRowsWithMoneyInPositive', () => {
       const result = readStatement(unwrapResult(readCsv(SIGNED_CSV)), SIGNED_PROFILE);
@@ -46,6 +59,7 @@ describe('readStatement', () => {
           amount: -450,
           balance: null,
           currency: null,
+          cells: [],
         },
         {
           kind: STATEMENT_ROW_KIND.posted,
@@ -56,6 +70,7 @@ describe('readStatement', () => {
           amount: 120000,
           balance: null,
           currency: null,
+          cells: [],
         },
       ]);
     });

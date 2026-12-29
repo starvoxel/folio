@@ -82,7 +82,7 @@ function transactionOf(
     date: row.date,
     description: row.description,
     amount: row.amount,
-    source: { fileHash, line: row.line, raw: row.raw },
+    source: { fileHash, line: row.line, raw: row.raw, cells: row.cells },
     lines: [lineByRule(row.amount, row.suggestedCategory)],
     suspicious: row.suspicious.length === 0 ? null : { codes: row.suspicious, dismissed: false },
     fraud: null,

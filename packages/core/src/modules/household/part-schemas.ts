@@ -117,6 +117,8 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
       fileHash: z.string().regex(/^[0-9a-f]{64}$/u),
       line: z.number().int().positive(),
       raw: z.string(),
+      // A file from before rules ran on imports has none.
+      cells: z.array(z.object({ column: z.string(), value: z.string() })).default([]),
     }),
     lines: z.array(lineSchema).min(1),
     suspicious: z

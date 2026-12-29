@@ -131,6 +131,7 @@ function draftOf(rows: readonly (readonly [string, number, number])[]): ImportDr
     amount: money(cents),
     balance: money(balance),
     currency: null,
+    cells: [],
   }));
   return stage({ rows: posted });
 }
@@ -166,6 +167,7 @@ describe('confirmImportCommand', () => {
         fileHash: FILE_HASH,
         line: draft.rows[0]?.line,
         raw: draft.rows[0]?.raw,
+        cells: [],
       });
     });
 
@@ -213,7 +215,7 @@ describe('confirmImportCommand', () => {
     it('setsTheLineCategoryAsSetByARule', () => {
       const match = { ruleId: inventedRuleId(1), categoryId: inventedCategoryId(1) };
       const suggested = stage({
-        seams: { ...NULL_SEAMS, rules: { suggestCategory: () => match } },
+        seams: { ...NULL_SEAMS, rules: { suggestCategories: (rows) => rows.map(() => match) } },
       });
       expect(
         confirmImportCommand(suggested, FILE_HASH, countingIds()).transactions[0]?.lines,

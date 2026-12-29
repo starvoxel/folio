@@ -38,7 +38,12 @@ export function inventedTransaction(
     date,
     description: `Invented shop ${String(index)}`,
     amount,
-    source: { fileHash: INVENTED_FILE_HASH, line: index + 2, raw: `row ${String(index)}` },
+    source: {
+      fileHash: INVENTED_FILE_HASH,
+      line: index + 2,
+      raw: `row ${String(index)}`,
+      cells: [],
+    },
     lines: [lineByRule(amount, null)],
     suspicious: null,
     fraud: null,
