@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { describedAs, inventedRule, inventedRuleId } from '#tests/support/invented-rules.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
 import { createBudget } from '../../budget/create-budget.js';
 import type { BudgetModel } from '../../budget/model.js';
@@ -194,11 +195,25 @@ describe('deleteProviderProfile', () => {
       ]);
     });
 
-    it('isUndoneAsOneStep', () => {
+    it('takesItsRulesWithItAndIsUndoneAsOneStep', () => {
+      const conditions = [describedAs('grocer')];
+      const ofProfile = { profileId: OWN_PROFILE.id };
+      const withRules = {
+        ...used,
+        rules: [
+          inventedRule(1, conditions, ofProfile),
+          inventedRule(2, conditions),
+          inventedRule(3, conditions, ofProfile),
+          inventedRule(4, conditions, ofProfile),
+        ],
+      };
       const { model, changeSet } = unwrapResult(
-        applyCommand(used, remove(OWN_PROFILE.id), contextWith()),
+        applyCommand(withRules, remove(OWN_PROFILE.id), contextWith()),
       );
-      expect(applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(used);
+      expect(model.rules.map((rule) => rule.id)).toEqual([inventedRuleId(2)]);
+      expect(applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(
+        withRules,
+      );
     });
   });
 

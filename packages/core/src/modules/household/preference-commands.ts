@@ -23,6 +23,7 @@ import {
   providerProfileSchema,
   type ProviderProfile,
 } from './import/provider-profile.js';
+import { removeRules } from './rules/remove-rules.js';
 import { thresholdProblems, type SuspiciousThresholds } from './import/suspicious-checks.js';
 
 /** The kinds of the preference commands. */
@@ -198,8 +199,9 @@ function planSaveProviderProfile(
 }
 
 /**
- * Delete a profile of the household's own (I1.18). The accounts that use it keep their transactions
- * and have no provider until their next import, which would otherwise be refused (I1.25).
+ * Delete a profile of the household's own (I1.18), with the rules that belong to it (C1.6). The
+ * accounts that use it keep their transactions and have no provider until their next import, which
+ * would otherwise be refused (I1.25). Lines its rules categorized keep their category.
  * @param model - The model.
  * @param command - The command.
  * @returns The plan.
@@ -216,7 +218,10 @@ function planDeleteProviderProfile(
   return change(
     model,
     { providerProfiles: providerProfiles.filter((profile) => profile !== deleted) },
-    withProvider(model, new Set(accountsUsing(model, deleted)), null),
+    [
+      ...withProvider(model, new Set(accountsUsing(model, deleted)), null),
+      ...removeRules(model, (rule) => rule.profileId === deleted.id),
+    ],
   );
 }
 
