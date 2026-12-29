@@ -23,6 +23,7 @@ import {
   parseNameList,
   sameColumn,
   type DateFormat,
+  type ProfileContents,
   type ProviderProfile,
   type Result,
 } from '@folio/core';
@@ -87,8 +88,29 @@ export type ProfileProblem = (typeof PROFILE_PROBLEM)[keyof typeof PROFILE_PROBL
 /** The problem of each field that has one. */
 export type ProfileProblems = Readonly<Partial<Record<keyof ProfileForm, ProfileProblem>>>;
 
-/** A profile without its identity and origin, which editing never changes. */
-type ProfileContents = Omit<ProviderProfile, 'id' | 'version' | 'copiedFrom'>;
+/** A form with nothing filled in. */
+export const EMPTY_PROFILE_FORM: ProfileForm = {
+  name: '',
+  hasHeaderRow: true,
+  columnNames: '',
+  firstLineMarker: '',
+  dateKind: DATE_KIND.single,
+  dateColumn: '',
+  dateFormat: DATE_FORMAT.isoDate,
+  yearColumn: '',
+  monthColumn: '',
+  dayColumn: '',
+  descriptionColumns: [],
+  amountKind: AMOUNT_KIND.signed,
+  amountColumn: '',
+  moneyOut: MONEY_OUT_SIGN.negative,
+  debitColumn: '',
+  creditColumn: '',
+  balanceColumn: '',
+  currencyColumn: '',
+  pendingColumn: '',
+  pendingValues: '',
+};
 
 /**
  * Open a profile in the editor.

@@ -11,11 +11,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { decodeFolio, TRANSFER_DECISION } from '@folio/core';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { nodeDigest } from '../support/build-folio-file.js';
 import { findPackagedApp } from './support/app-path.js';
-import { dropFiles } from './support/drop-files.js';
+import { dragFilesOver, dropFiles, endDrag } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
 
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
@@ -24,6 +24,7 @@ const CARD_FILE = join(FIXTURES, 'providers', 'td.csv');
 // The first row is the other side of a payment in `BANK_FILE`.
 const TRANSFER_CSV = `12,5,2026,PAYMENT RECEIVED,,489.31,989.31
 12,6,2026,EXAMPLE STORE,12.00,,977.31`;
+const UNKNOWN_FILE = join(FIXTURES, 'unmatched-layout.csv');
 const MALFORMED_FILE = join(FIXTURES, 'malformed-date.csv');
 
 /**
@@ -185,6 +186,57 @@ test.describe('packagedAppImport', () => {
     });
   });
 
+  test.describe('aFileWithUnknownColumns', () => {
+    test('isMatchedByKeyboardOnceThenKnown', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: {
+          FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio'),
+          FOLIO_AUTOMATION_OPEN_PATH: UNKNOWN_FILE,
+        },
+      });
+      const { page } = running;
+      const field = (name: string): Locator => page.getByTestId(`import-format-field-${name}`);
+      const choose = async (name: string, option: string, key?: string): Promise<void> => {
+        await field(name).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('option', { name: option, exact: true })).toBeVisible();
+        await page.keyboard.press(key ?? option.charAt(0));
+        await page.keyboard.press('Enter');
+        await expect(field(name)).toHaveText(option);
+      };
+      await createBudget(page, 'My credit union');
+
+      await page.getByTestId('topbar-import-csv').click();
+      await page.getByTestId('import-choose-file').click();
+      await expect(field('name')).toBeFocused();
+      await page.keyboard.type('My credit union');
+      await choose('date-column', 'Posting');
+      await page.getByTestId('import-format-description-column-1').focus();
+      await page.keyboard.press('Space');
+      await choose('amount-column', 'Value');
+      await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
+      await choose('date-format', 'MM/DD/YYYY');
+      await page.getByTestId('import-format-samples').scrollIntoViewIfNeeded();
+      await page.getByTestId('dialog-import-next').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('import-format-unreadable')).toBeInViewport();
+      await choose('date-format', 'YYYY-MM-DD', 'Home');
+      await page.getByTestId('dialog-import-next').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
+      await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-added')).toHaveText(/^2 transactions/u);
+      await page.getByTestId('dialog-import-next').click();
+
+      await page.getByTestId('topbar-import-csv').click();
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-provider')).toHaveText('My credit union');
+      await expect(page.getByTestId('import-keep-2')).toBeVisible();
+    });
+  });
+
   test.describe('theLastSetupStep', () => {
     test('opensTheSameDialogOverTheNewBudgetWhichTakesDroppedFilesInTurn', async () => {
       running = await launchApp(findPackagedApp(), {
@@ -222,14 +274,23 @@ test.describe('packagedAppImport', () => {
   });
 
   test.describe('aFileDroppedWithNoDialogOpen', () => {
-    test('opensTheDialogWithFocusInIt', async () => {
+    test('isAnnouncedWhileDraggedThenOpensTheDialogWithFocusInIt', async () => {
       running = await launchApp(findPackagedApp(), {
         userDataDirectory,
         environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Household.folio') },
       });
       const { page } = running;
+      const overlay = page.getByTestId('import-drop-overlay');
+      await dragFilesOver(page, [BANK_FILE]);
+      await expect(overlay).toContainText('No budget is open');
+      await endDrag(page);
+      await expect(overlay).toHaveCount(0);
+
       await createBudget(page, 'EQ Bank');
+      await dragFilesOver(page, [BANK_FILE]);
+      await expect(overlay).toContainText('Drop CSV files to import them');
       await dropFiles(page, [BANK_FILE]);
+      await expect(overlay).toHaveCount(0);
       await expect(page.getByTestId('import-account')).toHaveText('Rainy day');
       await page.keyboard.press('Tab');
       expect(await page.evaluate(() => window.__folio?.getState().dialog.focusInside)).toBe(true);

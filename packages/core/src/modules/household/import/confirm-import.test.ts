@@ -14,7 +14,12 @@ import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import type { BudgetModel } from '../../../budget/model.js';
 import { createBudget } from '../../../budget/create-budget.js';
 import { applyCommand } from '../../../commands/apply-command.js';
-import { applyChangeSet, invertChangeSet, withoutMonths } from '../../../commands/change-set.js';
+import {
+  GLOBAL_SCOPE,
+  applyChangeSet,
+  invertChangeSet,
+  withoutMonths,
+} from '../../../commands/change-set.js';
 import { COMMAND_KIND } from '../../../commands/command-kind.js';
 import type { Command, CommandContext } from '../../../commands/command.js';
 import { FAILURE } from '../../../commands/failure.js';
@@ -293,7 +298,7 @@ describe('applyCommand', () => {
 
     it('tagsEachRecordWithItsMonthAndTheAccountWithNone', () => {
       expect(new Set(confirmed.changeSet.parts.map((part) => part.scope))).toEqual(
-        new Set([NOVEMBER, DECEMBER, 'global']),
+        new Set([NOVEMBER, DECEMBER, GLOBAL_SCOPE]),
       );
     });
 

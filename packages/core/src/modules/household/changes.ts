@@ -10,7 +10,12 @@
 
 import { recorded, unrecorded } from '../../commands/audited-entity.js';
 import type { ModuleChangeHandlers } from '../../commands/change-handler.js';
-import { replaceIn, type EntityChange, type PartScope } from '../../commands/change-set.js';
+import {
+  replaceIn,
+  type EntityChange,
+  type GLOBAL_SCOPE,
+  type PartScope,
+} from '../../commands/change-set.js';
 import type { YearMonth } from '../../domain/local-date.js';
 import type { Money } from '../../domain/money.js';
 import type { Category } from './category.js';
@@ -34,13 +39,15 @@ export const HOUSEHOLD_CHANGE = {
 
 /** What each kind holds. Transactions and transfer decisions have a month; the others are global. */
 export interface HouseholdChanges {
-  readonly householdAccount: { readonly scope: 'global' } & EntityChange<HouseholdAccount>;
+  readonly householdAccount: {
+    readonly scope: typeof GLOBAL_SCOPE;
+  } & EntityChange<HouseholdAccount>;
   readonly householdPreferences: {
-    readonly scope: 'global';
+    readonly scope: typeof GLOBAL_SCOPE;
     readonly before: HouseholdPreferences;
     readonly after: HouseholdPreferences;
   };
-  readonly category: { readonly scope: 'global' } & EntityChange<Category>;
+  readonly category: { readonly scope: typeof GLOBAL_SCOPE } & EntityChange<Category>;
   readonly transaction: { readonly scope: YearMonth } & EntityChange<Transaction>;
   readonly transferDecision: {
     readonly scope: PartScope;

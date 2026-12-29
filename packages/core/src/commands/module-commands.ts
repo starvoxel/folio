@@ -15,7 +15,7 @@ import type { BudgetModel } from '../budget/model.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
 import { isTyped } from '../file/parts.js';
 import { err, ok } from '../support/result.js';
-import { PART_KIND, type ChangePart } from './change-set.js';
+import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from './change-set.js';
 import type { COMMAND_KIND } from './command-kind.js';
 import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
@@ -51,7 +51,7 @@ export function planEnableModule(
     .filter((spec) => !isTyped(spec))
     .map((spec) => ({
       kind: PART_KIND.modulePart,
-      scope: 'global',
+      scope: GLOBAL_SCOPE,
       name: spec.name,
       before: null,
       after: { value: spec.empty },
@@ -60,7 +60,7 @@ export function planEnableModule(
     parts: [
       {
         kind: PART_KIND.enabledModules,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: model.settings.enabledModules,
         after: [...model.settings.enabledModules, command.module],
       },
@@ -93,7 +93,7 @@ export function planDisableModule(
     parts: [
       {
         kind: PART_KIND.enabledModules,
-        scope: 'global',
+        scope: GLOBAL_SCOPE,
         before: model.settings.enabledModules,
         after: model.settings.enabledModules.filter((name) => name !== command.module),
       },

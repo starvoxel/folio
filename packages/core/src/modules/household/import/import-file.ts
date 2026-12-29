@@ -12,7 +12,8 @@
  */
 
 import { err, ok, type Result } from '../../../support/result.js';
-import { readCsv } from './csv-reader.js';
+import { seemsToNameColumns } from './column-mapping.js';
+import { readCsv, type CsvTable } from './csv-reader.js';
 import { DETECTION_KIND, detectProvider } from './detect-provider.js';
 import { IMPORT_FAILURE_CODE, importFailure, type ImportFailure } from './import-failures.js';
 import type { ProviderProfile } from './provider-profile.js';
@@ -37,11 +38,7 @@ export function readImportFile(
   bytes: Uint8Array,
   profiles: readonly ProviderProfile[],
 ): Result<ImportFile, ImportFailure> {
-  const text = decodeCsvBytes(bytes);
-  if (!text.ok) {
-    return text;
-  }
-  const table = readCsv(text.value);
+  const table = readImportTable(bytes);
   if (!table.ok) {
     return table;
   }
@@ -53,4 +50,42 @@ export function readImportFile(
   const { profile, alternatives } = detected;
   const rows = readStatement(table.value, profile);
   return rows.ok ? ok({ profile, alternatives, rows: rows.value }) : rows;
+}
+
+/**
+ * Split a file into its columns and rows, whichever provider it is from.
+ * @param bytes - The file's bytes.
+ * @returns The file as a table, or why it is not one.
+ */
+function readImportTable(bytes: Uint8Array): Result<CsvTable, ImportFailure> {
+  const text = decodeCsvBytes(bytes);
+  return text.ok ? readCsv(text.value) : text;
+}
+
+/**
+ * Read a file no profile fits, for a person to say what its columns are (I1.4). Without a line of
+ * column names, what is above the first full row may be text or a transaction, so it is refused
+ * rather than left out.
+ * @param bytes - The file's bytes.
+ * @returns The file as a table, or why its columns cannot be matched.
+ */
+export function readTableToMatch(bytes: Uint8Array): Result<CsvTable, ImportFailure> {
+  const table = readImportTable(bytes);
+  return table.ok && table.value.preamble.length > 0 && !seemsToNameColumns(table.value)
+    ? err(importFailure(IMPORT_FAILURE_CODE.textAboveRows))
+    : table;
+}
+
+/**
+ * Read a file with the profile a person just made for it (I1.4).
+ * @param table - The file.
+ * @param profile - The profile.
+ * @returns The rows, or the first one the profile cannot read.
+ */
+export function readWithProfile(
+  table: CsvTable,
+  profile: ProviderProfile,
+): Result<ImportFile, ImportFailure> {
+  const rows = readStatement(table, profile);
+  return rows.ok ? ok({ profile, alternatives: [], rows: rows.value }) : rows;
 }
