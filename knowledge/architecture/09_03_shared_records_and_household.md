@@ -16,7 +16,7 @@ key_files:
   - packages/core/src/modules/household/category.ts
   - packages/core/src/modules/household/category-templates.ts
   - packages/core/src/modules/household/category-usage.ts
-  - packages/core/src/modules/household/copy-categories.ts
+  - packages/core/src/modules/household/copy-setup.ts
   - packages/core/src/modules/household/transaction.ts
   - packages/core/src/modules/household/transaction-commands.ts
   - packages/core/src/modules/household/category-commands.ts
@@ -163,4 +163,4 @@ An archived category stays in the file for the locked months and is refused for 
 
 - The two starter sets, Simple and Detailed household, are bundled data that get fresh ids; Income keeps its fixed one.
 - Applying a set replaces every category, so it is refused once a line or a rule uses one. Setup lets the person switch categories off or edit them first.
-- Copying from another file takes only its categories that are not archived, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).
+- Copying from another file takes its categories that are not archived, its rules and its own provider profiles; categories and rules get fresh ids. A rule that names an account, or that the new budget would refuse, stays behind. Accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else.

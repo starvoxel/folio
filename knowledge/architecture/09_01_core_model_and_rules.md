@@ -41,6 +41,8 @@ key_files:
   - packages/renderer/src/modules/household/import/import-launcher.tsx
   - packages/renderer/src/modules/household/import/import-queue.ts
   - packages/renderer/src/modules/household/import/import-step.tsx
+  - packages/renderer/src/modules/household/import/rules-run.ts
+  - packages/renderer/src/modules/household/rule-text.ts
   - packages/renderer/src/modules/household/import/account-transactions.tsx
   - packages/core/src/modules/household/classify.ts
 ---
@@ -93,17 +95,14 @@ flowchart TD
   read --> account{"Is the file from the<br/>account's provider?"}
   account -->|"yes, or it has none"| drop["Drop pending rows"]
   drop --> flag["Flag duplicates,<br/>locked months, gaps<br/>and suspicious rows"]
-  flag --> suggest["Suggest transfers"]
+  flag --> rules["Run the rules to<br/>suggest categories"]
+  rules --> suggest["Suggest transfers"]
   suggest --> draft["ImportDraft"]
-  flag -.-> rules["Suggest categories"]
-  rules -.-> draft
   decode -->|"too large, or not a CSV"| refused["Refused,<br/>nothing added"]
   detect -->|several| refused
   read -->|"any unreadable row"| refused
   account -->|"no (I1.25)"| refused
 ```
-
-Suggesting categories (dashed) is planned: the rules seam still returns nothing.
 
 _Reading._
 
@@ -119,6 +118,7 @@ _Staging._
 - **Locked month:** the row is listed and can never be included (I1.11).
 - **Coverage gap:** the file starts more than a day after the account's last transaction.
 - **Suspicious:** a new merchant with a large charge, repeated charges, a charge far above the merchant's median, or a foreign currency. The first and third compare with history, so they stay silent until there is some.
+- **Categories:** the rules (AD-9) run on every listed row at once, and the preview names the rule behind each category. A run that fails suggests nothing, so the import still works.
 - **Transfers:** the search covers the rows that will be added together with the budget's undecided lines, and runs again when a row is kept or skipped. When the other side is in a locked month, the preview names it and recommends reopening (T1.12).
 
 _Accounts._ The dialog suggests the account last imported into with the file's provider (I1.6). An account with no provider takes the file's on confirm. A provider typed by hand matches a profile by id or name, ignoring case and spacing; one that matches none is refused (I1.25). Copying and editing a built-in profile does not cut off its accounts: they keep importing while the original still fits, and saving the copy can move them to it.
@@ -153,7 +153,7 @@ A profile made by matching columns is saved by a command of its own just before,
 
 The one command adds:
 
-- a transaction for each included row, uncategorized until rules are connected, with its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
+- a transaction for each included row, with the category its rule suggested, its suspicious codes and a source fingerprint: file hash, line and raw text for auditing, and the cells of columns the profile does not read, so a later rule on such a column (C1.4) also fits past transactions;
 - one known balance per open month from the file's balance column (I1.17): the closing one of the latest day that has any. A day whose closing row cannot be told gives none;
 - the account's provider and, when its starting balance has no date, that date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)).
 
@@ -208,15 +208,15 @@ flowchart TD
   mine -->|no| keep
 ```
 
-Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account deletes the rules that name it. A rule cannot yet compare a provider's column on a past line, because the columns are not stored.
+Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it. A rule cannot yet compare a provider's column on a past line, because the columns are not stored.
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
 
 Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 
-_Logging._ The core does not log. The caller logs rule ids at Warn and counts and timings at Debug, never a pattern or a description.
+_Logging._ The core does not log. The caller logs what a run returns ([the log](09_07_host_interface.md)), never a pattern or a description.
 
-_Status._ The engine, the commands and the preview are built. The import seam and the Rules screen come with the [categorization plan](../../plans/categorization.md). The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
+_Status._ The engine, the commands, the preview of a change and the run on imports are built. The Rules screen comes with the [categorization plan](../../plans/categorization.md). The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
 
 _Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all 2,000 are patterns and none matches, it takes one to three seconds, so a run that large does not belong on the UI thread.
 
