@@ -33,9 +33,11 @@ key_files:
   - packages/core/src/modules/household/rules/rule-impact.ts
   - packages/core/src/modules/household/rules/remove-rules.ts
   - packages/core/src/modules/household/import/import-seams.ts
+  - packages/core/src/modules/household/import/import-limits.ts
   - packages/core/src/modules/household/match-transfers.ts
   - packages/core/src/modules/household/import/confirm-import.ts
   - packages/renderer/src/modules/household/import/import-flow.ts
+  - packages/renderer/src/modules/household/import/import-dialog.tsx
   - packages/renderer/src/modules/household/import/mapping-step.ts
   - packages/renderer/src/modules/household/import/drop-outcome.ts
   - packages/renderer/src/modules/household/import/import-launcher.tsx

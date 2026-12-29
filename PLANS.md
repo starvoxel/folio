@@ -11,7 +11,6 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 | E    | [Electron foundations](plans/electron-foundations.md)                 | Privacy capture in CI, save, lock and backups, menus and drops, test layers, web check, install     | Milestones 1 to 3 of 6 done         |
 | R    | [UI regression suite](plans/regression-suite.md)                      | End-to-end scenarios, per-OS screenshot baselines, Dependabot gating                                | Not started                         |
 | S    | [Setup and accounts](plans/setup-and-accounts.md)                     | New file, the `.folio` format, accounts, category templates, setup dialog, Accounts page            | Milestones 1 to 7 of 8 built        |
-| I    | [CSV import](plans/csv-import.md)                                     | Import pipeline, bank formats, preview, duplicates, suspicious flags                                | Milestones 1 to 6 of 7 built        |
 | C    | [Categorization](plans/categorization.md)                             | Rules engine, category and line commands, Transactions page, Rules & categories page                | Milestones 1 to 3 of 6 built        |
 | T    | [Transfers and savings](plans/transfers-and-savings.md)               | The classifier, pair suggestion and decisions, Transfers view                                       | Milestones 1 to 5 of 6 built        |
 | M    | [Month-end review and locking](plans/month-end-review-and-locking.md) | Month state, both lock checks (AD-4), checklist, close, reopen, review queue, Close page            | Not started                         |
@@ -22,6 +21,7 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 | G    | [Architecture docs refresh](plans/architecture-docs-refresh.md)       | Diagrams and shorter text in every arc42 doc                                                        | Milestones 1 to 3 of 4 in review    |
 | L    | [Diagnostic logging](plans/logging.md)                                | Safe stack traces, log file, uncaught errors, private fields, unredacted switch, diagnostic details | Milestones 1 to 6 of 7 done         |
 | K    | [Numbers beyond cents](plans/numbers-beyond-cents.md)                 | Rates, quantities, unit prices and projection maths for Investments and Retirement                  | Approved, not scheduled (see Later) |
+| I    | [CSV import](plans/csv-import.md)                                     | Import pipeline, bank formats, preview, duplicates, suspicious flags                                | Done                                |
 | F    | [Modular file foundation](plans/modular-file-foundation.md)           | Module manifest and carry rule, parts by module, account split, observations, module registry       | Done                                |
 | B    | [File purpose comments](plans/file-purpose-comments.md)               | A purpose comment on every source file, enforced by a lint rule                                     | Done                                |
 | –    | [App scaffold](plans/app-scaffold.md)                                 | Workspace, `core`, `host-api`, renderer shell, hardened Electron app, tests, CI                     | Done                                |
@@ -81,14 +81,13 @@ No feature before N waits for these, so any that is ready can fill a gap.
 | 6   | R-M4      | Dialogs and focus                                                                     | Waiting                | R-M3                     | Anything outside R                              |
 | 7   | R-M5      | Dependabot gating                                                                     | Waiting                | R-M4                     | Anything outside R                              |
 | 8   | S-M8      | Records and documents                                                                 | Waiting                | E-M4                     | Anything except N                               |
-| 9   | I-M7      | Records and documents                                                                 | **Ready**              | –                        | Anything except N                               |
-| 10  | T-M6      | Records and documents                                                                 | **Ready**              | –                        | Anything except N                               |
-| 11  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3               | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
-| 12  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                        | Anything outside D                              |
-| 13  | D-M2      | Move the PRDs to the `docs` branch                                                    | Waiting                | D-M1                     | Anything outside D                              |
-| 14  | D-M3      | Site and knowledge base scaffold                                                      | Waiting                | D-M2                     | Anything outside D                              |
-| 15  | G-M4      | UI, testing, privacy and logging docs                                                 | Waiting                | G-M1 to G-M3 (in review) | Anything                                        |
-| 16  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                        | Anything                                        |
+| 9   | T-M6      | Records and documents                                                                 | **Ready**              | –                        | Anything except N                               |
+| 10  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3               | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
+| 11  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                        | Anything outside D                              |
+| 12  | D-M2      | Move the PRDs to the `docs` branch                                                    | Waiting                | D-M1                     | Anything outside D                              |
+| 13  | D-M3      | Site and knowledge base scaffold                                                      | Waiting                | D-M2                     | Anything outside D                              |
+| 14  | G-M4      | UI, testing, privacy and logging docs                                                 | Waiting                | G-M1 to G-M3 (in review) | Anything                                        |
+| 15  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                        | Anything                                        |
 
 ## Later
 

@@ -2,7 +2,7 @@
 
 | Field       | Value              |
 | ----------- | ------------------ |
-| Status      | Approved           |
+| Status      | Done               |
 | Approved by | Jeremy, 2026-12-02 |
 | Created     | 2026-11-21         |
 
@@ -119,3 +119,13 @@ Answered by Jeremy, 2026-12-18, from his sample exports:
 ## Open questions
 
 1. AD-10 says an audit entry records which computer made the change, but the app has no machine id, so milestone 3's entries leave it out. Adding a machine id is outside milestone 3; Jeremy decides whether and where it is added.
+
+## Outcome
+
+All seven milestones are built. How the import works now is in [AD-8](../knowledge/architecture/09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages). Rows no longer arrive uncategorized: the [categorization plan](categorization.md) milestone 3 filled the rules seam.
+
+Not built, and in no milestone:
+
+- The unusual-merchant-code check of I1.20. No bundled provider's file has such a column.
+- Writing an import's audit entry to the file. `auditEntryFor` builds it, but the app never calls it. The machine id above is part of that work, and [month-end review](month-end-review-and-locking.md) milestone 3 needs the same writing for a close.
+- A bundled Tangerine profile, which waits for a sample with rows (decision 7).
