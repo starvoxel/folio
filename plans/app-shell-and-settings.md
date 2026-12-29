@@ -29,7 +29,7 @@ Decisions are AD-1 (the file is a document in memory, so Discard is "drop the mo
 
 ## Milestones
 
-Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSession`); [month-end review](month-end-review-and-locking.md) milestone 3 (month-tagged close, for the undo rule). Milestones 1 and 2 are pure and need only the command seam, so they can start once the month tags exist.
+Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSession`); [month-end review](month-end-review-and-locking.md) milestone 3 (month-tagged close, for the undo rule). Milestones 1 and 2 are pure and need only the command seam, so they can start once the month tags exist. Milestone 3 also needs [module boundaries](module-boundaries.md) milestones 1 to 5.
 
 ### 1. Undo and redo
 
@@ -46,14 +46,14 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 
 ### 3. The start screen and the navigation
 
-- Does: the start screen (last file, status tiles, recent files with lock state, Open another, New, and the in-use lock warning when a file is open elsewhere, moved from milestone 2), the option to open the last file at launch, the navigation pane and command bar wired to every page, the hamburger entries and their non-menu routes (H1.14, H1.15), and the month picker, which opens on the oldest open month.
-- Acceptance criteria: the status tiles match the model (open month, items to review, accounts waiting, last month closed); recent files that no longer exist or are locked say so; a module that is off shows no navigation items and a module that is on shows its own; every page is reachable by keyboard; layouts follow the width classes (AD-21); light and dark screenshots.
+- Does: the start screen (last file, status tiles, recent files with lock state, Open another, New, and the in-use lock warning when a file is open elsewhere, moved from milestone 2), the option to open the last file at launch, the navigation pane and command bar wired to every page, the hamburger entries and their non-menu routes (H1.14, H1.15), the month picker, which opens on the oldest open month, and a "needs a newer Folio" note when a file holds a module's data from a newer version ([module boundaries](module-boundaries.md)).
+- Acceptance criteria: the status tiles match the model (open month, items to review, accounts waiting, last month closed); recent files that no longer exist or are locked say so; a module that is off shows no navigation items and a module that is on shows its own; a file with a module from a newer version opens with that module hidden and the note shown; every page is reachable by keyboard; layouts follow the width classes (AD-21); light and dark screenshots.
 - Verified by: component tests, the integration matrix of profiles and widths, an end-to-end scenario.
 
 ### 4. The Settings page
 
-- Does: the Settings page shell, a Modules section (switch a module on or off), and the section registry (adopting the minimal ones from CSV import milestone 6), the sections this plan owns (theme, autosave interval, minimum gap between saves, auto-open, backup interval and retention, About), and the registration of every other plan's section.
-- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; online lookups appear as planned and off (H1.9); switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable.
+- Does: the Settings page shell, a Modules section (switch a module on or off; switching Household on asks about each account of type Other, with "Decide later", per [module boundaries](module-boundaries.md) milestone 4), and the section registry (adopting the minimal ones from CSV import milestone 6), the sections this plan owns (theme, autosave interval, minimum gap between saves, auto-open, backup interval and retention, About), and the registration of every other plan's section.
+- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; online lookups appear as planned and off (H1.9); switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable; an account left at "Decide later" shows "Needs a choice" on the Accounts page.
 - Verified by: component tests and an integration test.
 
 ### 5. Backups and the corrupt-file flow
