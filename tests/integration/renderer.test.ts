@@ -90,6 +90,8 @@ async function importTransferBudget(page: Page): Promise<void> {
     await page.getByTestId('setup-account-add').click();
   }
   await page.getByTestId('dialog-setup-close').click();
+  // Closing setup makes the file, and the app refuses drops until that is done.
+  await page.getByTestId('dialog-setup').waitFor({ state: 'detached' });
   for (const account of accounts) {
     await page.evaluate((contents) => {
       const file = { path: '/data/bank.csv', name: 'bank.csv' };
