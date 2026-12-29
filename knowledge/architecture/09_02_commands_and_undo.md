@@ -120,4 +120,4 @@ sequenceDiagram
 
 _Status._ Month tags, inverting a change set, taking closed months out of one and finding where undo must stop are built. The history that uses them is not ([app shell plan](../../plans/app-shell-and-settings.md)).
 
-_Consequences._ Undo is command and inverse, not whole-model snapshots. Lookup indexes and the audit log are to read the same change sets.
+_Consequences._ Undo is command and inverse, not whole-model snapshots. The audit log is to read the same change sets.

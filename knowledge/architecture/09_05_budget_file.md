@@ -92,18 +92,18 @@ flowchart TD
 
 _Saving._ A save writes a complete new file (AD-12). The same model gives the same bytes on every machine: entries go in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time.
 
-_Rejected._ An in-memory database, because it would be a second copy of the data to keep in sync with every command, undo and redo. Filtering is array methods over the model; lookup indexes by month and account are planned.
+_Rejected._ An in-memory database, because it would be a second copy of the data to keep in sync with every command, undo and redo. Filtering is array methods over the model.
 
-_Consequences._ There is no native dependency. Encryption, when it comes, is AES-GCM over the file's bytes, and attachments (PDF import) become zip entries. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
+_Consequences._ There is no native dependency. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
 
 ## AD-11. Settings split between file and machine
 
-_Decision._ What belongs to the household is in the budget file; what belongs to the person is on the machine. The online-lookup opt-in lives in the file because it decides whether household data leaves the computer.
+_Decision._ What belongs to the household is in the budget file; what belongs to the person is on the machine.
 
 |         | In the budget file (household)                                                                                          | On the machine (person)                             |
 | ------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Built   | Modules switched on, provider profiles, transfer matching window, suspicious-check thresholds, pending transaction days | Theme, autosave interval, minimum gap between saves |
-| Planned | Rolling average length, coverage tolerance, review thresholds, online-lookup opt-in                                     | Auto-open last file, recent files, backup settings  |
+| Planned | Rolling average length, coverage tolerance, review thresholds                                                           | Auto-open last file, recent files, backup settings  |
 
 - Which modules are on is in the shared settings. Each module's household-level settings are in its own part; Household's is `preferences`. Each is changed by a command, so it can be undone and audited.
 - Deleting a provider profile clears it from the accounts that name it and leaves their transactions alone.

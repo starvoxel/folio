@@ -49,7 +49,7 @@ key_files:
 
 _Context._ The PRD wants document behaviour: Save, Discard, an unsaved-changes indicator, autosave, and undo that survives saving (H1.6 to H1.7). Ten years of one household is roughly 30k transactions, a few MB.
 
-_Decision._ Opening a file loads everything into an immutable in-memory model. Edits produce a new model; saving serializes all of it. File size and open time get a budget: two thresholds in one constants file, the first warning and the second failing, measured on a synthetic heavy household (for example 10 years at 6,000 transactions a year). The performance-testing initiative owns how and where that runs, and may not use the regular test setup. An in-app warning can use the same thresholds later.
+_Decision._ Opening a file loads everything into an immutable in-memory model. Edits produce a new model; saving serializes all of it. File size and open time get a budget: two thresholds in one constants file, the first warning and the second failing, measured on a synthetic heavy household (for example 10 years at 6,000 transactions a year). The thresholds are not set yet.
 
 _Consequences._ No database session has to stay consistent with the UI, and Discard is "drop the model". Memory and open time grow with history, which the budget watches.
 
