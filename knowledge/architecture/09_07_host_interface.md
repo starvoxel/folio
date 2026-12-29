@@ -102,7 +102,7 @@ sequenceDiagram
     end
 ```
 
-- The previous file is released only when the new one has opened.
+- The previous file is released only when the new one has opened, unless it is the same file, which is closed first.
 - A file that fails to decode is never backed up, so a damaged file cannot push good backups out of the rotation.
 - A save after `openBackup` replaces the damaged file. A file from a newer version gets no backup offer.
 - `changedOnDisk` on a save becomes the warning of AD-12, never an overwrite.
@@ -149,6 +149,7 @@ One save runs at a time. Requests made during one join a single follow-up, so ed
 | Autosave                             | The interval after the first unsaved change, and not before the minimum gap since the last save (H1.6.4) |
 | After an import                      | At once, but not before the minimum gap                                                                  |
 
+- Nothing asks for the month-change save yet; closing a month is planned.
 - After a failed save the timer waits at least a whole interval, even with no gap, so a full disk is not hammered.
 - When the file changed on disk or is gone, timed saves stop until a save the person asks for succeeds.
 - Timed saves are held while the close prompt asks.
@@ -190,9 +191,9 @@ sequenceDiagram
 
 ## Menus and file drops
 
-_Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both send the same `MenuCommand`s to the page; native ones arrive through `HostApi.onMenuCommand` at the focused window.
+_Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both send the same `MenuCommand`s to the page; native ones arrive through `HostApi.onMenuCommand` at the focused window, or the only one.
 
-- Undo and Redo are Folio commands, not system roles, because they change the budget. The page decides when a focused text field takes them instead.
+- Undo and Redo are Folio commands, not system roles, because they change the budget. Both do nothing yet; when they are built, the page decides when a focused text field takes them instead.
 - The macOS daily run clicks every Folio menu item and reads the shortcuts from the built menu. Real key presses are not covered, because a page-level key event does not reach the native menu. A one-off run showed that a hosted macOS runner can press them through `osascript`, so a test is possible.
 
 _The open dialog_ returns a list: one file, or several when `multiple` is set (I1.1). Every file is granted ([09_06_backups_and_locking.md](09_06_backups_and_locking.md)), and none means the person cancelled.
