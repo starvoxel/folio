@@ -18,7 +18,7 @@ key_files:
 
 _Context._ With AD-1, a database's strengths (querying while working, incremental writes, many writers) go unused. What matters is atomic saves, corruption detection, schema evolution, later encryption and attachments, and a format the household can inspect.
 
-_Decision._ A budget file uses the `.folio` extension and is a zip container, like `.docx`. Small structured parts are JSON. Long lists of independent records are JSONL, one record per line, so a damaged line loses one record, not the whole part.
+_Decision._ A budget file uses the `.folio` extension and is a zip container, like `.docx`. Small structured parts are JSON. Long lists of independent records are JSONL, one record per line: it can be streamed and gives readable diffs, and a damaged line loses one record, not the whole part.
 
 ```mermaid
 classDiagram
@@ -66,16 +66,18 @@ _Opening._ Parsed JSON is untrusted input, so every part is checked against a sc
 ```mermaid
 flowchart TD
     A[Bytes] --> B{Zip within<br/>the limits?}
-    B -- yes --> C{Manifest there<br/>and valid?}
+    B -- yes --> C{Manifest there,<br/>and JSON?}
     C -- yes --> D{Container version<br/>known?}
-    D -- yes --> E{Every part there,<br/>checksum right?}
+    D -- yes --> V{Rest of the<br/>manifest valid?}
+    V -- yes --> E{Every part there,<br/>checksum right?}
     E -- yes --> F{Older versions<br/>migrated?}
     F -- yes --> G{Parts fit their schemas<br/>and the model checks?}
     G -- yes --> H[Opened, with the damaged<br/>JSONL lines listed]
     B -- notAZip --> X[Refused]
     C -- manifestMissing,<br/>manifestInvalid --> X
     D -- newerFormat --> X
-    E -- partMissing,<br/>checksumMismatch --> X
+    V -- manifestInvalid --> X
+    E -- manifestInvalid,<br/>partMissing,<br/>checksumMismatch --> X
     F -- migrationFailed --> X
     G -- schemaInvalid --> X
 ```
