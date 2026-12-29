@@ -22,6 +22,7 @@ import {
   moneyToDecimalString,
   ok,
   parseMoney,
+  pendingTransactions,
   type Account,
   type AccountActivity,
   type AccountDetail,
@@ -153,13 +154,15 @@ export function accountView(
     return null;
   }
   const summary = summarise(model, account, activity);
-  const hasTransactions = activity.transactions.length > 0;
+  const hasPosted = activity.transactions.length > 0;
+  // The activity leaves pending ones out, but they stop a delete too.
+  const hasTransactions = hasPosted || pendingTransactions(model, accountId).length > 0;
   const actions: readonly AccountAction[] = isArchived(account)
     ? [ACCOUNT_ACTION.unarchive]
     : hasTransactions
       ? [ACCOUNT_ACTION.archive]
       : [ACCOUNT_ACTION.archive, ACCOUNT_ACTION.delete];
-  const editable = !summary.detail.archived && !hasTransactions;
+  const editable = !summary.detail.archived && !hasPosted;
   const starting = account.startingBalance;
   return {
     ...summary,
