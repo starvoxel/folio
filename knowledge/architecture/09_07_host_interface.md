@@ -101,7 +101,7 @@ sequenceDiagram
 
 - The previous file is released only when the new one has opened, unless it is the same file, which is closed first.
 - A file that fails to decode is never backed up, so a damaged file cannot push good backups out of the rotation.
-- A save after `openBackup` replaces the damaged file without asking. A prompt to replace it or save to a new file is planned ([app shell plan](../../plans/app-shell-and-settings.md), milestone 5). A file from a newer version gets no backup offer.
+- A save after `openBackup` replaces the damaged file without asking. A prompt when the backup is opened, to save in its place or to a new file, is planned ([app shell plan](../../plans/app-shell-and-settings.md), milestone 5). A file from a newer version gets no backup offer.
 - `changedOnDisk` on a save becomes the warning of AD-12, never an overwrite.
 - Every failure is a typed value with a fixed sentence that takes at most a computer name (`session-messages.ts`), so it repeats nothing from the file and can be translated.
 
