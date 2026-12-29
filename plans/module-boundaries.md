@@ -27,12 +27,12 @@ flowchart LR
   file["Open budget: enabled and carried"] --> active
   active --> core["Commands, account hooks, close"]
   active --> ui["Pages, menu, dialogs, facts, fields"]
-  active --> api["Module APIs"]
+  active -->|value or named reason| api["Module APIs"]
 ```
 
 1. _One definition of active._ A module is active when it is in the build, switched on, and not carried (its data is not from a newer Folio). One function works this out; callers receive the result and never filter or import a registry. A module's `start` runs when it becomes active and returns its `stop`.
 2. _What does not depend on active:_ applying and auditing changes, because undo may reach back past a switch-off; file schemas, migrations and checks; and, for a module that is off but readable, the account guards and clean-up, because it still holds data. A carried module takes part in none of the hooks: its bytes are kept and scanned for ids.
-3. _APIs are the only way between modules._ Each module may offer one typed API in `modules/<name>/api.ts`, with as many read-only endpoints as others need. An API can always be called. Every endpoint returns a `Result`: its value, or one shared "unavailable" error whose named reason is `moduleOff`, `moduleCarried` or `moduleNotInBuild`. The module host checks this before the endpoint runs, so no module repeats the check, and the type check makes the caller handle both outcomes. A module declares which APIs it uses, and a circle is refused at start. An endpoint is added with its first consumer, never ahead of it. This replaces `publish()` and `published.ts`.
+3. _APIs are the only way between modules._ Each module may offer one typed API in `modules/<name>/api.ts`, with as many read-only endpoints as others need. An API can always be called. Every endpoint returns a `Result`: its value, or one shared "unavailable" error whose named reason is the first that applies of `moduleNotInBuild`, `moduleCarried` and `moduleOff`. The module host checks this before the endpoint runs, so no module repeats the check, and the type check makes the caller handle both outcomes. A module declares which APIs it uses, and a circle is refused at start. An endpoint is added with its first consumer, never ahead of it. This replaces `publish()` and `published.ts`.
 4. _No API changes data._ A module changes only its own records. A change that spans modules goes through the shared core and its hooks, as adding an account does, so undo and the month lock stay in one place.
 5. _The shell and the shared core get no special access._ They see what a module registers with its host, and nothing else.
 6. _Each check lands with its boundary,_ with a fixture that breaks it, as `tests/architecture/boundaries.test.ts` does now.
