@@ -10,6 +10,7 @@
 
 import {
   AMOUNT_KIND,
+  MAX_PENDING_DAYS,
   MAX_THRESHOLD,
   MONEY_OUT_SIGN,
   PREFERENCE_FAILURE,
@@ -47,6 +48,18 @@ export const TRANSFER_WINDOW_TEXT = {
   save: 'Save',
   saved: 'Saved. The next suggestions use it.',
   problem: (max: number): string => `Enter a whole number from 0 to ${String(max)}.`,
+} as const;
+
+/** The texts of the pending settings (I1.24). */
+export const PENDING_DAYS_TEXT = {
+  title: 'Pending transactions',
+  note: 'A pending transaction can still change or never happen. Folio replaces it when a later file has the posted one, and marks it when it does not post. A change affects the next import and the marks, never a stored transaction.',
+  match: 'Days between it and the posted one, at most',
+  wait: 'Days to wait before marking one that has not posted',
+  save: 'Save',
+  reset: 'Reset to defaults',
+  saved: 'Saved. The next import uses these.',
+  problem: `Enter a whole number from 0 to ${String(MAX_PENDING_DAYS)}.`,
 } as const;
 
 /** The label of each limit. */
@@ -120,7 +133,7 @@ export const PROFILE_TEXT = {
   currencyColumn: 'Currency column',
   pendingColumn: 'Column that says a row is pending',
   pendingValues: 'Words that mean pending',
-  pendingValuesHint: 'With commas between. These rows are never imported.',
+  pendingValuesHint: 'With commas between. These rows import as pending.',
   pending: 'Pending rows',
   pendingWhen: (column: string, values: string): string => `${column} is ${values}`,
   notInFile: 'Not in the file',
