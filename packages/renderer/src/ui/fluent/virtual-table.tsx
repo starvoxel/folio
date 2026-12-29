@@ -73,9 +73,9 @@ const useStyles = makeStyles({
   },
   marks: {
     display: 'flex',
-    flexDirection: 'column',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
-    rowGap: tokens.spacingVerticalXXS,
+    gap: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalXS}`,
   },
   actions: {
     display: 'flex',
