@@ -74,7 +74,7 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 | 01    | The monthly flow, import to close, with the guarded reopen                   |
 | 02.02 | How a dependency update reaches `main`: cooldown, groups, checks, who merges |
 | 03    | System context, replacing the ASCII diagram                                  |
-| 04    | Packages and which may depend on which; what is built and planned            |
+| 04    | None: a folder tree, which read more easily than a dependency diagram        |
 
 ### 2. Domain (09, 09.01, 09.02, 09.03)
 
@@ -119,3 +119,4 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 - The rule in `project-standards.md` is in scope (Jeremy, 2026-12-24).
 - Use any UML diagram Mermaid supports where it fits, such as sequence diagrams (Jeremy, 2026-12-24). The milestone tables name the subject; the kind follows this rule.
 - AD-4's second check stays planned; it is described in the [month-end plan](month-end-review-and-locking.md), milestone 1 (Jeremy, 2026-12-24).
+- Docs describe as planned only what a milestone in a `plans/` file covers. Ideas under "Later" in `PLANS.md` come out, unless they are a reason for a decision already made. This holds for every milestone here (Jeremy, 2026-12-29).
