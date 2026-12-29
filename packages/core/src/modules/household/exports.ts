@@ -43,7 +43,10 @@ export {
 } from './preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
+  DEFAULT_PENDING_DAYS,
+  isPendingDays,
   isTransferWindow,
+  MAX_PENDING_DAYS,
   MAX_TRANSFER_WINDOW_DAYS,
   type HouseholdPreferences,
 } from './household-preferences.js';
@@ -171,12 +174,24 @@ export {
 } from './import/provider-profile.js';
 export {
   COVERAGE_KIND,
+  canReplace,
   includeRow,
+  replaceWithRow,
+  ROW_FATE,
+  rowFate,
   type Coverage,
   type DraftRow,
   type ImportDraft,
   type MonthSummary,
+  type RowFate,
 } from './import/stage-import.js';
+export type { PendingMatch } from './import/pending-match.js';
+export { PENDING_COMMAND, PENDING_FAILURE, type PendingCommand } from './pending-commands.js';
+export {
+  isUnresolvedAt,
+  pendingTransactions,
+  type PendingTransaction,
+} from './pending-transactions.js';
 export {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   MAX_THRESHOLD,

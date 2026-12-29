@@ -15,6 +15,7 @@ import {
   includeRow,
   id,
   localDate,
+  money,
   NULL_SEAMS,
   stageForAccount,
   SUSPICIOUS_CODE,
@@ -23,12 +24,15 @@ import {
   type BudgetModel,
   type DraftRow,
   type ImportDraft,
+  type PendingMatch,
   type YearMonth,
 } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
 import { CHOSEN_FILE, countingIds, importBudget } from '#tests/support/import-budget.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { run } from '#tests/support/run-command.js';
+import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel, formatMonthLabel } from '../../../app/month-label.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 import {
@@ -38,6 +42,7 @@ import {
   monthTexts,
   rowMarks,
   rowTexts,
+  unresolvedAfter,
   warningsOf,
 } from './import-rows.js';
 
@@ -99,7 +104,72 @@ const lockedRow = firstRow(fresh, {
   transferSuggestion: { ...suggestion, lockedMonth: NOVEMBER },
 });
 
+/**
+ * @param match - Fields of the pending transaction it matches.
+ * @returns A row that surely replaces a pending transaction, with those fields changed.
+ */
+function matched(match: Partial<PendingMatch> = {}): DraftRow {
+  return firstRow(fresh, {
+    isReplacing: true,
+    pendingMatch: {
+      transactionId: suggestion.counterpart.transactionId,
+      date: suggestion.date,
+      description: 'Corner Cafe',
+      amount: money(-450),
+      isSure: true,
+      lockedMonth: null,
+      changesSplit: false,
+      ...match,
+    },
+  });
+}
+
+const MATCH_TEXT = IMPORT_TEXT.pendingMatch(
+  formatDayLabel(suggestion.date),
+  'Corner Cafe',
+  formatMoney(money(-450)),
+);
+
 describe('rowMarks', () => {
+  describe('aRowThatReplacesAPendingTransaction', () => {
+    it('saysSoAndNamesIt', () => {
+      expect(rowMarks(matched())).toEqual([
+        { label: ROW_MARK_TEXT.replaces, tone: 'plain' },
+        { label: ROW_MARK_TEXT.pendingMatch, tone: 'plain', detail: MATCH_TEXT },
+      ]);
+    });
+
+    it('warnsWhenTheMatchIsOnlyPossibleAndTheSplitChanges', () => {
+      expect(rowMarks(matched({ isSure: false, changesSplit: true }))[1]).toEqual({
+        label: ROW_MARK_TEXT.pendingMaybe,
+        tone: 'warning',
+        detail: `${MATCH_TEXT} ${IMPORT_TEXT.changesSplit}`,
+      });
+    });
+  });
+
+  describe('aRowAClosedMonthAlreadyCounts', () => {
+    it('saysItIsSkippedAndCanBeKept', () => {
+      const row = { ...matched({ lockedMonth: NOVEMBER }), isIncluded: false };
+      expect(rowMarks(row).map(({ label }) => label)).toEqual([
+        ROW_MARK_TEXT.alreadyCounted,
+        ROW_MARK_TEXT.pendingMatchLocked,
+      ]);
+      expect(canChoose(row)).toBe(true);
+    });
+  });
+
+  describe('aPendingRow', () => {
+    it('saysSoAndCanBeSkipped', () => {
+      const row = firstRow(fresh, { isPending: true });
+      const labels = (changes: Partial<DraftRow>): readonly string[] =>
+        rowMarks({ ...row, ...changes }).map(({ label }) => label);
+      expect(labels({})).toEqual([ROW_MARK_TEXT.toAdd, ROW_MARK_TEXT.pending]);
+      expect(labels({ isIncluded: false })).toEqual([ROW_MARK_TEXT.skipped, ROW_MARK_TEXT.pending]);
+      expect(canChoose(row)).toBe(true);
+    });
+  });
+
   describe('aLikelyTransfer', () => {
     it('hasOnlyABadge', () => {
       expect(rowMarks(transferRow)[1]).toEqual({ label: ROW_MARK_TEXT.transfer, tone: 'plain' });
@@ -162,6 +232,12 @@ describe('rowTexts', () => {
     });
   });
 
+  describe('aRowThatReplacesAPendingTransaction', () => {
+    it('leavesTheCategory', () => {
+      expect(rowTexts(matched(), new Map()).category).toBe(IMPORT_TEXT.keepsCategory);
+    });
+  });
+
   describe('moneyOut', () => {
     it('isNegativeSoAWrongSignShows', () => {
       const out = fresh.rows.find((row) => row.amount < 0);
@@ -186,8 +262,8 @@ describe('monthTexts', () => {
 describe('warningsOf', () => {
   describe('likelyTransfers', () => {
     it('warnNamingEachClosedMonthOnceAndNotForOpenOnes', () => {
-      expect(warningsOf({ ...fresh, rows: [transferRow] })).toEqual([]);
-      expect(warningsOf({ ...fresh, rows: [lockedRow, lockedRow] })).toEqual([
+      expect(warningsOf({ ...fresh, rows: [transferRow] }, 0)).toEqual([]);
+      expect(warningsOf({ ...fresh, rows: [lockedRow, lockedRow] }, 0)).toEqual([
         {
           id: IMPORT_WARNING.lockedTransfers,
           text: IMPORT_TEXT.lockedTransfers(2, formatMonthLabel(NOVEMBER)),
@@ -198,22 +274,28 @@ describe('warningsOf', () => {
 
   describe('aPlainFirstImport', () => {
     it('hasNone', () => {
-      expect(warningsOf(fresh)).toEqual([]);
+      expect(warningsOf(fresh, 0)).toEqual([]);
     });
   });
 
   describe('everythingAtOnce', () => {
-    it('listsTheGapThenTheClosedMonthThenThePendingRows', () => {
+    it('listsTheGapThenTheClosedMonthThenThePendingOnes', () => {
       const [coveredThrough, firstDate] = [localDate('2026-10-01'), localDate('2026-11-02')];
-      const warnings = warningsOf({
-        ...closed,
-        pendingDropped: 1,
-        coverage: { kind: COVERAGE_KIND.gap, coveredThrough, firstDate },
-      });
+      const warnings = warningsOf(
+        {
+          ...closed,
+          rows: [...closed.rows, matched({ lockedMonth: NOVEMBER, isSure: false })],
+          pendingUnread: 1,
+          coverage: { kind: COVERAGE_KIND.gap, coveredThrough, firstDate },
+        },
+        2,
+      );
       const skipped = closed.rows.filter((row) => row.isInLockedMonth).length;
       expect(warnings.map((warning) => warning.text)).toEqual([
         IMPORT_TEXT.gap(formatDayLabel(coveredThrough), formatDayLabel(firstDate)),
         IMPORT_TEXT.lockedRows(skipped),
+        IMPORT_TEXT.pendingLocked(1, formatMonthLabel(NOVEMBER)),
+        IMPORT_TEXT.unresolved(2),
         IMPORT_TEXT.pendingRows(1),
       ]);
     });
@@ -236,6 +318,43 @@ describe('dataThroughAfter', () => {
       expect(
         dataThroughAfter(includeRow(again, first?.line ?? 0, true, NULL_SEAMS.transfers), null),
       ).toBe(first?.date);
+    });
+  });
+});
+
+describe('aDraftOfOnlyPendingRows', () => {
+  describe('itsDates', () => {
+    it('doNotMoveHowFarTheDataRuns', () => {
+      const rows = fresh.rows.map((row) => ({ ...row, isPending: true }));
+      expect(dataThroughAfter({ ...fresh, rows }, null)).toBeNull();
+    });
+  });
+});
+
+describe('unresolvedAfter', () => {
+  const [oldest] = fresh.rows.toSorted((a, b) => (a.date < b.date ? -1 : 1));
+  const old = localDate('2026-11-01');
+  const hold = {
+    ...inventedTransaction(1, fresh.accountId, old),
+    id: suggestion.counterpart.transactionId,
+    pending: true,
+  };
+  const model = { ...importBudget(), transactions: [hold] };
+
+  describe('anOldPendingTransaction', () => {
+    it('countsUnlessARowReplacesIt', () => {
+      expect(unresolvedAfter(fresh, model, null)).toBe(1);
+      const rows = [matched(), ...fresh.rows.slice(1)];
+      expect(unresolvedAfter({ ...fresh, rows }, model, null)).toBe(0);
+    });
+  });
+
+  describe('anOldPendingRowOfTheFile', () => {
+    it('countsToo', () => {
+      const rows = fresh.rows.map((row) =>
+        row === oldest ? { ...row, date: old, isPending: true } : row,
+      );
+      expect(unresolvedAfter({ ...fresh, rows }, importBudget(), null)).toBe(1);
     });
   });
 });

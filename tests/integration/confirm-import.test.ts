@@ -103,6 +103,8 @@ async function stageFixture(
       profile: detection.profile,
       rows: unwrapResult(readStatement(table, detection.profile)),
       existing: model.transactions,
+      held: [],
+      pendingMatchDays: model.householdPreferences.pendingMatchDays,
       lockedMonths: [],
       thresholds: model.householdPreferences.suspiciousThresholds,
       seams: NULL_SEAMS,

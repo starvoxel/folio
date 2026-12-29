@@ -67,6 +67,7 @@ const confirm: Command = {
   accountId: ACCOUNT_ID,
   providerId: PROVIDER_ID,
   transactions: [transaction],
+  replacements: [],
   knownBalances: [balance],
 };
 const confirmed = unwrapResult(applyCommand(withAccount, confirm, context));
@@ -90,7 +91,7 @@ describe('auditEntryFor', () => {
           id: transaction.id,
           change: AUDIT_CHANGE.added,
           before: null,
-          after: { amount: transaction.amount, categories: [null], fraud: false },
+          after: { amount: transaction.amount, categories: [null], fraud: false, pending: false },
         },
         {
           kind: PART_KIND.observation,
@@ -128,6 +129,7 @@ describe('auditEntryFor', () => {
         inventedTransaction(2, ACCOUNT_ID, localDate('2026-11-04')),
         inventedTransaction(3, ACCOUNT_ID, localDate('2026-11-05')),
       ],
+      replacements: [],
       knownBalances: [],
     };
     const summary = auditEntryFor(

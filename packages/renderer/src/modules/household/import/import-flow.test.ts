@@ -29,6 +29,7 @@ import {
   IMPORT_FLOW_KIND,
   IMPORT_START,
   settleImport,
+  pendingLogOf,
   settleReading,
   type FileProblem,
   type ImportFlow,
@@ -138,6 +139,7 @@ describe('settleImport', () => {
         kind: IMPORT_FLOW_KIND.done,
         accountId: matching.account.id,
         added: draft === null ? 0 : addedCount(draft),
+        replaced: 0,
       });
     });
   });
@@ -148,6 +150,32 @@ describe('settleImport', () => {
       const flow = settleImport(previewed, refused);
       expect(flow).toMatchObject({ kind: IMPORT_FLOW_KIND.preview, refused });
       expect(draftOf(flow)).toBe(draftOf(previewed));
+    });
+  });
+});
+
+describe('pendingLogOf', () => {
+  describe('anImportWithoutPendingRows', () => {
+    it('isNull', () => {
+      const draft = draftOf(previewed);
+      expect(draft && pendingLogOf(draft)).toBeNull();
+    });
+  });
+
+  describe('aSkippedPendingRow', () => {
+    it('isLeftOutUnlessItIsADuplicate', () => {
+      const draft = draftOf(previewed);
+      const rows = (draft?.rows ?? []).slice(0, 3).map((row, index) => ({
+        ...row,
+        isPending: true,
+        isIncluded: index === 0,
+        isDuplicate: index === 1,
+      }));
+      expect(draft && pendingLogOf({ ...draft, rows, pendingUnread: 4 })).toEqual({
+        added: 1,
+        replaced: 0,
+        leftOut: 5,
+      });
     });
   });
 });

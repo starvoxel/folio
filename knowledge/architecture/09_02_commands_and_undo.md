@@ -114,7 +114,7 @@ sequenceDiagram
 
 - Undoing only part of an import relaxes I1.15's "one step" (recorded in the PRD).
 - A rule change is a global part, the rule, plus the recategorized lines of each month. After January closes, undoing it reverts the rule and February's lines.
-- Only a decision about a transfer pair, such as confirming one between a January and a February line, can belong to two months, so only that stops undo.
+- Two changes can belong to two months, so only those stop undo: a decision about a transfer pair, such as confirming one between a January and a February line, and replacing a pending transaction whose date moved to another month.
 - The one account change with a month is the starting balance date an import sets. It goes with the import's first row.
 - Reopening a month does not bring its removed parts back, and is not undoable itself.
 

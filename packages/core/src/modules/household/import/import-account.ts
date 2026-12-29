@@ -17,6 +17,7 @@ import type { Account } from '../../../shared/account.js';
 import type { Result } from '../../../support/result.js';
 import { accountActivity, coveredThrough, pickableAccounts } from '../account-balance.js';
 import type { HouseholdAccount } from '../household-account.js';
+import { heldPending } from '../pending-transactions.js';
 import { profilesOf } from './bundled-profiles.js';
 import { foldHeader } from './header-matching.js';
 import type { ImportFile } from './import-file.js';
@@ -162,5 +163,7 @@ export function stageForAccount(
     profile: file.profile,
     rows: file.rows,
     existing: model.transactions,
+    held: heldPending(model, into.account.id, settings.lockedMonths),
+    pendingMatchDays: model.householdPreferences.pendingMatchDays,
   });
 }

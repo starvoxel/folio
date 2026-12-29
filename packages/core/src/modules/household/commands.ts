@@ -16,6 +16,11 @@ import {
   type CategoryFailureCode,
 } from './category-commands.js';
 import {
+  PENDING_PLANNERS,
+  type PendingCommand,
+  type PendingFailureCode,
+} from './pending-commands.js';
+import {
   PREFERENCE_PLANNERS,
   type PreferenceCommand,
   type PreferenceFailureCode,
@@ -33,12 +38,13 @@ import {
 
 /** Every household command. */
 export type HouseholdCommand =
-  CategoryCommand | PreferenceCommand | TransactionCommand | TransferCommand;
+  CategoryCommand | PendingCommand | PreferenceCommand | TransactionCommand | TransferCommand;
 
 /** Every refusal code only the household module gives. */
 export type HouseholdFailureCode =
   | AccountSettingsFailureCode
   | CategoryFailureCode
+  | PendingFailureCode
   | PreferenceFailureCode
   | TransactionFailureCode
   | TransferFailureCode;
@@ -46,6 +52,7 @@ export type HouseholdFailureCode =
 /** The planning functions the module registers. */
 export const HOUSEHOLD_PLANNERS: Planners<HouseholdCommand, HouseholdFailureCode> = {
   ...CATEGORY_PLANNERS,
+  ...PENDING_PLANNERS,
   ...PREFERENCE_PLANNERS,
   ...TRANSACTION_PLANNERS,
   ...TRANSFER_PLANNERS,

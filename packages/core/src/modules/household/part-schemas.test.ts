@@ -9,10 +9,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { id } from '../../domain/id.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
 import { DEFAULT_HOUSEHOLD_PREFERENCES } from './household-preferences.js';
-import { accountSettingsPartSchema, preferencesPartSchema } from './part-schemas.js';
+import {
+  accountSettingsPartSchema,
+  preferencesPartSchema,
+  transactionLineSchema,
+} from './part-schemas.js';
 
 describe('accountSettingsPartSchema', () => {
   describe('settingsWrittenBeforeImportsWereCounted', () => {
@@ -48,6 +53,18 @@ describe('preferencesPartSchema', () => {
       });
       expect(preferencesPartSchema.safeParse(withProfile(OWN_PROFILE)).success).toBe(true);
       expect(preferencesPartSchema.safeParse(withProfile(SIGNED_PROFILE)).success).toBe(false);
+    });
+  });
+});
+
+describe('transactionLineSchema', () => {
+  describe('aTransactionFromBeforePendingRowsWereImported', () => {
+    it('readsAsPosted', () => {
+      const { pending, ...before } = inventedTransaction(
+        1,
+        id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
+      );
+      expect(transactionLineSchema.parse(before).pending).toBe(pending);
     });
   });
 });

@@ -58,6 +58,8 @@ export interface Transaction {
   readonly description: string;
   readonly amount: Money;
   readonly source: SourceFingerprint;
+  /** True while the bank has not posted it, so it can still change or never happen (I1.9). */
+  readonly pending: boolean;
   /** At least one; an unsplit transaction has one. */
   readonly lines: readonly TransactionLine[];
   readonly suspicious: SuspiciousFlag | null;

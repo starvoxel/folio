@@ -28,7 +28,7 @@ import {
   type ProviderProfile,
   type Result,
 } from '@folio/core';
-import { SAVE_TRIGGER, type FileRef } from '@folio/host-api';
+import { FILE_EVENT_KIND, SAVE_TRIGGER, type FileRef } from '@folio/host-api';
 
 import { useAppServices } from '../../../app/app-services.js';
 import { closeImport, openImport, type ImportRequest } from '../../../app/app-state.js';
@@ -40,10 +40,12 @@ import { importSeamsOf } from '../transfer-matching.js';
 import { ImportDialog } from './import-dialog.js';
 import {
   chooseAccount,
+  chooseReplacing,
   chooseRow,
   draftOf,
   goBack,
   IMPORT_FLOW_KIND,
+  pendingLogOf,
   settleImport,
   settleReading,
   type ChosenFile,
@@ -53,6 +55,7 @@ import {
   type UnknownFile,
 } from './import-flow.js';
 import { IMPORT_TEXT } from './import-messages.js';
+import { unresolvedAfter } from './import-rows.js';
 import { addFiles, moveFile, nextFile, startQueue } from './import-queue.js';
 import { changeMapping, finishMapping, newProfileOf, startMapping } from './mapping-step.js';
 import { readChosenFile } from './read-chosen-file.js';
@@ -199,15 +202,24 @@ function OpenImport(props: {
     }
     const applied = document.dispatch(confirmImportCommand(draft, flow.file.hash, ids));
     if (applied.ok) {
+      const pending = pendingLogOf(draft);
+      if (pending !== null) {
+        document.report({ kind: FILE_EVENT_KIND.pendingImported, ...pending });
+      }
       // Timed, so several imports in a row become one save (H1.6.4); the top bar shows a failure.
       void documents.requestSave(SAVE_TRIGGER.import);
     }
     move((before) => settleImport(before, applied.ok ? null : applied.error));
   };
 
+  const draft = draftOf(flow);
+  const into = accounts.find(({ account }) => account.id === draft?.accountId);
   return (
     <ImportDialog
       flow={flow}
+      unresolved={
+        draft === null ? 0 : unresolvedAfter(draft, state.model, into?.coveredThrough ?? null)
+      }
       waiting={queue.waiting.length}
       accounts={accounts}
       categories={state.model.categories}
@@ -226,6 +238,11 @@ function OpenImport(props: {
       }}
       onChooseRow={(line, isIncluded) => {
         move((before) => chooseRow(before, line, isIncluded, importSeamsOf(document).transfers));
+      }}
+      onChooseReplacing={(line, isReplacing) => {
+        move((before) =>
+          chooseReplacing(before, line, isReplacing, importSeamsOf(document).transfers),
+        );
       }}
       onBack={() => {
         move(goBack);

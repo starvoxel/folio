@@ -48,7 +48,11 @@ export interface HouseholdChanges {
     readonly after: HouseholdPreferences;
   };
   readonly category: { readonly scope: typeof GLOBAL_SCOPE } & EntityChange<Category>;
-  readonly transaction: { readonly scope: YearMonth } & EntityChange<Transaction>;
+  readonly transaction: {
+    readonly scope: YearMonth;
+    /** The month a pending transaction's date moves to, which undo cannot split (AD-5). */
+    readonly otherMonth?: YearMonth | null;
+  } & EntityChange<Transaction>;
   readonly transferDecision: {
     readonly scope: PartScope;
     /** The second month of a pair whose lines are in two months, which undo cannot split (AD-5). */
@@ -61,6 +65,7 @@ export interface HouseholdAuditFields {
   readonly amount?: Money;
   readonly categories?: readonly (string | null)[];
   readonly fraud?: boolean;
+  readonly pending?: boolean;
   readonly includeInAnalysis?: boolean;
   readonly transferTreatment?: TransferTreatment;
   readonly transfer?: TransferDecision['kind'];
@@ -95,6 +100,7 @@ export const HOUSEHOLD_CHANGES: Pick<ModuleChangeHandlers, keyof HouseholdChange
         amount: transaction.amount,
         categories: transaction.lines.map((line) => line.categoryId),
         fraud: transaction.fraud !== null,
+        pending: transaction.pending,
       })),
   },
   [HOUSEHOLD_CHANGE.transferDecision]: {

@@ -39,6 +39,7 @@ export function inventedTransaction(
     description: `Invented shop ${String(index)}`,
     amount,
     source: { fileHash: INVENTED_FILE_HASH, line: index + 2, raw: `row ${String(index)}` },
+    pending: false,
     lines: [{ amount, categoryId: null, setBy: CATEGORY_SET_BY.none }],
     suspicious: null,
     fraud: null,

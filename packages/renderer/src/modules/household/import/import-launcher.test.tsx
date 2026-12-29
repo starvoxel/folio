@@ -12,6 +12,7 @@ import {
   decodeFolio,
   fixedClock,
   localDate,
+  PREFERENCE_COMMAND,
   STAGING_FAILURE_MESSAGES,
   type BudgetModel,
   type Id,
@@ -30,8 +31,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import malformedCsv from '#tests/fixtures/csv/malformed-date.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
+import pendingCsv from '#tests/fixtures/csv/pending-first.csv?raw';
+import postedCsv from '#tests/fixtures/csv/pending-then-posted.csv?raw';
 import tdCsv from '#tests/fixtures/csv/providers/td.csv?raw';
 import unmatchedCsv from '#tests/fixtures/csv/unmatched-layout.csv?raw';
+import { OWN_PROFILE } from '#tests/support/csv-import-profiles.js';
 import {
   asciiBytes,
   countingIds,
@@ -299,7 +303,7 @@ describe('ImportLauncher', () => {
       const opened = await openDialog();
       await chooseFile(opened, eqBankCsv);
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(ROW_COUNT));
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(ROW_COUNT, 0));
       const model = opened.documents.current?.store.getState().model;
       expect(model?.transactions).toHaveLength(ROW_COUNT);
       fireEvent.click(screen.getByTestId(NEXT));
@@ -328,7 +332,74 @@ describe('ImportLauncher', () => {
       expect(screen.getByText(ROW_MARK_TEXT.duplicateKept)).toBeDefined();
       expect(opened.documents.current?.store.getState().model).toBe(model);
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(1));
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(1, 0));
+    });
+  });
+
+  describe('aFileWithPendingRowsThenThePostedOnes', () => {
+    /** @returns The app with the first file imported and the second one in the preview. */
+    async function previewPosted(): Promise<Opened> {
+      const opened = await openDialog();
+      act(() => {
+        opened.documents.current?.dispatch({
+          kind: PREFERENCE_COMMAND.saveProviderProfile,
+          profile: OWN_PROFILE,
+        });
+      });
+      await chooseFile(opened, pendingCsv);
+      chooseAccount(IMPORT_ACCOUNT.unset.name);
+      expect(screen.getByTestId(ids.warning('pending')).textContent).toContain(
+        IMPORT_TEXT.pendingRows(1),
+      );
+      expect(screen.queryByText(IMPORT_TEXT.columnReplace)).toBeNull();
+      fireEvent.click(screen.getByTestId(ids.keep(3)));
+      fireEvent.click(screen.getByTestId(ids.keep(3)));
+      fireEvent.click(importButton());
+      act(() => {
+        opened.store.setState(closeImport);
+      });
+      act(() => {
+        opened.store.setState((state) => openImport(state));
+      });
+      await chooseFile(opened, postedCsv);
+      return opened;
+    }
+
+    it('replacesTheSureOnesAndTheOneThePersonChose', async () => {
+      const opened = await previewPosted();
+      expect(screen.getAllByText(ROW_MARK_TEXT.replaces)).toHaveLength(2);
+      expect(screen.getByTestId(ids.warning('unresolved')).textContent).toContain(
+        IMPORT_TEXT.unresolved(2),
+      );
+      fireEvent.click(screen.getByTestId(ids.replace(5)));
+      expect(screen.getAllByText(ROW_MARK_TEXT.replaces)).toHaveLength(3);
+      expect(screen.getByTestId(ids.warning('unresolved')).textContent).toContain(
+        IMPORT_TEXT.unresolved(1),
+      );
+      fireEvent.click(importButton());
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(1, 3));
+      const model = opened.documents.current?.store.getState().model;
+      expect(model?.transactions.map(({ amount, pending }) => [amount, pending])).toEqual([
+        [-4_510, false],
+        [-450, false],
+        [-450, false],
+        [-4_800, false],
+        [-10_000, true],
+        [120_000, false],
+      ]);
+    });
+
+    it('logsOnlyCounts', async () => {
+      const opened = await previewPosted();
+      fireEvent.click(importButton());
+      expect(
+        opened.host.controls.fileEvents.filter(
+          ({ kind }) => kind === FILE_EVENT_KIND.pendingImported,
+        ),
+      ).toEqual([
+        { kind: FILE_EVENT_KIND.pendingImported, added: 4, replaced: 0, leftOut: 1 },
+        { kind: FILE_EVENT_KIND.pendingImported, added: 0, replaced: 2, leftOut: 0 },
+      ]);
     });
   });
 
@@ -384,7 +455,7 @@ describe('ImportLauncher', () => {
       chooseAccount(IMPORT_ACCOUNT.unset.name);
       expect(current()).toBe(before);
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2, 0));
       expect(current()?.householdPreferences.providerProfiles).toMatchObject([
         { name: NEW_FORMAT },
       ]);
@@ -426,7 +497,7 @@ describe('ImportLauncher', () => {
       fireEvent.click(importButton());
       chooseAccount(IMPORT_ACCOUNT.unset.name);
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2, 0));
       drop(opened, [[TD_FILE, NO_HEADER_CSV.replaceAll('2026-12-0', '2026-12-1')]]);
       fireEvent.click(importButton());
       expect((await screen.findByTestId(ids.provider)).textContent).toBe(NEW_FORMAT);
@@ -472,7 +543,7 @@ describe('ImportLauncher', () => {
         opened.documents.current?.dispatch({ kind: COMMAND_KIND.unarchiveAccount, id, on });
       });
       fireEvent.click(importButton());
-      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2));
+      expect(screen.getByTestId(ids.added).textContent).toBe(IMPORT_TEXT.added(2, 0));
       const model = opened.documents.current?.store.getState().model;
       expect(model?.householdPreferences.providerProfiles).toHaveLength(1);
       expect(model?.transactions).toHaveLength(2);

@@ -18,6 +18,10 @@ import {
 export interface HouseholdPreferences {
   /** How many days apart the two sides of a transfer may be to be suggested as a pair (T1.1). */
   readonly transferWindowDays: number;
+  /** How many days apart a pending transaction and its later version may be (I1.26). */
+  readonly pendingMatchDays: number;
+  /** How many days past its date a pending transaction may stay before it is flagged (I1.27). */
+  readonly pendingWaitDays: number;
   /** When the suspicious-transaction checks trip on an import (I1.24). */
   readonly suspiciousThresholds: SuspiciousThresholds;
   /** The provider profiles the household made or copied (I1.18), oldest first. */
@@ -27,9 +31,17 @@ export interface HouseholdPreferences {
 /** The widest transfer window: past a month, unrelated amounts start to match. */
 export const MAX_TRANSFER_WINDOW_DAYS = 31;
 
+/** The most days either pending setting takes. */
+export const MAX_PENDING_DAYS = 90;
+
+/** What both pending settings start with (plan decision 12). */
+export const DEFAULT_PENDING_DAYS = 10;
+
 /** What a new budget starts with. */
 export const DEFAULT_HOUSEHOLD_PREFERENCES: HouseholdPreferences = {
   transferWindowDays: 5,
+  pendingMatchDays: DEFAULT_PENDING_DAYS,
+  pendingWaitDays: DEFAULT_PENDING_DAYS,
   suspiciousThresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
   providerProfiles: [],
 };
@@ -40,4 +52,12 @@ export const DEFAULT_HOUSEHOLD_PREFERENCES: HouseholdPreferences = {
  */
 export function isTransferWindow(days: number): boolean {
   return Number.isInteger(days) && days >= 0 && days <= MAX_TRANSFER_WINDOW_DAYS;
+}
+
+/**
+ * @param days - A number of days for either pending setting.
+ * @returns True when it is a whole number from 0 to the most allowed.
+ */
+export function isPendingDays(days: number): boolean {
+  return Number.isInteger(days) && days >= 0 && days <= MAX_PENDING_DAYS;
 }
