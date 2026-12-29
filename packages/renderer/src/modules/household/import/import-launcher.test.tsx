@@ -38,6 +38,7 @@ import {
   IMPORT_ACCOUNT,
   IMPORT_ACCOUNT_COMMANDS,
 } from '#tests/support/import-budget.js';
+import { rulesCommands } from '#tests/support/rules-budget.js';
 import { AppServicesProvider } from '../../../app/app-services.js';
 import {
   closeImport,
@@ -109,20 +110,17 @@ function handTimer(): { readonly timing: SaveTimingDeps; readonly pass: (ms: num
 }
 
 /**
- * Show the launcher over a budget with the three accounts of the import budget.
+ * Show the launcher over a budget, by default with the three accounts of the import budget.
+ * @param commands - What fills the budget.
  * @returns The host, the app state and the open budget, with the dialog closed.
  */
-async function openBudget(): Promise<Opened> {
+async function openBudget(commands = IMPORT_ACCOUNT_COMMANDS): Promise<Opened> {
   const host = createMockHost();
   const store = createAppStore(clock);
   const timer = handTimer();
   const documents = createDocumentController(createHostSession(host), [], timer.timing);
   host.controls.queueSaveDialog(BUDGET_FILE);
-  const made = await documents.createBudget(
-    'Household 2027',
-    [HOUSEHOLD_MODULE],
-    IMPORT_ACCOUNT_COMMANDS,
-  );
+  const made = await documents.createBudget('Household 2027', [HOUSEHOLD_MODULE], commands);
   expect(made.ok).toBe(true);
   store.setState((state) => showOpenFile(state, BUDGET_FILE.name));
   // Strict, as the app mounts it, so an updater that is not pure runs twice.
@@ -291,6 +289,17 @@ describe('ImportLauncher', () => {
       const table = within(screen.getByTestId(ids.rows)).getByRole('table');
       expect(table.getAttribute('aria-rowcount')).toBe(String(ROW_COUNT + 1));
       expect(screen.getAllByText(ROW_MARK_TEXT.toAdd).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('aBudgetWithRules', () => {
+    it('showsEachSuggestedCategoryWithTheRuleBehindIt', async () => {
+      drop(await openBudget(rulesCommands()), [[BANK_FILE, eqBankCsv]]);
+      const rows = within(await screen.findByTestId(ids.rows)).getAllByRole('row');
+      const textOf = (description: string): string | undefined =>
+        rows.map((row) => row.textContent).find((text) => text.includes(description));
+      expect(textOf('Direct deposit')).toContain('Pay“direct deposit”');
+      expect(textOf('Example Broker')).toContain(IMPORT_TEXT.uncategorized);
     });
   });
 

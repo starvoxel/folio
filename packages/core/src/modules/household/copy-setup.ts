@@ -13,7 +13,6 @@
 
 import type { Command } from '../../commands/command.js';
 import { newId, type Id, type IdSource } from '../../domain/id.js';
-import type { BudgetModel } from '../../budget/model.js';
 import { decodeFolio } from '../../file/codec.js';
 import type { Digest } from '../../file/digest.js';
 import type { DecodeFailure } from '../../file/failures.js';
@@ -22,7 +21,7 @@ import { CATEGORY_COMMAND } from './category-commands.js';
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
 import { profilesOf } from './import/bundled-profiles.js';
 import type { ProviderProfile } from './import/provider-profile.js';
-import { PREFERENCE_COMMAND } from './preference-commands.js';
+import { PREFERENCE_COMMAND, isProfileNameTaken } from './preference-commands.js';
 import { compilePattern } from './rules/pattern.js';
 import { RULE_COMMAND } from './rules/rule-commands.js';
 import { orderRules } from './rules/rule-order.js';
@@ -31,7 +30,7 @@ import { CONDITION_KIND, TEXT_MATCH, type Rule } from './rules/rule.js';
 /** What `setupFromFile` needs. */
 export interface CopyOptions {
   readonly digest: Digest;
-  /** Supplies the ids of the copied categories and rules, so they never clash with the old file's. */
+  /** Supplies new ids for the categories and rules, so they never clash with the old file's. */
   readonly ids: IdSource;
 }
 
@@ -47,8 +46,8 @@ export interface CopiedSetup {
 /**
  * Read the categories, rules and bank formats of another budget file, and nothing else of it. The
  * file goes through the same codec as any file, so a damaged or newer one fails the same way.
- * Archived categories stay behind, and so does a rule that names an account of the other file or
- * could not be saved here.
+ * Archived categories stay behind, and so do a rule that names an account of the other file and
+ * any rule or bank format that a new budget would refuse.
  * @param bytes - The other file's bytes, read without opening or locking it.
  * @param options - The digest and the source of new ids.
  * @returns What to copy, with fresh ids (Income keeps its fixed one), or why the file cannot be read.
@@ -69,6 +68,12 @@ export async function setupFromFile(
       id === INCOME_CATEGORY_ID ? INCOME_CATEGORY_ID : newId<'Category'>(options.ids),
     ]),
   );
+  const preferences = model.householdPreferences;
+  // A later app version can bundle a bank under the name of the household's own profile.
+  const providerProfiles = preferences.providerProfiles.filter(
+    (profile) => !isProfileNameTaken(preferences, profile),
+  );
+  const profiles = profilesOf({ providerProfiles });
   return ok({
     categories: current.flatMap((category) => {
       const id = fresh.get(category.id);
@@ -77,25 +82,22 @@ export async function setupFromFile(
     }),
     rules: orderRules(model.rules).flatMap((rule) => {
       const categoryId = fresh.get(rule.categoryId);
-      return categoryId === undefined || !isCopyable(rule, model)
+      return categoryId === undefined || !isCopyable(rule, profiles)
         ? []
         : [{ ...rule, id: newId<'Rule'>(options.ids), categoryId }];
     }),
-    providerProfiles: model.householdPreferences.providerProfiles,
+    providerProfiles,
   });
 }
 
 /**
  * @param rule - A rule of another file.
- * @param from - That file's model.
- * @returns True when a new budget can hold it.
+ * @param profiles - The provider profiles the new budget will have.
+ * @returns True when the new budget can hold it.
  */
-function isCopyable(rule: Rule, from: BudgetModel): boolean {
-  const hasProfile =
-    rule.profileId === null ||
-    profilesOf(from.householdPreferences).some(({ id }) => id === rule.profileId);
+function isCopyable(rule: Rule, profiles: readonly ProviderProfile[]): boolean {
   return (
-    hasProfile &&
+    (rule.profileId === null || profiles.some(({ id }) => id === rule.profileId)) &&
     rule.conditions.every(
       (condition) =>
         condition.kind !== CONDITION_KIND.account &&

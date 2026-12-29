@@ -220,5 +220,16 @@ describe('setupFromFile', () => {
       const copied = await copyOf({ ...source, rules: [broken, lost] });
       expect(copied.rules).toEqual([]);
     });
+
+    it('leavesOutABankFormatNamedLikeABuiltInOneWithItsRules', async () => {
+      const profile = { ...OWN_PROFILE, name: 'TD' };
+      const householdPreferences = {
+        ...source.householdPreferences,
+        providerProfiles: [profile],
+      };
+      const copied = await copyOf({ ...source, householdPreferences });
+      expect(copied.providerProfiles).toEqual([]);
+      expect(copied.rules.map((rule) => rule.profileId)).toEqual([null, null]);
+    });
   });
 });
