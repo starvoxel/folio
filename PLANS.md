@@ -101,7 +101,7 @@ No feature before N waits for these, so any that is ready can fill a gap.
 - Printable month summary and CSV export.
 - Optional file password and encryption.
 - Opt-in online merchant lookup, after research on which service, if any.
-- Linux desktop, best effort after Windows and macOS.
+- Linux desktop, best effort after Windows and macOS. Known so far: a `.deb` first, whose install script adds the AppArmor profile the Chromium sandbox needs on Ubuntu 24.04 and later; an AppImage only as a second format, because it runs without the sandbox there; a CI job that launches the package without `--no-sandbox`; and tests on X11, Wayland and real GPUs.
 - Read-only web app, after the desktop core; the web check in the Electron foundations plan decides how much of the renderer carries over.
 - Server backend for the budget data instead of a local file: opt-in and household-controlled.
 - Phone app, not required.
