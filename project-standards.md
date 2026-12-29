@@ -112,6 +112,7 @@ Rules for what screens under `packages/renderer/` show. The app components named
   | I    | CSV import              | L    | Diagnostic logging     |
   | C    | Categorization          | T    | Transfers and savings  |
   | D    | Product docs site       | G    | Architecture docs      |
+  | J    | Module boundaries       |      |                        |
 
   A new plan takes the next free letter and records it in PLANS.md.
 
