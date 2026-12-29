@@ -15,6 +15,8 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  PENDING_OUTCOME,
+  PENDING_REFUSAL_REASON,
   TRANSFER_REFUSAL_REASON,
 } from '@folio/host-api';
 
@@ -310,6 +312,26 @@ describe('parseFileEvent', () => {
       };
       expect(parseFileEvent(refusedPair)).toEqual(refusedPair);
       expect(parseFileEvent({ ...refusedPair, reason: 'my secret note' })).toBeNull();
+    });
+
+    it('readsWhatHappenedToPendingTransactions', () => {
+      const imported = {
+        kind: FILE_EVENT_KIND.pendingImported,
+        added: 2,
+        replaced: 1,
+        leftOut: 0,
+      };
+      expect(parseFileEvent({ ...imported, note: 'my secret note' })).toEqual(imported);
+      expect(parseFileEvent({ ...imported, leftOut: '$20.00' })).toBeNull();
+      const settled = { kind: FILE_EVENT_KIND.pendingSettled, outcome: PENDING_OUTCOME.removed };
+      expect(parseFileEvent(settled)).toEqual(settled);
+      expect(parseFileEvent({ ...settled, outcome: 'my secret note' })).toBeNull();
+      const refused = {
+        kind: FILE_EVENT_KIND.pendingRefused,
+        reason: PENDING_REFUSAL_REASON.notPending,
+      };
+      expect(parseFileEvent(refused)).toEqual(refused);
+      expect(parseFileEvent({ ...refused, reason: 'my secret note' })).toBeNull();
     });
   });
 
