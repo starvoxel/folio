@@ -88,7 +88,7 @@ export {
   RULE_FAILURE,
   type RuleCommand,
 } from './rules/rule-commands.js';
-export type { RuleImpact } from './rules/rule-impact.js';
+export { runRules, type RuleImpact, type RulesRun } from './rules/rule-impact.js';
 export type { RecategorizedLine } from './recategorize.js';
 export { LINE_COMMAND, LINE_FAILURE, type LineCommand, type SplitLine } from './line-commands.js';
 export { lineKey } from './transaction.js';
@@ -152,6 +152,8 @@ export {
 export {
   NULL_SEAMS,
   type ImportSeams,
+  type RuleRow,
+  type RulesSeam,
   type TransfersSeam,
   type TransferSuggestion,
 } from './import/import-seams.js';
@@ -202,11 +204,7 @@ export {
   type TemplateCategory,
   type TemplateId,
 } from './category-templates.js';
-export {
-  COPY_FROM_FILE_COPIES_RULES,
-  categoriesFromFile,
-  type CopyOptions,
-} from './copy-categories.js';
+export { copyCommands, setupFromFile, type CopiedSetup, type CopyOptions } from './copy-setup.js';
 export {
   ACCOUNT_SETTINGS_FAILURE,
   type AccountSettingsFailureCode,

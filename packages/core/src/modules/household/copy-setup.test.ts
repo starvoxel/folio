@@ -1,14 +1,29 @@
 // ------------------------------
-// copy-categories.test.ts
+// copy-setup.test.ts
 //
 // Author: Starvoxel AI Agent - 2026-11-28
 //
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { SHIPPED_REGISTRY } from '../../startup.js';
 import { describe, expect, it } from 'vitest';
 
+import {
+  BANK_ACCOUNT,
+  CATEGORIZED_BUDGET,
+  CATEGORY,
+  addRule,
+} from '#tests/support/categorized-budget.js';
+import { OWN_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { describedAs, inventedRule, inventedRuleId } from '#tests/support/invented-rules.js';
+import { run } from '#tests/support/run-command.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
+import type { Command } from '../../commands/command.js';
+import { unwrapResult } from '../../support/result.js';
+import { PREFERENCE_COMMAND } from './preference-commands.js';
+import { RULE_COMMAND } from './rules/rule-commands.js';
+import { orderRules } from './rules/rule-order.js';
+import { CONDITION_KIND, TEXT_MATCH } from './rules/rule.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { CATEGORY_COMMAND } from './category-commands.js';
 import { COMMAND_KIND } from '../../commands/command-kind.js';
@@ -20,7 +35,7 @@ import { localDate } from '../../domain/local-date.js';
 import { encodeFolio } from '../../file/codec.js';
 import { testDigest } from '../../file/test-digest.js';
 import { zipEntries } from '../../file/zip-bytes.js';
-import { COPY_FROM_FILE_COPIES_RULES, categoriesFromFile } from './copy-categories.js';
+import { copyCommands, setupFromFile, type CopiedSetup } from './copy-setup.js';
 import { instantiateTemplate } from './category-templates.js';
 import { DECODE_FAILURE_CODE } from '../../file/failures.js';
 
@@ -70,27 +85,27 @@ function sourceModel(): BudgetModel {
   return model;
 }
 
-describe('categoriesFromFile', () => {
+describe('setupFromFile', () => {
   describe('aValidFile', () => {
     it('givesItsCategoriesWithFreshIdsAndTheSameShape', async () => {
       const source = sourceModel();
       const bytes = await encodeFolio(source, { digest });
-      const copied = await categoriesFromFile(bytes, { digest, ids: counter(5000) });
+      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
       expect(copied.ok).toBe(true);
       if (copied.ok) {
-        expect(copied.value.map((category) => category.name)).toEqual(
+        expect(copied.value.categories.map((category) => category.name)).toEqual(
           source.categories.map((category) => category.name),
         );
         const oldIds = new Set(source.categories.map((category) => category.id));
-        const fresh = copied.value.filter((category) => category.name !== 'Income');
+        const fresh = copied.value.categories.filter((category) => category.name !== 'Income');
         expect(fresh.every((category) => !oldIds.has(category.id))).toBe(true);
-        expect(copied.value[0]?.parentId).toBeNull();
+        expect(copied.value.categories[0]?.parentId).toBeNull();
       }
     });
 
     it('givesOnlyCategoriesNeverAccountsOrAnythingElse', async () => {
       const bytes = await encodeFolio(sourceModel(), { digest });
-      const copied = await categoriesFromFile(bytes, { digest, ids: counter(5000) });
+      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
       const text = JSON.stringify(copied);
       expect(text).not.toContain('Everyday');
       expect(text).not.toContain('Visa');
@@ -103,18 +118,18 @@ describe('categoriesFromFile', () => {
       const archived = others.map((category) => ({ ...category, isArchived: true }));
       const categories = income === undefined ? [] : [income, ...archived];
       const bytes = await encodeFolio({ ...source, categories }, { digest });
-      const copied = await categoriesFromFile(bytes, { digest, ids: counter(5000) });
-      expect(copied.ok && copied.value).toEqual([income]);
+      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
+      expect(copied.ok && copied.value.categories).toEqual([income]);
     });
 
     it('canBeAppliedToANewBudget', async () => {
       const bytes = await encodeFolio(sourceModel(), { digest });
-      const copied = await categoriesFromFile(bytes, { digest, ids: counter(5000) });
+      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
       const target = createBudget('Target', fixedClock(localDate('2026-11-28')));
       const applied = copied.ok
         ? applyCommand(
             target,
-            { kind: CATEGORY_COMMAND.applyTemplate, categories: copied.value },
+            { kind: CATEGORY_COMMAND.applyTemplate, categories: copied.value.categories },
             {
               lockedMonths: [],
               modulesReferencing: () => [],
@@ -123,7 +138,7 @@ describe('categoriesFromFile', () => {
           )
         : null;
       expect(applied?.ok && applied.value.model.categories).toEqual(
-        copied.ok ? copied.value : null,
+        copied.ok ? copied.value.categories : null,
       );
       expect(applied?.ok && applied.value.model.accounts).toEqual([]);
     });
@@ -133,7 +148,7 @@ describe('categoriesFromFile', () => {
     it('failsWithTheCodecsFailureAndGivesNothing', async () => {
       const bytes = await encodeFolio(sourceModel(), { digest });
       const damaged = bytes.slice(0, bytes.length - 40);
-      expect(await categoriesFromFile(damaged, { digest, ids: counter(5000) })).toEqual({
+      expect(await setupFromFile(damaged, { digest, ids: counter(5000) })).toEqual({
         ok: false,
         error: { code: DECODE_FAILURE_CODE.notAZip },
       });
@@ -145,16 +160,65 @@ describe('categoriesFromFile', () => {
       const newer = zipEntries([
         { name: 'manifest.json', text: JSON.stringify({ formatVersion: 2, parts: [] }) },
       ]);
-      expect(await categoriesFromFile(newer, { digest, ids: counter(5000) })).toEqual({
+      expect(await setupFromFile(newer, { digest, ids: counter(5000) })).toEqual({
         ok: false,
         error: { code: DECODE_FAILURE_CODE.newerFormat, formatVersion: 2 },
       });
     });
   });
 
-  describe('theRulesFlag', () => {
-    it('saysRulesAreNotCopiedYet', () => {
-      expect(COPY_FROM_FILE_COPIES_RULES).toBe(false);
+  describe('aFileWithRules', () => {
+    const { groceries, dining, travel } = CATEGORY;
+    const grocer = describedAs('maple lane');
+    const inAccount = { kind: CONDITION_KIND.account, accountId: BANK_ACCOUNT.eq };
+    const commands: readonly Command[] = [
+      { kind: PREFERENCE_COMMAND.saveProviderProfile, profile: OWN_PROFILE },
+      addRule(1, groceries, [grocer]),
+      addRule(2, dining, [describedAs('cafe')], OWN_PROFILE.id),
+      addRule(3, travel, [describedAs('transit'), inAccount]),
+      addRule(4, travel, [describedAs('ferry')]),
+      { kind: RULE_COMMAND.setRuleDisabled, id: inventedRuleId(1), isDisabled: true },
+    ];
+    const source = commands.reduce((model, command) => run(model, command), CATEGORIZED_BUDGET);
+    const target = createBudget('Target', fixedClock(localDate('2026-12-29')));
+    const copyOf = async (model: BudgetModel): Promise<CopiedSetup> =>
+      unwrapResult(
+        await setupFromFile(await encodeFolio(model, { digest }), { digest, ids: counter(5000) }),
+      );
+    const applied = (copied: CopiedSetup): BudgetModel =>
+      copyCommands(copied).reduce((model, command) => run(model, command), target);
+
+    it('givesThemWithTheirBankFormatAndNoTransactionOrAccount', async () => {
+      const model = applied(await copyOf(source));
+      const nameOf = new Map(model.categories.map((category) => [category.id, category.name]));
+      expect(
+        orderRules(model.rules).map((rule) => [
+          nameOf.get(rule.categoryId),
+          rule.profileId,
+          rule.isDisabled,
+        ]),
+      ).toEqual([
+        ['Dining', OWN_PROFILE.id, false],
+        ['Groceries', null, true],
+        ['Travel', null, false],
+      ]);
+      expect(model.householdPreferences.providerProfiles).toEqual([OWN_PROFILE]);
+      expect([model.transactions, model.accounts]).toEqual([[], []]);
+    });
+
+    it('leavesOutARuleWhoseCategoryWasTakenOut', async () => {
+      const copied = await copyOf(source);
+      const categories = copied.categories.filter((category) => category.name !== 'Travel');
+      expect(applied({ ...copied, categories }).rules).toHaveLength(2);
+    });
+
+    it('leavesOutARuleThisBudgetWouldRefuse', async () => {
+      const broken = inventedRule(5, [describedAs('(', TEXT_MATCH.pattern)], {
+        categoryId: travel,
+      });
+      const lost = inventedRule(6, [grocer], { categoryId: travel, profileId: 'no-such-bank' });
+      const copied = await copyOf({ ...source, rules: [broken, lost] });
+      expect(copied.rules).toEqual([]);
     });
   });
 });
