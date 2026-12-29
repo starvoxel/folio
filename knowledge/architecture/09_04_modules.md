@@ -45,12 +45,12 @@ _Shared kinds._ A record kind is shared only when two or more modules need the s
 
 How far the reference rules are enforced:
 
-| Rule                                                            | Today                                                                                                                           |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| An account a registered module holds records of                 | Refused; Household reports its transactions this way                                                                            |
-| An account a registered module declares a reference to          | The check exists, but no module declares a reference, and it looks only in `moduleParts`, not in parts with a typed model field |
-| An account a carried module mentions (any occurrence of its id) | `modulesMentioning` does the scan, but the app does not pass it to the delete command yet, so nothing is refused                |
-| An observation another module cites                             | Not enforced; no module cites one ([foundation plan](../../plans/modular-file-foundation.md), decision 12)                      |
+| Rule                                                            | Today                                                                                                                                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An account a registered module holds records of                 | Refused; Household reports its transactions this way                                                                                                                                         |
+| An account a registered module declares a reference to          | The check exists, but no module declares a reference, and it looks only in `moduleParts`, not in parts with a typed model field                                                              |
+| An account a carried module mentions (any occurrence of its id) | `modulesMentioning` does the scan, counting any mention because it cannot tell a reference from a coincidence, but the app does not pass it to the delete command yet, so nothing is refused |
+| An observation another module cites                             | Not enforced; no module cites one ([foundation plan](../../plans/modular-file-foundation.md), decision 12)                                                                                   |
 
 ## Read, carry or refuse
 
@@ -107,6 +107,7 @@ sequenceDiagram
 | Renderer | `renderer/src/ui-startup.ts` | Its label, setup screens, account form fields, account facts and cards, Settings sections, the screen of a page, dialogs and other layers drawn over every page, what it logs of a refused command |
 
 - A new place to add to is a new method on a host, never a list or an import of a module's name elsewhere. The rule `only-startup-imports-modules` fails any file but the two startup lists and the core's public `index.ts` that imports from a module's folder. It cannot see a shared file that uses a module's record through `@folio/core`; review checks that.
+- Registering a command, change kind, page, setup screen or Settings section twice throws while the module registers.
 - A module imports another only through its `published.ts`.
 - There is no global state in the core: the codec and the commands take a registry, and a test starts its own modules. A test-only fixture module shows that a new module needs no change to the shared core. In the renderer, shared screens import the one `UI_REGISTRY`.
 - What the core's types must know of a module (commands, failure codes, model fields, change kinds, account and audit fields) are empty interfaces in `module-host/module-types.ts`, which the module fills with `declare module`. What a module holds in the setup draft is its own entry of `ModuleDrafts` in the renderer.
