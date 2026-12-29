@@ -29,15 +29,15 @@ key_files:
 6. _The running app is drivable by machine._ Playwright drives the exact release binary through a debugging pipe, so agents and CI test it without a network port (AD-16).
 7. _Privacy is checked, not assumed._ The renderer is sandboxed, Electron's phone-home paths are off, and a CI capture verifies that nothing leaves the machine (AD-18).
 
-| Idea         | Built                                                                                                | Planned                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1 Document   | Open, edit, dirty tracking, save, autosave, encoding in a worker, discard on close                   | Undo that survives saving                                            |
-| 2 Commands   | Commands, change sets and their inverse, the lock guard                                              | Undo history, dropping a closed month's parts from it, the audit log |
-| 3 Classifier | The classifier; no view reads it yet                                                                 | Closing and stored results                                           |
-| 4 Domain     | Accounts, categories, CSV import, transfer pairs, the rules engine and its commands, the file format | Rules on import                                                      |
-| 5 Platform   | The Electron host and a mock                                                                         | A read-only browser check                                            |
-| 6 Drivable   | All of it                                                                                            |                                                                      |
-| 7 Privacy    | All of it                                                                                            |                                                                      |
+| Idea         | Built                                                                                                                    | Planned                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| 1 Document   | Open, edit, dirty tracking, save, autosave, encoding in a worker, discard on close                                       | Undo that survives saving                                            |
+| 2 Commands   | Commands, change sets and their inverse, the lock guard                                                                  | Undo history, dropping a closed month's parts from it, the audit log |
+| 3 Classifier | The classifier; no view reads it yet                                                                                     | Closing and stored results                                           |
+| 4 Domain     | Accounts, categories, CSV import, transfer pairs, the rules engine, its commands and its run on imports, the file format | –                                                                    |
+| 5 Platform   | The Electron host and a mock                                                                                             | A read-only browser check                                            |
+| 6 Drivable   | All of it                                                                                                                |                                                                      |
+| 7 Privacy    | All of it                                                                                                                |                                                                      |
 
 ## Solution structure
 

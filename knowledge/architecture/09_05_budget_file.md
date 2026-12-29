@@ -106,5 +106,5 @@ _Decision._ What belongs to the household is in the budget file; what belongs to
 | Planned | Rolling average length, coverage tolerance, review thresholds                                 | Auto-open last file, recent files, backup settings  |
 
 - Which modules are on is in the shared settings. Each module's household-level settings are in its own part; Household's is `preferences`. Each is changed by a command, so it can be undone and audited.
-- Deleting a provider profile clears it from the accounts that name it and leaves their transactions alone.
+- Deleting a provider profile deletes its rules, clears it from the accounts that name it and leaves their transactions alone.
 - Machine settings are per person and not per module, except where a module adds one.
