@@ -30,7 +30,7 @@ key_files:
 
 ## Modules in one file
 
-Folio is a set of modules sharing one file, each usable alone: Household and Net worth first, Investments and Retirement later. The shared core is always on: settings, accounts and their owners, dated observations, the months and the audit log. A module adds parts and never changes the core's. Each module has its own version and its own migration chain, which sees only that module's parts.
+Folio is a set of modules sharing one file, each usable alone: Household and Net worth. The shared core is always on: settings, accounts and their owners, dated observations, the months and the audit log. A module adds parts and never changes the core's. Each module has its own version and its own migration chain, which sees only that module's parts.
 
 _Shared kinds._ A record kind is shared only when two or more modules need the same record's identity and it means something without any module. Otherwise it stays in its module, and others read it through a published interface (AD-3). A kind that starts in a module is promoted when a second module needs it, by a migration of both modules' versions. Ids are global and typed, and records refer to each other by id only, so promotion moves a record's home and no reference to it. Adding a kind to this catalogue changes this section.
 
@@ -38,7 +38,7 @@ _Shared kinds._ A record kind is shared only when two or more modules need the s
 | ------------ | ------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Settings     | none (one record)        | Each module keeps its own settings in its own part                | Not applicable                                                   |
 | Accounts     | `Id<'Account'>`          | Per-module records keyed by the account id                        | Deleting is refused while any module refers to it; archive works |
-| Owners       | `Id<'Person'>` (bare id) | None yet; a people part is an additive migration later            | No record to delete, so none                                     |
+| Owners       | `Id<'Person'>` (bare id) | None; there is no person record                                   | No record to delete, so none                                     |
 | Observations | `Id<'Observation'>`      | A module reads them by subject; it adds none of its own fields    | Removing one is refused while another module's record cites it   |
 | Months       | `YearMonth`              | Each module freezes its figures in its own part, keyed by month   | Never deleted                                                    |
 | Audit log    | none (append-only)       | Entries will name the module that made the change (not yet typed) | Never deleted                                                    |

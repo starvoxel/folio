@@ -58,13 +58,10 @@ classDiagram
     Electron ..|> HostApi : preload bridge and main process
     MockHost ..|> HostApi : tests
     BrowserHost ..|> HostApi : planned
-    ServerStore ..|> FileStore : planned
 ```
 
-- _Browser host, planned, read-only first._ It reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
-- _Server store, planned._ A household-hosted server, opt-in and controlled by the household. It is not designed; the interface is the only preparation, and the data layer avoids assuming a local file where that costs nothing. When it arrives, H1.12 is reworded, the content security policy allows exactly that origin, and the AD-18 capture allowlists it.
-- _Mobile, later._ A wrapper around the same renderer is possible. It is not evaluated.
-- _Where the core runs._ On the renderer's main thread, except the encoding of a save, which runs in a worker (H1.6.5). Opening still decodes on the main thread. Moving more into a worker stays possible because the core has no DOM or Node dependency; the performance initiative decides it with real 10-year measurements.
+- _Browser host, planned, read-only_ ([Electron foundations](../../plans/electron-foundations.md), milestone 5). It reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
+- _Where the core runs._ On the renderer's main thread, except the encoding of a save, which runs in a worker (H1.6.5). Opening still decodes on the main thread. Moving more into a worker stays possible because the core has no DOM or Node dependency.
 
 _Consequences._ Every feature that touches the file system or the OS goes through the interface and has a mock. Electron does not implement reveal in folder yet. Replacing the shell means writing another `HostApi`, serving the page with its content-security nonce, hardening, the automation hook, packaging, and rebuilding the end-to-end and privacy-capture harnesses; the renderer and the core need no code change. The Tauri slice showed a second host can be written in about a hundred lines of Rust plus a thin adapter, which is the check that the boundary holds.
 
@@ -106,7 +103,7 @@ sequenceDiagram
 - A file that fails to decode is never backed up, so a damaged file cannot push good backups out of the rotation.
 - A save after `openBackup` replaces the damaged file. A file from a newer version gets no backup offer.
 - `changedOnDisk` on a save becomes the warning of AD-12, never an overwrite.
-- Every failure is a typed value with a fixed sentence that takes at most a computer name (`session-messages.ts`), so it repeats nothing from the file and can be translated later.
+- Every failure is a typed value with a fixed sentence that takes at most a computer name (`session-messages.ts`), so it repeats nothing from the file and can be translated.
 
 _The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
 
