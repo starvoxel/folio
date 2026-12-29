@@ -35,37 +35,38 @@ key_files:
 | 2 Commands   | Commands, change sets and their inverse, the lock guard                                                    | Undo history, dropping a closed month's parts from it, lookup indexes, the audit log |
 | 3 Classifier | The classifier; no view reads it yet                                                                       | Closing and stored results                                                           |
 | 4 Domain     | Accounts, categories, CSV import, transfer pairs, the rules engine (nothing calls it yet), the file format | Rule commands and rules on import                                                    |
-| 5 Platform   | The Electron host and a mock                                                                               | A read-only browser host; a server-backed `FileStore`                                |
+| 5 Platform   | The Electron host and a mock                                                                               | A read-only browser check                                                            |
 | 6 Drivable   | All of it                                                                                                  |                                                                                      |
 | 7 Privacy    | All of it                                                                                                  |                                                                                      |
 
 ## Solution structure
 
-An arrow means "imports", and a dashed one is planned. The [dependency rules](../../.dependency-cruiser.cjs) fail an import in the opposite direction.
-
-```mermaid
-flowchart TD
-  web["apps/web<br/>read-only browser host"]
-  desktop["apps/desktop<br/>Electron main process,<br/>preload, packaging"]
-  renderer["packages/renderer<br/>screens, layout,<br/>file session"]
-  host["packages/host-api<br/>HostApi, FileStore,<br/>a mock"]
-  core["packages/core<br/>domain, commands,<br/>file format"]
-  web -.-> renderer
-  web -.-> host
-  desktop ---|"ships the build of"| renderer
-  desktop --> host
-  desktop --> core
-  renderer --> host
-  renderer --> core
+```
+folio/
+├── packages/
+│   ├── core                   domain, commands, file format
+│   ├── host-api               the HostApi and FileStore interfaces, and a mock
+│   └── renderer               React app: screens, layout, file session
+│       └── src/ui/fluent/     the only place that imports Fluent UI (AD-15)
+├── apps/
+│   ├── desktop                Electron main process, preload bridge, packaging
+│   └── web                    (planned) read-only browser check of the renderer
+├── tools/
+│   ├── eslint                 the project's own lint rules
+│   └── privacy-capture        analyzers for the network capture (AD-18)
+├── scripts/                   Node install, git hooks, install-policy check
+└── tests/
+    ├── integration/           real disk, a real browser engine
+    ├── architecture/          structural rules of the codebase
+    └── e2e/                   Playwright against the packaged app
 ```
 
-- Fluent UI is imported only under `renderer/src/ui/fluent/` (AD-15).
-- `tools/` holds the project's lint rules and the privacy-capture analyzers; `scripts/` holds the Node install, the git hooks and the install-policy check.
-- Unit tests sit next to the code as `*.test.ts`. The other kinds are in `tests/integration/`, `tests/architecture/` and `tests/e2e/` ([project-standards.md](../../project-standards.md)).
+- `renderer` and `desktop` import `host-api` and `core`, `host-api` imports `core`, and nothing imports the other way. `desktop` ships the built `renderer` but never imports it. The [dependency rules](../../.dependency-cruiser.cjs) fail anything else.
+- Unit tests sit next to the code they test, as `*.test.ts`.
 
 ## Technology choices at a glance
 
-What each package is for is in [02_01_stack.md](02_01_stack.md).
+[02_01_stack.md](02_01_stack.md) lists the libraries and why each was chosen.
 
 | Concern       | Choice                                                                         | Decision     |
 | ------------- | ------------------------------------------------------------------------------ | ------------ |
