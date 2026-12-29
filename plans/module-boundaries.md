@@ -2,7 +2,7 @@
 
 | Field       | Value              |
 | ----------- | ------------------ |
-| Status      | Draft              |
+| Status      | Approved           |
 | Approved by | Jeremy, 2026-12-29 |
 | Created     | 2026-12-27         |
 | PR code     | J                  |
