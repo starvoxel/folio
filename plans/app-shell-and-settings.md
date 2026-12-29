@@ -53,7 +53,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 ### 4. The Settings page
 
 - Does: the Settings page shell, a Modules section (switch a module on or off), and the section registry (adopting the minimal ones from CSV import milestone 6), the sections this plan owns (theme, autosave interval, minimum gap between saves, auto-open, backup interval and retention, About), and the registration of every other plan's section.
-- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; online lookups appear as planned and off (H1.9); switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable.
+- Acceptance criteria: a household setting edit is undoable and saved with the file; a machine setting edit is not in the file; defaults and reset work; switching a module off hides its pages and close items and keeps its data, and switching it back on restores them, and both are undoable.
 - Verified by: component tests and an integration test.
 
 ### 5. Backups and the corrupt-file flow
