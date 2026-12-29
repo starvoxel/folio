@@ -99,6 +99,9 @@ export const FILE_EVENT_KIND = {
   transfersMatched: 'transfersMatched',
   transferMatchFailed: 'transferMatchFailed',
   transferRefused: 'transferRefused',
+  rulesRun: 'rulesRun',
+  rulesRunFailed: 'rulesRunFailed',
+  ruleSkipped: 'ruleSkipped',
 } as const;
 
 /** What started a save, as the log may say it (H1.6 to H1.6.4). */
@@ -148,6 +151,24 @@ export interface TransferMatchLog {
   readonly milliseconds: number;
 }
 
+/** What one run of the rules did and how long it took, as the log may say it. */
+export interface RulesRunLog {
+  readonly rows: number;
+  readonly categorized: number;
+  readonly milliseconds: number;
+}
+
+/** Why a rule could not be tried, as the log may say it. */
+export const RULE_SKIP_REASON = {
+  /** Some descriptions were too long for its pattern. */
+  tooLong: 'tooLong',
+  /** The pattern engine refuses its pattern. */
+  unusable: 'unusable',
+} as const;
+
+/** Why a rule could not be tried. */
+export type RuleSkipReason = (typeof RULE_SKIP_REASON)[keyof typeof RULE_SKIP_REASON];
+
 /**
  * What the file session tells the host to log (AD-10). It is a closed list of facts, never text,
  * names or amounts, so a log line cannot carry financial data whatever the page sends.
@@ -180,6 +201,14 @@ export type FileEvent =
   | {
       readonly kind: typeof FILE_EVENT_KIND.transferRefused;
       readonly reason: TransferRefusalReason;
+    }
+  | ({ readonly kind: typeof FILE_EVENT_KIND.rulesRun } & RulesRunLog)
+  | { readonly kind: typeof FILE_EVENT_KIND.rulesRunFailed }
+  | {
+      /** Names the rule by id only, never by its pattern. */
+      readonly kind: typeof FILE_EVENT_KIND.ruleSkipped;
+      readonly id: string;
+      readonly reason: RuleSkipReason;
     };
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */

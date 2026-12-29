@@ -15,6 +15,7 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
   type FileEvent,
 } from '@folio/host-api';
@@ -82,6 +83,27 @@ describe('logFileEvent', () => {
       const failed = FILE_EVENT_LOG[FILE_EVENT_KIND.transferMatchFailed].message;
       expect(linesFor({ kind: FILE_EVENT_KIND.transferMatchFailed })).toEqual([
         `warn ${failed} {}`,
+      ]);
+    });
+  });
+
+  describe('aRunOfTheRules', () => {
+    it('logsCountsAndTheTimeAtDebugAndAFailureAtWarn', () => {
+      const ran = { rows: 40, categorized: 31, milliseconds: 2 };
+      const { message } = FILE_EVENT_LOG[FILE_EVENT_KIND.rulesRun];
+      expect(linesFor({ kind: FILE_EVENT_KIND.rulesRun, ...ran })).toEqual([
+        `debug ${message} ${JSON.stringify(ran)}`,
+      ]);
+      const failed = FILE_EVENT_LOG[FILE_EVENT_KIND.rulesRunFailed].message;
+      expect(linesFor({ kind: FILE_EVENT_KIND.rulesRunFailed })).toEqual([`warn ${failed} {}`]);
+    });
+
+    it('namesASkippedRuleByItsIdAtWarn', () => {
+      const id = '4e000000-0000-4000-8000-000000000001';
+      const reason = RULE_SKIP_REASON.tooLong;
+      const { message } = FILE_EVENT_LOG[FILE_EVENT_KIND.ruleSkipped];
+      expect(linesFor({ kind: FILE_EVENT_KIND.ruleSkipped, id, reason })).toEqual([
+        `warn ${message} ${JSON.stringify({ rule: id, reason })}`,
       ]);
     });
   });

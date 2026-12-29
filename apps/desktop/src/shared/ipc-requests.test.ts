@@ -15,6 +15,7 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
 } from '@folio/host-api';
 
@@ -310,6 +311,19 @@ describe('parseFileEvent', () => {
       };
       expect(parseFileEvent(refusedPair)).toEqual(refusedPair);
       expect(parseFileEvent({ ...refusedPair, reason: 'my secret note' })).toBeNull();
+      const ran = { kind: FILE_EVENT_KIND.rulesRun, rows: 40, categorized: 31, milliseconds: 2 };
+      expect(parseFileEvent({ ...ran, text: 'my secret shop' })).toEqual(ran);
+      expect(parseFileEvent({ ...ran, rows: '$20.00' })).toBeNull();
+      const notRun = { kind: FILE_EVENT_KIND.rulesRunFailed };
+      expect(parseFileEvent(notRun)).toEqual(notRun);
+      const skipped = {
+        kind: FILE_EVENT_KIND.ruleSkipped,
+        id: '4e000000-0000-4000-8000-000000000001',
+        reason: RULE_SKIP_REASON.tooLong,
+      };
+      expect(parseFileEvent({ ...skipped, pattern: 'my secret shop' })).toEqual(skipped);
+      expect(parseFileEvent({ ...skipped, id: 'my secret shop' })).toBeNull();
+      expect(parseFileEvent({ ...skipped, reason: 'my secret shop' })).toBeNull();
     });
   });
 

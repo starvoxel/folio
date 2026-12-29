@@ -89,6 +89,25 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     message: 'refused a decision about a transfer',
     fields: (event) => ({ reason: event.reason }),
   },
+  [FILE_EVENT_KIND.rulesRun]: {
+    level: 'debug',
+    message: 'ran the categorization rules',
+    fields: (event) => ({
+      rows: event.rows,
+      categorized: event.categorized,
+      milliseconds: event.milliseconds,
+    }),
+  },
+  [FILE_EVENT_KIND.rulesRunFailed]: {
+    level: 'warn',
+    message: 'could not run the categorization rules',
+    fields: () => ({}),
+  },
+  [FILE_EVENT_KIND.ruleSkipped]: {
+    level: 'warn',
+    message: 'skipped a categorization rule',
+    fields: (event) => ({ rule: event.id, reason: event.reason }),
+  },
 };
 
 /**

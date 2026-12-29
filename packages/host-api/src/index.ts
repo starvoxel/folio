@@ -18,6 +18,7 @@ export {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
   tagHostErrorMessage,
   type FileContents,
