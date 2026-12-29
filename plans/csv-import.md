@@ -82,17 +82,18 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 Status: Draft, not approved. Until it is, pending rows stay skipped, as milestone 2 built them.
 
-- Depends on: milestones 3 to 5. It does not need 6 or 7 and can be built before them. The close checklist and review queue sides belong to the [month-end plan](month-end-review-and-locking.md), milestones 2 and 5.
+- Depends on: milestones 3 to 5. Its settings go in the Settings page of milestone 6, which is built. It does not wait for 7. The close checklist and review queue sides belong to the [month-end plan](month-end-review-and-locking.md), milestones 2 and 5.
 - Why: a pending purchase has already happened and belongs to its own month. Skipping it can lose it for good: if its month is closed before it posts, the posted row is dated in a locked month and is skipped too (I1.11).
 - Does:
   1. _Reading._ A pending row is read like a posted one, except its balance, which is ignored. One whose date or amount is missing or unreadable is left out and counted, and does not fail the file.
   2. _The record._ A transaction gains a `pending` flag, false when absent. The file format is still a version 1 draft, so there is no migration. The audit entry records the flag.
   3. _What counts._ Pending transactions count in spending and income under their own date, and get rules, suspicious checks and transfer suggestions like any other. They do not count in the account balance or move the covered-through date, because the bank's own balance leaves them out and they can still change.
-  4. _Matching._ A pure function compares the file's rows with the account's pending transactions, one to one and with the same result every time. The two must have the same sign and be dated within 10 days of each other. A _sure_ match also has the same amount and normalised description, and no equally close rival. A _possible_ match has only one of the two (a tip changed the amount, or the bank reworded the description), or has a rival. A posted row that matches is not marked a duplicate, and the pending transaction it matches is left out of its suspicious checks. A file's pending row is matched the same way, so a newer export updates a pending transaction instead of adding it again; one that surely matches a posted transaction is a duplicate.
+  4. _Matching._ A pure function compares the file's rows with the account's pending transactions, one to one and with the same result every time. The two must have the same sign and be dated within the matching window of each other. A _sure_ match also has the same amount and normalised description, and no equally close rival. A _possible_ match has only one of the two (a tip changed the amount, or the bank reworded the description), or has a rival. A posted row that matches is not marked a duplicate, and the pending transaction it matches is left out of its suspicious checks. A file's pending row is matched the same way, so a newer export updates a pending transaction instead of adding it again; one that surely matches a posted transaction is a duplicate.
   5. _The preview._ Pending rows are marked "Pending" and included, and can be unticked. A matched row names the pending transaction it would replace, with both dates and amounts. Replacing is preselected for a sure match only. A possible match left alone adds the row and keeps the pending transaction, which step 8 then flags.
   6. _Replacing._ Part of the one confirm command, so one undo restores everything. The transaction keeps its id, categories, note (once [categorization](categorization.md) adds one), fraud mark and dismissed flag, and takes the row's date, amount, description, source and pending state. If the amount changed, an unsplit line takes the new amount and a split puts the difference on its largest line, which the preview says. A confirmed transfer pair whose amounts no longer cancel out is unpaired in the same command. If the date moves to another month, the change is tagged with both months, like a transfer pair across months (AD-5).
   7. _Locked months._ A pending transaction in a locked month is never changed. A row that matches one is skipped by default as already counted, even when the row's own month is open. If the amounts differ, the preview says so and recommends reopening that month.
-  8. _Never posted._ A pending transaction is _unresolved_ once the account's covered-through date is more than 10 days past its date. This is computed, not stored. The account's transaction list marks pending and unresolved transactions, and two commands settle them: remove it (with any transfer decision that names it), or keep it as posted. Both can be undone and are refused in a locked month. The preview also says how many are unresolved.
+  8. _Never posted._ A pending transaction is _unresolved_ once the account's covered-through date is past its date by more than the waiting time. This is computed, not stored. The account's transaction list marks pending and unresolved transactions, and two commands settle them: remove it (with any transfer decision that names it), or keep it as posted. Both can be undone and are refused in a locked month. The preview also says how many are unresolved.
+  9. _Settings._ Two separate household settings, kept in the file and changed in Settings under Transactions, each a whole number of days from 0 to 90 with a reset to its default: the _matching window_ (default 10) and the _waiting time_ before a pending transaction is unresolved (default 10). A file without them gets the defaults. A change affects the next preview and the unresolved marks, and no stored transaction.
 - Acceptance criteria:
   - A pending row imports into its own month; the balance and covered-through date do not move.
   - Importing the posted file afterwards leaves one transaction, with its category and note kept, for an unchanged row and a row whose date moved.
@@ -102,6 +103,7 @@ Status: Draft, not approved. Until it is, pending rows stay skipped, as mileston
   - Undo after a replacing import restores the model exactly, including a transfer pair it broke.
   - A row matching a pending transaction in a locked month is not added by default, and the locked month does not change.
   - A hold that never posts becomes unresolved; remove and keep both work and undo.
+  - Changing either setting changes the next preview or the unresolved marks; a value out of range is refused under its field; both survive save and open.
   - A file saved before this milestone opens with nothing pending.
   - Staging stays within milestone 2's time limit with pending transactions present.
   - The new marks and choices have text equivalents and work from the keyboard; light and dark screenshots of each.
@@ -153,9 +155,12 @@ Answered by Jeremy, 2026-12-28:
 
 10. Pending rows are imported, marked, and replaced by their posted version, instead of being skipped (milestone 8). This reverses the first version of I1.9.
 
+Answered by Jeremy, 2026-12-29:
+
+11. A pending transaction does not stop a month from closing; it is a warning to confirm. The closed month keeps the pending amount unless it is reopened.
+12. The matching window and the waiting time are both 10 days by default and both can be changed in Settings.
+
 ## Open questions
 
 1. AD-10 says an audit entry records which computer made the change, but the app has no machine id, so milestone 3's entries leave it out. Adding a machine id is outside milestone 3; Jeremy decides whether and where it is added.
-2. Which banks' exports include pending rows, and how are they marked? An invented row under the real header is enough. If the marker is an empty cell (for example no posted date), the profile format needs a small addition, since `pending.values` cannot name an empty value today. Milestone 8 can be built without the answer, on the invented profile.
-3. Should a pending transaction stop a month from closing? Proposed: no, it is a warning to confirm, because a hold can stay pending for weeks. The month then keeps the pending amount unless it is reopened.
-4. Is 10 days right, both for matching and for calling a pending transaction unresolved? Proposed as a fixed value, with no setting until real use shows a need.
+2. Which banks' exports include pending rows, and how are they marked? An invented row under the real header is enough. If the marker is an empty cell (for example no posted date), the profile format needs a small addition, since `pending.values` cannot name an empty value today. Jeremy will get back to this (2026-12-29). Milestone 8 is built without the answer, on the invented profile.
