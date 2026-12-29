@@ -1,11 +1,11 @@
 # Plan: Module boundaries
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by | Pending    |
-| Created     | 2026-12-27 |
-| PR code     | J          |
+| Field       | Value              |
+| ----------- | ------------------ |
+| Status      | Approved           |
+| Approved by | Jeremy, 2026-12-29 |
+| Created     | 2026-12-27         |
+| PR code     | J                  |
 
 ## Goal
 
