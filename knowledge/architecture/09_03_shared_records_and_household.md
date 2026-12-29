@@ -164,4 +164,4 @@ An archived category stays in the file for the locked months and is refused for 
 
 - The two starter sets, Simple and Detailed household, are bundled data that get fresh ids; Income keeps its fixed one.
 - Applying a set replaces every category, so it is refused once a line or a rule uses one. Setup lets the person switch categories off or edit them first.
-- Copying from another file takes its categories that are not archived, its rules and its own provider profiles; categories and rules get fresh ids. A rule that names an account, or that the new budget would refuse, stays behind. Accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else.
+- Copying from another file takes its categories that are not archived, its rules and its own provider profiles; categories and rules get fresh ids. A rule that names an account stays behind, and so does any rule or profile the new budget would refuse, such as a profile with a built-in one's name. Accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else.
