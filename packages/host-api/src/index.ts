@@ -38,6 +38,7 @@ export {
   type SaveDialogOptions,
   type SaveRefusalReason,
   type SaveTrigger,
+  type TransferMatchLog,
   type Unsubscribe,
   type WriteResult,
 } from './host-api.js';

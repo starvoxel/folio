@@ -117,15 +117,15 @@ describe('chooseRow', () => {
   describe('aRowOfThePreview', () => {
     it('isLeftOutAndTakenBack', () => {
       const [line = 0] = includedLines(previewed);
-      const skipped = chooseRow(previewed, line, false);
+      const skipped = chooseRow(previewed, line, false, NULL_SEAMS.transfers);
       expect(includedLines(skipped)).not.toContain(line);
-      expect(chooseRow(skipped, line, true)).toEqual(previewed);
+      expect(chooseRow(skipped, line, true, NULL_SEAMS.transfers)).toEqual(previewed);
     });
   });
 
   describe('outsideThePreview', () => {
     it('changesNothing', () => {
-      expect(chooseRow(IMPORT_START, 1, true)).toBe(IMPORT_START);
+      expect(chooseRow(IMPORT_START, 1, true, NULL_SEAMS.transfers)).toBe(IMPORT_START);
     });
   });
 });

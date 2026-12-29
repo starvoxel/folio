@@ -25,7 +25,7 @@ import {
   type Store,
   type YearMonth,
 } from '@folio/core';
-import type { SaveTrigger } from '@folio/host-api';
+import type { FileEvent, SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
 
@@ -76,6 +76,8 @@ export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
   /** The months a command must not change, which an import lists and skips (I1.11). */
   lockedMonths(): readonly YearMonth[];
+  /** Log something a module did with this budget, as a closed event. */
+  report(event: FileEvent): void;
   /** Run a command. A refused command changes nothing. */
   dispatch(command: Command): Result<CommandOutcome, CommandFailure>;
   /**
@@ -106,6 +108,9 @@ export function createBudgetDocument(
   return {
     store,
     lockedMonths: () => context().lockedMonths,
+    report: (event) => {
+      session.report(event);
+    },
     dispatch: (command) => {
       const result = applyCommand(store.getState().model, command, context());
       if (result.ok) {

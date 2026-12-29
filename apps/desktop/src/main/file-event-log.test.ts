@@ -71,6 +71,20 @@ describe('logFileEvent', () => {
     });
   });
 
+  describe('aSearchForTransfers', () => {
+    it('logsCountsAndTheTimeAtDebugAndAFailureAtWarn', () => {
+      const found = { suggested: 2, locked: 1, milliseconds: 14 };
+      const { message } = FILE_EVENT_LOG[FILE_EVENT_KIND.transfersMatched];
+      expect(linesFor({ kind: FILE_EVENT_KIND.transfersMatched, ...found })).toEqual([
+        `debug ${message} ${JSON.stringify(found)}`,
+      ]);
+      const failed = FILE_EVENT_LOG[FILE_EVENT_KIND.transferMatchFailed].message;
+      expect(linesFor({ kind: FILE_EVENT_KIND.transferMatchFailed })).toEqual([
+        `warn ${failed} {}`,
+      ]);
+    });
+  });
+
   describe('aFailedOpen', () => {
     it('logsTheReasonCodeAtWarn', () => {
       const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.openFailed];
