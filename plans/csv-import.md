@@ -62,15 +62,15 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 ### 5. Entry points and the setup step
 
 - Depends on: setup and accounts milestone 3 (real save and open); Electron foundations milestone 3 for drops.
-- Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, the save after a confirmed import (H1.6.4), the account detail's Import button (S1.21), and the last setup step of S1.8 using the same dialog.
+- Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, the save after a confirmed import (H1.6.4), the account detail's Import button (S1.21), the last setup step of S1.8 using the same dialog, and a full-window overlay while files are dragged over the app that says whether a drop will import them (Jeremy, 2026-12-26).
 - Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import once the save runs (at once if the last save is older than the minimum gap, otherwise when the gap ends; tested with a fixed clock and the mock host), and two imports inside the gap produce one save; setup's last step imports through the same code path as the normal dialog (no copy). Saving a 30,000-transaction household keeps every task on the page's thread under 50 ms, extending the long-task check in `tests/integration/saving.test.ts` with a transaction fixture (moved from [app shell](app-shell-and-settings.md) milestone 2, Jeremy, 2026-12-18; milestone 5 rather than 3, since milestone 3 was under way, Jeremy, 2026-12-19).
 - Verified by: the end-to-end scenarios in the regression suite, milestone 3.
 
 ### 6. Provider profiles in Settings
 
-- Does: a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
-- Acceptance criteria: a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
-- Verified by: component tests and an integration test.
+- Does: the import dialog's step that asks what the columns of an unknown file are and keeps the answers as a new profile (I1.4, using milestone 1's mapping; no milestone had its screen, so it was added here, Jeremy, 2026-12-26); a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
+- Acceptance criteria: an unknown file, with or without a line of column names, can be matched, checked and imported, and the next one like it is recognised; nothing is saved before Import; going back keeps the answers; a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
+- Verified by: component tests, an integration test and an end-to-end scenario.
 
 ### 7. Records and documents
 

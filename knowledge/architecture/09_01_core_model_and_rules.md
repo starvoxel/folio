@@ -33,6 +33,8 @@ key_files:
   - packages/core/src/modules/household/match-transfers.ts
   - packages/core/src/modules/household/import/confirm-import.ts
   - packages/renderer/src/modules/household/import/import-flow.ts
+  - packages/renderer/src/modules/household/import/mapping-step.ts
+  - packages/renderer/src/modules/household/import/drop-outcome.ts
   - packages/renderer/src/modules/household/import/import-launcher.tsx
   - packages/renderer/src/modules/household/import/import-queue.ts
   - packages/renderer/src/modules/household/import/import-step.tsx
@@ -83,6 +85,8 @@ flowchart TD
   bytes["CSV bytes"] --> decode["Decode and<br/>split into rows"]
   decode --> detect{"One provider<br/>profile clearly fits?"}
   detect -->|yes| read["Read dates and amounts,<br/>mark pending rows"]
+  detect -->|none| match["The person says what<br/>each column is (I1.4)"]
+  match --> read
   read --> account{"Is the file from the<br/>account's provider?"}
   account -->|"yes, or it has none"| drop["Drop pending rows"]
   drop --> flag["Flag duplicates,<br/>locked months, gaps<br/>and suspicious rows"]
@@ -91,7 +95,7 @@ flowchart TD
   flag -.-> rules["Suggest categories"]
   rules -.-> draft
   decode -->|"too large, or not a CSV"| refused["Refused,<br/>nothing added"]
-  detect -->|"none, or several"| refused
+  detect -->|several| refused
   read -->|"any unreadable row"| refused
   account -->|"no (I1.25)"| refused
 ```
@@ -102,7 +106,8 @@ _Reading._
 
 - A file may be at most 20 MB and 50,000 rows. Text is UTF-8, else Windows-1252.
 - Provider profiles are data: bundled JSON files, whose format and how to add one are in the [profiles README](../../packages/core/src/modules/household/import/profiles/README.md), and the household's own, whose ids start with `own-`.
-- A profile must win by a margin. The household's own copy beats the built-in one it came from. Building a profile from columns the person maps (I1.4) exists in the core, with no screen yet.
+- A profile must win by a margin. The household's own copy beats the built-in one it came from. Built-in ones are found by folder at build time, so a new bank is a data file and no code.
+- When no profile fits, the person matches the columns, which makes a profile of the household's own (I1.4). A file with other lines above rows whose columns have no names is refused, since one of those lines may be a transaction.
 - One unreadable row fails the whole file. The failure names the row and column, never the cell.
 
 _Staging._
@@ -141,6 +146,8 @@ sequenceDiagram
   end
 ```
 
+A profile made by matching columns is saved by a command of its own just before, so undoing the import, or a refusal of it, keeps the profile.
+
 The one command adds:
 
 - a transaction for each included row, uncategorized until rules are connected, with its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
@@ -149,7 +156,7 @@ The one command adds:
 
 Transactions and balances are tagged with their months, so undo can leave out a closed one (AD-5).
 
-_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). Files wait in a queue and are checked one at a time. The current step stays in the dialog, never in the app state, because the rows are household data; closing it before Import changes nothing.
+_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). Files wait in a queue and are checked one at a time. The current step stays in the dialog, never in the app state, because the rows are household data; closing it before Import changes nothing. While files are dragged over the window, an overlay says whether a drop will import them.
 
 ```mermaid
 stateDiagram-v2
@@ -159,8 +166,12 @@ stateDiagram-v2
   Choosing --> Reading: file chosen, or next file
   Reading --> Choosing: could not be read
   Reading --> Preview: read
+  Reading --> Matching: no profile fits
+  Matching --> Preview: file read with the answers
+  Preview --> Matching: back, if matched
   Preview --> Preview: change account or rows, or import refused
   Preview --> Choosing: back
+  Matching --> Choosing: back
   Preview --> Done: imported
   Done --> Reading: next file
   Done --> [*]

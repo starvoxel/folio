@@ -24,7 +24,7 @@ import { TRANSFER_COMMAND } from '../modules/household/transfer-commands.js';
 import { TRANSFER_DECISION, TRANSFER_DESTINATION } from '../modules/household/transfer-decision.js';
 import { auditEntryFor } from './audit.js';
 import { AUDIT_CHANGE } from './audited-entity.js';
-import { invertChangeSet, PART_KIND } from './change-set.js';
+import { GLOBAL_SCOPE, PART_KIND, invertChangeSet } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
 import type { Command, CommandContext } from './command.js';
 import { HOUSEHOLD_CHANGE } from '../modules/household/changes.js';
@@ -153,7 +153,7 @@ describe('auditEntryFor', () => {
         },
         {
           kind: HOUSEHOLD_CHANGE.householdAccount,
-          scope: 'global',
+          scope: GLOBAL_SCOPE,
           change: AUDIT_CHANGE.changed,
           count: 1,
         },

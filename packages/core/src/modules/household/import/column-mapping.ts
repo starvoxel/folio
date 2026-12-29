@@ -7,53 +7,88 @@
 // ------------------------------
 
 /**
- * Turns the columns a person maps for an unknown file into a provider profile (I1.4), which then
- * recognises later files with the same layout through normal detection (plan decision 3).
+ * Lists the columns of a file no profile recognises, with samples of what they hold, so a person can
+ * say what each one is (I1.4). Their answers become a provider profile.
  */
 
-import { parseWithSchema, type ValidationFailure } from '../../../support/schema.js';
-import type { Result } from '../../../support/result.js';
+import { parseAmountCell } from './amount-parsing.js';
 import type { CsvTable } from './csv-reader.js';
-import { foldHeader } from './header-matching.js';
-import {
-  LAYOUT_KIND,
-  PROFILE_FORMAT_VERSION,
-  providerProfileSchema,
-  type ProviderProfile,
-} from './provider-profile.js';
+import { parseDateCell } from './date-parsing.js';
+import { collapseSpaces, sameColumn } from './header-matching.js';
+import { DATE_FORMAT } from './provider-profile.js';
 
-/** What the person chose: which columns hold what, how dates read and any pending marker. */
-export type ColumnMapping = Pick<ProviderProfile, 'columns' | 'pending'>;
-
-/** The name and id the new profile is saved under. */
-export type ProfileIdentity = Pick<ProviderProfile, 'id' | 'name'>;
+/** A column a person can choose. */
+export interface FileColumn {
+  readonly name: string;
+  /** Its cells in the first rows. */
+  readonly samples: readonly string[];
+}
 
 /**
- * Build a profile from a mapping. Its detection headers are every named column of the file, so it
- * only claims files with the same layout.
- * @param table - The file the mapping was made for.
- * @param mapping - The person's choices.
- * @param identity - The new profile's id and name.
- * @returns The profile, or the problems when a mapped column is not in the file.
+ * Tell whether a file seems to name its columns. A first line that holds a date or an amount is a
+ * transaction.
+ * @param table - The file.
+ * @returns True when its first line reads as column names.
  */
-export function profileFromMapping(
+export function seemsToNameColumns(table: CsvTable): boolean {
+  return !table.header.fields.some(isValue);
+}
+
+/**
+ * List the columns a person can choose from, without those `hasUnlistedColumn` looks for.
+ * @param table - The file.
+ * @param hasHeaderRow - Whether its first line names the columns.
+ * @param sampleCount - How many of the first rows to show cells from.
+ * @param nameOf - Names the column at a position, counted from 1, when the file does not.
+ * @returns The columns, in the order of the file.
+ */
+export function fileColumns(
   table: CsvTable,
-  mapping: ColumnMapping,
-  identity: ProfileIdentity,
-): Result<ProviderProfile, ValidationFailure> {
-  const seen = new Set<string>();
-  const headers = table.header.fields
-    .map((cell) => cell.trim())
-    .filter((cell) => {
-      const folded = foldHeader(cell);
-      const isNew = folded !== '' && !seen.has(folded);
-      seen.add(folded);
-      return isNew;
-    });
-  return parseWithSchema(providerProfileSchema, {
-    version: PROFILE_FORMAT_VERSION,
-    ...identity,
-    layout: { kind: LAYOUT_KIND.header, headers },
-    ...mapping,
-  });
+  hasHeaderRow: boolean,
+  sampleCount: number,
+  nameOf: (position: number) => string,
+): readonly FileColumn[] {
+  const names = table.header.fields.map((cell, index) =>
+    hasHeaderRow ? collapseSpaces(cell) : nameOf(index + 1),
+  );
+  const rows = (hasHeaderRow ? table.rows : [table.header, ...table.rows]).slice(0, sampleCount);
+  return names.flatMap((name, index) =>
+    isListed(names, index) ? [{ name, samples: rows.map((row) => row.fields[index] ?? '') }] : [],
+  );
+}
+
+/**
+ * Tell whether a file that names its columns has one a person cannot choose: a profile finds a
+ * column by the first header with its name, so one with no name or a repeated one is never found.
+ * @param table - The file.
+ * @returns True when such a column has something in it.
+ */
+export function hasUnlistedColumn(table: CsvTable): boolean {
+  const names = table.header.fields.map(collapseSpaces);
+  return names.some(
+    (_name, index) =>
+      !isListed(names, index) && table.rows.some((row) => row.fields[index]?.trim() !== ''),
+  );
+}
+
+/**
+ * @param names - The names of a file's columns.
+ * @param index - The place of one, from 0.
+ * @returns True when it has a name and is the first with it.
+ */
+function isListed(names: readonly string[], index: number): boolean {
+  const name = names[index] ?? '';
+  return name !== '' && names.findIndex((other) => sameColumn(other, name)) === index;
+}
+
+/**
+ * @param cell - A cell of the first line.
+ * @returns True when it reads as a date or an amount.
+ */
+function isValue(cell: string): boolean {
+  const amount = parseAmountCell(cell);
+  return (
+    (amount.ok && amount.value !== null) ||
+    Object.values(DATE_FORMAT).some((format) => parseDateCell(cell, format) !== null)
+  );
 }

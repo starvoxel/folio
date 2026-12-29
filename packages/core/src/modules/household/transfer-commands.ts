@@ -12,7 +12,7 @@
  */
 
 import type { BudgetModel } from '../../budget/model.js';
-import type { ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
@@ -316,7 +316,7 @@ function monthsOf(
   const [scope, otherMonth] = new Set(
     refs.flatMap((ref) => findLine(model, ref)).map((found) => yearMonthOf(found.transaction.date)),
   );
-  return { scope: scope ?? 'global', otherMonth: otherMonth ?? null };
+  return { scope: scope ?? GLOBAL_SCOPE, otherMonth: otherMonth ?? null };
 }
 
 /**
@@ -326,6 +326,6 @@ function monthsOf(
 function planned(parts: readonly DecisionPart[]): Planned<TransferFailureCode> {
   const months = parts
     .flatMap(({ scope, otherMonth }) => [scope, otherMonth])
-    .filter((month): month is YearMonth => month !== null && month !== 'global');
+    .filter((month): month is YearMonth => month !== null && month !== GLOBAL_SCOPE);
   return ok({ parts, touchedMonths: [...new Set(months)].sort() });
 }

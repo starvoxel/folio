@@ -24,6 +24,7 @@ export {
 export { AppRoot, type AppRootProps } from './app-root.js';
 export { AppShell, type AppShellProps } from './app-shell.js';
 export { ChoiceGroup, type Choice, type ChoiceGroupProps } from './choice-group.js';
+export { DropOverlay, type DropOverlayProps } from './drop-overlay.js';
 export { DataTable, type DataColumn, type DataRow, type DataTableProps } from './data-table.js';
 export {
   ButtonRow,

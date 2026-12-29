@@ -14,7 +14,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { bankFileOf, TRANSFER_ACCOUNT } from '../support/transfer-budget.js';
 import { findPackagedApp } from './support/app-path.js';
-import { dropFiles } from './support/drop-files.js';
+import { dragFilesOver, dropFiles, endDrag } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
 import { PAGES } from './support/pages.js';
 
@@ -58,6 +58,15 @@ async function animationsFinished(page: Page): Promise<void> {
 async function captureBothThemes(page: Page, name: string, hover?: Locator): Promise<void> {
   await page.mouse.move(0, 0);
   await hover?.hover();
+  await captureAsItIs(page, name);
+}
+
+/**
+ * Capture both themes without moving the mouse, which would end a drag.
+ * @param page - The app page.
+ * @param name - The file name stem.
+ */
+async function captureAsItIs(page: Page, name: string): Promise<void> {
   for (const theme of THEMES) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -406,6 +415,10 @@ test.describe('screens', () => {
         },
       });
       const { page } = running;
+      await dragFilesOver(page, [bankFile]);
+      await captureAsItIs(page, 'import-0-drag-no-budget');
+      await expect(page.getByTestId('import-drop-overlay')).toBeVisible();
+      await endDrag(page);
       await createBudget(page, [
         ['Everyday chequing', 'Chequing'],
         ['Rainy day savings', 'Savings'],
@@ -419,12 +432,52 @@ test.describe('screens', () => {
         await page.getByRole('option', { name, exact: true }).click();
       };
 
+      const captureDrag = async (name: string): Promise<void> => {
+        await dragFilesOver(page, [bankFile]);
+        await captureAsItIs(page, name);
+        await expect(page.getByTestId('import-drop-overlay')).toBeVisible();
+        await endDrag(page);
+        await expect(page.getByTestId('import-drop-overlay')).toHaveCount(0);
+      };
+      await useFile(join('providers', 'eq-bank.csv'));
+      await captureDrag('import-0-drag');
       await page.getByTestId('topbar-import-csv').click();
       await captureBothThemes(page, 'import-1-choose');
+      await captureDrag('import-1-drag-over-dialog');
       await useFile('malformed-date.csv');
       await page.getByTestId('import-choose-file').click();
       await expect(page.getByTestId('import-file-problem')).toBeVisible();
       await captureBothThemes(page, 'import-1-file-error');
+
+      await useFile('unmatched-layout.csv');
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-format-samples')).toBeVisible();
+      await captureBothThemes(page, 'import-2-match-columns');
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('import-format-field-amount-column').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'import-2-match-columns-errors');
+      await page.getByTestId('import-format-field-name').fill('My credit union');
+      for (const [field, column] of [
+        ['date-column', 'Posting'],
+        ['amount-column', 'Value'],
+      ] as const) {
+        await page.getByTestId(`import-format-field-${field}`).click();
+        await page.getByRole('option', { name: column, exact: true }).click();
+      }
+      await page.getByTestId('import-format-description-column-1').click();
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').nth(1).click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-format-unreadable')).toBeInViewport();
+      await captureBothThemes(page, 'import-2-match-columns-unreadable');
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').first().click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-provider')).toBeVisible();
+      await chooseAccount('Rainy day savings');
+      await captureBothThemes(page, 'import-3-new-format');
+      await page.getByTestId('dialog-import-back').click();
+      await page.getByTestId('dialog-import-back').click();
 
       await useFile(join('providers', 'eq-bank.csv'));
       await chooseFile();
