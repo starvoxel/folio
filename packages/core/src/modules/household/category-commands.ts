@@ -99,7 +99,12 @@ function planAddCategory(
       return err({ code: CATEGORY_FAILURE.invalidParent });
     }
   }
-  const category: Category = { id: command.id, name, parentId: command.parentId };
+  const category: Category = {
+    id: command.id,
+    name,
+    parentId: command.parentId,
+    isArchived: false,
+  };
   return globalChange([
     {
       kind: HOUSEHOLD_CHANGE.category,

@@ -14,7 +14,7 @@
 import type { Id } from '../../../domain/id.js';
 import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Money } from '../../../domain/money.js';
-import type { LineRef } from '../transaction.js';
+import type { LineRef, RuleMatch } from '../transaction.js';
 
 /** What a seam is told about one staged row. */
 export interface SeamRow {
@@ -34,7 +34,8 @@ export interface TransferSuggestion {
 
 /** The rules engine's part in staging. */
 export interface RulesSeam {
-  readonly suggestCategory: (row: SeamRow) => Id<'Category'> | null;
+  /** The rule that fits and its category, or null when none does. */
+  readonly suggestCategory: (row: SeamRow) => RuleMatch | null;
 }
 
 /** Transfer matching's part in staging. */

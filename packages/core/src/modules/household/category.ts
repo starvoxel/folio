@@ -19,6 +19,8 @@ export interface Category {
   readonly id: Id<'Category'>;
   readonly name: string;
   readonly parentId: Id<'Category'> | null;
+  /** Kept for the lines that use it in locked months, and never given to another line (C1.2). */
+  readonly isArchived: boolean;
 }
 
 /** The name Income starts with; it can be renamed but never removed (S1.7). */

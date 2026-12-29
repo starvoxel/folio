@@ -79,13 +79,28 @@ export const preferencesPartSchema: z.ZodType<HouseholdPreferences> = z.object({
 
 /** The `categories` part: a flat list, each with its parent or null. */
 export const categoriesPartSchema = z.array(
-  z.object({ id: categoryId, name: z.string(), parentId: categoryId.nullable() }),
+  z.object({
+    id: categoryId,
+    name: z.string(),
+    parentId: categoryId.nullable(),
+    // A file from before categories could be archived has none.
+    isArchived: z.boolean().default(false),
+  }),
 );
 
 const lineSchema = z
-  .object({ amount: moneySchema, categoryId: categoryId.nullable(), setBy: z.enum(setByValues) })
+  .object({
+    amount: moneySchema,
+    categoryId: categoryId.nullable(),
+    setBy: z.enum(setByValues),
+    // A file from before rules ran has none.
+    ruleId: idSchema<'Rule'>().nullable().default(null),
+  })
   .refine((line) => (line.setBy === CATEGORY_SET_BY.none) === (line.categoryId === null), {
     error: 'A line has a category exactly when it was set',
+  })
+  .refine((line) => (line.setBy === CATEGORY_SET_BY.rule) === (line.ruleId !== null), {
+    error: 'A line names a rule exactly when one set it',
   });
 
 /**
@@ -109,6 +124,8 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
       .object({ codes: z.array(z.enum(suspiciousCodes)).min(1), dismissed: z.boolean() })
       .nullable(),
     fraud: z.object({ note: z.string().min(1) }).nullable(),
+    // A file from before notes has none.
+    note: z.string().min(1).nullable().default(null),
   })
   .refine((transaction) => sumOfLines(transaction.lines) === transaction.amount, {
     error: 'Lines do not sum to the amount',

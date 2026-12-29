@@ -25,6 +25,38 @@ export interface TransactionLine {
   /** Null exactly when `setBy` is `none`. */
   readonly categoryId: Id<'Category'> | null;
   readonly setBy: CategorySetBy;
+  /**
+   * The rule that set the category (C1.10), not null exactly when `setBy` is `rule`. A deleted rule
+   * leaves its categories, so the id may name no rule.
+   */
+  readonly ruleId: Id<'Rule'> | null;
+}
+
+/**
+ * @param amount - The line's share.
+ * @param categoryId - A category the person chose, or null for none.
+ * @returns The line.
+ */
+export function lineByHand(amount: Money, categoryId: Id<'Category'> | null): TransactionLine {
+  const setBy = categoryId === null ? CATEGORY_SET_BY.none : CATEGORY_SET_BY.manual;
+  return { amount, categoryId, setBy, ruleId: null };
+}
+
+/**
+ * @param amount - The line's share.
+ * @param match - The rule that won and its category, or null when none fits.
+ * @returns The line.
+ */
+export function lineByRule(amount: Money, match: RuleMatch | null): TransactionLine {
+  return match === null
+    ? { amount, categoryId: null, setBy: CATEGORY_SET_BY.none, ruleId: null }
+    : { amount, ...match, setBy: CATEGORY_SET_BY.rule };
+}
+
+/** The rule that won for a line, and its category. */
+export interface RuleMatch {
+  readonly ruleId: Id<'Rule'>;
+  readonly categoryId: Id<'Category'>;
 }
 
 /**
@@ -62,6 +94,8 @@ export interface Transaction {
   readonly lines: readonly TransactionLine[];
   readonly suspicious: SuspiciousFlag | null;
   readonly fraud: FraudMark | null;
+  /** What the person wrote about it (C1.16), or null. In the file only, never in a log. */
+  readonly note: string | null;
 }
 
 /** Names one line of a transaction, since a line has no id of its own. */

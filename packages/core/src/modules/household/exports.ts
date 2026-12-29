@@ -78,7 +78,6 @@ export {
   createRuleEngine,
   type RuleEngine,
   type RuleLine,
-  type RuleMatch,
   type RuleOutcome,
   type UnusableRule,
 } from './rules/rule-engine.js';
@@ -107,7 +106,7 @@ export {
   type ExcludedReason,
   type Treatment,
 } from './classify.js';
-export type { LineRef, Transaction } from './transaction.js';
+export type { LineRef, RuleMatch, Transaction, TransactionLine } from './transaction.js';
 export { BUNDLED_PROFILES, profilesOf } from './import/bundled-profiles.js';
 export { confirmImportCommand } from './import/confirm-import.js';
 export {

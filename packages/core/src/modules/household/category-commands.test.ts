@@ -216,6 +216,7 @@ describe('applyTemplate', () => {
         id: INCOME_CATEGORY_ID,
         name: 'Pay and other',
         parentId: null,
+        isArchived: false,
       });
     });
   });
@@ -232,13 +233,19 @@ describe('applyTemplate', () => {
       expect(refusal(empty, apply(blank))).toEqual({ code: FAILURE.nameEmpty });
       const twice = [...simple, ...simple.slice(1, 2)];
       expect(refusal(empty, apply(twice))).toEqual({ code: FAILURE.duplicateId });
-      const orphan = [...simple, { id: categoryId(9), name: 'Lost', parentId: categoryId(8) }];
+      const orphan = [
+        ...simple,
+        { id: categoryId(9), name: 'Lost', parentId: categoryId(8), isArchived: false },
+      ];
       expect(refusal(empty, apply(orphan))).toEqual({ code: CATEGORY_FAILURE.invalidParent });
       const deep = [
         ...simple,
-        { id: categoryId(9), name: 'Deep', parentId: simple[1]?.id ?? null },
+        { id: categoryId(9), name: 'Deep', parentId: simple[1]?.id ?? null, isArchived: false },
       ];
-      const third = [...deep, { id: categoryId(10), name: 'Deeper', parentId: categoryId(9) }];
+      const third = [
+        ...deep,
+        { id: categoryId(10), name: 'Deeper', parentId: categoryId(9), isArchived: false },
+      ];
       expect(refusal(empty, apply(third))).toEqual({ code: CATEGORY_FAILURE.invalidParent });
     });
   });
