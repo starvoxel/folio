@@ -14,6 +14,7 @@ import { categoriesInUse } from './category-usage.js';
 import { createBudget } from '../../budget/create-budget.js';
 import { id } from '../../domain/id.js';
 import { CATEGORY_SET_BY } from './transaction.js';
+import { describedAs, inventedCategoryId, inventedRule } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
 describe('categoriesInUse', () => {
@@ -21,6 +22,16 @@ describe('categoriesInUse', () => {
     it('isEmpty', () => {
       const model = createBudget('x', fixedClock(localDate('2026-11-29')));
       expect(categoriesInUse(model).size).toBe(0);
+    });
+  });
+
+  describe('aRule', () => {
+    it('putsItsCategoryInUseEvenWhenDisabled', () => {
+      const model = {
+        ...createBudget('x', fixedClock(localDate('2026-11-29'))),
+        rules: [inventedRule(3, [describedAs('grocer')], { isDisabled: true })],
+      };
+      expect([...categoriesInUse(model)]).toEqual([inventedCategoryId(3)]);
     });
   });
 

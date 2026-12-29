@@ -33,8 +33,8 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 
 ### 1. Undo and redo
 
-- Does: the history stack, undo and redo of change sets, the month-removal rule, the stop-with-message case, and the toolbar and menu state (enabled or not, with the action's name).
-- Acceptance criteria: the January, February, March example of AD-5 walks back through all February work after January closes; undo never changes a locked month; redo is cleared by a new edit; saving keeps the stack; an import is undone as one step except for rows in months closed since.
+- Does: a month tag on the change part of an observation added or removed by hand, or removed with its account (today it is `global`, so a closed month would not leave the undo history, AD-5); the history stack, undo and redo of change sets, the month-removal rule, the stop-with-message case, and the toolbar and menu state (enabled or not, with the action's name).
+- Acceptance criteria: the January, February, March example of AD-5 walks back through all February work after January closes; undo never changes a locked month, a balance entered by hand in it included; redo is cleared by a new edit; saving keeps the stack; an import is undone as one step except for rows in months closed since.
 - Verified by: unit and property tests (apply then undo restores the model).
 
 ### 2. Save state, autosave and the close prompt

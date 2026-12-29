@@ -12,6 +12,8 @@ key_files:
   - packages/renderer/src/session/document-controller.ts
   - packages/renderer/src/session/open-budget.ts
   - packages/renderer/src/session/save-timing.ts
+  - packages/renderer/src/modules/household/transfer-matching.ts
+  - packages/renderer/src/modules/household/transfer-refusal.ts
   - packages/renderer/src/session/save-coordinator.ts
   - packages/renderer/src/session/save-encoder.ts
   - packages/renderer/src/session/save-worker.ts
@@ -27,33 +29,189 @@ key_files:
 
 ## AD-19. The platform is one interface: HostApi and FileStore
 
-_Context._ The renderer and the core must not depend on Electron, so the host can change without touching them. A dependency rule enforces it: only `apps/desktop` imports Electron, and the renderer reaches the host through one global, `window.folioHost`, which a mock `HostApi` already stands in for in tests. Replacing the shell means writing another `HostApi` (file work, locks, backups, menus, file drops, logging, hardening, serving the page with its content-security nonce, the automation hook and packaging) and rebuilding the end-to-end and privacy-capture harnesses; the renderer and the core need no code change. A read-only web build and a server-backed store would be further implementations of the same interface.
+_Context._ The renderer and the core must not depend on Electron, so the host can change without touching them. A dependency rule enforces it: only `apps/desktop` imports Electron.
 
-_Decision._ The renderer reaches the operating system only through a `HostApi` defined in the `host-api` package: open and save dialogs, reading and writing file bytes, an atomic save, lock acquire and release with stale-lock detection, backups and the newest backup of a file, app-data settings, a closed list of file events for the log, native menu events, file-drop events, reveal in folder, quit, and a close guard that holds the app's close for the page while it has unsaved work. Electron implements it with a preload bridge and main-process handlers; the renderer sees only that interface. Budget storage sits behind a narrower `FileStore` (open, save, lock, back up, newest backup) so the data source can change without touching the screens.
+_Decision._ The renderer reaches the operating system only through `HostApi`, defined in the `host-api` package and found at one global, `window.folioHost`. Budget storage sits behind the narrower `FileStore`, so the data source can change without touching the screens.
 
-- _Desktop._ The main process does the file work: write a temporary file, flush, rename over the target (AD-12). A native file drop event supplies paths for CSV import. The core runs in the renderer's main thread, except the encoding of a save, which runs in a module worker (`save-worker.ts`, H1.6.5): the page sends the model, which the worker gets as a copy, and the worker sends the bytes back, numbered per request (`save-encoder.ts`). The transactions go in batches, and between two the page handles what is waiting (by a message, not a timer, because a hidden window's timers are held back), since copying a 30,000-transaction household at once held the page for over 100 ms, so a save never blocks the page. Open still decodes on the main thread. File bytes pass over the bridge. Moving more of the core into a worker stays possible because the core has no DOM or Node dependency, and the performance initiative can decide it with real 10-year measurements (decided at the scaffold, 2026-11-13; save encoding moved by the [app shell plan](../../plans/app-shell-and-settings.md), milestone 2).
-- _Web, later and read-only first._ A browser implementation reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
-- _Server backend, later._ A household-hosted server is another `FileStore` implementation, opt-in and controlled by the household. It is not built and not designed in v1; the interface is the only preparation, and the data layer avoids assuming a local file where that costs nothing. When it arrives, H1.12 is reworded, the content security policy allows exactly that origin, and the AD-18 capture allowlists it.
+```mermaid
+classDiagram
+    class FileStore {
+        <<interface>>
+        open, save
+        lock, unlock
+        backUp, latestBackup
+    }
+    class HostApi {
+        <<interface>>
+        dialogs, file bytes, atomic save
+        locks, backups
+        machine settings, file event log
+        menu commands, file drops
+        reveal in folder, quit, close guard
+    }
+    class FileSession {
+        create, open, openBackup
+        save, close
+    }
+    FileSession --> FileStore : budget files
+    FileStore ..> HostApi : adapter over
+    Electron ..|> HostApi : preload bridge and main process
+    MockHost ..|> HostApi : tests
+    BrowserHost ..|> HostApi : planned
+    ServerStore ..|> FileStore : planned
+```
+
+- _Browser host, planned, read-only first._ It reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
+- _Server store, planned._ A household-hosted server, opt-in and controlled by the household. It is not designed; the interface is the only preparation, and the data layer avoids assuming a local file where that costs nothing. When it arrives, H1.12 is reworded, the content security policy allows exactly that origin, and the AD-18 capture allowlists it.
 - _Mobile, later._ A wrapper around the same renderer is possible. It is not evaluated.
+- _Where the core runs._ On the renderer's main thread, except the encoding of a save, which runs in a worker (H1.6.5). Opening still decodes on the main thread. Moving more into a worker stays possible because the core has no DOM or Node dependency; the performance initiative decides it with real 10-year measurements.
+
+_Consequences._ Every feature that touches the file system or the OS goes through the interface and has a mock. Electron does not implement reveal in folder yet. Replacing the shell means writing another `HostApi`, serving the page with its content-security nonce, hardening, the automation hook, packaging, and rebuilding the end-to-end and privacy-capture harnesses; the renderer and the core need no code change. The Tauri slice showed a second host can be written in about a hundred lines of Rust plus a thin adapter, which is the check that the boundary holds.
 
 ## The file session
 
-The renderer opens and saves through one `FileSession` (`packages/renderer/src/session/`), which wraps `FileStore`, the codec and the lock so screens never see bytes or stamps. `create` asks for a location with the save dialog, takes the lock, writes an empty budget with the modules it was given switched on and backs it up, so the file exists, is locked and is safe before the first edit. `open` takes the lock, reads and decodes, then backs up the bytes it read; a file that fails to decode is never backed up, so a damaged file cannot push good backups out of the rotation. The previous file is released only when the new one has opened. Every failure is a typed value with a plain message that repeats nothing from the file (`session-messages.ts`). The text is kept in that one module as fixed sentences with at most a computer name as a parameter, so it can be translated later without touching the session logic (localization is not planned yet). A damaged file offers its newest backup through `latestBackup`, which the main process grants for reading only; `openBackup` opens it bound to the damaged file, so a save replaces it. `save` passes the stamp from the last read and turns `changedOnDisk` into the warning of AD-12, never an overwrite. Decode failures and other outcomes reach the log through `HostApi.logFileEvent`: a closed list of events (a code, a count, a flag), so a log line cannot carry a name, a path or an amount whatever the page sends. A save logs what started it (`SAVE_TRIGGER`: autosave, manual, close, a month change, an import or setup) at Info, and a save that wrote nothing logs that trigger and the reason (`SAVE_REFUSAL_REASON`) at Warn. Host error codes (`HOST_ERROR_CODE`), the file format's failure codes (`DECODE_FAILURE_CODE`), the file event kinds and open failure reasons (`FILE_EVENT_KIND`, `OPEN_FAILURE_REASON`) and the session's failure kinds are named constants that code, messages and tests refer to by name, and the main process keeps one map of event kind to log level, text and fields (`FILE_EVENT_LOG`), which its tests read.
+The renderer creates, opens and saves through one `FileSession`, which wraps the file store, the codec and the lock, so screens never see bytes or stamps. Creating asks for a location, takes the lock, writes an empty budget and backs it up, so the file exists, is locked and is safe before the first edit.
+
+_Opening._ The session does this today; the screens that call it are planned ([app shell plan](../../plans/app-shell-and-settings.md)):
+
+```mermaid
+sequenceDiagram
+    participant P as Page (planned)
+    participant S as File session
+    participant F as FileStore
+    participant C as Core codec
+    P->>S: open(file)
+    S->>F: lock
+    break held by someone else
+        S-->>P: locked: the holder, and whether it is stale
+    end
+    S->>F: read the bytes and stamp
+    S->>C: decode
+    alt opened
+        S->>F: back up the bytes just read
+        S->>F: release the previous file
+        S-->>P: the model, and any damaged lines
+    else damaged
+        S->>F: ask for the newest backup, readable only
+        S->>F: release the lock
+        S-->>P: the failure, and the backup if there is one
+        opt the person opens the backup
+            P->>S: openBackup(damaged file, backup)
+            S-->>P: the backup's model, bound to the damaged file
+        end
+    end
+```
+
+- The previous file is released only when the new one has opened, unless it is the same file, which is closed first.
+- A file that fails to decode is never backed up, so a damaged file cannot push good backups out of the rotation.
+- A save after `openBackup` replaces the damaged file. A file from a newer version gets no backup offer.
+- `changedOnDisk` on a save becomes the warning of AD-12, never an overwrite.
+- Every failure is a typed value with a fixed sentence that takes at most a computer name (`session-messages.ts`), so it repeats nothing from the file and can be translated later.
+
+_The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
+
+| Event                                                                       | Level |
+| --------------------------------------------------------------------------- | ----- |
+| Created, opened, saved (with what started the save)                         | Info  |
+| Open failed, save refused (with the trigger and reason), module carried     | Warn  |
+| Account delete refused by a module's reference, a transfer decision refused | Info  |
+| Search for transfers: how many and how long                                 | Debug |
+| Search for transfers failed; it suggests nothing, so an import still works  | Warn  |
+
+A module logs through the document's `report`, and a refused command is offered to each module's `logRefusals`.
 
 ## The open budget
 
-`createBudgetDocument` holds the model of the open file in a core store, changes it only through `applyCommand` and saves through the file session, so screens read one store and call `dispatch` and `save`. It is dirty after any command that succeeded, and clean again after a save only if the model did not change while the save ran. Its state also says whether a save is running and why the last one failed, and `saveStatusOf` turns that into what the save indicator shows (saving, failed, unsaved or saved); a failure keeps showing until a save succeeds, so a refused save never looks clean. Account parts of the file carry a starting balance, or null when none was entered (AD-4).
+`createBudgetDocument` holds the model of the open file in a core store. Screens read that store, change it only by dispatching commands (AD-4), and never see the file. What the save indicator shows:
 
-`createDocumentController` holds the one open document for the app, with a save coordinator (`createSaveCoordinator`) for it. Its `createBudget` makes a new file through the session, applies the commands the setup dialog produced and saves. When the save fails the file stays open and unsaved, and `retrySave` writes it again without asking for a location a second time. Every save goes through the coordinator. It runs one save at a time, and requests made during one join a single follow-up, so edits made while a save runs are in the next one. Manual, close, month and setup saves run at once; autosave and the save after an import are timed by the pure `nextSave`: the autosave is due the interval after the first unsaved change, an import's save at once, and either waits until the minimum gap since the last save has passed (H1.6.4). A file that changed on disk or is gone stops timed saves until a save the person asks for succeeds. A failed save is retried by the timer no sooner than an interval later, even with no gap, and timed saves are held while the close prompt asks. A save worker that fails, sends an unreadable reply or does not answer within a minute is given up, and later saves encode on the page's thread, so a save never hangs. `close` drops the model without saving, lets a save that is already writing finish, then releases the lock; Discard on quit closes the file this way before the app quits. `subscribe` reports when another document becomes the open one, and `watchOpenBudget` joins that with the document's own store into one source for `useSyncExternalStore`, so a page such as Accounts re-renders on a command or a newly opened file through the `useOpenBudget` hook.
+```mermaid
+stateDiagram-v2
+    [*] --> Saved
+    Saved --> Unsaved: a command succeeds
+    Unsaved --> Saving: save
+    Failed --> Saving: save again
+    Saving --> Saved: written
+    Saving --> Unsaved: edited meanwhile
+    Saving --> Failed: refused or failed
+```
+
+A failure keeps showing until a save succeeds, so a refused save never looks clean.
+
+`createDocumentController` holds the one open document and its save coordinator. When the first save of a new budget fails, the file stays open and unsaved, and `retrySave` writes it without asking for a location again. Pages follow the open budget through the `useOpenBudget` hook, which reports a command and a newly opened file alike.
+
+### When a save runs
+
+One save runs at a time. Requests made during one join a single follow-up, so edits made meanwhile are in the next save.
+
+| What starts it                       | When it runs                                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Manual, close, month change or setup | At once                                                                                                  |
+| Autosave                             | The interval after the first unsaved change, and not before the minimum gap since the last save (H1.6.4) |
+| After an import                      | At once, but not before the minimum gap                                                                  |
+
+- Nothing asks for the month-change save yet; closing a month is planned.
+- After a failed save the timer waits at least a whole interval, even with no gap, so a full disk is not hammered.
+- When the file changed on disk or is gone, timed saves stop until a save the person asks for succeeds.
+- Timed saves are held while the close prompt asks.
+
+_Encoding in a worker._ The page sends the transactions in batches and handles what is waiting between two, because copying 30,000 at once held the page for over 100 ms. It yields by a message, not a timer, because a hidden window's timers are held back. A worker that fails, sends an unreadable reply or does not answer within a minute is given up: the waiting save fails and later ones encode on the page's thread, so a save never hangs.
+
+### Closing with unsaved work
+
+While there are unsaved changes or a save is running, the page turns on the close guard, and the main process holds the window's close and the app's quit:
+
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant M as Main process
+    participant P as Page
+    U->>M: close or quit
+    M->>P: close requested, the close is held
+    P->>P: wait for a running save
+    opt still unsaved
+        P->>U: Save, Discard or Cancel?
+        alt Save
+            P->>M: write the file
+        else Discard
+            P->>P: drop the model
+        else Cancel
+            Note over M,P: nothing closes
+        end
+    end
+    opt saved or discarded
+        P->>M: quit
+        M->>M: release the locks and exit
+    end
+```
+
+- A save that fails keeps the file open and shows the notice.
+- A page that crashes or loads again lets go of the guard, so a broken page can never keep the window open.
+- Close file in the menu asks the same way and closes only the file.
+- Discard lets a save that is already writing finish before the lock is released.
 
 ## Menus and file drops
 
-Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 for now (`buildMacMenuTemplate`: Folio with About, Settings and Quit; File with Save, for Cmd+S; Edit with Undo and Redo as Folio commands and the system cut, copy, paste and select-all roles). The other file commands (New, Open, Save As, Close file, Import CSV) join when files can be opened. Folio commands go to the focused window (the only window, when none is focused) as `MenuCommand`s and reach the page through `HostApi.onMenuCommand`, the same door the hamburger menu uses. Undo and Redo are not system roles because they change the budget; the page decides when a focused text field takes them instead. The macOS daily run clicks every Folio menu item through the automation commands and checks that each command reaches the page, and reads the shortcuts from the built menu; real key presses on the shortcuts are not in the regular run (a page-level key event does not reach the native menu). A one-off run on 2026-11-26 showed a hosted macOS runner does let `osascript` and System Events press Cmd+S, Cmd+Z, Cmd+Shift+Z and Cmd+, and that each reaches the page; the experiment was then removed, and can be recovered from the history of the pull request that added it.
+_Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both send the same `MenuCommand`s to the page; native ones arrive through `HostApi.onMenuCommand` at the focused window, or the only one.
 
-Closing: while the open budget has unsaved changes or a save is running, the page turns on the close guard (`HostApi.setCloseGuard`). The main process then holds the window's close and the app's quit (`close-guard.ts`), before the locks are released, and tells the page through `onCloseRequested`; the page waits for a running save, saves or asks Save, Discard or Cancel, and calls `quit`, which lets the close through. A page that crashes or loads again lets go of the guard, so a broken page can never keep the window open.
+- Undo and Redo are Folio commands, not system roles, because they change the budget. Both do nothing yet; when they are built, the page decides when a focused text field takes them instead.
+- The macOS daily run clicks every Folio menu item and reads the shortcuts from the built menu. Real key presses are not covered, because a page-level key event does not reach the native menu. A one-off run showed that a hosted macOS runner can press them through `osascript`, so a test is possible.
 
-The open dialog returns a list: one file, or several when `multiple` is set (I1.1). Every file is granted, and none means the person cancelled.
+_The open dialog_ returns a list: one file, or several when `multiple` is set (I1.1). Every file is granted ([09_06_backups_and_locking.md](09_06_backups_and_locking.md)), and none means the person cancelled.
 
-Dropped files: the sandboxed page cannot read a dropped file's path, so the preload watches the window for a drop the user made (a trusted event; a script's synthetic drop is ignored), reads each file's real path with `webUtils.getPathForFile`, and tells the main process. The main process keeps only absolute paths of `.csv` files (at most 50), grants them like dialog results, logs the counts, and sends the references back to the page through `HostApi.onFilesDropped`. _Known conflict._ The preload cancels the browser's default for any drag that carries files (otherwise the window would navigate to the file), and it does not stop the event, so a drop zone in the page still sees it, but without a path. Drags inside the page carry no files, so in-page drag and drop (for example reordering) is unaffected; a page feature that wants to accept files must use `onFilesDropped`, not the DOM `File` objects. The page's own drag events serve only to show that files are over the window (`use-file-drag.ts`).
+_Dropped files._ The sandboxed page cannot read a dropped file's path, so the preload and the main process do it:
 
-_Consequences._ Every feature that touches the file system or the OS goes through the interface and has a mock. The Tauri slice showed a second host can be written in about a hundred lines of Rust plus a thin adapter, which is the check that the boundary holds.
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant L as Preload
+    participant M as Main process
+    participant P as Page
+    U->>L: drop files on the window
+    L->>L: ignore a drop a script made
+    L->>M: the real paths
+    M->>M: keep absolute .csv paths,<br/>refuse more than 50
+    M->>M: grant them, log the counts
+    M->>P: onFilesDropped(references)
+```
+
+_Limit._ The preload cancels the browser's default for any drag that carries files, because the window would otherwise navigate to the file. A drop zone in the page still sees the event but gets no path, so a page feature that accepts files must use `onFilesDropped`, not the DOM `File` objects. The page's own drag events serve only to show that files are over the window. Drags inside the page carry no files and are unaffected.

@@ -30,6 +30,7 @@ async function openController(): Promise<DocumentController> {
   const host = createMockHost();
   const controller = createDocumentController(
     createHostSession(host, fixedClock(localDate('2026-12-18'))),
+    [],
   );
   host.controls.queueSaveDialog(where);
   await controller.createBudget('Plan', [HOUSEHOLD_MODULE], []);
@@ -41,6 +42,7 @@ describe('watchOpenBudget', () => {
     it('returnsNull', () => {
       const controller = createDocumentController(
         createHostSession(createMockHost(), fixedClock(localDate('2026-12-18'))),
+        [],
       );
       expect(watchOpenBudget(controller).getSnapshot()).toBeNull();
     });
@@ -51,6 +53,7 @@ describe('watchOpenBudget', () => {
       const host = createMockHost();
       const controller = createDocumentController(
         createHostSession(host, fixedClock(localDate('2026-12-18'))),
+        [],
       );
       const source = watchOpenBudget(controller);
       let calls = 0;

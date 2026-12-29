@@ -68,9 +68,9 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ### 6. Provider profiles in Settings
 
-- Does: a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
-- Acceptance criteria: a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
-- Verified by: component tests and an integration test.
+- Does: the import dialog's step that asks what the columns of an unknown file are and keeps the answers as a new profile (I1.4, using milestone 1's mapping; no milestone had its screen, so it was added here, Jeremy, 2026-12-26); a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
+- Acceptance criteria: an unknown file, with or without a line of column names, can be matched, checked and imported, and the next one like it is recognised; nothing is saved before Import; going back keeps the answers; a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
+- Verified by: component tests, an integration test and an end-to-end scenario.
 
 ### 7. Records and documents
 

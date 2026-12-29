@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * The import dialog (I1.6 to I1.13): choose a file, check every row and what each month gets, then
- * import. It shows a step of `import-flow` and reports what the person does.
+ * The import dialog (I1.4 to I1.13): choose a file, match its columns when Folio does not know them,
+ * check every row and what each month gets, then import. It shows a step of `import-flow` and reports what the person does.
  */
 
 import type { ReactElement } from 'react';
@@ -46,7 +46,7 @@ import {
   type ImportFlow,
   type PreviewStep,
 } from './import-flow.js';
-import { IMPORT_TEXT, refusalText, unreadFileText } from './import-messages.js';
+import { IMPORT_TEXT, MAPPING_TEXT, refusalText, unreadFileText } from './import-messages.js';
 import {
   canChoose,
   dataThroughAfter,
@@ -55,6 +55,8 @@ import {
   rowTexts,
   warningsOf,
 } from './import-rows.js';
+import { MappingContent, type MappingContentProps } from './mapping-content.js';
+import { newProfileOf } from './mapping-step.js';
 
 /** Properties of `ImportDialog`. */
 export interface ImportDialogProps {
@@ -65,6 +67,9 @@ export interface ImportDialogProps {
   readonly accounts: readonly ImportAccount[];
   readonly categories: readonly Category[];
   readonly onChooseFile: () => void;
+  readonly onChangeMapping: MappingContentProps['onChange'];
+  /** Reads the file with the columns the person matched. */
+  readonly onFinishMapping: () => void;
   readonly onChooseAccount: (accountId: Id<'Account'>) => void;
   readonly onChooseRow: (line: number, isIncluded: boolean) => void;
   readonly onBack: () => void;
@@ -96,6 +101,7 @@ const ROW_COLUMNS: readonly VirtualColumn[] = [
 const PROGRESS: Readonly<Record<ImportFlow['kind'], string>> = {
   [IMPORT_FLOW_KIND.choosing]: IMPORT_TEXT.progressChoose,
   [IMPORT_FLOW_KIND.reading]: IMPORT_TEXT.progressChoose,
+  [IMPORT_FLOW_KIND.mapping]: MAPPING_TEXT.progress,
   [IMPORT_FLOW_KIND.preview]: IMPORT_TEXT.progressCheck,
   [IMPORT_FLOW_KIND.done]: IMPORT_TEXT.progressDone,
 };
@@ -210,7 +216,9 @@ function DraftPreview(props: {
         }}
         testId={testIds.importCsv.months}
       />
-      <SecondaryText>{IMPORT_TEXT.signHint}</SecondaryText>
+      <SecondaryText>
+        {newProfileOf(dialog.flow) === null ? IMPORT_TEXT.signHint : MAPPING_TEXT.signHint}
+      </SecondaryText>
       <VirtualTable
         label={IMPORT_TEXT.rows}
         columns={ROW_COLUMNS}
@@ -266,7 +274,10 @@ function CheckStep(props: {
           { label: IMPORT_TEXT.file, value: step.file.name, testId: testIds.importCsv.file },
           {
             label: IMPORT_TEXT.provider,
-            value: step.file.contents.profile.name,
+            value:
+              newProfileOf(step) === null
+                ? step.file.contents.profile.name
+                : MAPPING_TEXT.newFormat(step.file.contents.profile.name),
             testId: testIds.importCsv.provider,
           },
         ]}
@@ -279,8 +290,8 @@ function CheckStep(props: {
 
 /**
  * @param props - The dialog's properties.
- * @returns What the filled button says and does: Import in the preview, otherwise the next file,
- *   or closing the dialog once there is none.
+ * @returns What the filled button says and does: Import in the preview, Next while matching columns,
+ *   otherwise the next file, or closing the dialog once there is none.
  */
 function nextButton(
   props: ImportDialogProps,
@@ -293,6 +304,14 @@ function nextButton(
       nextDisabled: draft === null || addedCount(draft) === 0,
       lastStep: true,
       onNext: props.onImport,
+    };
+  }
+  if (flow.kind === IMPORT_FLOW_KIND.mapping) {
+    return {
+      nextLabel: IMPORT_TEXT.next,
+      nextDisabled: false,
+      lastStep: false,
+      onNext: props.onFinishMapping,
     };
   }
   if (waiting > 0) {
@@ -321,20 +340,21 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
   const { flow } = props;
   const done = flow.kind === IMPORT_FLOW_KIND.done;
   const checking = flow.kind === IMPORT_FLOW_KIND.preview;
-  const choosing = !done && !checking;
+  const mapping = flow.kind === IMPORT_FLOW_KIND.mapping;
+  const choosing = !done && !checking && !mapping;
   const finished = done && props.waiting === 0;
   return (
     // Reading keeps Close and the file button on: neither harms it, and a dialog that opens with
     // nothing to focus would leave the keyboard on the page behind it.
     <StepDialog
       title={IMPORT_TEXT.title}
-      progress={PROGRESS[flow.kind]}
+      progress={newProfileOf(flow) === null ? PROGRESS[flow.kind] : MAPPING_TEXT.progressCheck}
       width="wide"
       backLabel={IMPORT_TEXT.back}
       {...nextButton(props)}
       closeLabel={finished ? null : IMPORT_TEXT.close}
       closeNote={finished ? null : IMPORT_TEXT.closeNote}
-      onBack={checking ? props.onBack : null}
+      onBack={checking || mapping ? props.onBack : null}
       busy={false}
       onClose={props.onClose}
       testId={testIds.importCsv.dialog}
@@ -344,6 +364,7 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
           {IMPORT_TEXT.waiting(props.waiting)}
         </div>
       )}
+      {mapping && <MappingContent step={flow} onChange={props.onChangeMapping} />}
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
         <div role="status" data-testid={testIds.importCsv.added}>

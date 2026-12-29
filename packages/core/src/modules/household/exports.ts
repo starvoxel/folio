@@ -37,10 +37,13 @@ export {
 export {
   PREFERENCE_COMMAND,
   PREFERENCE_FAILURE,
+  isProfileNameTaken,
   type PreferenceCommand,
+  type PreferenceFailureCode,
 } from './preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
+  isTransferWindow,
   MAX_TRANSFER_WINDOW_DAYS,
   type HouseholdPreferences,
 } from './household-preferences.js';
@@ -58,6 +61,29 @@ export {
   type TransferDestination,
   type TransferOut,
 } from './transfer-decision.js';
+export {
+  compilePattern,
+  MAX_PATTERN_LENGTH,
+  PATTERN_FAILURE,
+  type PatternFailure,
+} from './rules/pattern.js';
+export {
+  CONDITION_KIND,
+  TEXT_MATCH,
+  type Rule,
+  type RuleCondition,
+  type TextMatch,
+} from './rules/rule.js';
+export {
+  createRuleEngine,
+  type RuleEngine,
+  type RuleLine,
+  type RuleMatch,
+  type RuleOutcome,
+  type UnusableRule,
+} from './rules/rule-engine.js';
+export { orderRules, shadowedRules } from './rules/rule-order.js';
+export { lineKey } from './transaction.js';
 export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
 export {
   suggestPairs,
@@ -82,16 +108,31 @@ export {
   type Treatment,
 } from './classify.js';
 export type { LineRef, Transaction } from './transaction.js';
-export { BUNDLED_PROFILES } from './import/bundled-profiles.js';
+export { BUNDLED_PROFILES, profilesOf } from './import/bundled-profiles.js';
 export { confirmImportCommand } from './import/confirm-import.js';
 export {
+  accountsUsing,
   importAccounts,
   profileOfProvider,
   stageForAccount,
   suggestAccount,
   type ImportAccount,
 } from './import/import-account.js';
-export { readImportFile, type ImportFile } from './import/import-file.js';
+export { sameColumn } from './import/header-matching.js';
+export { formatNameList, parseNameList } from './import/name-list.js';
+export {
+  readImportFile,
+  readTableToMatch,
+  readWithProfile,
+  type ImportFile,
+} from './import/import-file.js';
+export {
+  fileColumns,
+  hasUnlistedColumn,
+  seemsToNameColumns,
+  type FileColumn,
+} from './import/column-mapping.js';
+export type { CsvTable } from './import/csv-reader.js';
 export {
   IMPORT_FAILURE_CODE,
   STAGING_FAILURE_MESSAGES,
@@ -100,8 +141,34 @@ export {
   type ImportFailure,
   type StagingFailure,
 } from './import/import-failures.js';
-export { NULL_SEAMS } from './import/import-seams.js';
-export type { ProviderProfile } from './import/provider-profile.js';
+export {
+  NULL_SEAMS,
+  type ImportSeams,
+  type TransfersSeam,
+  type TransferSuggestion,
+} from './import/import-seams.js';
+export {
+  findTransfers,
+  openLines,
+  pairCandidates,
+  transfersSeam,
+  type TransferMatch,
+} from './match-transfers.js';
+export {
+  AMOUNT_KIND,
+  copyProfile,
+  DATE_FORMAT,
+  isOwnProfile,
+  originOf,
+  ownProfile,
+  ownProfileId,
+  LAYOUT_KIND,
+  layoutColumns,
+  MONEY_OUT_SIGN,
+  type DateFormat,
+  type ProfileContents,
+  type ProviderProfile,
+} from './import/provider-profile.js';
 export {
   COVERAGE_KIND,
   includeRow,
@@ -112,7 +179,11 @@ export {
 } from './import/stage-import.js';
 export {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
+  MAX_THRESHOLD,
   SUSPICIOUS_CODE,
+  thresholdProblems,
+  type SuspiciousThresholds,
+  type ThresholdName,
   type SuspiciousCode,
 } from './import/suspicious-checks.js';
 export {

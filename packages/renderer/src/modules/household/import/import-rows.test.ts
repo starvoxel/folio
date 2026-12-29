@@ -7,11 +7,13 @@
 // ------------------------------
 
 import {
+  BUNDLED_PROFILES,
   confirmImportCommand,
   COVERAGE_KIND,
   DEFAULT_SUSPICIOUS_THRESHOLDS,
   importAccounts,
   includeRow,
+  id,
   localDate,
   NULL_SEAMS,
   stageForAccount,
@@ -32,12 +34,12 @@ import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 import {
   canChoose,
   dataThroughAfter,
+  IMPORT_WARNING,
   monthTexts,
   rowMarks,
   rowTexts,
   warningsOf,
 } from './import-rows.js';
-import { IMPORT_PROFILES } from './read-chosen-file.js';
 
 const NOVEMBER = yearMonth('2026-11');
 const LAST_ROW = localDate('2026-12-23');
@@ -50,7 +52,7 @@ const LAST_ROW = localDate('2026-12-23');
  * @throws {Error} When it is refused, which is a mistake in the test.
  */
 function stage(model: BudgetModel, lockedMonths: readonly YearMonth[] = []): ImportDraft {
-  const [into] = importAccounts(model, IMPORT_PROFILES);
+  const [into] = importAccounts(model, BUNDLED_PROFILES);
   if (into === undefined) {
     throw new Error('No account');
   }
@@ -84,7 +86,32 @@ const imported = run(importBudget(), confirmImportCommand(fresh, CHOSEN_FILE.has
 const again = stage(imported);
 const closed = stage(importBudget(), [NOVEMBER]);
 
+const suggestion = {
+  counterpart: {
+    transactionId: id<'Transaction'>('dddddddd-0000-4000-8000-000000000001'),
+    line: 0,
+  },
+  date: localDate('2026-11-28'),
+  lockedMonth: null,
+};
+const transferRow = firstRow(fresh, { transferSuggestion: suggestion });
+const lockedRow = firstRow(fresh, {
+  transferSuggestion: { ...suggestion, lockedMonth: NOVEMBER },
+});
+
 describe('rowMarks', () => {
+  describe('aLikelyTransfer', () => {
+    it('hasOnlyABadge', () => {
+      expect(rowMarks(transferRow)[1]).toEqual({ label: ROW_MARK_TEXT.transfer, tone: 'plain' });
+    });
+  });
+
+  describe('aLikelyTransferWithItsOtherSideInAClosedMonth', () => {
+    it('isMarkedAsClosed', () => {
+      expect(rowMarks(lockedRow)[1]?.label).toBe(ROW_MARK_TEXT.transferLocked);
+    });
+  });
+
   describe('eachFateOfARow', () => {
     it('hasItsOwnBadge', () => {
       const duplicate = firstRow(again);
@@ -157,6 +184,18 @@ describe('monthTexts', () => {
 });
 
 describe('warningsOf', () => {
+  describe('likelyTransfers', () => {
+    it('warnNamingEachClosedMonthOnceAndNotForOpenOnes', () => {
+      expect(warningsOf({ ...fresh, rows: [transferRow] })).toEqual([]);
+      expect(warningsOf({ ...fresh, rows: [lockedRow, lockedRow] })).toEqual([
+        {
+          id: IMPORT_WARNING.lockedTransfers,
+          text: IMPORT_TEXT.lockedTransfers(2, formatMonthLabel(NOVEMBER)),
+        },
+      ]);
+    });
+  });
+
   describe('aPlainFirstImport', () => {
     it('hasNone', () => {
       expect(warningsOf(fresh)).toEqual([]);
@@ -194,7 +233,9 @@ describe('dataThroughAfter', () => {
     it('staysWhereItWas', () => {
       const [first] = again.rows;
       expect(dataThroughAfter(again, null)).toBeNull();
-      expect(dataThroughAfter(includeRow(again, first?.line ?? 0, true), null)).toBe(first?.date);
+      expect(
+        dataThroughAfter(includeRow(again, first?.line ?? 0, true, NULL_SEAMS.transfers), null),
+      ).toBe(first?.date);
     });
   });
 });

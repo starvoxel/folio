@@ -46,6 +46,31 @@ function accountFormIds(prefix: string): AccountFormIds {
   };
 }
 
+/** The ids of the fields of a provider profile, which Settings and the import dialog both show. */
+export interface ProfileFieldIds {
+  readonly field: (name: string) => string;
+  readonly descriptionColumn: (index: number) => string;
+}
+
+/**
+ * @param prefix - The area and the form, such as `settings-profile`.
+ * @returns The ids of the fields of one form.
+ */
+function profileFieldIds(prefix: string): ProfileFieldIds {
+  return {
+    field: (name) => `${prefix}-field-${kebab(name)}`,
+    descriptionColumn: (index) => `${prefix}-description-column-${String(index)}`,
+  };
+}
+
+/**
+ * @param name - A camelCase name, such as a field's.
+ * @returns The name in kebab-case.
+ */
+function kebab(name: string): string {
+  return name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+}
+
 /**
  * The `data-testid` convention: lower-case kebab-case, area first, then the thing, for example
  * `nav-overview`, `topbar-undo`, `settings-theme-dark`, `dialog-reset-settings-confirm`. Ids are
@@ -71,6 +96,34 @@ export const testIds = {
     theme: 'settings-theme',
     themeOption: (theme: ThemePreference): string => `settings-theme-${theme}`,
     reset: 'settings-reset',
+    thresholds: {
+      field: (name: string): string => `settings-threshold-${kebab(name)}`,
+      save: 'settings-threshold-save',
+      reset: 'settings-threshold-reset',
+      saved: 'settings-threshold-saved',
+      error: 'settings-threshold-error',
+    },
+    transfers: {
+      window: 'settings-transfer-window',
+      save: 'settings-transfer-window-save',
+      saved: 'settings-transfer-window-saved',
+    },
+    profile: {
+      list: 'settings-profiles',
+      row: (id: string): string => `settings-profile-${id}`,
+      back: 'settings-profile-back',
+      source: 'settings-profile-source',
+      fact: (name: string): string => `settings-profile-fact-${name}`,
+      ...profileFieldIds('settings-profile'),
+      copy: 'settings-profile-copy',
+      edit: 'settings-profile-edit',
+      delete: 'settings-profile-delete',
+      save: 'settings-profile-save',
+      cancel: 'settings-profile-cancel',
+      notSaved: 'settings-profile-not-saved',
+      takesAccounts: 'settings-profile-takes-accounts',
+      error: 'settings-profile-error',
+    },
   },
   setup: {
     dialog: 'dialog-setup',
@@ -98,6 +151,12 @@ export const testIds = {
     chooseFile: 'import-choose-file',
     fileProblem: 'import-file-problem',
     file: 'import-file',
+    mapping: {
+      ...profileFieldIds('import-format'),
+      samples: 'import-format-samples',
+      unreadable: 'import-format-unreadable',
+      notReady: 'import-format-not-ready',
+    },
     provider: 'import-provider',
     account: 'import-account',
     noAccounts: 'import-no-accounts',
@@ -138,9 +197,27 @@ export const testIds = {
       analysisSettings: 'account-analysis-settings',
     },
   },
+  transfers: {
+    list: 'transfers-list',
+    status: 'transfers-status',
+    error: 'transfers-error',
+    confirm: (row: number): string => `transfers-confirm-${String(row)}`,
+    dismiss: (row: number): string => `transfers-dismiss-${String(row)}`,
+    undo: (row: number): string => `transfers-undo-${String(row)}`,
+    lines: 'transfers-lines',
+    open: (row: number): string => `transfers-open-${String(row)}`,
+    back: 'transfers-back',
+    fact: (name: string): string => `transfers-fact-${name}`,
+    candidates: 'transfers-candidates',
+    pair: (row: number): string => `transfers-pair-${String(row)}`,
+    countsAs: 'transfers-counts-as',
+    countsAsOption: (choice: string): string => `transfers-counts-as-${choice}`,
+    mark: 'transfers-mark',
+  },
   dialog: {
     resetSettings: 'dialog-reset-settings',
     deleteAccount: 'dialog-delete-account',
+    deleteProfile: 'dialog-delete-profile',
     closePrompt: 'dialog-close-prompt',
   },
 } as const;

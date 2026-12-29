@@ -94,7 +94,7 @@ describe('installAutomation', () => {
       installAutomation(
         window,
         store,
-        createDocumentController(createHostSession(createMockHost())),
+        createDocumentController(createHostSession(createMockHost()), []),
       );
       const hook = window.__folio;
       expect(hook).toBeDefined();

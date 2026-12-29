@@ -12,7 +12,7 @@
  */
 
 import { dayNumber, type LocalDate } from '../../../domain/local-date.js';
-import { money, type Money } from '../../../domain/money.js';
+import { isMoney, money, type Money } from '../../../domain/money.js';
 import { merchantKey } from './merchant-key.js';
 
 /** Why a row was flagged. */
@@ -52,6 +52,56 @@ export const DEFAULT_SUSPICIOUS_THRESHOLDS: SuspiciousThresholds = {
   normMinRows: 4,
   homeCurrency: 'CAD',
 };
+
+/** The largest multiple, count and window a household can set; past these a check never trips. */
+export const MAX_THRESHOLD = { multiple: 100, count: 100, windowDays: 31 } as const;
+
+const CURRENCY_CODE = /^[A-Z]{3}$/u;
+
+/** Whether each threshold can be used. A multiple is at least 1: below it, usual charges trip. */
+const THRESHOLD_FITS: Readonly<
+  Record<ThresholdName, (thresholds: SuspiciousThresholds) => boolean>
+> = {
+  largeAmount: ({ largeAmount }) => isMoney(largeAmount) && largeAmount >= 0,
+  largeMultiple: ({ largeMultiple }) => isMultiple(largeMultiple),
+  repeatCount: ({ repeatCount }) => isCount(repeatCount, 2, MAX_THRESHOLD.count),
+  repeatWindowDays: ({ repeatWindowDays }) =>
+    isCount(repeatWindowDays, 0, MAX_THRESHOLD.windowDays),
+  normMultiple: ({ normMultiple }) => isMultiple(normMultiple),
+  normMinRows: ({ normMinRows }) => isCount(normMinRows, 1, MAX_THRESHOLD.count),
+  homeCurrency: ({ homeCurrency }) => CURRENCY_CODE.test(homeCurrency),
+};
+
+/** One of the thresholds. */
+export type ThresholdName = keyof SuspiciousThresholds;
+
+/**
+ * @param value - A threshold multiple.
+ * @returns True from 1 to the largest multiple.
+ */
+function isMultiple(value: number): boolean {
+  return value >= 1 && value <= MAX_THRESHOLD.multiple;
+}
+
+/**
+ * @param value - A count.
+ * @param least - The smallest one accepted.
+ * @param most - The largest one accepted.
+ * @returns True for a whole number between them.
+ */
+function isCount(value: number, least: number, most: number): boolean {
+  return Number.isInteger(value) && value >= least && value <= most;
+}
+
+/**
+ * Find the thresholds that cannot be used.
+ * @param thresholds - The thresholds.
+ * @returns The names of the ones out of range; none when all can be used.
+ */
+export function thresholdProblems(thresholds: SuspiciousThresholds): readonly ThresholdName[] {
+  const names = Object.keys(THRESHOLD_FITS) as ThresholdName[];
+  return names.filter((name) => !THRESHOLD_FITS[name](thresholds));
+}
 
 /** Threshold multiples count in hundredths. */
 const MULTIPLE_SCALE = 100;
@@ -150,18 +200,17 @@ function size(row: CheckedRow): bigint {
 
 /**
  * Compare a charge with a multiple of a median, the multiple counted in hundredths so a fraction
- * such as 2.5 compares exactly. A multiple that is not a finite number is never reached.
+ * such as 2.5 compares exactly. A multiple too large to count is never reached.
  * @param charge - The charge's size.
  * @param multiple - The threshold multiple.
  * @param medianTwiceValue - Twice the median.
  * @returns Negative, zero or positive as the charge is below, at or above the multiple.
  */
 function compareToMultiple(charge: bigint, multiple: number, medianTwiceValue: bigint): number {
-  if (!Number.isFinite(multiple)) {
-    return -1;
-  }
-  const scaled = BigInt(Math.round(multiple * MULTIPLE_SCALE));
-  return compareBigInt(charge * 2n * BigInt(MULTIPLE_SCALE), scaled * medianTwiceValue);
+  const scaled = Math.round(multiple * MULTIPLE_SCALE);
+  return Number.isFinite(scaled)
+    ? compareBigInt(charge * 2n * BigInt(MULTIPLE_SCALE), BigInt(scaled) * medianTwiceValue)
+    : -1;
 }
 
 /**
