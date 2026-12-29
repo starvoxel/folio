@@ -149,7 +149,7 @@ describe('matchPending', () => {
     it('stopsOnlyAChangeOfAmount', () => {
       const pending = [{ ...held(1, '03', 'Move', -450), pairLockedMonth: NOVEMBER }];
       const lockOf = (cents: number) =>
-        matchPending([row(2, '03', 'Move', cents)], pending, 0).get(2)?.lockedMonth;
+        matchPending([row(2, '03', 'Move', cents)], pending, 0).get(2)?.pairLockedMonth;
       expect([lockOf(-450), lockOf(-500)]).toEqual([null, NOVEMBER]);
     });
   });

@@ -118,6 +118,7 @@ function matched(match: Partial<PendingMatch> = {}): DraftRow {
       amount: money(-450),
       isSure: true,
       lockedMonth: null,
+      pairLockedMonth: null,
       changesSplit: false,
       ...match,
     },
@@ -156,6 +157,20 @@ describe('rowMarks', () => {
         ROW_MARK_TEXT.pendingMatchLocked,
       ]);
       expect(canChoose(row)).toBe(true);
+    });
+  });
+
+  describe('aRowWhoseMatchHasATransferInAClosedMonth', () => {
+    it('saysSoAndOffersNoChoice', () => {
+      const row = { ...matched({ isSure: false, pairLockedMonth: NOVEMBER }), isReplacing: false };
+      expect(rowMarks(row).map(({ label }) => label)).toEqual([
+        ROW_MARK_TEXT.toAdd,
+        ROW_MARK_TEXT.pendingMaybePairLocked,
+      ]);
+      expect(canChoose(row)).toBe(false);
+      expect(warningsOf({ ...fresh, rows: [row] }, 0).map(({ text }) => text)).toEqual([
+        IMPORT_TEXT.pendingPairLocked(1, formatMonthLabel(NOVEMBER)),
+      ]);
     });
   });
 

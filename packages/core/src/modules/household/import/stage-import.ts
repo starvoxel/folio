@@ -321,10 +321,15 @@ export function rowFate({
 
 /**
  * @param row - The row.
- * @returns True when it may replace the pending transaction it matches: neither is in a closed month.
+ * @returns True when it may replace the pending transaction it matches: no closed month stops it.
  */
 export function canReplace(row: DraftRow): boolean {
-  return row.pendingMatch !== null && row.pendingMatch.lockedMonth === null && !row.isInLockedMonth;
+  return (
+    row.pendingMatch !== null &&
+    row.pendingMatch.lockedMonth === null &&
+    row.pendingMatch.pairLockedMonth === null &&
+    !row.isInLockedMonth
+  );
 }
 
 /**

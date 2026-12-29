@@ -123,6 +123,8 @@ _Staging._
   | Possible: anything less                                   | Open      | Added beside it                                                                                        |
   | Either                                                    | Locked    | Skipped, since the closed month already counts it; for a possible match a warning recommends reopening |
 
+  When only the other side of the pending transaction's transfer is in a locked month, a row with a new amount is added beside it, with a warning, because the pair cannot change.
+
 - **Locked month:** the row is listed and can never be included (I1.11).
 - **Coverage gap:** the file's posted rows start more than a day after the account's last posted transaction.
 - **Suspicious:** a new merchant with a large charge, repeated charges, a charge far above the merchant's median, or a foreign currency. The first and third compare with history, so they stay silent until there is some.

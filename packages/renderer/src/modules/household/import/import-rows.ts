@@ -19,6 +19,7 @@ import {
   type DraftRow,
   type Id,
   type ImportDraft,
+  type PendingMatch,
   type LocalDate,
   type MonthSummary,
 } from '@folio/core';
@@ -58,11 +59,11 @@ function matchMarks({ pendingMatch }: DraftRow): readonly RowMark[] {
   if (pendingMatch === null) {
     return [];
   }
-  const { date, description, amount, isSure, lockedMonth, changesSplit } = pendingMatch;
+  const { date, description, amount, isSure, changesSplit } = pendingMatch;
   const detail = IMPORT_TEXT.pendingMatch(formatDayLabel(date), description, formatMoney(amount));
   return [
     {
-      label: ROW_MARK_TEXT[matchLabel(isSure, lockedMonth !== null)],
+      label: ROW_MARK_TEXT[matchLabel(pendingMatch)],
       tone: isSure ? 'plain' : 'warning',
       detail: changesSplit ? `${detail} ${IMPORT_TEXT.changesSplit}` : detail,
     },
@@ -70,15 +71,17 @@ function matchMarks({ pendingMatch }: DraftRow): readonly RowMark[] {
 }
 
 /**
- * @param isSure - Whether the match is sure.
- * @param isLocked - Whether a closed month stops the replacement.
- * @returns The text that says both, so colour is never the only cue.
+ * @param match - The match.
+ * @returns The text that says how sure it is and what stops it, so colour is never the only cue.
  */
-function matchLabel(isSure: boolean, isLocked: boolean): keyof typeof ROW_MARK_TEXT {
-  if (isSure) {
-    return isLocked ? 'pendingMatchLocked' : 'pendingMatch';
+function matchLabel(match: PendingMatch): keyof typeof ROW_MARK_TEXT {
+  if (match.lockedMonth !== null) {
+    return match.isSure ? 'pendingMatchLocked' : 'pendingMaybeLocked';
   }
-  return isLocked ? 'pendingMaybeLocked' : 'pendingMaybe';
+  if (match.pairLockedMonth !== null) {
+    return 'pendingMaybePairLocked';
+  }
+  return match.isSure ? 'pendingMatch' : 'pendingMaybe';
 }
 
 /**
@@ -175,6 +178,7 @@ export const IMPORT_WARNING = {
   locked: 'locked',
   lockedTransfers: 'lockedTransfers',
   pendingLocked: 'pendingLocked',
+  pendingPairLocked: 'pendingPairLocked',
   unresolved: 'unresolved',
   pending: 'pending',
 } as const;
@@ -227,6 +231,16 @@ export function warningsOf(draft: ImportDraft, unresolved: number): readonly Imp
     const months = [...new Set(lockedMatches)].sort().map(formatMonthLabel).join(', ');
     const text = IMPORT_TEXT.pendingLocked(lockedMatches.length, months);
     warnings.push({ id: IMPORT_WARNING.pendingLocked, text });
+  }
+  const lockedPairs = draft.rows.flatMap(({ pendingMatch, isInLockedMonth }) =>
+    isInLockedMonth || pendingMatch?.lockedMonth !== null || pendingMatch.pairLockedMonth === null
+      ? []
+      : [pendingMatch.pairLockedMonth],
+  );
+  if (lockedPairs.length > 0) {
+    const months = [...new Set(lockedPairs)].sort().map(formatMonthLabel).join(', ');
+    const text = IMPORT_TEXT.pendingPairLocked(lockedPairs.length, months);
+    warnings.push({ id: IMPORT_WARNING.pendingPairLocked, text });
   }
   if (unresolved > 0) {
     warnings.push({ id: IMPORT_WARNING.unresolved, text: IMPORT_TEXT.unresolved(unresolved) });

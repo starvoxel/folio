@@ -471,6 +471,15 @@ describe('settlingPendingTransactions', () => {
     });
   });
 
+  describe('aPendingTransactionWhoseTransferIsInALockedMonth', () => {
+    it('isNotReplacedButTheRowIsAdded', () => {
+      const paired = { ...HELD, pairLockedMonth: NOVEMBER };
+      const draft = settle([paired], [tipped], { lockedMonths: [NOVEMBER] });
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.add]);
+      expect(replaceWithRow(draft, 2, true, NULL_SEAMS.transfers)).toBe(draft);
+    });
+  });
+
   describe('aRowInALockedMonth', () => {
     it('isSkippedWhateverItMatches', () => {
       const row = posted('2026-11-30', 'Corner Cafe', -450);

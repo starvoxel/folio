@@ -113,6 +113,8 @@ export const IMPORT_TEXT = {
     `${pendingOnes(count)} left out, because the date or amount could not be read. Import a newer file once your bank posts ${count === 1 ? 'it' : 'them'}.`,
   pendingLocked: (count: number, months: string): string =>
     `${count === 1 ? '1 row looks' : `${String(count)} rows look`} like a later version of a pending transaction in a closed month, so ${count === 1 ? 'it is' : 'they are'} not added unless you keep ${count === 1 ? 'it' : 'them'}. To use the new version instead, reopen ${months} first.`,
+  pendingPairLocked: (count: number, months: string): string =>
+    `${count === 1 ? '1 row looks' : `${String(count)} rows look`} like a later version of a pending transaction whose transfer is in a closed month, so ${count === 1 ? 'it is' : 'they are'} added beside it. To replace it instead, reopen ${months} first.`,
   unresolved: (count: number): string =>
     `After this import, ${pendingOnes(count)} overdue to post. Remove or keep ${count === 1 ? 'it' : 'them'} on the account’s page.`,
   pendingMatch: (date: string, description: string, amount: string): string =>
@@ -192,6 +194,7 @@ export const ROW_MARK_TEXT = {
   pendingMaybe: 'May match pending',
   pendingMatchLocked: 'Matches pending, month closed',
   pendingMaybeLocked: 'May match pending, month closed',
+  pendingMaybePairLocked: 'May match pending, transfer closed',
   suspicious: 'Check this',
   transfer: 'Likely transfer',
   transferLocked: 'Transfer, other side closed',

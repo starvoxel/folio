@@ -46,8 +46,10 @@ export interface PendingMatch {
   readonly amount: Money;
   /** Same amount and merchant, and no other candidate as close. */
   readonly isSure: boolean;
-  /** The closed month that stops the replacement; null when it can be made. */
+  /** The closed month that already counts it, so it cannot be replaced; null when open. */
   readonly lockedMonth: YearMonth | null;
+  /** The closed month of its transfer's other side, which stops the new amount only; or null. */
+  readonly pairLockedMonth: YearMonth | null;
   /** True when the pending transaction is split and the new amount changes the split. */
   readonly changesSplit: boolean;
 }
@@ -195,7 +197,8 @@ function matchOf(pair: ChosenPair<HeldPending>): PendingMatch {
     description: held.description,
     amount: held.amount,
     isSure,
-    lockedMonth: held.lockedMonth ?? (changesAmount ? held.pairLockedMonth : null),
+    lockedMonth: held.lockedMonth,
+    pairLockedMonth: changesAmount ? held.pairLockedMonth : null,
     changesSplit: changesAmount && held.isSplit,
   };
 }
