@@ -86,6 +86,8 @@ export const IMPORT_TEXT = {
   lockedRows: (count: number): string =>
     `${transactions(count)} in a closed month will be skipped. The rest can still be imported.`,
   pendingRows: (count: number): string => `${transactions(count)} still pending were left out.`,
+  lockedTransfers: (count: number, months: string): string =>
+    `To pair ${count === 1 ? '1 likely transfer' : `${String(count)} likely transfers`}, reopen ${months} first.`,
   signHint: 'Purchases and withdrawals should be negative. If they are not, do not import.',
   nothingToAdd: 'This file has no transaction to add.',
   dataThrough: (date: string): string => `After this import the account has data through ${date}.`,
@@ -109,6 +111,28 @@ export const IMPORT_TEXT = {
   added: (count: number): string => `${transactions(count)} added.`,
 } as const;
 
+/** The texts of the step for a file no format fits (I1.4). */
+export const MAPPING_TEXT = {
+  progress: 'Step 2 of 3: Match the columns',
+  progressCheck: 'Step 3 of 3: Check what will be added',
+  intro:
+    'Folio does not know the columns in this file. Say what each one is, and it reads the next file like this by itself. Your answers are kept as a new format when you import.',
+  nameHint:
+    'Use the name of the bank, as on the account. You can change the format later in Settings.',
+  samples: 'What the columns hold',
+  column: 'Column',
+  sampleRows: ['First row', 'Second row', 'Third row'],
+  unlisted:
+    'Some columns are not listed, because they have no name or share one. To use one of them, give it its own name in the file, then choose the file again.',
+  columnAt: (position: number): string => `Column ${String(position)}`,
+  notReady: 'Correct the fields marked above to go on.',
+  unreadable: (reason: string): string =>
+    `The file could not be read this way. ${reason} Check the choices above.`,
+  signHint:
+    'Purchases and withdrawals should be negative. If they are not, go back and change the amount.',
+  newFormat: (name: string): string => `${name} (new format, kept when you import)`,
+} as const;
+
 /** What each row's badge says. */
 export const ROW_MARK_TEXT = {
   toAdd: 'New',
@@ -116,6 +140,8 @@ export const ROW_MARK_TEXT = {
   duplicateKept: 'Duplicate, kept',
   locked: 'Closed month, skipped',
   suspicious: 'Check this',
+  transfer: 'Likely transfer',
+  transferLocked: 'Transfer, other side closed',
 } as const satisfies Readonly<Record<string, string>>;
 
 const HOST_PROBLEM_TEXT: Readonly<

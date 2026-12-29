@@ -127,7 +127,7 @@ function modalWidth(records: readonly CsvRecord[]): number {
  * @param isSample - True to stop quietly at the limit instead of failing.
  * @returns The records, or why the text cannot be split.
  */
-function splitRecords(
+export function splitRecords(
   text: string,
   delimiter: CsvDelimiter,
   limit: number,
