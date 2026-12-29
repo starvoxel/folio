@@ -22,17 +22,16 @@ One household, several members sharing one budget file. All members have equal a
 
 ## Constraints
 
-| Area           | v1 choice                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform       | Desktop app for Windows and macOS (Linux is not a v1 target, see [Later versions](#later-versions-and-out-of-scope))                                 |
-| Users          | One household sharing the file                                                                                                                       |
-| Storage        | Local budget file opened like a document, with the `.folio` extension; may sit in a shared folder                                                    |
-| Saving         | Autosave every X minutes (configurable) plus manual save; undo/redo for the session                                                                  |
-| Data sources   | CSV only                                                                                                                                             |
-| Privacy        | Data stays in the file on our computers; nothing leaves unless opted in; no bank connections. No telemetry is an assumption, implied by the write-up |
-| Online lookups | Off by default; opt-in; only services that neither keep nor sell data                                                                                |
-| Currency       | One currency, in dollars; all accounts are assumed to use the same currency                                                                          |
-| Concurrency    | Two simultaneous editors not handled                                                                                                                 |
+| Area         | v1 choice                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform     | Desktop app for Windows and macOS (Linux is not a v1 target, see [Later versions](#later-versions-and-out-of-scope))                                 |
+| Users        | One household sharing the file                                                                                                                       |
+| Storage      | Local budget file opened like a document, with the `.folio` extension; may sit in a shared folder                                                    |
+| Saving       | Autosave every X minutes (configurable) plus manual save; undo/redo for the session                                                                  |
+| Data sources | CSV only                                                                                                                                             |
+| Privacy      | Data stays in the file on our computers; nothing leaves unless opted in; no bank connections. No telemetry is an assumption, implied by the write-up |
+| Currency     | One currency, in dollars; all accounts are assumed to use the same currency                                                                          |
+| Concurrency  | Two simultaneous editors not handled                                                                                                                 |
 
 ## Success measures
 
@@ -100,7 +99,7 @@ Months are calendar months; statements are not. Each transaction is filed under 
 | Bulk tagging across categories                                     | Later                                                   |
 | Optional file password and encryption                              | Later                                                   |
 | Printable month summary and CSV export                             | Later                                                   |
-| Opt-in online merchant lookup                                      | Research first, then decide                             |
+| Opt-in online merchant lookup                                      | Later; research first                                   |
 | Two people editing at once                                         | Not handled in v1                                       |
 | Direct bank connections                                            | Out of scope                                            |
 | More than one currency                                             | Out of scope                                            |
@@ -111,11 +110,7 @@ Months are calendar months; statements are not. Each transaction is filed under 
 
 ## Assumptions and open questions
 
-Open (decider in brackets):
-
-- Online merchant lookup: which service, if any. [Research during planning; Jeremy]
-
-Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md) (decided 2026-11-05).
+No open questions. Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md) (decided 2026-11-05).
 
 Assumptions made while detailing the areas (each is a stated default, change freely):
 
