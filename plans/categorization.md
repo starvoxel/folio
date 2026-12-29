@@ -17,7 +17,7 @@ Every imported transaction arrives with a category where a rule knows it, and ev
 
 ## Approach
 
-Decisions are AD-9 (computed order, RE2 or a time-limited worker for patterns), AD-3 (a category is one input of the classifier), AD-4 and AD-5 (commands; a rule change is one global part plus month-tagged recategorization parts), AD-6 (a transaction has lines; a split is several lines), AD-11 (provider profiles and their rules live in the file). Affected arc42 sections: 03, 04, 09.
+Decisions are AD-9 (computed order, re2js for patterns), AD-3 (a category is one input of the classifier), AD-4 and AD-5 (commands; a rule change is one global part plus month-tagged recategorization parts), AD-6 (a transaction has lines; a split is several lines), AD-11 (provider profiles and their rules live in the file). Affected arc42 sections: 03, 04, 09.
 
 1. _The engine is pure._ `evaluate(rules, line, account) → RuleMatch | none` and `order(rules)` have no I/O, clock or model access. Dry runs (C1.8, C1.9) are the same function mapped over open-month lines, so the preview and the effect cannot disagree.
 2. _Precedence is computed, never stored_ (C1.7): most conditions, then provider before shared, then the manual priority number for ties only. The Rules page shows shadowed rules (AD-9).
@@ -33,7 +33,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 
 ### 1. Rules engine
 
-- Does: rule and condition types, the `rules` part schema, evaluation, computed order, shadow detection, the pattern engine (RE2, see Decisions), and fixtures of invented descriptions.
+- Does: rule and condition types, the `rules` part schema, evaluation, computed order, shadow detection, the pattern engine (re2js, see Decisions), and fixtures of invented descriptions.
 - Acceptance criteria: each condition kind has a matching and a non-matching case; the C1.7 order has a test for each tie-break; a catastrophic pattern (`(a+)+$`) cannot hang the engine; an invalid pattern is rejected; manual lines are skipped.
 - Verified by: unit and property tests (the order is a total order and independent of input order).
 
@@ -78,13 +78,13 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 ## Risks
 
 - A bad rule set can silently miscategorize many lines. Mitigation: the impact preview before save (C1.9), "Why this category?", and undo of the whole rule change.
-- RE2 in WebAssembly adds a dependency and a licence check. Mitigation: the engine sits behind one function; if no maintained, permissively licensed build passes the check, the time-limited worker replaces it.
+- re2js adds a dependency (MIT) with one maintainer. Mitigation: the engine sits behind one function, so a RE2 build in WebAssembly or a time-limited worker can replace it.
 
 ## Decisions
 
 Answered by Jeremy, 2026-11-28:
 
-1. Pattern engine: RE2 compiled to WebAssembly. Milestone 1 runs the licence check and, only if no maintained, permissively licensed build passes, falls back to a time-limited worker.
+1. Pattern engine: re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24, after comparing the options again). It replaces the first answer, RE2 compiled to WebAssembly. Consequence: patterns have no backreferences or lookarounds.
 2. The Transactions page is built here, not in Reporting; the reporting plan wires drill-down to it.
 3. Archiving a category in use offers a target category for its open-month lines; if none is chosen they become uncategorized (and so block closing until resolved). Locked months keep their stored treatment.
 4. Categorization stays rules plus regular expressions (Jeremy, 2026-11-29). A richer engine waits for analysis of example CSVs, which Jeremy will supply.
