@@ -47,7 +47,7 @@ sequenceDiagram
     end
 ```
 
-- The stamp is the modification time in whole milliseconds and the size.
+- The stamp is the modification time in whole milliseconds and the size. A new file has none, so nothing is compared.
 - On Windows the folder cannot be flushed, and the rename is retried a few times when antivirus or a sync client briefly holds the target.
 - A crash can leave a `.name.id.tmp` file, or a `.lock.id.stale` file from a takeover. Later saves ignore both.
 - The new file gets the default permissions, not the old file's.
