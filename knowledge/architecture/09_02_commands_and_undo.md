@@ -23,23 +23,29 @@ key_files:
 _Decision._ Every change to the model is a command. Its planner turns it into a change set, and one lock guard refuses a change set that touches a locked month. C1.12, H1.8, I1.11 and T1.11 are therefore one check, not many. A second check inside the domain types is planned ([month-end plan](../../plans/month-end-review-and-locking.md), milestone 1).
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-154px, 21px); } .sectionTitle { transform: translate(-129px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-227px, 21px); } .sectionTitle { transform: translate(-202px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-139px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-114px, -15px); } .messageText:nth-of-type(6) { transform: translate(-80px, 0); } .messageText:nth-of-type(7) { transform: translate(104px, 0); } .messageText:nth-of-type(9) { transform: translate(-77px, 0); } .messageText:nth-of-type(11) { transform: translate(136px, 0); }"}}%%
 sequenceDiagram
   participant caller as Screen or importer
   participant document as Budget document
   participant apply as applyCommand
   participant planner as Planner (core or module)
+  participant guard as Lock guard
   caller->>document: Dispatch a command
   document->>apply: Model, command, locked months
   apply->>planner: Plan the change
-  planner-->>apply: Change set, or a failure
-  Note over apply: Lock guard checks<br/>the months touched
+  alt planner refuses
+    planner-->>apply: Failure
+  else planned
+    planner-->>apply: Change set
+    apply->>guard: Months it touches
+    guard-->>apply: Free, or the locked months
+  end
   alt refused by either
     apply-->>document: Failure, model unchanged
   else free
-    Note over apply: Apply each part
+    apply->>apply: Apply each part
     apply-->>document: New model and change set
-    Note over document: Keep the model,<br/>mark it unsaved
+    document->>document: Keep the model, mark it unsaved
   end
   document-->>caller: Result
 ```
