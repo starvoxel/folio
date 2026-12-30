@@ -123,7 +123,7 @@ _Accounts._ The dialog suggests the account last imported into with the file's p
 _Confirming._
 
 ```mermaid
-%%{init: {"themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .loopText { transform: translate(-360px, 18px); } .sectionTitle { transform: translate(-335px, 0); }"}}%%
+%%{init: {"themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .loopText { transform: translate(-360px, 36px); } .sectionTitle { transform: translate(-335px, 0); }"}}%%
 sequenceDiagram
   actor person as Person
   participant dialog as Import dialog
