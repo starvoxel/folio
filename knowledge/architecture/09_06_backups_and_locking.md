@@ -51,7 +51,7 @@ sequenceDiagram
 - The stamp is the modification time in whole milliseconds and the size. A new file has none, so nothing is compared.
 - On Windows the folder cannot be flushed, and the rename is retried a few times when antivirus or a sync client briefly holds the target.
 - A crash can leave a `.name.id.tmp` file, or a `.lock.id.stale` file from a takeover. Later saves ignore both.
-- _Limit._ The new file gets the default permissions: any set by hand on the old one are lost at the next save.
+- On macOS the new file keeps the old one's permission bits, set before anything is written to it, so a budget only its owner can read stays that way. _Limit._ Access lists (ACLs) are lost, on Windows included, because Node cannot read them; there the new file takes the folder's permissions. Restrict the folder instead.
 
 ### Locking
 
