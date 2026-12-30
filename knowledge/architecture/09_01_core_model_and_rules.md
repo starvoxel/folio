@@ -126,6 +126,7 @@ _Accounts._ The dialog suggests the account last imported into with the file's p
 _Confirming._
 
 ```mermaid
+%%{init: {"themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .loopText { transform: translate(-360px, 18px); } .sectionTitle { transform: translate(-335px, 0); }"}}%%
 sequenceDiagram
   actor person as Person
   participant dialog as Import dialog
@@ -159,26 +160,41 @@ The one command adds:
 
 Transactions and balances are tagged with their months, so undo can leave out a closed one (AD-5).
 
-_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). Files wait in a queue and are checked one at a time. The current step stays in the dialog, never in the app state, because the rows are household data; closing it before Import changes nothing. While files are dragged over the window, an overlay says whether a drop will import them.
+_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). One file goes through it like this:
 
 ```mermaid
-stateDiagram-v2
-  [*] --> Choosing
-  [*] --> Reading: opened with files
-  Choosing --> Reading: file chosen, or next file
-  Reading --> Choosing: could not be read
-  Reading --> Preview: read
-  Reading --> Matching: no profile fits
-  Matching --> Preview: matched
-  Preview --> Matching: back
-  Preview --> Choosing: back, if not matched
-  Matching --> Choosing: back
-  Preview --> Done: imported
-  Done --> Reading: next file
-  Done --> [*]
+flowchart TD
+  open(["Dialog opens"]) --> with{"Opened with<br/>files?"}
+  with -->|no| choose["Choose a file"]
+  with -->|yes| read["Read the file"]
+  choose --> read
+  read --> could{"Could it<br/>be read?"}
+  could -->|"no, says why"| choose
+  could -->|yes| fits{"Does a profile<br/>fit?"}
+  fits -->|no| match["Match the columns"]
+  fits -->|yes| preview["Check the preview,<br/>press Import"]
+  match --> preview
+  preview --> accepted{"Import<br/>accepted?"}
+  accepted -->|"no, says why"| preview
+  accepted -->|yes| done(["Done"])
 ```
 
-A wrong answer or an unreadable row stays on Matching. A refused import, or a change of account or rows, stays on Preview.
+- Back returns from the preview to the matched columns, or to choosing when a profile fitted, and from the columns to choosing.
+- A wrong answer or an unreadable row stays on the columns. A change of account or rows stays on the preview.
+- Closing before Import changes nothing. The current step stays in the dialog, never in the app state, because the rows are household data.
+
+With several files, that flow runs once per file:
+
+```mermaid
+flowchart LR
+  files["Files chosen<br/>or dropped"] --> queue["Queue"]
+  queue --> one["One file,<br/>as above"]
+  one --> more{"More files<br/>waiting?"}
+  more -->|"yes, Next file"| one
+  more -->|no| close(["Close"])
+```
+
+Next file is also offered when a file could not be read, which skips it. Files added while one is being checked join the end of the queue. While files are dragged over the window, an overlay says whether a drop will import them.
 
 _Consequences._ Each stage is testable with CSV fixtures.
 
@@ -210,7 +226,7 @@ flowchart TD
 
 Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it. A rule on a provider's column (C1.4) compares only columns the profile does not read, since only those are kept, and never fits a transaction imported before they were.
 
-_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
+_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript, because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
 
 Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 
