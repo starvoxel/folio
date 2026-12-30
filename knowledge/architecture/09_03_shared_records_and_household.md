@@ -47,10 +47,12 @@ erDiagram
   ACCOUNT ||--o{ TRANSACTION : "holds"
   TRANSACTION ||--|{ LINE : "sums to"
   CATEGORY |o--o{ LINE : "categorizes"
-  CATEGORY |o--o{ CATEGORY : "has subcategories"
   CATEGORY ||--o{ RULE : "is set by"
   RULE |o--o{ LINE : "categorized"
   LINE }|--o{ TRANSFER-DECISION : "is decided by"
+  CATEGORY {
+    Id parentId "the category above it, if any"
+  }
 ```
 
 Accounts and observations belong to the shared core; the rest belong to the household module. An observation may value a net worth entry instead of an account.
