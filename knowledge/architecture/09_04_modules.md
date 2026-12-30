@@ -30,22 +30,94 @@ key_files:
 
 ## Modules in one file
 
-Folio is a set of modules sharing one file, each usable alone (Household and Net worth first; Investments and Retirement later). The shared core is always on: settings, accounts and their owners, dated observations, the calendar of months with their state, and the audit log. A module adds parts and never changes the core's. The manifest has a `modules` map with a version for each module present, parts are grouped by module (`shared/accounts.json`, `household/transactions.jsonl`), and migrations are one chain per module. A module this app does not know, or knows only in an older version, is carried: validated as generic JSON within the size limits, kept unread and written back unchanged, so an older app never loses or alters what a newer one wrote. `newerFormat` applies only to the container itself. Which modules are switched on is a file setting (AD-11). _Shared kinds._ A record kind is shared only when two or more modules need the same record's identity and it means something without any module; otherwise it stays in its module and others read it through a published interface (AD-3). Adding a kind to the catalogue below changes this section. A kind that starts in a module is promoted when a second module needs it, by a migration of both modules' versions. Ids are global and typed and records refer to each other by id only, so promotion moves a record's home and no reference to it.
+Folio is a set of modules sharing one file, each usable alone: Household and Net worth. The shared core is always on: settings, accounts and their owners, dated observations, the months and the audit log. A module adds parts and never changes the core's. Each module has its own version and its own migration chain, which sees only that module's parts.
+
+_Shared kinds._ A record kind is shared only when two or more modules need the same record's identity and it means something without any module. Otherwise it stays in its module, and others read it through a published interface (AD-3). A kind that starts in a module is promoted when a second module needs it, by a migration of both modules' versions. Ids are global and typed, and records refer to each other by id only, so promotion moves a record's home and no reference to it. Adding a kind to this catalogue changes this section.
 
 | Kind         | Id                       | Extension rule                                                    | Reference rule                                                   |
 | ------------ | ------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Settings     | none (one record)        | Each module keeps its own settings in its own part                | Not applicable                                                   |
 | Accounts     | `Id<'Account'>`          | Per-module records keyed by the account id                        | Deleting is refused while any module refers to it; archive works |
-| Owners       | `Id<'Person'>` (bare id) | None yet; a people part is an additive migration later            | No record to delete, so none                                     |
+| Owners       | `Id<'Person'>` (bare id) | None; there is no person record                                   | No record to delete, so none                                     |
 | Observations | `Id<'Observation'>`      | A module reads them by subject; it adds none of its own fields    | Removing one is refused while another module's record cites it   |
 | Months       | `YearMonth`              | Each module freezes its figures in its own part, keyed by month   | Never deleted                                                    |
 | Audit log    | none (append-only)       | Entries will name the module that made the change (not yet typed) | Never deleted                                                    |
 
-A module that is carried counts as referring to an id when its part mentions it. Deleting an account is enforced today (the carried scan, and declared references once a module declares any; none do yet); removing an observation is not yet, because no module cites one (foundation plan decision 12); `confirmImport` writes `imported` observations.
+How far the reference rules are enforced:
 
-## How a build handles them
+| Rule                                                            | Today                                                                                                                                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An account a registered module holds records of                 | Refused; Household reports its transactions this way                                                                                                                                         |
+| An account a registered module declares a reference to          | The check exists, but no module declares a reference, and it looks only in `moduleParts`, not in parts with a typed model field                                                              |
+| An account a carried module mentions (any occurrence of its id) | `modulesMentioning` does the scan, counting any mention because it cannot tell a reference from a coincidence, but the app does not pass it to the delete command yet, so nothing is refused |
+| An observation another module cites                             | Not enforced; no module cites one ([foundation plan](../../plans/modular-file-foundation.md), decision 12)                                                                                   |
 
-- _Manifest and carrying._ The manifest has a `modules` map (name to version) for the optional modules (`household`, `networth`; the shared core is the container's own `formatVersion` and may not be listed), and every part names its module. A module this app does not know, or that is newer than the registry says, is _carried_: its parts are checksummed, held to the size limits, parsed as JSON and returned as the exact bytes (`carriedModules`), and `encodeFolio` writes them back unchanged with the module's own version. Its registered parts are neither looked for nor read, so a carried household leaves categories empty. Each module has its own migration chain and sees only its own parts (`migrationFailed` names the module). Module and part names are matched against a pattern, and a carried file must sit in `<module>/` with a name that starts alphanumeric, before either becomes a path in the zip; a file lists at most 16 modules once the registered modules are counted, which is also what the log accepts; a registered part must keep its module and file, and a carried part may not take the summary's or another module's part name. Deleting an account is refused while any carried module's data mentions its id (`modulesMentioning` scans the bytes, since this app cannot tell a reference from a coincidence), with the module names in the failure; archiving stays allowed, and each refusal is logged at Info with the id and module. The file session logs the modules and versions at Info and each carried module's name at Warn, from a closed event whose names are pattern-checked at the IPC boundary.
-- _Modules register themselves._ This is the rule for everything a module adds, now and later. A module exports one object from `modules/<name>/register.ts` with its name, version and `register(host)`, and adds itself to each place through that host: parts, migrations, planners, change kinds, its part in account changes, references, the checks an opened file must pass, the close, published functions and what enabling needs (`module-host/module-host.ts`). `startup.ts` holds the one list of modules; `startModules` calls each once and returns a registry that is passed to whoever needs it, so there is no global state and a test starts its own modules. What the core's types must know of a module (its commands, failure codes, model fields, change kinds, account and audit fields) are empty interfaces in `module-host/module-types.ts` that the module fills with `declare module` in the same file. The renderer half works the same way: `ui-startup.ts` lists the modules, and each `modules/<name>/register.ts` there adds its label, setup screens, fields in the account form, facts and their sections and cards on the Accounts page, sections of the Settings page, the screen of a page, dialogs and other layers drawn over every page and what it logs of a refused command to the `UiModuleHost`; what a module holds in the setup draft is its own entry of `ModuleDrafts`. A new place a module can add to is a new method on a host, never a list or an import of a module's name elsewhere; the rule `only-startup-imports-modules` fails any file but the two startup lists and the core's public `index.ts` that imports from a module's folder. The setup steps a file records are names, so a step of a module this app does not know is kept. The app's menu commands are a fixed list shared with the native menu, so whether the import dialog is open is app state, which the module's dialog reads. The log's events are likewise one closed list in `host-api`, which the main process maps to a level and text, so an event of a module is named there and never in a free text. The app fixes which pages there are and their order (H1.4); a page no module has a screen for shows a placeholder. Accounts and Settings are the app's own screens, which a module adds cards and sections to but cannot replace; the UI host refuses a page, setup screen or settings section registered twice. The rule cannot see a shared file that uses a module's record through `@folio/core`; review checks that. Test ids stay in the renderer's one `test-ids.ts`, by its own rule.
-- _Registry and switching._ A `ModuleDefinition` is what a module registered: name and version, migration chain, part declarations, `references` (which part holds ids of which shared kind, so `modulesReferencing` can refuse deleting a record a module cites, alongside the carried-bytes scan), an optional `CloseParticipant` (checklist items and `freeze(month)`, which `closeItemsFor` collects from enabled modules only), the planners of its own commands (AD-4), the handlers of its change kinds, its `AccountParticipant`, its model checks, published functions (`publishedFunction` returns nothing while the module is off, so a consumer falls back to manual entry) and an optional `onEnable`. `createModuleRegistry` composes definitions and refuses a malformed or clashing one, including two modules with the same command or a module with a command of the shared core; the codec and the commands take the registry, and the shipped one is `SHIPPED_REGISTRY` in `startup.ts`. A module's parts are written when it is enabled or holds any content and are read only when the manifest lists it, so a file with only net worth has no household part and opens; a file whose settings enable a module it lacks is refused. Parts of a registered module the model has no typed field for live in `moduleParts`. `enabledModules` in the shared settings is changed by `enableModule` (adds the module's empty parts and what `onEnable` needs, such as the Income category) and `disableModule` (data stays). A test-only fixture module shows a new module needs no change to the shared core. Dependency rules keep the shared core from importing a module and a module from importing another's files except its `published.ts`.
-- _Layout and enabling._ Core sources sit in `shared/` (accounts, observations, the module contract), `modules/household/` (categories, account settings, preferences, transfers, balance, templates, its part declarations and schemas; `modules/networth/` holds the net worth part) and `budget/` (the `BudgetModel`, which takes its module fields from `ModuleFields`, and the modules' composed command types), beside `domain/`, `commands/` and `file/`. `settings.enabledModules` lists the modules switched on; `enableModule` and `disableModule` change it as one change-set part each, with the empty parts and the Income category created on enable and an exact inverse for undo. `createBudget` takes the modules to enable (both shipped ones by default; a file without Household has no categories).
+## Read, carry or refuse
+
+Opening decides for each optional module the manifest lists, so an older app never loses or alters what a newer one wrote:
+
+```mermaid
+flowchart TD
+    A[Module listed in the manifest] --> B{Does this app<br/>know the module?}
+    B -- no --> C[Carry]
+    B -- yes --> D{Is the listed version<br/>newer than the app's?}
+    D -- yes --> C
+    D -- no --> E[Migrate, check and read its parts]
+    C --> F[Checksum, size limits and JSON only]
+    F --> G[Keep the exact bytes and version,<br/>write them back on save]
+    H[Module switched on in settings<br/>but not listed] --> I{Does this app<br/>know the module?}
+    I -- yes --> J[Refuse the file]
+    I -- no --> K[Open]
+```
+
+- `newerFormat` applies only to the container, whose version is also the shared core's.
+- A carried module's registered parts are neither looked for nor read, so a carried Household leaves the categories empty. _Limit._ Its commands are still accepted, and what they add is lost at the next save, which writes the carried bytes.
+- Names are checked before any becomes a path in the zip: module and part names match a pattern, a carried file sits in `<module>/` with a name that starts with a letter or digit, and a carried part may not take the summary's or another module's part name. A registered part must keep its module and file.
+- A file lists at most 16 modules, counting the registered ones, which is also what the log accepts.
+- The log gets the modules and versions at Info and each carried module's name at Warn, from a closed event whose names are pattern-checked at the IPC boundary.
+
+## Modules register themselves
+
+This is the rule for everything a module adds, now and later. A module exports one object from its `register.ts` and adds itself to each place through a host. Both halves of the app work this way, at app start, whichever modules a file switches on:
+
+```mermaid
+sequenceDiagram
+    participant S as Startup list
+    participant T as startModules /<br/>startUiModules
+    participant M as Module's register.ts
+    participant H as ModuleHost /<br/>UiModuleHost
+    participant R as Registry
+    S->>T: the modules, in order
+    loop each module
+        T->>M: register(host)
+        M->>H: add to each place it needs
+        H-->>T: what the module added
+    end
+    T->>R: compose
+    alt clashing or malformed
+        R-->>S: throw, the app does not start
+    else all fit
+        R-->>S: the registry
+    end
+```
+
+| Half     | Startup list                 | A module can add                                                                                                                                                                                   |
+| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core     | `core/src/startup.ts`        | Parts, migrations, command planners, change kinds, its part in account changes, references, checks an opened file must pass, the month close, published functions, what switching on needs         |
+| Renderer | `renderer/src/ui-startup.ts` | Its label, setup screens, account form fields, account facts and cards, Settings sections, the screen of a page, dialogs and other layers drawn over every page, what it logs of a refused command |
+
+- A new place to add to is a new method on a host, never a list or an import of a module's name elsewhere. The rule `only-startup-imports-modules` fails any file but the two startup lists and the core's public `index.ts` that imports from a module's folder. It cannot see a shared file that uses a module's record through `@folio/core`; review checks that.
+- Registering a command, change kind, page, setup screen or Settings section twice throws while the module registers.
+- A module imports another only through its `published.ts`.
+- There is no global state in the core: the codec and the commands take a registry, and a test starts its own modules. A test-only fixture module shows that a new module needs no change to the shared core. In the renderer, shared screens import the one `UI_REGISTRY`.
+- What the core's types must know of a module (commands, failure codes, model fields, change kinds, account and audit fields) are empty interfaces in `module-host/module-types.ts`, which the module fills with `declare module`. What a module holds in the setup draft is its own entry of `ModuleDrafts` in the renderer.
+- A few lists stay closed on purpose. The app fixes the pages and their order (H1.4), and a page with no screen shows a placeholder. Accounts and Settings are the app's own screens: a module adds to them but cannot replace them. The menu commands are shared with the native menu, so whether the import dialog is open is app state. The log's events are one list in `host-api`, so a module's event is named there and is never free text. Test ids stay in `test-ids.ts`.
+
+## Switching a module on and off
+
+`enabledModules` in the shared settings (AD-11) lists the modules that are on. `enableModule` adds the name with the module's empty parts and whatever it asked for, such as Household's Income category; `disableModule` removes the name and keeps the data. Both are change sets with an exact inverse. A new budget switches on both shipped modules unless setup says otherwise.
+
+- A module's parts are written when it is on or holds any content, and read only when the manifest lists it. A file with only Net worth has no Household part.
+- The setup steps a file records are names, so a step of a module this app does not know is kept.
+- Parts of a registered module with no typed field in the model live in `moduleParts`.
+- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet. _Limit._ Commands do not check that their module is on, and not every screen does: Household's account facts still show.

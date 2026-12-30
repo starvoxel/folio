@@ -23,92 +23,134 @@ key_files:
 
 ## AD-13. Charts are ECharts behind chart models
 
-_Decision._ The four chart types (donut, stacked bar, column bars, diverging bars) are drawn with ECharts (Apache-2.0, SVG renderer). A chart model feeds each chart with series data, colours taken from the design tokens, and click events for drill-down (A1.6). Rendering is replaceable without touching the chart models.
+_Status._ Not built; it comes with [Reporting](../../plans/reporting.md), milestone 2.
 
-- Every chart has a keyboard-reachable equivalent: legend rows are real buttons that open the matching transactions, and the same numbers appear in a table beside the chart.
-- ECharts' own generated accessibility label read raw integer cents in the selection slice, so it stays off in favour of our own label.
-- The build tree-shakes ECharts, so each component the charts use (title, legend, tooltip and so on) is registered explicitly.
+_Decision._ The four chart types (donut, stacked bar, column bars, diverging bars) are drawn with ECharts (Apache-2.0, SVG renderer). A chart model holds everything a chart shows, so the renderer can be replaced without touching it:
+
+```mermaid
+flowchart LR
+  data["Monthly results"] -.-> model["Chart model<br/>series, colours,<br/>drill-down filters"]
+  tokens["Design tokens"] -.-> model
+  model -.-> chart["ECharts (SVG)"]
+  model -.-> table["Table with the<br/>same numbers"]
+  model -.-> legend["Legend rows,<br/>real buttons"]
+  chart -.->|"click"| tx["Transactions page,<br/>filtered (A1.6)"]
+  legend -.-> tx
+```
+
+- The table and the legend are every chart's keyboard-reachable equivalent.
+- ECharts' own accessibility label stays off in favour of ours: in the selection slice it read raw integer cents.
 - Money reaches ECharts as integer cents and is formatted from integers, never through a float.
-
-_More chart types are available._ ECharts has about twenty built-in series types, including line, bar, pie and donut, scatter, heatmap, candlestick, radar, funnel, gauge, treemap, sunburst, sankey and calendar. The [example gallery](https://echarts.apache.org/examples/en/index.html) shows them all with their source, and the [feature overview](https://echarts.apache.org/en/feature.html) lists the types. The net worth history (N1.7) and category trends are natural line or area charts. Adding a type means adding a chart model and a legend or table equivalent, not changing the rest.
+- The build tree-shakes ECharts, so each component a chart uses (title, legend, tooltip) is registered explicitly.
+- A new chart type is a new chart model with its table or legend; ECharts already has the [series types](https://echarts.apache.org/en/feature.html) we are likely to want.
 
 _Alternatives kept in reserve_ (all MIT or ISC): Recharts, visx, Chart.js, Observable Plot. ECharts releases slowly (one release in six months at the 2026-11-12 check), which the chart-model boundary makes tolerable.
 
 ## AD-14. Package layout, UI state and testing
 
-_Decision._ The repository is a workspace of packages (the scaffold plan names the tooling): `core` (all domain logic, never imports Node, the DOM, React or Electron), `host-api` (the interfaces from AD-19 and a mock), `renderer` (React screens, chart models, app components), and the `desktop` app that holds the Electron main process. A read-only `web` app comes later. Layers inside `core` are folders (`domain`, `commands`, `persistence` and so on), not extra packages. _Modules._ The domain model is laid out by module, `core/src/shared/` (always on) and `core/src/modules/<name>/`, with the existing layer folders beside them. dependency-cruiser fails a module that imports another module's internals, and the shared core importing any module.
+_Decision._ The repository is a workspace of packages ([04_solution_strategy.md](04_solution_strategy.md#solution-structure) shows them and which may import which). Layers inside `core` (`domain`, `commands`, `file` and so on) are folders, not extra packages. The domain model is laid out by module: `core/src/shared/` is always on, and each module has `core/src/modules/<name>/` ([09_04_modules.md](09_04_modules.md)).
 
-UI state lives in a core store that components read through `useSyncExternalStore`. Components stay thin: when logic needs more than a trivial test, it belongs in `core` or in a small pure module in the renderer, and is unit tested.
+_UI state_ lives in a store that components read through `useSyncExternalStore`. Components stay thin: logic that needs more than a trivial test belongs in `core` or in a small pure module in the renderer, and is unit tested.
 
-Tests come in four kinds, each runnable on its own. The most expensive resource a test touches decides its kind, not how much code it covers.
+_Tests_ come in four kinds, defined in [project-standards.md](../../project-standards.md#kinds). What a test touches decides its kind, not its folder or how much it covers.
 
-| Kind         | Rule                                                                                                                                                                                                                         | Where                                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit         | One process, deterministic. No real file system, network, Electron or browser engine; time comes from the injected `Clock`. A simulated DOM is allowed for component tests; several real modules may work together in memory | `*.test.ts` next to the code it tests, wherever that is outside the folders of the other kinds (`*.test.tsx` for component tests), run by Vitest |
-| Integration  | One machine: real temporary folders, the real host adapter, a real browser engine for the renderer, loopback                                                                                                                 | `tests/integration/`, Vitest                                                                                                                     |
-| Architecture | Structural rules of the codebase itself (fitness functions): package boundaries, where Fluent may appear, test placement and naming                                                                                          | `tests/architecture/`, dependency-cruiser and Vitest                                                                                             |
-| End-to-end   | The packaged app on a real OS window, driven by Playwright (AD-16)                                                                                                                                                           | `tests/e2e/`, Playwright                                                                                                                         |
+- _A unit test is any test file outside the other kinds' folders_, so a new folder of helpers needs no rule change. `tests/architecture/support/test-kinds.ts` holds the definition; Vitest and the placement check read it, and a test keeps the dependency-cruiser copy in step.
+- _Unit tests sit next to the code they test_, so they are easy to find, move or go with their module, and keep imports short. The cost is a rule that keeps test files out of builds. The other kinds span packages or need a real environment, so they live under `tests/<kind>/`. _Rejected:_ a mirrored `tests/unit/` tree, which works as well but has longer paths and two trees that can drift apart.
 
-- _Techniques are not kinds._ Property-based tests (fast-check), snapshot tests and committed sample `.folio` files (format-compatibility checks) go in whichever kind their resources put them in, usually unit. Product rules such as "a locked month never changes" are ordinary unit or integration tests.
-- _What makes a test a unit test._ What it touches, not which folder it is in. A test file outside the folders of the other kinds is a unit test and sits next to the module it tests, so a new folder of helpers needs no rule change. The definition is in `tests/architecture/support/test-kinds.ts`, which the Vitest unit project and the placement check read; an architecture test keeps the dependency-cruiser copy in step with it. A unit test that directly imports a Node module reaching the real file system, network or other processes fails the check below. Anything subtler (a global `fetch`, a helper that does the I/O for it) stays a review check.
-- _Why unit tests sit next to the code._ The ai-foundation JavaScript standard colocates tests. A test is easy to find, and moves or is deleted with the module it covers, and imports stay short. The cost is a rule that keeps test files out of builds and packages, and an architecture check that keeps them from importing the wrong things. The other kinds live under `tests/<kind>/` because they span packages or need a real environment. A mirrored `tests/unit/` tree is equally workable: it keeps every kind in one place, at the price of longer paths and two trees that can drift apart.
-- _Enforcement._ dependency-cruiser rules check that `core` imports nothing from Node, the DOM, React or Electron; that the renderer never imports Electron or Node; that the main process never imports React; that Fluent UI is imported only under `renderer/src/ui/fluent/`; and that unit tests import neither Electron nor Playwright nor a Node module that reaches the real file system, network or other processes. An architecture test checks that each test file sits in the right place and that tests follow the three-level naming shape (`describe` the subject, `describe` the condition, `it` the expected result). CI runs architecture tests first because they are the cheapest.
-- _Module boundaries._ Only a startup list and the core's `index.ts` import from a `modules/` folder, in `core` and in the renderer ([09_04_modules.md](09_04_modules.md)); inside `core`, `shared/` never does at all, and a module under `modules/<name>/` imports another module only through that module's `published.ts`. Fixture trees under `tests/architecture/fixtures` hold a deliberate violation of every rule in `.dependency-cruiser.cjs`, and a test fails when a rule has none, so a new rule cannot ship unproven.
-- _Later options._ Tagging tests within a kind (slow, visual or quarantined) is left open and not set up. Performance and stress testing are a separate initiative; they may use this setup.
+_Enforcement._ Architecture tests run first in CI, because they are the cheapest.
 
-_Consequences._ One language across domain, UI, host and tests, which is what lets the same core run in the desktop app, a Node tool and a browser.
+| Rule                                                                                                                                                 | Checked by                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `core` imports nothing from Node, React, Electron, the DOM or another workspace package; the renderer no Electron or Node; the main process no React | dependency-cruiser; the DOM by the type checker              |
+| Fluent UI is imported only under `renderer/src/ui/fluent/`                                                                                           | dependency-cruiser                                           |
+| Only a startup list and the core's `index.ts` import from `modules/`; `shared/` never does; a module reads another only through its `published.ts`   | dependency-cruiser                                           |
+| Unit tests import no Electron, Playwright or Node module that reaches the real file system, network or processes                                     | dependency-cruiser; subtler I/O (a global `fetch`) in review |
+| Each test file is in the right place and named in three levels                                                                                       | An architecture test                                         |
+| Every rule in `.dependency-cruiser.cjs` has a fixture that breaks it, so no rule ships unproven                                                      | An architecture test                                         |
+
+_Consequences._ One language covers domain, UI, host and tests, so the same core runs in the desktop app, a Node test and a browser.
 
 ## AD-15. The design system is Fluent UI React v9 behind app components
 
-_Context._ Fluent UI React v9 matches the prototype's look, is maintained by Microsoft (908 commits by 65 authors in the 12 months to November 2026) and ships the components the design needs. A design system still changes faster than a domain, and replaceable presentation is a quality goal.
+_Context._ Fluent UI React v9 matches the prototype's look, is maintained by Microsoft (908 commits by 65 authors in the 12 months to November 2026) and has the components the design needs. A design system still changes faster than a domain, and replaceable presentation is a quality goal.
 
-_Decision._ Use `@fluentui/react-components` v9 with its light and dark themes and the brand ramp set around the prototype's accent (#0078D4), and contain it:
+_Decision._ Use `@fluentui/react-components` v9 with its light and dark themes and a brand ramp around the prototype's accent (#0078D4), and contain it:
 
-1. Screens use colours, spacing and type only through Fluent tokens, never hard-coded values (for example text-primary is `tokens.colorNeutralForeground1`, card-bg `tokens.colorNeutralBackground1` with a `tokens.colorNeutralStroke2` border, divider `tokens.colorNeutralStroke2`; the exact names are verified against the pinned version). App tokens exist only where the prototype adds its own, such as the status backgrounds.
-2. One theme module sets the themes, the accent and the app tokens, and follows the system theme unless the user chose light or dark (H1.9). Styles never go on `FluentProvider` itself: Fluent copies a provider's class name onto the portal element that holds menus and dropdown lists, so a full-height background there covers the page and swallows every click. For the same reason a style hook must not run in the component that renders the style provider: it would use the default style engine, whose style elements carry no CSP nonce (AD-18) and are blocked.
-3. Fluent components reach screens through app components under `renderer/src/ui/fluent/`: the shell, dialogs, banners, icons, tables and form controls. Screens import those, not Fluent.
-4. No Fluent import appears outside `renderer/src/ui/fluent/`. An architecture test enforces this.
-5. Charts read colours from the same tokens and redraw on theme change.
+1. Fluent is imported only under `renderer/src/ui/fluent/`. Screens use the app components there: the shell, dialogs, banners, icons, tables and form controls. An architecture test enforces this.
+2. Colours, spacing and type come only from Fluent tokens, never hard-coded. App tokens exist only where the prototype adds its own, such as status backgrounds.
+3. One theme module sets the themes, the accent and the app tokens, and follows the system theme unless the person chose light or dark (H1.9). Charts read the same tokens and redraw on a theme change.
 
-_The Settings page._ The page shows this computer's settings always and, while a budget is open, the sections of the modules it has on, in between. A plan that adds settings to a module registers a section with the UI host (`addSettingsSection`, 09.04); a section kept in the budget gets the model, the id source and a function that runs a command (`settings/settings-section.ts`).
+_Two traps in the root component:_
 
-_Component mapping._ The prototype's controls map to Fluent UI React v9 components as follows.
+- Never put styles on `FluentProvider`. Fluent copies its class name onto the element that holds menus and dropdown lists, so a full-height background there covers the page and swallows every click.
+- Never run a style hook in the component that renders the style provider. It would use the default style engine, whose style elements carry no CSP nonce and are blocked (AD-18).
 
-| Prototype                                                       | Fluent UI React v9                                                                                                                                        |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NavigationView                                                  | `NavDrawer` with nav items and a footer item                                                                                                              |
-| Button (standard, accent)                                       | `Button`, `appearance="primary"` for the primary action                                                                                                   |
-| ComboBox (month, filters, provider)                             | `Dropdown`, or `Combobox` where typing helps                                                                                                              |
-| TextBox (search, notes, forms)                                  | `Input`, `Textarea`                                                                                                                                       |
-| ToggleSwitch (Full pass, month-end analysis, auto-open)         | `Switch`                                                                                                                                                  |
-| ToggleButton (tabs and segment choices)                         | `ToggleButton`, or `TabList` where it is a real tab                                                                                                       |
-| InfoBar (status banners, toasts, warnings)                      | `MessageBar`                                                                                                                                              |
-| Dialogs (new file, import, reopen confirmation)                 | `Dialog`                                                                                                                                                  |
-| Cards, tiles                                                    | `Card`, or a container styled with card tokens                                                                                                            |
-| Tables                                                          | Fluent `Table` markup with TanStack Virtual (Transactions, close balances, import preview); `DataTable` and `ItemTable` without it for Accounts and setup |
-| Charts (donuts, money in vs out, category bars, net worth bars) | ECharts behind chart models (AD-13)                                                                                                                       |
+_The Settings page_ always shows this computer's settings. While a budget is open, it also shows the sections of the modules that are on. A module registers a section with `addSettingsSection` ([09_04_modules.md](09_04_modules.md)); a section kept in the budget gets the model, the id source and a function that runs a command.
 
-_Buttons._ Buttons with the same job look the same everywhere. `ActionButton` (`ui/fluent/action-button.tsx`) takes a `kind` (add, save, cancel, close, back, next, finish, delete) that fixes its appearance and icon; a button with no shared job must name an icon. Every text button therefore carries an icon beside its label, before it except Next's arrow, which follows it. A view has at most one filled (primary) button. In the setup dialog it is Next, or Finish on the last step, on every step; Add and Save are outlined everywhere and marked by their icon. Where a well-known icon says it alone, as on a list row's edit and remove, `IconButton` (`ui/fluent/icon-button.tsx`) shows only the icon, and its tooltip is its accessible name.
+_Component mapping,_ from the prototype to Fluent UI React v9:
 
-_Tables._ Fluent's `Table` supplies the markup and TanStack Virtual (MIT, founder-led) supplies row virtualization for the 10,000-row grids; sorting, selection and the side details panel are ours. Editing happens in side panels, not in cells. The grid exposes `grid`, `row`, `gridcell` and `columnheader` roles with `aria-rowcount`, `aria-rowindex`, `aria-selected` and `aria-sort`; the focusable element is the scroll container and arrow keys move row selection. That is not a fully compliant ARIA grid. Screen-reader polish is a later initiative, and until then rows have accessible names and every control has a stable `data-testid` for test tooling. _Accounts_ is the exception: a household has tens of accounts, so its list is the app's `DataTable` (`ui/fluent/data-table.tsx`), a plain `table` with no virtualization, no grid roles and no row selection, where each row is opened by the real button in its first cell (S1.16). The setup dialog's accounts use `ItemTable` (`ui/fluent/item-table.tsx`), the same plain table with icon edit and remove buttons at the end of each row and a badge on the row being edited; both share their header styles (`ui/fluent/table-styles.ts`). The import preview and the Transfers view can have thousands of rows with no selection, so they use `VirtualTable` (`ui/fluent/virtual-table.tsx`): a plain `table` with `aria-rowcount` and `aria-rowindex` that draws only the rows in view, measures each since a row's reasons can take several lines, and takes focus itself so the arrow and page keys scroll it. A row can end in labelled buttons (`CellActions`); each has the item in its accessible name (`accessibleName` of `ActionButton`), since the visible labels repeat on every row.
+| Prototype                                               | Fluent UI React v9                                  |
+| ------------------------------------------------------- | --------------------------------------------------- |
+| NavigationView                                          | `NavDrawer` with nav items and a footer item        |
+| Button (standard, accent)                               | `Button`, `appearance="primary"` for the main one   |
+| ComboBox (month, filters, provider)                     | `Dropdown`, or `Combobox` where typing helps        |
+| TextBox (search, notes, forms)                          | `Input`, `Textarea`                                 |
+| ToggleSwitch (Full pass, month-end analysis, auto-open) | `Switch`                                            |
+| ToggleButton (tabs and segment choices)                 | `ToggleButton`, or `TabList` where it is a real tab |
+| InfoBar (status banners, toasts, warnings)              | `MessageBar`                                        |
+| Dialogs (new file, import, reopen confirmation)         | `Dialog`                                            |
+| Cards, tiles                                            | `Card`, or a container styled with card tokens      |
+| Tables                                                  | Fluent `Table` markup; see below                    |
+| Charts                                                  | ECharts behind chart models (AD-13)                 |
+
+_Buttons._ Buttons with the same job look the same everywhere: `ActionButton` takes a `kind` that fixes its appearance and icon, and a button with no shared job must name an icon. When to use which button is in [project-standards.md](../../project-standards.md#ui-design).
+
+_Tables._ Fluent supplies the markup. TanStack Virtual (MIT, founder-led) draws only the rows in view where there can be thousands.
+
+| Table                      | For                                                                                                         | Behaviour                                                                                                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DataTable`                | Tens of rows that open something (Accounts)                                                                 | A plain table; the real button in the first cell opens the row (S1.16)                                                                                                                                          |
+| `ItemTable`                | Items being entered (setup)                                                                                 | A plain table with edit and remove buttons on each row, and a badge on the row being edited                                                                                                                     |
+| `VirtualTable`             | Thousands of rows, no selection (import preview, Transfers)                                                 | Sets `aria-rowcount` and `aria-rowindex`, measures each row, and takes focus itself so the arrow and page keys scroll it. A repeated row button names its item in its accessible name                           |
+| Transactions grid, planned | About 10,000 rows with sorting and selection ([categorization](../../plans/categorization.md), milestone 4) | `grid`, `row`, `gridcell` and `columnheader` roles; the scroll container takes focus and the arrow keys move the selection. Editing happens in a side panel, not in cells. Not a fully compliant ARIA grid (R6) |
+
+In every table, rows have accessible names. Every control in the app has a stable `data-testid`. Screen-reader behaviour is not polished (R6).
 
 _Revisit when_ a design review prefers another system, or Fluent UI's maintenance changes. The change stays inside `renderer/src/ui/fluent/`.
 
 ## AD-21. Layouts are chosen by form-factor profile and width class
 
-_Context._ The app must look right at any window width and shape, ultrawide included, and the web, tablet and phone builds (AD-17, AD-19) will want layouts of their own. A layout tied to one aspect ratio, or to breakpoints scattered through screens, would have to be rewritten for each.
+_Context._ The app must look right at any window width and shape, ultrawide included, and other form factors may want layouts of their own. A layout tied to one aspect ratio, or to breakpoints scattered through screens, would have to be rewritten for each.
 
 _Decision._ Two independent inputs choose the layout, and screens know neither.
 
-1. _Form-factor profile and input style come from the host._ `HostInfo` carries `formFactor` (`desktop`, `web`, `tablet`, `phone`) and `input` (`pointer` fine or coarse, `hover` yes or no) next to the platform (AD-19). They are read once at mount and never guessed from the window width. A browser host reads the `pointer` and `hover` media queries in its adapter; the renderer never does.
-2. _The width class is computed in one place._ `compact`, `medium`, `regular`, `wide`, `ultrawide`, with their thresholds in one table (`layout/width-class.ts`; in CSS pixels: 0, 600, 900, 1600, 2560). Regular starts at the minimum window width, so the narrower classes appear only when the area is smaller than a window or zoomed. `LayoutProvider` measures the width of its own root element (not `window.innerWidth`, so a split view or an embedding behaves like a window) and keeps only the class in state.
-3. _A layout is a registry lookup._ `(profile, width class)` gives a `LayoutDefinition`: the navigation form (`leftPane` or `drawer`), what the top bar shows and what moves to an overflow menu, and the content column rules (maximum width, padding step). Each profile lists only the classes it needs. The lookup takes the class itself, then the nearest narrower class the profile defines, then the profile's default, then the same for desktop; a profile with no entry uses desktop. The nearest-narrower step refines the first agreed rule (class, profile default, desktop), which sent ultrawide to the regular layout, narrower than wide.
-4. _Input style is not a width matter._ Touch target size (`TARGET_SIZE_PX`: 32 for a pointer, 44 for touch) and whether controls may rely on hover come from `interactionFor(input)`, so a desktop window dragged narrow keeps pointer targets and a tablet at desktop width keeps touch targets. The registry never carries them.
-5. _Screens describe content, shells arrange it._ Only `renderer/src/ui/fluent/` shells and page layouts decide positions and widths. Two checks enforce it: a dependency-cruiser rule keeps `screens/` from importing the layout modules or the layout hook, and a source check fails a screen that contains a media query, `matchMedia`, a width read, a resize observer, `formFactor`, a class name or an inline style.
-6. _Placement._ The profile, width-class, registry and resolver logic is pure and unit tested in `renderer/src/layout/`, and imports no React, Fluent or DOM (checked). The React glue is `app/layout-context.tsx`. The Fluent shell (`app-shell.tsx`, one component whose navigation form follows the layout, so the page keeps its place in the tree and its state, such as an open dialog, survives a resize across a threshold), the content region and the compact top bar stay under `ui/fluent/` (AD-15). There is one bundle; code-splitting per profile is a later option, because a profile is a registry entry.
+```mermaid
+flowchart TD
+  host["Host: form factor<br/>(desktop, web, tablet, phone)"] --> q1
+  width["Width of the app's own<br/>root element"] --> wclass["Width class"]
+  wclass --> q1{"Does the profile list<br/>this class or a<br/>narrower one?"}
+  q1 -- yes --> near["The nearest one"]
+  q1 -- no --> def["The profile's default"]
+  near --> layout["Layout: navigation form,<br/>top bar, content column"]
+  def --> layout
+  input["Host: input style<br/>(pointer, hover)"] --> touch["Target size and<br/>hover rules"]
+```
 
-_Desktop layouts now._ Compact and medium: a drawer opened from a top bar button (it closes after a page is chosen, on Escape and on the backdrop, and returns focus to the button), the menu entries and commands in an overflow menu, the month picker on its own row, full-width content. Regular: the left pane, the full top bar, a 1240 px column. Wide and ultrawide: the same with a 1440 px column. Tablet and phone have no entries yet and use the desktop layouts; adding one is a registry entry plus its shell variants.
+A profile with no layouts of its own uses desktop's. Only desktop has any today:
+
+| Width class     | Starts at (CSS px) | Desktop layout                                                                                                      |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Compact, medium | 0, 600             | A drawer opened from the top bar, commands in an overflow menu, the month picker on its own row, full-width content |
+| Regular         | 900                | The left pane, the full top bar, a 1240 px column                                                                   |
+| Wide, ultrawide | 1600, 2560         | The same with a 1440 px column                                                                                      |
+
+- _Width is measured in one place_, on the app's own root element rather than the window, so a split view or an embedding counts like a window. Regular starts at the minimum window width, so the narrower classes appear only when zoomed or embedded.
+- _Form factor and input style are read once from the host_ (`HostInfo`, AD-19), never guessed from the width.
+- _Input style is not a width matter._ Targets are 32 px for a pointer and 44 px for touch, so a narrow desktop window keeps pointer targets and a wide tablet keeps touch targets. No control uses the hover rule yet.
+- _Screens describe content, shells arrange it._ dependency-cruiser keeps `screens/` from importing the layout modules, and a source check fails a screen with a media query, a width read, a class name or an inline style.
+- _The lookup is pure_ and unit tested in `renderer/src/layout/`, with no React, Fluent or DOM (checked).
+- _The shell is one component_ whose navigation form follows the layout, so an open dialog or other page state survives a resize across a threshold.
 
 _Alternatives rejected._ Detecting the profile from the window width fails for a phone in landscape or a desktop window made narrow. Breakpoints inside screens spread layout across every page. CSS media queries alone cannot change the navigation form or the top bar's content.
 
-_Consequences._ At ultrawide widths the column stays centred with empty space beside it; using the width (a details panel beside a table, say) is for screens that have such content. The input style is fixed at mount; a host whose input can change at run time needs a change subscription, added with the first such host. A hover-free rule exists in `interactionFor` but no control uses it yet. The integration matrix covers every profile at every width class, with device emulation for tablet and phone, and must get a table per profile once a profile has its own entries.
+_Consequences._ On ultrawide screens the column stays centred with empty space beside it. A host whose input can change while running needs a change subscription. The integration tests cover every profile at every width class; a profile that gets its own layouts needs its own table there.

@@ -19,7 +19,7 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 | H    | [App shell and settings](plans/app-shell-and-settings.md)             | Undo, save state, start screen, Settings page, backups                                              | Milestone 2 of 6 built              |
 | N    | [Net worth](plans/net-worth.md)                                       | Balances, free-form entries, setup step, close integration, Net worth page                          | Not started                         |
 | D    | [Product docs site](plans/product-docs-site.md)                       | Screenshots in PRs, a docs site with product pages and how-tos, which replace the PRDs              | Milestone 1 partly built            |
-| G    | [Architecture docs refresh](plans/architecture-docs-refresh.md)       | Diagrams and shorter text in every arc42 doc                                                        | Milestones 1 to 3 of 4 in review    |
+| G    | [Architecture docs refresh](plans/architecture-docs-refresh.md)       | Diagrams and shorter text in every arc42 doc                                                        | Milestones 1 to 4 in review         |
 | L    | [Diagnostic logging](plans/logging.md)                                | Safe stack traces, log file, uncaught errors, private fields, unredacted switch, diagnostic details | Milestones 1 to 6 of 7 done         |
 | K    | [Numbers beyond cents](plans/numbers-beyond-cents.md)                 | Rates, quantities, unit prices and projection maths for Investments and Retirement                  | Approved, not scheduled (see Later) |
 | F    | [Modular file foundation](plans/modular-file-foundation.md)           | Module manifest and carry rule, parts by module, account split, observations, module registry       | Done                                |
@@ -73,24 +73,24 @@ The top row is next.
 
 No feature before N waits for these, so any that is ready can fill a gap.
 
-| #   | Milestone | What                                                                                  | Status                 | Needs                    | In parallel with                                |
-| --- | --------- | ------------------------------------------------------------------------------------- | ---------------------- | ------------------------ | ----------------------------------------------- |
-| 1   | E-M4      | Test layers: domain scenarios, screenshot baselines, the early-attach test            | **Ready**              | –                        | Anything except E-M5 and S-M8                   |
-| 2   | E-M6      | Household install experience                                                          | **Ready**              | –                        | Anything                                        |
-| 3   | R-M1      | Harness and launch scenario                                                           | **Ready**              | –                        | Anything outside R                              |
-| 4   | R-M2      | Screenshot comparison and baselines                                                   | Waiting                | R-M1                     | Anything outside R                              |
-| 5   | R-M3      | File and import scenarios                                                             | Waiting                | R-M2                     | Anything outside R                              |
-| 6   | R-M4      | Dialogs and focus                                                                     | Waiting                | R-M3                     | Anything outside R                              |
-| 7   | R-M5      | Dependabot gating                                                                     | Waiting                | R-M4                     | Anything outside R                              |
-| 8   | S-M8      | Records and documents                                                                 | Waiting                | E-M4                     | Anything except N                               |
-| 9   | I-M7      | Records and documents                                                                 | **Ready**              | –                        | Anything except N                               |
-| 10  | T-M6      | Records and documents                                                                 | **Ready**              | –                        | Anything except N                               |
-| 11  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3               | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
-| 12  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                        | Anything outside D                              |
-| 13  | D-M2      | Site and knowledge base scaffold                                                      | Waiting                | D-M1                     | Anything outside D                              |
-| 14  | D-M3      | Replace each area's PRD with product docs                                             | Waiting                | D-M2, area plan `Done`   | Anything outside D                              |
-| 15  | G-M4      | UI, testing, privacy and logging docs                                                 | Waiting                | G-M1 to G-M3 (in review) | Anything                                        |
-| 16  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                        | Anything                                        |
+| #   | Milestone | What                                                                                  | Status                 | Needs                  | In parallel with                                |
+| --- | --------- | ------------------------------------------------------------------------------------- | ---------------------- | ---------------------- | ----------------------------------------------- |
+| 1   | E-M4      | Test layers: domain scenarios, screenshot baselines, the early-attach test            | **Ready**              | –                      | Anything except E-M5 and S-M8                   |
+| 2   | E-M6      | Household install experience                                                          | **Ready**              | –                      | Anything                                        |
+| 3   | R-M1      | Harness and launch scenario                                                           | **Ready**              | –                      | Anything outside R                              |
+| 4   | R-M2      | Screenshot comparison and baselines                                                   | Waiting                | R-M1                   | Anything outside R                              |
+| 5   | R-M3      | File and import scenarios                                                             | Waiting                | R-M2                   | Anything outside R                              |
+| 6   | R-M4      | Dialogs and focus                                                                     | Waiting                | R-M3                   | Anything outside R                              |
+| 7   | R-M5      | Dependabot gating                                                                     | Waiting                | R-M4                   | Anything outside R                              |
+| 8   | S-M8      | Records and documents                                                                 | Waiting                | E-M4                   | Anything except N                               |
+| 9   | I-M7      | Records and documents                                                                 | **Ready**              | –                      | Anything except N                               |
+| 10  | T-M6      | Records and documents                                                                 | **Ready**              | –                      | Anything except N                               |
+| 11  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3             | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
+| 12  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                      | Anything outside D                              |
+| 13  | D-M2      | Site and knowledge base scaffold                                                      | Waiting                | D-M1                   | Anything outside D                              |
+| 14  | D-M3      | Replace each area's PRD with product docs                                             | Waiting                | D-M2, area plan `Done` | Anything outside D                              |
+| 15  | G-M4      | UI, testing, privacy and logging docs                                                 | In review              | –                      | Anything                                        |
+| 16  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                      | Anything                                        |
 
 ## Later
 
@@ -101,7 +101,7 @@ No feature before N waits for these, so any that is ready can fill a gap.
 - Printable month summary and CSV export.
 - Optional file password and encryption.
 - Opt-in online merchant lookup, after research on which service, if any.
-- Linux desktop, best effort after Windows and macOS.
+- Linux desktop, best effort after Windows and macOS. Known so far: a `.deb` first, whose install script adds the AppArmor profile the Chromium sandbox needs on Ubuntu 24.04 and later; an AppImage only as a second format, because it runs without the sandbox there; a CI job that launches the package without `--no-sandbox`; and tests on X11, Wayland and real GPUs.
 - Read-only web app, after the desktop core; the web check in the Electron foundations plan decides how much of the renderer carries over.
 - Server backend for the budget data instead of a local file: opt-in and household-controlled.
 - Phone app, not required.
