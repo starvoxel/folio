@@ -20,46 +20,20 @@ _Context._ With AD-1, a database's strengths (querying while working, incrementa
 
 _Decision._ A budget file uses the `.folio` extension and is a zip container, like `.docx`. Small structured parts are JSON. Long lists of independent records are JSONL, one record per line: it can be streamed and gives readable diffs, and a damaged line loses one record, not the whole part.
 
-```mermaid
-classDiagram
-    direction LR
-    class Folio[".folio (zip)"]
-    class Manifest["manifest.json"] {
-        container version
-        app version
-        module versions
-        checksum and kind of each part
-    }
-    class Summary["summary.json"] {
-        what the start screen shows
-    }
-    class Shared["shared/"] {
-        settings, accounts
-        observations, JSONL
-        months, carried
-        audit, JSONL, carried
-    }
-    class Household["household/"] {
-        account-settings, preferences
-        categories, rules
-        transactions, JSONL
-        transfers, JSONL
-    }
-    class NetWorth["networth/"] {
-        networth, carried
-    }
-    class Unknown["another module's folder"] {
-        kept as exact bytes
-    }
-    Folio *-- "1" Manifest
-    Folio *-- "1" Summary
-    Folio *-- "1" Shared
-    Folio *-- "0..1" Household
-    Folio *-- "0..1" NetWorth
-    Folio *-- "0..*" Unknown
-```
+The zip holds these files:
 
-A part marked carried is one whose plan has not landed: it is checked only as a list or object, kept unread and written back as it was, so a file saved by this version loses nothing a later one wrote. Each module declares its own parts and schemas; which modules a file holds, and how an unknown one is kept, are in [09_04_modules.md](09_04_modules.md).
+| Where                   | Files                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Top level               | `manifest.json`: the versions of the container, the app and each module, and the checksum and kind of each part       |
+|                         | `summary.json`: what the start screen shows                                                                           |
+| `shared/`               | `settings.json`, `accounts.json`, `observations.jsonl`, `months.json`\*, `audit.jsonl`\*                              |
+| `household/`            | `account-settings.json`, `preferences.json`, `categories.json`, `rules.json`, `transactions.jsonl`, `transfers.jsonl` |
+| `networth/`             | `networth.json`\*                                                                                                     |
+| Another module's folder | Files of a module this app does not know, kept as exact bytes                                                         |
+
+\* This version does not use the file yet. It checks only that it holds a list (or, in a `.jsonl` file, one object per line) and writes the contents back on save, so nothing a later version stored is lost.
+
+Each module declares its own files and schemas. Which modules a budget holds, and how an unknown one is kept, are in [09_04_modules.md](09_04_modules.md).
 
 _Opening._ Parsed JSON is untrusted input, so every part is checked against a schema on the way in. `encodeFolio` and `decodeFolio` are bytes in, bytes out, with no file I/O. Decoding returns a typed failure instead of throwing, and a failure names a part, a path or a version, never a value:
 
