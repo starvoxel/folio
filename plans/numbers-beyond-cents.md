@@ -8,7 +8,7 @@
 
 ## Goal
 
-Give the Investments and Retirement modules (PRD "Later") the numeric types they need without weakening `Money`. `Money` (AD-7) is a safe integer count of cents with add, subtract, negate and sum only. Investments need sub-cent unit prices, fractional units and money multiplied by a rate or a quantity; the retirement calculator needs percentages, decimals and powers with non-integer exponents. None of these fits integer cents, and without a plan each module would invent its own float arithmetic, which AD-7 and risk R8 exist to prevent.
+Give the Investments and Retirement modules (PRD "Later") the numeric types they need without weakening `Money`. `Money` (AD-7) is a safe integer count of cents with add, subtract, negate and sum only. Investments need sub-cent unit prices, fractional units and money multiplied by a rate or a quantity; the retirement calculator needs percentages, decimals and powers with non-integer exponents. None of these fits integer cents, and without a plan each module would invent its own float arithmetic, which AD-7 exists to prevent.
 
 ## What the current model can and cannot do
 
@@ -25,12 +25,12 @@ Give the Investments and Retirement modules (PRD "Later") the numeric types they
 
 ## Scope
 
-- In: a decimal library wrapped in one module we own; `Rate`, `Quantity` and `UnitPrice` built on it; multiply, divide and allocate for `Money` with a named rounding rule; projection maths (powers, `exp`, `ln`) with one rounding boundary back to `Money`; lint and boundary guards; AD-7, the currency constraint and R8 updated.
+- In: a decimal library wrapped in one module we own; `Rate`, `Quantity` and `UnitPrice` built on it; multiply, divide and allocate for `Money` with a named rounding rule; projection maths (powers, `exp`, `ln`) with one rounding boundary back to `Money`; lint and boundary guards; AD-7 and the currency constraint updated.
 - Out: the Investments and Retirement modules themselves (each gets its own PRD and plan); tax rules (TFSA, RRSP and FHSA room); more than one currency (Not planned); changing how `Money` is stored.
 
 ## Approach
 
-`Money` stays whole cents; everything beyond cents uses a decimal library (Decisions 1). The comparison is in [decimal-library-comparison.md](../knowledge/research/decimal-library-comparison.md). Affected arc42 sections: 02 (currency constraint, dependencies), 09_01 (AD-7), 09_08 (module boundaries), 11 (R8, R9).
+`Money` stays whole cents; everything beyond cents uses a decimal library (Decisions 1). The comparison is in [decimal-library-comparison.md](../knowledge/research/decimal-library-comparison.md). Affected arc42 sections: 02 (currency constraint, dependencies), 09_01 (AD-7), 09_08 (module boundaries).
 
 1. _One wrapper module owns the library._ `packages/core/src/domain/decimal.ts` is the only file that imports it. It builds a private configured instance (decimal.js: `Decimal.clone`, never the global `Decimal.set`), so no other code or dependency can change precision or rounding underneath us. Nothing outside the wrapper sees the library's type.
 2. _Branded types on top._ `Rate`, `Quantity` and `UnitPrice` are branded wrapper values with parse, format and schemas. Inputs are strings only, never JS numbers, using the same strict grammar as `parseMoney`.
