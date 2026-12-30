@@ -72,7 +72,7 @@ The renderer creates, opens and saves through one `FileSession`, which wraps the
 _Opening._ The session does this today; the screens that call it are planned ([app shell plan](../../plans/app-shell-and-settings.md)):
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-196px, 21px); } .sectionTitle { transform: translate(-171px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-366px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-341px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-196px, 21px); } .sectionTitle { transform: translate(-171px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-356px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-331px, -15px); }"}}%%
 sequenceDiagram
     participant P as Page (planned)
     participant S as File session
@@ -159,27 +159,27 @@ _Encoding in a worker._ The page sends the transactions in batches and handles w
 While there are unsaved changes or a save is running, the page turns on the close guard, and the main process holds the window's close and the app's quit:
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-201px, 21px); } .sectionTitle { transform: translate(-176px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-294px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-269px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-191px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-166px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-176px, 21px); } .sectionTitle { transform: translate(-151px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-250px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-225px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-114px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-89px, -15px); }"}}%%
 sequenceDiagram
-    actor U as Person
     participant M as Main process
     participant P as Page
-    U->>M: close or quit
+    actor U as Person
+    Note over M: the person closes<br/>or quits
     M->>P: close requested, the close is held
-    P->>P: wait for a running save
+    Note over P: wait for<br/>a running save
     opt still unsaved
         P->>U: Save, Discard or Cancel?
         alt Save
             P->>M: write the file
         else Discard
-            P->>P: drop the model
+            Note over P: drop the model
         else Cancel
             Note over M,P: nothing closes
         end
     end
     opt saved or discarded
         P->>M: quit
-        M->>M: release the locks and exit
+        Note over M: release the locks<br/>and exit
     end
 ```
 
@@ -206,10 +206,9 @@ sequenceDiagram
     participant M as Main process
     participant P as Page
     U->>L: drop files on the window
-    L->>L: ignore a drop a script made
+    Note over L: ignore a drop<br/>a script made
     L->>M: the real paths
-    M->>M: keep absolute .csv paths,<br/>refuse more than 50
-    M->>M: grant them, log the counts
+    Note over M: keep absolute<br/>.csv paths, 50 at most,<br/>then grant and count
     M->>P: onFilesDropped(references)
 ```
 
