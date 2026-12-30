@@ -44,7 +44,7 @@ flowchart LR
 - The build tree-shakes ECharts, so each component a chart uses (title, legend, tooltip) is registered explicitly.
 - A new chart type is a new chart model with its table or legend; ECharts already has the [series types](https://echarts.apache.org/en/feature.html) we are likely to want.
 
-_Alternatives kept in reserve_ (all MIT or ISC): Recharts, visx, Chart.js, Observable Plot. ECharts releases slowly (one release in six months at the 2026-11-12 check), which the chart-model boundary makes tolerable.
+_Alternatives kept in reserve_ (all MIT or ISC): Recharts, visx, Chart.js, Observable Plot. ECharts releases slowly (one release in six months when it was chosen), which the chart-model boundary makes tolerable.
 
 ## AD-14. Package layout, UI state and testing
 

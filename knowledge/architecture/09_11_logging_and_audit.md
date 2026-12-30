@@ -48,7 +48,7 @@ _Money-relevant fields_ are kept before and after; every other kind is recorded 
 
 _Not built yet._ Nothing in the app calls `auditEntryFor`; closing a month writes the first entries ([month-end plan](../../plans/month-end-review-and-locking.md), milestone 3). Until then the file carries the part unread.
 
-_Open._ Which computer made the change is part of the decision, but the app has no machine id, and adding one waits for Jeremy. Retention or compaction is settled when the log is built (R15).
+_Open._ Which computer made the change is part of the decision, but the app has no machine id, and adding one is not decided yet. Retention or compaction is settled when the log is built (R15).
 
 ## Diagnostic logging
 
