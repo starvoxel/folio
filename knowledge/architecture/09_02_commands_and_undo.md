@@ -23,6 +23,7 @@ key_files:
 _Decision._ Every change to the model is a command. Its planner turns it into a change set, and one lock guard refuses a change set that touches a locked month. C1.12, H1.8, I1.11 and T1.11 are therefore one check, not many. A second check inside the domain types is planned ([month-end plan](../../plans/month-end-review-and-locking.md), milestone 1).
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-227px, 21px); } .sectionTitle { transform: translate(-202px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-244px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-219px, -15px); }"}}%%
 sequenceDiagram
   participant caller as Screen or importer
   participant document as Budget document

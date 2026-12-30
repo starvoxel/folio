@@ -72,6 +72,7 @@ The renderer creates, opens and saves through one `FileSession`, which wraps the
 _Opening._ The session does this today; the screens that call it are planned ([app shell plan](../../plans/app-shell-and-settings.md)):
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-196px, 21px); } .sectionTitle { transform: translate(-171px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-366px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-341px, -15px); }"}}%%
 sequenceDiagram
     participant P as Page (planned)
     participant S as File session
@@ -158,6 +159,7 @@ _Encoding in a worker._ The page sends the transactions in batches and handles w
 While there are unsaved changes or a save is running, the page turns on the close guard, and the main process holds the window's close and the app's quit:
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-201px, 21px); } .sectionTitle { transform: translate(-176px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-294px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-269px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-191px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-166px, -15px); }"}}%%
 sequenceDiagram
     actor U as Person
     participant M as Main process
