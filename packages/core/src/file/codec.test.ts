@@ -20,7 +20,12 @@ import { fixedClock } from '../domain/clock.js';
 import { id } from '../domain/id.js';
 import { localDate } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
-import { MAX_TRANSFER_WINDOW_DAYS } from '../modules/household/household-preferences.js';
+import {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  MAX_TRANSFER_WINDOW_DAYS,
+  type HouseholdPreferences,
+} from '../modules/household/household-preferences.js';
+import { DEFAULT_SUSPICIOUS_THRESHOLDS } from '../modules/household/import/suspicious-checks.js';
 import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { createModuleRegistry, type ModuleRegistry } from './module-registry.js';
@@ -39,6 +44,8 @@ import {
   TRANSFER_DESTINATION,
   type TransferDecision,
 } from '../modules/household/transfer-decision.js';
+import { OWN_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { describedAs, inventedRule } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
 // It decodes the file once per byte, about 3 s alone, so a busy machine passes the default 5 s.
@@ -413,18 +420,39 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('rules', () => {
+    const rule = inventedRule(1, [describedAs('grocer')]);
+
+    it('comeBackAsTheyWentIn', async () => {
+      const model = { ...household, rules: [rule] };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.rules).toEqual([rule]);
+    });
+
+    it.each([
+      ['aRepeatedId', [rule, rule]],
+      ['noConditions', [{ ...rule, conditions: [] }]],
+    ])('failNamingThePartFor', async (_, rules) => {
+      const model = { ...household, rules };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(!decoded.ok && decoded.error).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'rules',
+      });
+    });
+  });
+
   describe('carriedParts', () => {
     it('comeBackAsTheyWentIn', async () => {
       const carried = {
-        rules: [{ r: true }],
+        months: [{ m: true }],
         audit: [{ at: 'x' }, { b: [2, 3] }],
       };
       const decoded = await decodeFolio(await encodeFolio(household, { digest, carried }), {
         digest,
       });
       expect(decoded.ok && decoded.value.carried).toEqual({
-        rules: carried.rules,
-        months: [],
+        months: carried.months,
         networth: [],
         audit: carried.audit,
       });
@@ -433,17 +461,23 @@ describe('decodeFolio', () => {
 
   describe('preferences', () => {
     it('comeBackAsTheyWentIn', async () => {
-      const model = { ...household, householdPreferences: { transferWindowDays: 9 } };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
-      expect(decoded.ok && decoded.value.model.householdPreferences).toEqual({
+      const householdPreferences: HouseholdPreferences = {
         transferWindowDays: 9,
-      });
+        suspiciousThresholds: { ...DEFAULT_SUSPICIOUS_THRESHOLDS, repeatCount: 5 },
+        providerProfiles: [OWN_PROFILE],
+      };
+      const model = { ...household, householdPreferences };
+      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      expect(decoded.ok && decoded.value.model.householdPreferences).toEqual(householdPreferences);
     });
 
     it('failNamingThePartWhenTheTransferWindowIsOutOfRange', async () => {
       const model = {
         ...household,
-        householdPreferences: { transferWindowDays: MAX_TRANSFER_WINDOW_DAYS + 1 },
+        householdPreferences: {
+          ...DEFAULT_HOUSEHOLD_PREFERENCES,
+          transferWindowDays: MAX_TRANSFER_WINDOW_DAYS + 1,
+        },
       };
       const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
       expect(!decoded.ok && decoded.error).toMatchObject({

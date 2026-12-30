@@ -17,7 +17,13 @@ import { sumMoney } from '../../domain/money.js';
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
 import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
-import { SUSPICIOUS_CODE, type SuspiciousCode } from './import/suspicious-checks.js';
+import { isOwnProfile, providerProfileSchema } from './import/provider-profile.js';
+import {
+  DEFAULT_SUSPICIOUS_THRESHOLDS,
+  SUSPICIOUS_CODE,
+  thresholdProblems,
+  type SuspiciousCode,
+} from './import/suspicious-checks.js';
 import {
   TRANSFER_DECISION,
   TRANSFER_DESTINATION,
@@ -47,9 +53,28 @@ export const accountSettingsPartSchema = z.array(
   }),
 );
 
+const thresholdsSchema = z
+  .object({
+    largeAmount: moneySchema,
+    largeMultiple: z.number(),
+    repeatCount: z.number(),
+    repeatWindowDays: z.number(),
+    normMultiple: z.number(),
+    normMinRows: z.number(),
+    homeCurrency: z.string(),
+  })
+  .refine((thresholds) => thresholdProblems(thresholds).length === 0, { error: 'Out of range' });
+
+const ownProfileSchema = providerProfileSchema.refine(isOwnProfile, {
+  error: 'Not a profile the household made',
+});
+
 /** The `preferences` part: the household-level settings of the module (AD-11). */
 export const preferencesPartSchema: z.ZodType<HouseholdPreferences> = z.object({
   transferWindowDays: z.number().refine(isTransferWindow, { error: 'Out of range' }),
+  // A file from before these settings has neither.
+  suspiciousThresholds: thresholdsSchema.default(DEFAULT_SUSPICIOUS_THRESHOLDS),
+  providerProfiles: z.array(ownProfileSchema).default([]),
 });
 
 /** The `categories` part: a flat list, each with its parent or null. */

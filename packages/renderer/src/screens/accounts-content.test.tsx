@@ -149,7 +149,7 @@ function show(
         input: { pointer: 'fine', hover: true },
         clock,
         ids: idSource,
-        documents: createDocumentController(createHostSession(host, clock)),
+        documents: createDocumentController(createHostSession(host, clock), []),
       }}
     >
       <Harness initial={model} context={context} ids={idSource} />

@@ -96,6 +96,9 @@ export const FILE_EVENT_KIND = {
   referenceRefused: 'referenceRefused',
   saved: 'saved',
   saveRefused: 'saveRefused',
+  transfersMatched: 'transfersMatched',
+  transferMatchFailed: 'transferMatchFailed',
+  transferRefused: 'transferRefused',
 } as const;
 
 /** What started a save, as the log may say it (H1.6 to H1.6.4). */
@@ -130,6 +133,21 @@ export interface ModuleLog {
   readonly version: number;
 }
 
+/** Why a decision about a transfer was refused, as the log may say it. */
+export const TRANSFER_REFUSAL_REASON = { monthLocked: 'monthLocked' } as const;
+
+/** Why a decision about a transfer was refused. */
+export type TransferRefusalReason =
+  (typeof TRANSFER_REFUSAL_REASON)[keyof typeof TRANSFER_REFUSAL_REASON];
+
+/** What one search for transfers found and how long it took, as the log may say it. */
+export interface TransferMatchLog {
+  readonly suggested: number;
+  /** Matches with a side in a closed month. */
+  readonly locked: number;
+  readonly milliseconds: number;
+}
+
 /**
  * What the file session tells the host to log (AD-10). It is a closed list of facts, never text,
  * names or amounts, so a log line cannot carry financial data whatever the page sends.
@@ -156,6 +174,12 @@ export type FileEvent =
       readonly kind: typeof FILE_EVENT_KIND.saveRefused;
       readonly trigger: SaveTrigger;
       readonly reason: SaveRefusalReason;
+    }
+  | ({ readonly kind: typeof FILE_EVENT_KIND.transfersMatched } & TransferMatchLog)
+  | { readonly kind: typeof FILE_EVENT_KIND.transferMatchFailed }
+  | {
+      readonly kind: typeof FILE_EVENT_KIND.transferRefused;
+      readonly reason: TransferRefusalReason;
     };
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */

@@ -7,6 +7,7 @@
 // ------------------------------
 
 import {
+  BUNDLED_PROFILES,
   FAILURE,
   IMPORT_FAILURE_CODE,
   importAccounts,
@@ -33,10 +34,9 @@ import {
   type ImportFlow,
   type StageFile,
 } from './import-flow.js';
-import { IMPORT_PROFILES } from './read-chosen-file.js';
 
 const model = importBudget();
-const [matching, other] = importAccounts(model, IMPORT_PROFILES);
+const [matching, other] = importAccounts(model, BUNDLED_PROFILES);
 const stage: StageFile = (file, into) =>
   stageForAccount(model, file.contents, into, {
     lockedMonths: [],
@@ -117,15 +117,15 @@ describe('chooseRow', () => {
   describe('aRowOfThePreview', () => {
     it('isLeftOutAndTakenBack', () => {
       const [line = 0] = includedLines(previewed);
-      const skipped = chooseRow(previewed, line, false);
+      const skipped = chooseRow(previewed, line, false, NULL_SEAMS.transfers);
       expect(includedLines(skipped)).not.toContain(line);
-      expect(chooseRow(skipped, line, true)).toEqual(previewed);
+      expect(chooseRow(skipped, line, true, NULL_SEAMS.transfers)).toEqual(previewed);
     });
   });
 
   describe('outsideThePreview', () => {
     it('changesNothing', () => {
-      expect(chooseRow(IMPORT_START, 1, true)).toBe(IMPORT_START);
+      expect(chooseRow(IMPORT_START, 1, true, NULL_SEAMS.transfers)).toBe(IMPORT_START);
     });
   });
 });

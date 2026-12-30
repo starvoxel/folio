@@ -12,6 +12,7 @@ import { join } from 'node:path';
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { bankFileOf, TRANSFER_ACCOUNT } from '../support/transfer-budget.js';
 import { findPackagedApp } from './support/app-path.js';
 import { dragFilesOver, dropFiles, endDrag } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
@@ -29,6 +30,10 @@ const SUSPICIOUS_CSV = `Transfer date,Description,Amount,Balance
 2027-01-08,Example Streaming,-$19.99,$3368.99
 2027-01-07,Example Streaming,-$19.99,$3388.98
 `;
+
+// The first row is the other side of a payment in the EQ Bank fixture.
+const TRANSFER_CSV = `12,5,2026,PAYMENT RECEIVED,,489.31,989.31
+12,6,2026,EXAMPLE STORE,12.00,,977.31`;
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -444,6 +449,36 @@ test.describe('screens', () => {
       await expect(page.getByTestId('import-file-problem')).toBeVisible();
       await captureBothThemes(page, 'import-1-file-error');
 
+      await useFile('unmatched-layout.csv');
+      await page.getByTestId('import-choose-file').click();
+      await expect(page.getByTestId('import-format-samples')).toBeVisible();
+      await captureBothThemes(page, 'import-2-match-columns');
+      await page.getByTestId('dialog-import-next').click();
+      await page.getByTestId('import-format-field-amount-column').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'import-2-match-columns-errors');
+      await page.getByTestId('import-format-field-name').fill('My credit union');
+      for (const [field, column] of [
+        ['date-column', 'Posting'],
+        ['amount-column', 'Value'],
+      ] as const) {
+        await page.getByTestId(`import-format-field-${field}`).click();
+        await page.getByRole('option', { name: column, exact: true }).click();
+      }
+      await page.getByTestId('import-format-description-column-1').click();
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').nth(1).click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-format-unreadable')).toBeInViewport();
+      await captureBothThemes(page, 'import-2-match-columns-unreadable');
+      await page.getByTestId('import-format-field-date-format').click();
+      await page.getByRole('option').first().click();
+      await page.getByTestId('dialog-import-next').click();
+      await expect(page.getByTestId('import-provider')).toBeVisible();
+      await chooseAccount('Rainy day savings');
+      await captureBothThemes(page, 'import-3-new-format');
+      await page.getByTestId('dialog-import-back').click();
+      await page.getByTestId('dialog-import-back').click();
+
       await useFile(join('providers', 'eq-bank.csv'));
       await chooseFile();
       await captureBothThemes(page, 'import-2-no-account');
@@ -468,6 +503,11 @@ test.describe('screens', () => {
       await chooseFile();
       await chooseAccount('Rainy day savings');
       await captureBothThemes(page, 'import-2-provider-mismatch');
+      await page.getByTestId('dialog-import-back').click();
+      await writeFile(bankFile, TRANSFER_CSV);
+      await chooseFile();
+      await chooseAccount('Everyday chequing');
+      await captureBothThemes(page, 'import-2-likely-transfer');
       await page.keyboard.press('Escape');
 
       await page.getByTestId('nav-accounts').click();
@@ -482,6 +522,101 @@ test.describe('screens', () => {
       await captureBothThemes(page, 'import-2-another-file-waiting');
       await page.getByTestId('dialog-import-next').click();
       await captureBothThemes(page, 'import-3-next-file');
+    });
+  });
+
+  test.describe('transfers', () => {
+    test('capturesTheListTheChoicesAndTheWindow', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Sample household.folio') },
+      });
+      const { page } = running;
+      await page.getByTestId('nav-transactions').click();
+      await captureBothThemes(page, 'transfers-no-budget');
+      const accounts = Object.values(TRANSFER_ACCOUNT);
+      await createBudget(
+        page,
+        accounts.map(({ name }) => [name, 'Savings'] as const),
+      );
+      await captureBothThemes(page, 'transfers-none-yet');
+      for (const { id, name } of accounts) {
+        const bankFile = join(folder, 'bank.csv');
+        await writeFile(bankFile, bankFileOf(id));
+        await dropFiles(page, [bankFile]);
+        await page.getByTestId('import-account').click();
+        await page.getByRole('option', { name, exact: true }).click();
+        await page.getByTestId('dialog-import-next').click();
+        await page.getByTestId('dialog-import-next').click();
+      }
+      await expect(page.getByTestId('transfers-list')).toBeVisible();
+      await page.getByTestId('topbar-month').click();
+      await page.getByRole('option', { name: 'November 2026' }).click();
+      await captureBothThemes(page, 'transfers-suggested');
+
+      await page.getByTestId('transfers-open-5').click();
+      await captureBothThemes(page, 'transfers-mark-out');
+      await page.getByTestId('transfers-counts-as-spending').click();
+      await page.getByTestId('transfers-mark').click();
+      await page.getByTestId('transfers-confirm-1').click();
+      await captureBothThemes(page, 'transfers-decided');
+      await page.getByTestId('transfers-open-1').click();
+      await captureBothThemes(page, 'transfers-pair-by-hand');
+
+      await page.getByTestId('nav-settings').click();
+      await page.getByTestId('settings-transfer-window').fill('90');
+      await page.getByTestId('settings-transfer-window-save').click();
+      await page.getByTestId('settings-transfer-window').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'settings-transfer-window-error');
+      await page.getByTestId('settings-transfer-window').fill('1');
+      await page.getByTestId('settings-transfer-window-save').click();
+      await captureBothThemes(page, 'settings-transfer-window-saved');
+    });
+  });
+
+  test.describe('budgetSettings', () => {
+    test('capturesTheFormatsTheEditorAndTheLimits', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Sample household.folio') },
+      });
+      const { page } = running;
+      await createBudget(page, [['Everyday chequing', 'Chequing']]);
+      await page.getByTestId('nav-accounts').click();
+      await page.getByTestId('accounts-add').click();
+      await page.getByTestId('accounts-new-name').fill('Rainy day savings');
+      await page.getByTestId('accounts-new-provider').fill('EQ Bank');
+      await page.getByTestId('accounts-new-add').click();
+      await page.getByTestId('nav-settings').click();
+      await captureBothThemes(page, 'settings-budget-open');
+
+      await page.getByTestId('settings-profile-eq-bank').click();
+      await captureBothThemes(page, 'settings-format-built-in');
+      await page.getByTestId('settings-profile-copy').click();
+      await captureBothThemes(page, 'settings-format-edit');
+      await page.getByTestId('settings-profile-takes-accounts').scrollIntoViewIfNeeded();
+      await captureBothThemes(page, 'settings-format-edit-end');
+      await page.getByTestId('settings-profile-field-column-names').fill('Posted,Details');
+      await page.getByTestId('settings-profile-field-name').fill('');
+      await page.getByTestId('settings-profile-save').click();
+      await captureBothThemes(page, 'settings-format-errors');
+      await page.getByTestId('settings-profile-cancel').click();
+      await page.getByTestId('settings-profile-copy').click();
+      await page.getByTestId('settings-profile-save').click();
+      await captureBothThemes(page, 'settings-format-own');
+      await page.getByTestId('settings-profile-delete').click();
+      await expect(page.getByTestId('dialog-delete-profile')).toBeVisible();
+      await captureBothThemes(page, 'settings-format-delete');
+      await page.keyboard.press('Escape');
+      await page.getByTestId('settings-profile-back').click();
+
+      await page.getByTestId('settings-threshold-repeat-count').fill('1');
+      await page.getByTestId('settings-threshold-save').click();
+      await captureBothThemes(page, 'settings-limits-error');
+      await page.getByTestId('settings-threshold-repeat-count').fill('5');
+      await page.getByTestId('settings-threshold-save').click();
+      await expect(page.getByTestId('settings-threshold-saved')).not.toBeEmpty();
+      await captureBothThemes(page, 'settings-limits-saved');
     });
   });
 });

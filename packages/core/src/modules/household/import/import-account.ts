@@ -16,6 +16,8 @@ import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Account } from '../../../shared/account.js';
 import type { Result } from '../../../support/result.js';
 import { accountActivity, coveredThrough, pickableAccounts } from '../account-balance.js';
+import type { HouseholdAccount } from '../household-account.js';
+import { profilesOf } from './bundled-profiles.js';
 import { foldHeader } from './header-matching.js';
 import type { ImportFile } from './import-file.js';
 import type { StagingFailure } from './import-failures.js';
@@ -66,6 +68,22 @@ export function profileOfProvider(
 }
 
 /**
+ * List the accounts whose provider names a profile, archived ones included.
+ * @param model - The model.
+ * @param profile - The profile.
+ * @returns The household settings of each.
+ */
+export function accountsUsing(
+  model: BudgetModel,
+  profile: ProviderProfile,
+): readonly HouseholdAccount[] {
+  const profiles = profilesOf(model.householdPreferences);
+  return model.householdAccounts.filter(
+    ({ provider }) => profileOfProvider(provider, profiles)?.id === profile.id,
+  );
+}
+
+/**
  * List the accounts a file can be imported into: not archived, and tracked by the household.
  * @param model - The model.
  * @param profiles - The profiles.
@@ -92,17 +110,28 @@ export function importAccounts(
 }
 
 /**
- * Suggest the account last used with a provider (I1.6), or its first one before any import.
+ * Tell whether a provider's files are read by the profile chosen for a file. Copying a built-in
+ * profile must not stop the accounts that name the original while it still fits the file.
+ * @param file - The file that was read.
+ * @param providerId - The id of the account's profile, or what it names instead.
+ * @returns True when it is the file's profile, or one of the alternatives.
+ */
+function isProviderOf(file: ImportFile, providerId: string | undefined): boolean {
+  return [file.profile, ...file.alternatives].some((profile) => profile.id === providerId);
+}
+
+/**
+ * Suggest the account last used with a file's provider (I1.6), or its first one before any import.
  * @param accounts - The accounts to choose from.
- * @param profile - The file's profile.
+ * @param file - The file that was read.
  * @returns The account, or null when none uses the provider.
  */
 export function suggestAccount(
   accounts: readonly ImportAccount[],
-  profile: ProviderProfile,
+  file: ImportFile,
 ): ImportAccount | null {
   const [last] = accounts
-    .filter((candidate) => candidate.profile?.id === profile.id)
+    .filter((candidate) => isProviderOf(file, candidate.profile?.id))
     .sort((left, right) => (right.importOrder ?? 0) - (left.importOrder ?? 0));
   return last ?? null;
 }
@@ -127,7 +156,7 @@ export function stageForAccount(
     ...settings,
     account: {
       id: into.account.id,
-      provider,
+      provider: isProviderOf(file, provider) ? file.profile.id : provider,
       coveredThrough: into.coveredThrough,
     },
     profile: file.profile,

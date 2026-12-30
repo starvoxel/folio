@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Open the pull request
-        uses: starvoxel/ai-foundation/.github/actions/open-pr@b33b31d6a239ffcd2c9470caa3ea51e74f9af453 # v0.11.1
+        uses: starvoxel/ai-foundation/.github/actions/open-pr@531d7b34a7486eabb2b26b129465eee1f450d176 # v0.12.0
         with:
           bws-access-token: ${{ secrets.BWS_ACCESS_TOKEN }}
           token-secret-id: ${{ vars.AIF_BOT_TOKEN_SECRET_ID || vars.BOT_TOKEN_SECRET_ID || vars.AIF_UPDATE_TOKEN_SECRET_ID }}

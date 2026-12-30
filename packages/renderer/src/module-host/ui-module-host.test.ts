@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { id, yearMonth } from '@folio/core';
@@ -76,9 +77,24 @@ describe('startUiModules', () => {
     });
   });
 
-  describe('twoScreensWithTheSameId', () => {
-    it('areRefused', () => {
+  describe('aScreenIdSettingsSectionOrPageRegisteredTwice', () => {
+    it('isRefused', () => {
+      const page: UiModule = {
+        ...orchard,
+        register: (host) => {
+          host.addPage('overview', () => null);
+        },
+      };
       expect(() => startUiModules([orchard, { ...orchard, name: 'grove' }])).toThrow(RangeError);
+      expect(() => startUiModules([page, page])).toThrow(RangeError);
+      const section: UiModule = {
+        ...orchard,
+        register: (host) => {
+          host.addSettingsSection({ id: 'soil', component: () => createElement('p') });
+          host.addSettingsSection({ id: 'soil', component: () => createElement('p') });
+        },
+      };
+      expect(() => startUiModules([section])).toThrow(RangeError);
     });
   });
 });
