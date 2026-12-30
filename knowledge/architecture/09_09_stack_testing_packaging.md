@@ -40,17 +40,17 @@ _Decision._ Three layers, each usable on its own:
 2. _The real app through Playwright._ Tests drive the exact release binary, with no extra build:
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(--2px, 21px); } .sectionTitle { transform: translate(--27px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-273px, 21px); } .sectionTitle { transform: translate(-248px, -15px); }"}}%%
 sequenceDiagram
     participant T as Test process
     participant A as Packaged app
     participant P as Playwright
     T->>A: start the release binary<br/>with --remote-debugging-pipe
-    alt FOLIO_AUTOMATION=1 is not set
+    alt no FOLIO_AUTOMATION=1
         A-->>T: refuse and exit
     else it is set
         Note over A: open the window
-        Note over T: relay the pipe to Playwright over a<br/>loopback socket the test owns
+        Note over T: relay the pipe to<br/>Playwright over a loopback<br/>socket the test owns
         P->>A: find controls by role, name or test id, and act
         P->>A: window.__folio: getState, navigate, settled
         A-->>P: page state as JSON, save status included

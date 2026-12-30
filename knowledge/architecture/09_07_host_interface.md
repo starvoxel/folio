@@ -208,7 +208,7 @@ sequenceDiagram
     U->>L: drop files on the window
     Note over L: ignore a drop<br/>a script made
     L->>M: the real paths
-    Note over M: keep absolute<br/>.csv paths, 50 at most,<br/>then grant and count
+    Note over M: refuse over 50 files,<br/>keep absolute<br/>.csv paths, grant<br/>and count them
     M->>P: onFilesDropped(references)
 ```
 
