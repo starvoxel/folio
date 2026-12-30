@@ -70,7 +70,7 @@ renderer ──┬──> host-api
 desktop  ──┴──> core
 ```
 
-`core` and `host-api` import no other package today; `host-api` may import `core`. `desktop` ships the built `renderer` but never imports it. The [dependency rules](../../.dependency-cruiser.cjs) fail an import the other way.
+`core` and `host-api` import no other workspace package today; `host-api` may import `core`. `desktop` ships the built `renderer` but never imports it. The [dependency rules](../../.dependency-cruiser.cjs) fail an import the other way.
 
 ## Technology choices at a glance
 
