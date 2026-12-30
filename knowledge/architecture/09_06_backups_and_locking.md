@@ -28,6 +28,7 @@ The main process does this behind `HostApi` and `FileStore`, and the mock host f
 A crash leaves the old file or the new one, never a mix:
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-339px, 21px); } .sectionTitle { transform: translate(-314px, -15px); }"}}%%
 sequenceDiagram
     participant S as File session
     participant M as Main process
