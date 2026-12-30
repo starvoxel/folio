@@ -28,13 +28,13 @@ The main process does this behind `HostApi` and `FileStore`, and the mock host f
 A crash leaves the old file or the new one, never a mix:
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-340px, 21px); } .sectionTitle { transform: translate(-315px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-340px, 21px); } .sectionTitle { transform: translate(-315px, -15px); } .messageText:nth-of-type(2) { transform: translate(117px, 0); }"}}%%
 sequenceDiagram
     participant S as File session
     participant M as Main process
     participant D as Disk
     S->>M: save the bytes, with the stamp last seen
-    Note over M: check the path<br/>was granted
+    M->>M: check the path was granted
     M->>D: read the file's stamp
     alt the file is gone
         M-->>S: notFound, not recreated
