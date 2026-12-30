@@ -81,22 +81,24 @@ flowchart TD
 This is the rule for everything a module adds, now and later. A module exports one object from its `register.ts` and adds itself to each place through a host. Both halves of the app work this way, at app start, whichever modules a file switches on:
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-229px, 21px); } .sectionTitle { transform: translate(-204px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-138px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-113px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-229px, 21px); } .sectionTitle { transform: translate(-204px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-433px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-408px, -15px); } .messageText:nth-of-type(4) { transform: translate(84px, 0); } .messageText:nth-of-type(6) { transform: translate(96px, 0); } .messageText:nth-of-type(7) { transform: translate(43px, 0); }"}}%%
 sequenceDiagram
     participant S as Startup list
     participant T as startModules /<br/>startUiModules
     participant M as Module's register.ts
     participant H as ModuleHost /<br/>UiModuleHost
+    participant R as Registry
     S->>T: the modules, in order
     loop each module
         T->>M: register(host)
         M->>H: add to each place it needs
+        H-->>T: what the module added
     end
-    Note over T: compose the registry<br/>from what was added
+    T->>R: compose
     alt clashing or malformed
-        T-->>S: throw, the app does not start
+        R-->>S: throw, the app does not start
     else all fit
-        T-->>S: the registry
+        R-->>S: the registry
     end
 ```
 
