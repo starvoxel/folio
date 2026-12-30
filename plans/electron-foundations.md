@@ -17,7 +17,7 @@ Prove the parts of the Electron architecture that every feature will lean on, be
 
 ## Approach
 
-This plan follows the [app scaffold plan](app-scaffold.md), which provides the workspace, the shell and the smoke test. The selection slices on the `spike/slice-*` branches hold working scripts to read for lessons: the Linux namespace capture and its analyzer (`electron`), the per-process socket samplers for Windows and macOS (the Tauri and Avalonia slices), and the memory scripts. They are reference only. Decisions: AD-16, AD-18, AD-19, AD-20. Affected arc42 sections: 03, 09, 11 (R3, R4, R5, R14).
+This plan follows the [app scaffold plan](app-scaffold.md), which provides the workspace, the shell and the smoke test. The selection slices on the `spike/slice-*` branches hold working scripts to read for lessons: the Linux namespace capture and its analyzer (`electron`), the per-process socket samplers for Windows and macOS (the Tauri and Avalonia slices), and the memory scripts. They are reference only. Decisions: AD-16, AD-18, AD-19, AD-20. Affected arc42 sections: 03, 09, 11 (R4, R5).
 
 ## Milestones
 
