@@ -200,7 +200,7 @@ _The open dialog_ returns a list: one file, or several when `multiple` is set (I
 _Dropped files._ The sandboxed page cannot read a dropped file's path, so the preload and the main process do it:
 
 ```mermaid
-%%{init: {"themeCSS": ".messageText:nth-of-type(2) { transform: translate(316px, 0); } .messageText:nth-of-type(4) { transform: translate(109px, 0); } .messageText:nth-of-type(5) { transform: translate(109px, 0); } .messageText:nth-of-type(6) { transform: translate(112px, 0); }"}}%%
+%%{init: {"themeCSS": ".messageText:nth-of-type(2) { transform: translate(-110px, 0); } .messageText:nth-of-type(4) { transform: translate(109px, 0); } .messageText:nth-of-type(5) { transform: translate(109px, 0); } .messageText:nth-of-type(6) { transform: translate(112px, 0); }"}}%%
 sequenceDiagram
     actor U as Person
     participant L as Preload
