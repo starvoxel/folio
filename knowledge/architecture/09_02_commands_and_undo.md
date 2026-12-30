@@ -93,23 +93,23 @@ flowchart TD
   both -.->|yes| stop["Entry dropped; undo stops<br/>there and names the month"]
 ```
 
-The history below runs in order. You close January between the February edits:
+The history below runs in order. The letters say what each step is: I an import, F a February edit, C closing January, U an undo.
 
 ```mermaid
 sequenceDiagram
   actor person as Person
   participant history as Undo history
-  person->>history: Import January and February rows
-  person->>history: Edit February
-  person->>history: Close January
-  Note over history: January rows leave it
-  person->>history: Edit February again
-  person->>history: Undo
-  history-->>person: Second February edit undone
-  person->>history: Undo
-  history-->>person: First February edit undone
-  person->>history: Undo
-  history-->>person: February rows removed, January untouched
+  person->>history: I-1: import January and February rows
+  person->>history: F-1: edit February
+  person->>history: C-1: close January
+  Note over history: C-1 takes the January<br/>rows of I-1 out
+  person->>history: F-2: edit February again
+  person->>history: U-1: undo
+  history-->>person: F-2 undone
+  person->>history: U-2: undo
+  history-->>person: F-1 undone
+  person->>history: U-3: undo
+  history-->>person: I-1 undone for February only
 ```
 
 - Undoing only part of an import relaxes I1.15's "one step" (recorded in the PRD).

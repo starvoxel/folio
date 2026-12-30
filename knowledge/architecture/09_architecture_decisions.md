@@ -6,7 +6,7 @@ tags: [decisions, adr]
 key_files: []
 ---
 
-> The architecture decisions agreed with Jeremy, each with its reason and what it costs. Numbering is stable and never reused. Each section states how things are now; earlier wording is in git history.
+> The architecture decisions, each with its reason and what it costs. Numbering is stable and never reused. Each section states how things are now; earlier wording is in git history.
 
 | ID                                                                                                     | Decision                                                      | Status                              |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------- |
