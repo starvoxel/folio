@@ -63,13 +63,13 @@ _Consequences._ No database session has to stay consistent with the UI, and Disc
 
 _Decision._
 
-| Value       | Type                              | Rule                                                                                                                                                                        |
-| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Money`     | Branded `number`, whole cents     | Helpers throw when a result is not a safe integer (about ±$90 trillion). No floating-point arithmetic, by lint rule and review; decimal text becomes cents without a float. |
-| `LocalDate` | Branded string, `YYYY-MM-DD`      | The domain never uses JavaScript's `Date`, because of its time-zone and daylight-saving pitfalls.                                                                           |
-| `YearMonth` | Branded string, `YYYY-MM`         | As above.                                                                                                                                                                   |
-| Ids         | Branded UUID, `crypto.randomUUID` | Copying from another file and merging never collide.                                                                                                                        |
-| Now         | An injected `Clock`               | Coverage and "current month" logic can be tested.                                                                                                                           |
+| Value       | Type                              | Rule                                                                                                                                                                                                |
+| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Money`     | Branded `number`, whole cents     | Helpers throw when a result is not a safe integer (about ±$90 trillion). Decimal text becomes cents without a float: lint bans `parseFloat` in the core, and review catches other float arithmetic. |
+| `LocalDate` | Branded string, `YYYY-MM-DD`      | The domain never uses JavaScript's `Date`, because of its time-zone and daylight-saving pitfalls.                                                                                                   |
+| `YearMonth` | Branded string, `YYYY-MM`         | As above.                                                                                                                                                                                           |
+| Ids         | Branded UUID, `crypto.randomUUID` | Copying from another file and merging never collide.                                                                                                                                                |
+| Now         | An injected `Clock`               | Coverage and "current month" logic can be tested.                                                                                                                                                   |
 
 A brand is a label only the compiler sees: `type Cents = number & { readonly __brand: 'Cents' }`. The value stays a plain number at runtime, but the compiler refuses a bare `number` in its place, and the only way to make one is a function that checks its input. The nearest idea in C# is a small `readonly struct`, without the runtime cost.
 
@@ -212,7 +212,7 @@ flowchart TD
 
 Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it. A rule on a provider's column (C1.4) compares only columns the profile does not read, since only those are kept, and never fits a transaction imported before they were.
 
-_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
+_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
 
 Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 
