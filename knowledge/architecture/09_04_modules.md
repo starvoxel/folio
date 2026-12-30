@@ -81,6 +81,7 @@ flowchart TD
 This is the rule for everything a module adds, now and later. A module exports one object from its `register.ts` and adds itself to each place through a host. Both halves of the app work this way, at app start, whichever modules a file switches on:
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-229px, 21px); } .sectionTitle { transform: translate(-204px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-432px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-407px, -15px); }"}}%%
 sequenceDiagram
     participant S as Startup list
     participant T as startModules /<br/>startUiModules

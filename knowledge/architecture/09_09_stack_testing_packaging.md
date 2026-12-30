@@ -40,6 +40,7 @@ _Decision._ Three layers, each usable on its own:
 2. _The real app through Playwright._ Tests drive the exact release binary, with no extra build:
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-422px, 21px); } .sectionTitle { transform: translate(-397px, -15px); }"}}%%
 sequenceDiagram
     participant T as Test process
     participant G as Main process guard
