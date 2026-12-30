@@ -159,27 +159,27 @@ _Encoding in a worker._ The page sends the transactions in batches and handles w
 While there are unsaved changes or a save is running, the page turns on the close guard, and the main process holds the window's close and the app's quit:
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-176px, 21px); } .sectionTitle { transform: translate(-151px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-250px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-225px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-114px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-89px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-176px, 21px); } .sectionTitle { transform: translate(-151px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-294px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-269px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-111px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-86px, -15px); } .messageText:nth-of-type(2) { transform: translate(1px, 0); } .messageText:nth-of-type(3) { transform: translate(-102px, 0); } .messageText:nth-of-type(4) { transform: translate(68px, 0); } .messageText:nth-of-type(6) { transform: translate(-74px, 0); } .messageText:nth-of-type(8) { transform: translate(109px, 0); }"}}%%
 sequenceDiagram
+    actor U as Person
     participant M as Main process
     participant P as Page
-    actor U as Person
-    Note over M: the person closes<br/>or quits
+    U->>M: close or quit
     M->>P: close requested, the close is held
-    Note over P: wait for<br/>a running save
+    P->>P: wait for a running save
     opt still unsaved
         P->>U: Save, Discard or Cancel?
         alt Save
             P->>M: write the file
         else Discard
-            Note over P: drop the model
+            P->>P: drop the model
         else Cancel
             Note over M,P: nothing closes
         end
     end
     opt saved or discarded
         P->>M: quit
-        Note over M: release the locks<br/>and exit
+        M->>M: release the locks and exit
     end
 ```
 
@@ -200,15 +200,17 @@ _The open dialog_ returns a list: one file, or several when `multiple` is set (I
 _Dropped files._ The sandboxed page cannot read a dropped file's path, so the preload and the main process do it:
 
 ```mermaid
+%%{init: {"themeCSS": ".messageText:nth-of-type(2) { transform: translate(-110px, 0); } .messageText:nth-of-type(4) { transform: translate(109px, 0); } .messageText:nth-of-type(5) { transform: translate(109px, 0); } .messageText:nth-of-type(6) { transform: translate(112px, 0); }"}}%%
 sequenceDiagram
     actor U as Person
     participant L as Preload
     participant M as Main process
     participant P as Page
     U->>L: drop files on the window
-    Note over L: ignore a drop<br/>a script made
+    L->>L: ignore a drop a script made
     L->>M: the real paths
-    Note over M: refuse over 50 files,<br/>keep absolute<br/>.csv paths, grant<br/>and count them
+    M->>M: keep absolute .csv paths,<br/>refuse more than 50
+    M->>M: grant them, log the counts
     M->>P: onFilesDropped(references)
 ```
 

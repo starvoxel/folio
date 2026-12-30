@@ -123,17 +123,19 @@ _Accounts._ The dialog suggests the account last imported into with the file's p
 _Confirming._
 
 ```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-83px, 21px); } .sectionTitle { transform: translate(-58px, -15px); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-361px, 21px); } .sectionTitle { transform: translate(-336px, -15px); } .messageText:nth-of-type(9) { transform: translate(-51px, 0); } .messageText:nth-of-type(10) { transform: translate(-52px, 0); } .messageText:nth-of-type(11) { transform: translate(-15px, 0); } .messageText:nth-of-type(12) { transform: translate(50px, 0); }"}}%%
 sequenceDiagram
-  participant core as Import stages
+  actor person as Person
   participant dialog as Import dialog
+  participant core as Import stages
   participant document as Budget document
-  Note over dialog: The person chooses<br/>or drops files
+  participant saves as Save coordinator
+  person->>dialog: Choose or drop files
   dialog->>core: Read the file
   core-->>dialog: Profile and rows
   dialog->>core: Stage against the account
   core-->>dialog: ImportDraft
-  Note over dialog: The person checks<br/>and presses Import
+  person->>dialog: Check the preview, press Import
   dialog->>core: Build confirmImport from the draft
   core-->>dialog: Command
   dialog->>document: Dispatch the command
@@ -141,7 +143,7 @@ sequenceDiagram
     document-->>dialog: Failure, preview stays
   else applied
     document-->>dialog: New model
-    Note over dialog: Request a save<br/>(H1.6.4)
+    dialog->>saves: Request a save (H1.6.4)
   end
 ```
 
