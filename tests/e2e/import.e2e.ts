@@ -261,6 +261,9 @@ test.describe('packagedAppImport', () => {
       await page.clock.setFixedTime(Date.now() + 6 * DAY_MS);
       await dropFiles(page, [POSTED_FILE]);
       await expect(page.getByTestId('import-row-3')).toContainText('Replaces pending');
+      await page.keyboard.press('Tab');
+      await page.getByTestId('import-row-3').getByRole('note').focus();
+      await expect(page.getByRole('tooltip')).toContainText('Corner Cafe');
       await expect(page.getByTestId('import-missing')).toContainText('Fuel Stop Hold');
       await expect(page.getByTestId('import-clear-0')).toBeChecked();
       await page.getByTestId('import-clear-0').focus();

@@ -34,14 +34,21 @@ import {
 } from '../../../ui/fluent/index.js';
 import { PENDING_DAYS_TEXT, settingsRefusalText } from './settings-messages.js';
 
-/** The fields, by the setting each one changes. */
-const FIELDS = [
+/** The fields that count whatever the switch says, by the setting each one changes. */
+const ALWAYS_USED = [
   { name: 'matchDays', label: PENDING_DAYS_TEXT.match, testId: testIds.settings.pending.match },
   { name: 'waitDays', label: PENDING_DAYS_TEXT.wait, testId: testIds.settings.pending.wait },
-  { name: 'clearDays', label: PENDING_DAYS_TEXT.clear, testId: testIds.settings.pending.clear },
 ] as const;
 
-type FieldName = (typeof FIELDS)[number]['name'];
+/** The field that counts only while clearing is on. */
+const CLEARING = {
+  name: 'clearDays',
+  label: PENDING_DAYS_TEXT.clear,
+  testId: testIds.settings.pending.clear,
+} as const;
+
+type PendingField = (typeof ALWAYS_USED)[number] | typeof CLEARING;
+type FieldName = PendingField['name'];
 
 /** What the form saves. Clearing that is off has no days. */
 interface Days {
@@ -102,10 +109,32 @@ export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
       setSaved(null);
     }
   };
+  const fieldOf = ({ name, label, testId }: PendingField): ReactElement => {
+    const isUsed = name !== CLEARING.name || isClearing;
+    const isWrong = isChecked && isUsed && !isPendingDays(readDays(textOf(name)));
+    return (
+      <TextField
+        key={name}
+        label={label}
+        value={textOf(name)}
+        inputMode="decimal"
+        width="short"
+        disabled={!isUsed}
+        onChange={(text) => {
+          setTyped((before) => ({ ...before, [name]: text }));
+          setSaved(null);
+        }}
+        onEnter={save}
+        error={isWrong ? PENDING_DAYS_TEXT.problem : undefined}
+        testId={testId}
+      />
+    );
+  };
   return (
     <Card title={PENDING_DAYS_TEXT.title}>
       <SecondaryText>{PENDING_DAYS_TEXT.note}</SecondaryText>
       {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
+      <FieldGrid>{ALWAYS_USED.map(fieldOf)}</FieldGrid>
       <SwitchField
         label={PENDING_DAYS_TEXT.clearing}
         checked={isClearing}
@@ -115,30 +144,7 @@ export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
         }}
         testId={ids.clearing}
       />
-      <FieldGrid>
-        {FIELDS.filter(({ name }) => name !== 'clearDays' || isClearing).map(
-          ({ name, label, testId }) => (
-            <TextField
-              key={name}
-              label={label}
-              value={textOf(name)}
-              inputMode="decimal"
-              width="short"
-              onChange={(text) => {
-                setTyped((before) => ({ ...before, [name]: text }));
-                setSaved(null);
-              }}
-              onEnter={save}
-              error={
-                isChecked && !isPendingDays(readDays(textOf(name)))
-                  ? PENDING_DAYS_TEXT.problem
-                  : undefined
-              }
-              testId={testId}
-            />
-          ),
-        )}
-      </FieldGrid>
+      <FieldGrid>{fieldOf(CLEARING)}</FieldGrid>
       <ButtonRow>
         <ActionButton label={PENDING_DAYS_TEXT.save} kind="save" onClick={save} testId={ids.save} />
         <ActionButton

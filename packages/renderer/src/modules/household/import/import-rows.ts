@@ -29,17 +29,15 @@ import type { RowMark } from '../../../ui/fluent/index.js';
 import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 
 /**
- * Say what happens to a row and why: skipped, kept or new, then any suspicious flag with its
- * reason (I1.8, I1.11, I1.20). A pending row says so, and so does one that matches a pending
- * transaction (I1.26).
+ * Say what happens to a row in one mark, then whether it looks like a transfer, then any suspicious
+ * flag with its reason (I1.8, I1.11, I1.20). What a pending match is about is in its tooltip, so the
+ * row reads at a glance (I1.26).
  * @param row - The row.
  * @returns The marks, at least one.
  */
 export function rowMarks(row: DraftRow): readonly RowMark[] {
   return [
-    { label: fateOf(row), tone: 'plain' },
-    ...(row.isPending ? [{ label: ROW_MARK_TEXT.pending, tone: 'plain' } as const] : []),
-    ...matchMarks(row),
+    outcomeMark(row),
     ...transferMarks(row),
     ...row.suspicious.map((code): RowMark => ({
       label: ROW_MARK_TEXT.suspicious,
@@ -51,36 +49,72 @@ export function rowMarks(row: DraftRow): readonly RowMark[] {
 
 /**
  * @param row - The row.
- * @param row.pendingMatch - The pending transaction it matches.
- * @returns The mark that names that transaction, or none.
+ * @returns The one mark for what the import does with it.
  */
-function matchMarks({ pendingMatch }: DraftRow): readonly RowMark[] {
-  if (pendingMatch === null) {
-    return [];
+function outcomeMark(row: DraftRow): RowMark {
+  const { pendingMatch, isInLockedMonth, isDuplicate, isPending, isIncluded } = row;
+  if (isInLockedMonth) {
+    return { label: ROW_MARK_TEXT.locked, tone: 'plain' };
   }
-  const { date, description, amount, isSure, changesSplit } = pendingMatch;
-  const detail = IMPORT_TEXT.pendingMatch(formatDayLabel(date), description, formatMoney(amount));
-  return [
-    {
-      label: ROW_MARK_TEXT[matchLabel(pendingMatch)],
-      tone: isSure ? 'plain' : 'warning',
-      detail: changesSplit ? `${detail} ${IMPORT_TEXT.changesSplit}` : detail,
-    },
-  ];
+  if (isDuplicate) {
+    const label = isIncluded ? ROW_MARK_TEXT.duplicateKept : ROW_MARK_TEXT.duplicate;
+    return { label, tone: 'plain' };
+  }
+  if (pendingMatch !== null) {
+    return {
+      ...matchLabel(row, pendingMatch),
+      tooltip: matchTooltip(row, pendingMatch),
+    };
+  }
+  if (isPending) {
+    const label = isIncluded ? ROW_MARK_TEXT.pending : ROW_MARK_TEXT.pendingSkipped;
+    return { label, tone: 'plain' };
+  }
+  return { label: isIncluded ? ROW_MARK_TEXT.toAdd : ROW_MARK_TEXT.skipped, tone: 'plain' };
 }
 
 /**
- * @param match - The match.
- * @returns The text that says how sure it is and what stops it, so colour is never the only cue.
+ * @param row - A row.
+ * @param match - The pending transaction it matches.
+ * @returns The label and tone; one that is not sure says "may", so colour is never the only cue.
  */
-function matchLabel(match: PendingMatch): keyof typeof ROW_MARK_TEXT {
-  if (match.lockedMonth !== null) {
-    return match.isSure ? 'pendingMatchLocked' : 'pendingMaybeLocked';
+function matchLabel(row: DraftRow, match: PendingMatch): Pick<RowMark, 'label' | 'tone'> {
+  const fate = rowFate(row);
+  if (fate === ROW_FATE.replace) {
+    return { label: ROW_MARK_TEXT.replaces, tone: 'plain' };
   }
-  if (match.pairLockedMonth !== null) {
-    return 'pendingMaybePairLocked';
+  if (fate === ROW_FATE.skip && match.lockedMonth === null) {
+    return { label: ROW_MARK_TEXT.pendingSkipped, tone: 'plain' };
   }
-  return match.isSure ? 'pendingMatch' : 'pendingMaybe';
+  const [sure, unsure] =
+    fate === ROW_FATE.skip
+      ? [ROW_MARK_TEXT.alreadyCounted, ROW_MARK_TEXT.maybeCounted]
+      : [ROW_MARK_TEXT.pendingMatch, ROW_MARK_TEXT.pendingMaybe];
+  return match.isSure ? { label: sure, tone: 'plain' } : { label: unsure, tone: 'warning' };
+}
+
+/**
+ * @param row - A row.
+ * @param match - The pending transaction it matches.
+ * @returns Which transaction it is, and what the import does about it.
+ */
+function matchTooltip(row: DraftRow, match: PendingMatch): string {
+  const fate = rowFate(row);
+  const name = IMPORT_TEXT.pendingMatch(
+    formatDayLabel(match.date),
+    match.description,
+    formatMoney(match.amount),
+  );
+  return [
+    name,
+    ...(fate === ROW_FATE.add ? [IMPORT_TEXT.addedBeside] : []),
+    ...(fate === ROW_FATE.replace && row.isPending ? [IMPORT_TEXT.stillPending] : []),
+    ...(fate === ROW_FATE.replace && match.changesSplit ? [IMPORT_TEXT.changesSplit] : []),
+    ...(match.lockedMonth === null ? [] : [IMPORT_TEXT.matchMonthClosed]),
+    ...(match.lockedMonth === null && match.pairLockedMonth !== null
+      ? [IMPORT_TEXT.matchTransferClosed]
+      : []),
+  ].join(' ');
 }
 
 /**
@@ -95,24 +129,6 @@ function transferMarks({ transferSuggestion }: DraftRow): readonly RowMark[] {
   return transferSuggestion.lockedMonth === null
     ? [{ label: ROW_MARK_TEXT.transfer, tone: 'plain' }]
     : [{ label: ROW_MARK_TEXT.transferLocked, tone: 'warning' }];
-}
-
-/**
- * @param row - The row.
- * @returns What the import does with it.
- */
-function fateOf(row: DraftRow): string {
-  if (row.isInLockedMonth) {
-    return ROW_MARK_TEXT.locked;
-  }
-  if (row.isDuplicate) {
-    return row.isIncluded ? ROW_MARK_TEXT.duplicateKept : ROW_MARK_TEXT.duplicate;
-  }
-  const fate = rowFate(row);
-  if (fate === ROW_FATE.skip) {
-    return row.pendingMatch === null ? ROW_MARK_TEXT.skipped : ROW_MARK_TEXT.alreadyCounted;
-  }
-  return fate === ROW_FATE.replace ? ROW_MARK_TEXT.replaces : ROW_MARK_TEXT.toAdd;
 }
 
 /**

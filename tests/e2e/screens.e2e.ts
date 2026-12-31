@@ -549,6 +549,9 @@ test.describe('screens', () => {
       await dropFiles(page, [join(CSV_FIXTURES, 'pending-then-posted.csv')]);
       await expect(page.getByTestId('import-replace-5')).toBeVisible();
       await captureBothThemes(page, 'pending-2-posted-file');
+      await page.getByTestId('import-row-3').getByRole('note').focus();
+      await expect(page.getByRole('tooltip')).toBeVisible();
+      await captureBothThemes(page, 'pending-2-mark-details');
       await page.getByTestId('import-clear-0').click();
       await captureBothThemes(page, 'pending-2-missing-kept');
       await page.getByTestId('import-replace-5').click();

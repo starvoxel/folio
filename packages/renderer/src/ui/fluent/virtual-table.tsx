@@ -21,10 +21,12 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
+  Tooltip,
   makeStyles,
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
+import { Info12Regular } from '@fluentui/react-icons';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 import { useTableStyles } from './table-styles.js';
@@ -243,6 +245,36 @@ export interface RowMark {
   readonly tone: MarkTone;
   /** A smaller line under the badge that says why. */
   readonly detail?: string;
+  /** More about it, shown on hover and on keyboard focus so the row stays short. */
+  readonly tooltip?: string;
+}
+
+/**
+ * The badge of one mark. One with a tooltip has an info icon and takes focus, so the keyboard and a
+ * screen reader reach the text too.
+ * @param props - The mark.
+ * @param props.mark - The mark.
+ * @returns The badge element.
+ */
+function MarkBadge(props: { readonly mark: RowMark }): ReactElement {
+  const { label, tone, tooltip } = props.mark;
+  const styles = useStyles();
+  const look = { className: styles.badge, appearance: 'tint', color: BADGE_COLOR[tone] } as const;
+  return tooltip === undefined ? (
+    <Badge {...look}>{label}</Badge>
+  ) : (
+    <Tooltip content={tooltip} relationship="description" withArrow>
+      <Badge
+        {...look}
+        role="note"
+        tabIndex={0}
+        icon={<Info12Regular aria-hidden />}
+        iconPosition="after"
+      >
+        {label}
+      </Badge>
+    </Tooltip>
+  );
 }
 
 /**
@@ -257,9 +289,7 @@ export function RowMarks(props: { readonly marks: readonly RowMark[] }): ReactEl
     <div className={styles.marks}>
       {props.marks.map((mark) => (
         <div key={`${mark.label} ${mark.detail ?? ''}`}>
-          <Badge className={styles.badge} appearance="tint" color={BADGE_COLOR[mark.tone]}>
-            {mark.label}
-          </Badge>
+          <MarkBadge mark={mark} />
           {mark.detail !== undefined && <span className={styles.detail}>{mark.detail}</span>}
         </div>
       ))}

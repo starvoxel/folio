@@ -135,28 +135,41 @@ const MATCH_TEXT = IMPORT_TEXT.pendingMatch(
 
 describe('rowMarks', () => {
   describe('aRowThatReplacesAPendingTransaction', () => {
-    it('saysSoAndNamesIt', () => {
+    it('saysSoOnceAndNamesItInTheTooltip', () => {
       expect(rowMarks(matched())).toEqual([
-        { label: ROW_MARK_TEXT.replaces, tone: 'plain' },
-        { label: ROW_MARK_TEXT.pendingMatch, tone: 'plain', detail: MATCH_TEXT },
+        { label: ROW_MARK_TEXT.replaces, tone: 'plain', tooltip: MATCH_TEXT },
       ]);
     });
 
-    it('warnsWhenTheMatchIsOnlyPossibleAndTheSplitChanges', () => {
-      expect(rowMarks(matched({ isSure: false, changesSplit: true }))[1]).toEqual({
-        label: ROW_MARK_TEXT.pendingMaybe,
-        tone: 'warning',
-        detail: `${MATCH_TEXT} ${IMPORT_TEXT.changesSplit}`,
-      });
+    it('explainsAChangedSplitAndARowStillPending', () => {
+      const row = { ...matched({ isSure: false, changesSplit: true }), isPending: true };
+      expect(rowMarks(row)[0]?.tooltip).toBe(
+        [MATCH_TEXT, IMPORT_TEXT.stillPending, IMPORT_TEXT.changesSplit].join(' '),
+      );
+    });
+  });
+
+  describe('aRowAddedBesideThePendingTransactionItMatches', () => {
+    it('warnsOnlyWhenTheMatchIsNotSure', () => {
+      const markOf = (isSure: boolean) => rowMarks({ ...matched({ isSure }), isReplacing: false });
+      const tooltip = `${MATCH_TEXT} ${IMPORT_TEXT.addedBeside}`;
+      expect(markOf(true)).toEqual([{ label: ROW_MARK_TEXT.pendingMatch, tone: 'plain', tooltip }]);
+      expect(markOf(false)).toEqual([
+        { label: ROW_MARK_TEXT.pendingMaybe, tone: 'warning', tooltip },
+      ]);
     });
   });
 
   describe('aRowAClosedMonthAlreadyCounts', () => {
     it('saysItIsSkippedAndCanBeKept', () => {
       const row = { ...matched({ lockedMonth: NOVEMBER }), isIncluded: false };
-      expect(rowMarks(row).map(({ label }) => label)).toEqual([
-        ROW_MARK_TEXT.alreadyCounted,
-        ROW_MARK_TEXT.pendingMatchLocked,
+      const tooltip = `${MATCH_TEXT} ${IMPORT_TEXT.matchMonthClosed}`;
+      expect(rowMarks(row)).toEqual([
+        { label: ROW_MARK_TEXT.alreadyCounted, tone: 'plain', tooltip },
+      ]);
+      const unsure = { ...matched({ lockedMonth: NOVEMBER, isSure: false }), isIncluded: false };
+      expect(rowMarks(unsure)).toEqual([
+        { label: ROW_MARK_TEXT.maybeCounted, tone: 'warning', tooltip },
       ]);
       expect(canChoose(row)).toBe(true);
     });
@@ -165,9 +178,12 @@ describe('rowMarks', () => {
   describe('aRowWhoseMatchHasATransferInAClosedMonth', () => {
     it('saysSoAndOffersNoChoice', () => {
       const row = { ...matched({ isSure: false, pairLockedMonth: NOVEMBER }), isReplacing: false };
-      expect(rowMarks(row).map(({ label }) => label)).toEqual([
-        ROW_MARK_TEXT.toAdd,
-        ROW_MARK_TEXT.pendingMaybePairLocked,
+      expect(rowMarks(row)).toEqual([
+        {
+          label: ROW_MARK_TEXT.pendingMaybe,
+          tone: 'warning',
+          tooltip: [MATCH_TEXT, IMPORT_TEXT.addedBeside, IMPORT_TEXT.matchTransferClosed].join(' '),
+        },
       ]);
       expect(canChoose(row)).toBe(false);
       expect(warningsOf({ ...fresh, rows: [row] }, 0).map(({ text }) => text)).toEqual([
@@ -181,8 +197,10 @@ describe('rowMarks', () => {
       const row = firstRow(fresh, { isPending: true });
       const labels = (changes: Partial<DraftRow>): readonly string[] =>
         rowMarks({ ...row, ...changes }).map(({ label }) => label);
-      expect(labels({})).toEqual([ROW_MARK_TEXT.toAdd, ROW_MARK_TEXT.pending]);
-      expect(labels({ isIncluded: false })).toEqual([ROW_MARK_TEXT.skipped, ROW_MARK_TEXT.pending]);
+      expect(labels({})).toEqual([ROW_MARK_TEXT.pending]);
+      expect(labels({ isIncluded: false })).toEqual([ROW_MARK_TEXT.pendingSkipped]);
+      const { pendingMatch } = matched();
+      expect(labels({ isIncluded: false, pendingMatch })).toEqual([ROW_MARK_TEXT.pendingSkipped]);
       expect(canChoose(row)).toBe(true);
     });
   });

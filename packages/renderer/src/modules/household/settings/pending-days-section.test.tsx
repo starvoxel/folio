@@ -45,11 +45,12 @@ describe('PendingDaysSection', () => {
   });
 
   describe('clearingSwitchedOff', () => {
-    it('isSavedHidesItsDaysAndStartsAgainFromTheDefault', () => {
+    it('isSavedDisablesOnlyItsDaysAndStartsAgainFromTheDefault', () => {
       const model = showSection(PendingDaysSection, importBudget(), () => 'unused');
       type(ids.clear, 'x');
       click(ids.clearing);
-      expect(screen.queryByTestId(ids.clear)).toBeNull();
+      const isDisabled = (id: string): boolean => screen.getByTestId<HTMLInputElement>(id).disabled;
+      expect([ids.match, ids.wait, ids.clear].map(isDisabled)).toEqual([false, false, true]);
       click(ids.save);
       expect(model().householdPreferences.pendingClearDays).toBeNull();
       expect(screen.getByTestId(ids.saved).textContent).toBe(PENDING_DAYS_TEXT.saved);
