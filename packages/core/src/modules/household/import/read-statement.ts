@@ -32,34 +32,46 @@ import {
   type ProviderProfile,
 } from './provider-profile.js';
 
-/** Whether a row is a posted transaction or a pending one, which stage 4 drops. */
-export const STATEMENT_ROW_KIND = { posted: 'posted', pending: 'pending' } as const;
+/** Whether a row is a posted transaction, a pending one, or a pending one that says too little. */
+export const STATEMENT_ROW_KIND = {
+  posted: 'posted',
+  pending: 'pending',
+  unread: 'unread',
+} as const;
 
-/** A posted row, read. `raw` and `line` are kept for the source fingerprint (AD-8). */
-export interface PostedRow {
-  readonly kind: typeof STATEMENT_ROW_KIND.posted;
+/** A row that is a transaction, read. `raw` and `line` are kept for the source fingerprint (AD-8). */
+export interface TransactionRow {
+  readonly kind: typeof STATEMENT_ROW_KIND.posted | typeof STATEMENT_ROW_KIND.pending;
   readonly line: number;
   readonly raw: string;
   readonly date: LocalDate;
   readonly description: string;
   /** Money in is positive. */
   readonly amount: Money;
+  /** Null for a pending row: the bank's balance leaves it out. */
   readonly balance: Money | null;
   readonly currency: string | null;
 }
 
-/** A pending row. Its other cells are not read, since it never becomes a transaction. */
-export interface PendingRow {
-  readonly kind: typeof STATEMENT_ROW_KIND.pending;
+/** A pending row whose date or amount cannot be read, which banks often leave out until it posts. */
+export interface UnreadRow {
+  readonly kind: typeof STATEMENT_ROW_KIND.unread;
   readonly line: number;
-  readonly raw: string;
 }
 
 /** One data row of a statement. */
-export type StatementRow = PostedRow | PendingRow;
+export type StatementRow = TransactionRow | UnreadRow;
 
 /**
- * Read every data row with a profile. Any row that cannot be read fails the whole file.
+ * @param row - A row of a statement.
+ * @returns True when it is a transaction, posted or pending.
+ */
+export function isTransactionRow(row: StatementRow): row is TransactionRow {
+  return row.kind !== STATEMENT_ROW_KIND.unread;
+}
+
+/**
+ * Read every data row with a profile. A posted row that cannot be read fails the whole file.
  * @param table - The file.
  * @param profile - The detected or chosen profile.
  * @returns The rows in file order, or the first failure, naming its row and column.
@@ -75,36 +87,50 @@ export function readStatement(
   }
   const rows: StatementRow[] = [];
   for (const record of records) {
-    const row = readRow(record, header, profile);
-    if (!row.ok) {
+    const cell = (name: string): string => record.fields[findColumn(header, name) ?? -1] ?? '';
+    const isPending = isPendingRow(cell, profile);
+    const row = readRow(record, cell, profile, isPending);
+    if (row.ok) {
+      rows.push(row.value);
+    } else if (isPending) {
+      rows.push({ kind: STATEMENT_ROW_KIND.unread, line: record.line });
+    } else {
       return row;
     }
-    rows.push(row.value);
   }
   return ok(rows);
 }
 
 /**
+ * @param cell - Reads a cell of the row by column name.
+ * @param profile - The profile.
+ * @param profile.pending - How it marks a pending row, if it does.
+ * @returns True when the profile's pending column says the row is pending.
+ */
+function isPendingRow(cell: (name: string) => string, { pending }: ProviderProfile): boolean {
+  if (pending === undefined) {
+    return false;
+  }
+  const status = foldHeader(cell(pending.column));
+  return pending.values.some((value) => foldHeader(value) === status);
+}
+
+/**
  * Read one data row.
  * @param record - The row.
- * @param header - The header cells, already checked to hold every column the profile reads.
+ * @param cell - Reads a cell of the row by column name.
  * @param profile - The profile.
+ * @param isPending - Whether the row is pending, so its balance is not read.
  * @returns The row, or why it could not be read.
  */
 function readRow(
   record: CsvRecord,
-  header: readonly string[],
+  cell: (name: string) => string,
   profile: ProviderProfile,
-): Result<StatementRow, ImportFailure> {
-  const cell = (name: string): string => record.fields[findColumn(header, name) ?? -1] ?? '';
-  const { columns, pending } = profile;
+  isPending: boolean,
+): Result<TransactionRow, ImportFailure> {
+  const { columns } = profile;
   const { line, raw } = record;
-  if (pending !== undefined) {
-    const status = foldHeader(cell(pending.column));
-    if (pending.values.some((value) => foldHeader(value) === status)) {
-      return ok({ kind: STATEMENT_ROW_KIND.pending, line, raw });
-    }
-  }
   const date = parseDateColumns(columns.date, cell);
   if (date === null) {
     const [dateColumn = ''] = dateColumnNames(columns.date);
@@ -114,7 +140,8 @@ function readRow(
   if (!amount.ok) {
     return amount;
   }
-  const balance = columns.balance === undefined ? ok(null) : parseAmountCell(cell(columns.balance));
+  const balance =
+    isPending || columns.balance === undefined ? ok(null) : parseAmountCell(cell(columns.balance));
   if (!balance.ok) {
     return err(importFailure(balance.error, line, columns.balance));
   }
@@ -124,7 +151,7 @@ function readRow(
     .join(' ');
   const currency = columns.currency === undefined ? '' : cell(columns.currency).trim();
   return ok({
-    kind: STATEMENT_ROW_KIND.posted,
+    kind: isPending ? STATEMENT_ROW_KIND.pending : STATEMENT_ROW_KIND.posted,
     line,
     raw,
     date,

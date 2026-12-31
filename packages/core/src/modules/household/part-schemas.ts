@@ -15,7 +15,13 @@ import { z } from 'zod';
 
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
-import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
+import {
+  DEFAULT_PENDING_CLEAR_DAYS,
+  DEFAULT_PENDING_DAYS,
+  isPendingDays,
+  isTransferWindow,
+  type HouseholdPreferences,
+} from './household-preferences.js';
 import { isOwnProfile, providerProfileSchema } from './import/provider-profile.js';
 import {
   DEFAULT_SUSPICIOUS_THRESHOLDS,
@@ -68,10 +74,15 @@ const ownProfileSchema = providerProfileSchema.refine(isOwnProfile, {
   error: 'Not a profile the household made',
 });
 
+const pendingDaysSchema = z.number().refine(isPendingDays, { error: 'Out of range' });
+
 /** The `preferences` part: the household-level settings of the module (AD-11). */
 export const preferencesPartSchema: z.ZodType<HouseholdPreferences> = z.object({
   transferWindowDays: z.number().refine(isTransferWindow, { error: 'Out of range' }),
-  // A file from before these settings has neither.
+  // A file from before these settings has none of them.
+  pendingMatchDays: pendingDaysSchema.default(DEFAULT_PENDING_DAYS),
+  pendingWaitDays: pendingDaysSchema.default(DEFAULT_PENDING_DAYS),
+  pendingClearDays: pendingDaysSchema.nullable().default(DEFAULT_PENDING_CLEAR_DAYS),
   suspiciousThresholds: thresholdsSchema.default(DEFAULT_SUSPICIOUS_THRESHOLDS),
   providerProfiles: z.array(ownProfileSchema).default([]),
 });
@@ -118,6 +129,9 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
       line: z.number().int().positive(),
       raw: z.string(),
     }),
+    // A file from before pending rows were imported has only posted ones.
+    pending: z.boolean().default(false),
+    pendingSeenOn: localDateSchema.nullable().default(null),
     lines: z.array(lineSchema).min(1),
     suspicious: z
       .object({ codes: z.array(z.enum(suspiciousCodes)).min(1), dismissed: z.boolean() })

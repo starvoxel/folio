@@ -14,6 +14,7 @@ import {
   NULL_SEAMS,
   readTableToMatch,
   stageForAccount,
+  localDate,
 } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
@@ -49,6 +50,7 @@ const BUDGET: MappingBudget = {
   accountFor: () => null,
   stage: (file, into) =>
     stageForAccount(model, file.contents, into, {
+      importedOn: localDate('2026-12-31'),
       lockedMonths: [],
       thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
       seams: NULL_SEAMS,

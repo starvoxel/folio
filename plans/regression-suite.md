@@ -40,7 +40,6 @@ In build order. The harness, the scenarios in `tests/e2e/` and both CI runs exis
   - A rule in `project-standards.md`: a pull request that adds something a person can try adds its fixtures and its walkthrough to the guide.
 - Acceptance criteria: a test fails when a fixture has no entry in the guide or the guide names one that does not exist; every generated file opens or fails as its definition says, which includes how many transactions, pending ones and transfers it holds; an end-to-end test gives every result in the pending-transactions walkthrough; no integration or end-to-end test holds CSV text whose content does not depend on the run; at least one automated test reads each committed CSV; a person can follow each walkthrough with only the guide.
 - Verified by: CI, and Jeremy following the pending-transactions walkthrough.
-- Needs: CSV import milestone 8 (pull request 238).
 
 ### 2. Suite time
 

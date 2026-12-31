@@ -15,21 +15,28 @@ import { id } from '../../../domain/id.js';
 import { localDate, yearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
 import { unwrapResult } from '../../../support/result.js';
+import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from '../household-preferences.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { STAGING_FAILURE } from './import-failures.js';
 import { NULL_SEAMS, type ImportSeams, type TransferSuggestion } from './import-seams.js';
+import type { HeldPending } from './pending-match.js';
 import {
   STATEMENT_ROW_KIND,
   readStatement,
-  type PostedRow,
+  type TransactionRow,
   type StatementRow,
 } from './read-statement.js';
 import {
   COVERAGE_KIND,
+  clearMissing,
   includeRow,
   stageImport,
+  replaceWithRow,
+  ROW_FATE,
+  rowFate,
   type ExistingTransaction,
+  type ImportDraft,
   type StagingInput,
 } from './stage-import.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './suspicious-checks.js';
@@ -53,6 +60,10 @@ function input(overrides: Partial<StagingInput> = {}): StagingInput {
     profile: EQ_PROFILE,
     rows: eqRows,
     existing: [],
+    held: [],
+    pendingMatchDays: DEFAULT_PENDING_DAYS,
+    pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+    importedOn: localDate('2026-12-31'),
     lockedMonths: [],
     thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
     seams: NULL_SEAMS,
@@ -71,8 +82,14 @@ function asExisting(
   accountId = ACCOUNT_ID,
 ): readonly ExistingTransaction[] {
   return rows
-    .filter((row): row is PostedRow => row.kind === STATEMENT_ROW_KIND.posted)
-    .map(({ date, amount, description }) => ({ accountId, date, amount, description }));
+    .filter((row): row is TransactionRow => row.kind === STATEMENT_ROW_KIND.posted)
+    .map(({ date, amount, description }) => ({
+      accountId,
+      date,
+      amount,
+      description,
+      pending: false,
+    }));
 }
 
 /**
@@ -82,7 +99,7 @@ function asExisting(
  * @param cents - The amount; negative is a charge.
  * @returns The row.
  */
-function posted(date: string, description: string, cents: number): PostedRow {
+function posted(date: string, description: string, cents: number): TransactionRow {
   return {
     kind: STATEMENT_ROW_KIND.posted,
     line: 2,
@@ -224,11 +241,15 @@ describe('stageImport', () => {
   });
 
   describe('pendingRows', () => {
-    it('dropsThemAndCountsThem', () => {
+    it('areIncludedAndMarked', () => {
       const profile = SIGNED_PROFILE;
       const account = { id: ACCOUNT_ID, provider: profile.id, coveredThrough: null };
       const draft = unwrapResult(stageImport(input({ account, profile, rows: signedRows })));
-      expect([draft.rows.length, draft.pendingDropped]).toEqual([2, 1]);
+      expect(draft.rows.map((row) => [row.isPending, row.isIncluded])).toEqual([
+        [false, true],
+        [false, true],
+        [true, true],
+      ]);
     });
   });
 
@@ -241,6 +262,7 @@ describe('stageImport', () => {
         {
           month: yearMonth('2026-12'),
           added: 2,
+          replaced: 0,
           moneyIn: money(29_140),
           moneyOut: money(-5_914),
           duplicates: 0,
@@ -283,7 +305,10 @@ describe('stageImport', () => {
         accountId: ACCOUNT_ID,
         providerId: EQ_PROFILE.id,
         rows: [],
-        pendingDropped: 0,
+        pendingUnread: 0,
+        importedOn: '2026-12-31',
+        relisted: [],
+        missing: [],
         coverage: { kind: COVERAGE_KIND.firstImport },
         months: [],
       });
@@ -320,6 +345,254 @@ describe('includeRow', () => {
       const locked = draft.rows.find((row) => row.isInLockedMonth);
       expect(locked).toBeDefined();
       expect(includeRow(draft, locked?.line ?? 0, true, NULL_SEAMS.transfers)).toBe(draft);
+    });
+  });
+});
+
+const HELD: HeldPending = {
+  id: id<'Transaction'>('00000000-0000-4000-8000-0000000000a1'),
+  date: localDate('2026-12-03'),
+  description: 'Corner Cafe',
+  amount: money(-450),
+  isSplit: false,
+  seenOn: localDate('2026-12-31'),
+  lockedMonth: null,
+  pairLockedMonth: null,
+  decisionLockedMonth: null,
+};
+
+/**
+ * Stage rows for an account that has pending transactions.
+ * @param held - The pending transactions.
+ * @param rows - The file's rows.
+ * @param overrides - Other staging fields.
+ * @returns The draft.
+ */
+function settle(
+  held: readonly HeldPending[],
+  rows: readonly StatementRow[],
+  overrides: Partial<StagingInput> = {},
+): ImportDraft {
+  const lines = rows.map((row, index) => ({ ...row, line: index + 2 }));
+  return unwrapResult(stageImport(input({ held, rows: lines, ...overrides })));
+}
+
+const later = posted('2026-12-05', 'Corner Cafe', -450);
+const tipped = posted('2026-12-03', 'Corner Cafe', -550);
+
+/**
+ * @param row - A row.
+ * @returns It as the file of a bank that has not posted it yet.
+ */
+function pending(row: TransactionRow): TransactionRow {
+  return { ...row, kind: STATEMENT_ROW_KIND.pending };
+}
+
+describe('pendingTransactionsTheFileNoLongerHas', () => {
+  const old = { ...HELD, seenOn: localDate('2026-12-04') };
+  const twin = { ...old, id: id<'Transaction'>('00000000-0000-4000-8000-0000000000a2') };
+  const newer = posted('2026-12-08', 'Invented Employer', 100_000);
+  const earlier = posted('2026-12-01', 'Invented Grocer', -2_000);
+
+  describe('oneInNoRow', () => {
+    it('isClearedUntilThePersonKeepsIt', () => {
+      const draft = settle([old], [earlier, newer]);
+      expect(draft.missing.map((held) => [held.id, held.isCleared])).toEqual([[old.id, true]]);
+      const [kept] = clearMissing(draft, old.id, false).missing;
+      expect(kept?.isCleared).toBe(false);
+    });
+  });
+
+  describe('oneOfTwoIdenticalOnesStillListed', () => {
+    it('clearsOnlyTheOther', () => {
+      const same = pending(posted('2026-12-03', 'Corner Cafe', -450));
+      const draft = settle([old, twin], [earlier, same, newer]);
+      expect([...draft.relisted, ...draft.missing.map((held) => held.id)].toSorted()).toEqual([
+        old.id,
+        twin.id,
+      ]);
+      expect([draft.relisted.length, draft.missing.length]).toEqual([1, 1]);
+    });
+  });
+
+  describe('severalThatOneRowMayBeALaterVersionOf', () => {
+    it('allStay', () => {
+      const smaller = { ...twin, amount: money(-200) };
+      expect(settle([old, smaller], [earlier, tipped, newer]).missing).toEqual([]);
+      const before = { ...old, date: localDate('2026-12-04') };
+      const after = { ...twin, date: localDate('2026-12-06') };
+      expect(settle([before, after], [earlier, later, newer]).missing).toEqual([]);
+    });
+  });
+
+  describe('theOtherOfTwoWhenOneSurelyPosted', () => {
+    it('isCleared', () => {
+      const other = { ...twin, amount: money(-900) };
+      const draft = settle([old, other], [earlier, later, newer]);
+      expect(draft.missing.map((held) => held.id)).toEqual([other.id]);
+    });
+  });
+
+  describe('oneBesideAnIdenticalPostedPurchase', () => {
+    it.each([
+      ['pendingFirst', true],
+      ['postedFirst', false],
+    ])('isStillListedInEitherOrder', (_name, isPendingFirst) => {
+      const row = posted('2026-12-03', 'Corner Cafe', -450);
+      const rows = isPendingFirst ? [pending(row), row] : [row, pending(row)];
+      const draft = settle([old], [earlier, ...rows, newer], { existing: asExisting([row]) });
+      expect(draft.relisted).toEqual([old.id]);
+      expect(draft.rows.slice(1, 3).map(rowFate)).toEqual([ROW_FATE.skip, ROW_FATE.skip]);
+    });
+  });
+
+  describe('oneThatARowMayBeALaterVersionOf', () => {
+    it('staysWhateverThePersonDecides', () => {
+      const draft = settle([old], [earlier, tipped, newer]);
+      expect(draft.missing).toEqual([]);
+      expect(includeRow(draft, 3, false, NULL_SEAMS.transfers).missing).toEqual([]);
+    });
+  });
+});
+
+describe('settlingPendingTransactions', () => {
+  describe('aRowThatIsSurelyThePostedVersion', () => {
+    const draft = settle([HELD], [later]);
+
+    it('replacesItInsteadOfAddingARow', () => {
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.replace]);
+      expect(draft.months.map(({ added, replaced }) => [added, replaced])).toEqual([[0, 1]]);
+    });
+
+    it('isAddedBesideItWhenThePersonSaysSo', () => {
+      const beside = replaceWithRow(draft, 2, false, NULL_SEAMS.transfers);
+      expect(beside.months.map(({ added, replaced }) => [added, replaced])).toEqual([[1, 0]]);
+    });
+  });
+
+  describe('aRowThatIsPossiblyThePostedVersion', () => {
+    it('isAddedUntilThePersonSaysItReplaces', () => {
+      const draft = settle([HELD], [tipped]);
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.add]);
+      const chosen = replaceWithRow(draft, 2, true, NULL_SEAMS.transfers);
+      expect(chosen.rows.map(rowFate)).toEqual([ROW_FATE.replace]);
+    });
+  });
+
+  describe('aRowStillPendingInTheNextFile', () => {
+    it('isADuplicate', () => {
+      const same = pending(posted('2026-12-03', 'Corner Cafe', -450));
+      const [row] = settle([HELD], [same]).rows;
+      expect([row?.isDuplicate, row?.isIncluded, row?.pendingMatch]).toEqual([true, false, null]);
+    });
+  });
+
+  describe('aPendingRowThatPostedOnALaterDate', () => {
+    const old = pending(posted('2026-12-03', 'Corner Cafe', -450));
+    const fatesOf = (rows: readonly TransactionRow[], held: readonly HeldPending[] = []) =>
+      settle(held, rows, { existing: asExisting([later]) }).rows.map((row) => [
+        row.isDuplicate,
+        rowFate(row),
+      ]);
+
+    it('isADuplicateOnceForEachPostedOne', () => {
+      expect(fatesOf([old, old])).toEqual([
+        [true, ROW_FATE.skip],
+        [false, ROW_FATE.add],
+      ]);
+    });
+
+    it('isNewWhenTheFileAlsoHoldsThePostedOne', () => {
+      expect(fatesOf([later, old])).toEqual([
+        [true, ROW_FATE.skip],
+        [false, ROW_FATE.add],
+      ]);
+    });
+
+    it('isNewOutsideTheWindow', () => {
+      expect(fatesOf([{ ...old, date: localDate('2026-11-20') }])).toEqual([[false, ROW_FATE.add]]);
+    });
+
+    it('winsOverAPossibleMatchWithAnotherPendingOne', () => {
+      const reworded = { ...HELD, description: 'Example Bistro' };
+      expect(fatesOf([old], [reworded])).toEqual([[true, ROW_FATE.skip]]);
+    });
+  });
+
+  describe('anIdenticalPurchaseAlreadyPosted', () => {
+    it('isTheDuplicateWhileTheOtherRowSettlesThePendingOne', () => {
+      const row = posted('2026-12-03', 'Corner Cafe', -450);
+      const draft = settle([HELD], [row, row], { existing: asExisting([row]) });
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.skip, ROW_FATE.replace]);
+    });
+  });
+
+  describe('aPendingTransactionInALockedMonth', () => {
+    const locked = { ...HELD, date: localDate('2026-11-30'), lockedMonth: NOVEMBER };
+    const lockedMonths = [NOVEMBER];
+
+    it.each([
+      ['sure', later],
+      ['possible', tipped],
+    ])('isAlreadyCountedSoAnyMatchIsSkippedUntilKept', (_kind, row) => {
+      const draft = settle([locked], [row], { lockedMonths });
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.skip]);
+      const kept = includeRow(draft, 2, true, NULL_SEAMS.transfers);
+      expect(kept.rows.map(rowFate)).toEqual([ROW_FATE.add]);
+    });
+
+    it('isNeverReplaced', () => {
+      const draft = settle([locked], [tipped], { lockedMonths });
+      expect(replaceWithRow(draft, 2, true, NULL_SEAMS.transfers)).toBe(draft);
+    });
+  });
+
+  describe('aPendingTransactionWhoseTransferIsInALockedMonth', () => {
+    it('isNotReplacedButTheRowIsAdded', () => {
+      const paired = { ...HELD, pairLockedMonth: NOVEMBER };
+      const draft = settle([paired], [tipped], { lockedMonths: [NOVEMBER] });
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.add]);
+      expect(replaceWithRow(draft, 2, true, NULL_SEAMS.transfers)).toBe(draft);
+    });
+  });
+
+  describe('aRowInALockedMonth', () => {
+    it('isSkippedWhateverItMatches', () => {
+      const row = posted('2026-11-30', 'Corner Cafe', -450);
+      const draft = settle([HELD], [row], { lockedMonths: [NOVEMBER] });
+      expect(draft.rows.map(rowFate)).toEqual([ROW_FATE.skip]);
+      expect(replaceWithRow(draft, 2, true, NULL_SEAMS.transfers)).toBe(draft);
+    });
+  });
+
+  describe('onlyPendingRowsAfterAGap', () => {
+    it('sayNothingOfCoverage', () => {
+      const account = {
+        id: ACCOUNT_ID,
+        provider: EQ_PROFILE.id,
+        coveredThrough: localDate('2026-11-01'),
+      };
+      const { coverage } = settle([], [pending(later)], { account });
+      expect(coverage).toEqual({ kind: COVERAGE_KIND.continuous });
+    });
+  });
+
+  describe('thePendingChargeARowMatches', () => {
+    it('doesNotCountTowardsRepeatedCharges', () => {
+      const thresholds = { ...DEFAULT_SUSPICIOUS_THRESHOLDS, repeatCount: 2 };
+      const flagsOf = (held: readonly HeldPending[], row: TransactionRow) =>
+        settle(held, [row], { thresholds }).rows[0]?.suspicious;
+      expect(flagsOf([HELD], later)).toEqual([]);
+      expect(flagsOf([HELD], tipped)).toEqual([]);
+      const unrelated = { ...HELD, id: id<'Transaction'>('00000000-0000-4000-8000-0000000000a2') };
+      expect(flagsOf([HELD, unrelated], later)).toHaveLength(1);
+    });
+  });
+
+  describe('aPendingRowThatCouldNotBeRead', () => {
+    it('isCounted', () => {
+      const draft = settle([], [{ kind: STATEMENT_ROW_KIND.unread, line: 2 }, later]);
+      expect([draft.rows.length, draft.pendingUnread]).toEqual([1, 1]);
     });
   });
 });
