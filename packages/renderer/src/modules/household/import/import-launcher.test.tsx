@@ -307,10 +307,13 @@ describe('ImportLauncher', () => {
     it('showsEachSuggestedCategoryWithTheRuleBehindIt', async () => {
       drop(await openBudget(rulesCommands()), [[BANK_FILE, eqBankCsv]]);
       const rows = within(await screen.findByTestId(ids.rows)).getAllByRole('row');
-      const textOf = (description: string): string | undefined =>
-        rows.map((row) => row.textContent).find((text) => text.includes(description));
-      expect(textOf('Direct deposit')).toContain('Pay“direct deposit”');
-      expect(textOf('Example Broker')).toContain(IMPORT_TEXT.uncategorized);
+      const rowOf = (description: string): HTMLElement | undefined =>
+        rows.find((row) => row.textContent.includes(description));
+      expect(rowOf('Example Broker')?.textContent).toContain(IMPORT_TEXT.uncategorized);
+      const pay = within(rowOf('Direct deposit') ?? document.body).getByText('Pay');
+      fireEvent.pointerEnter(pay);
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip.textContent).toBe(IMPORT_TEXT.chosenByRule('“direct deposit”'));
     });
   });
 
@@ -441,12 +444,14 @@ describe('ImportLauncher', () => {
       });
       fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
       await chooseFile(opened, postedCsv);
-      const text = '“corner cafe”';
-      const row = screen.getByTestId(ids.row(3));
-      expect(row.textContent).toContain(IMPORT_TEXT.keepsCategory);
-      expect(row.textContent).not.toContain(text);
+      const categoryCell = (): HTMLElement =>
+        within(screen.getByTestId(ids.row(3))).getAllByRole('cell')[3] ?? document.body;
+      expect(categoryCell().textContent).toBe(IMPORT_TEXT.keepsCategory);
+      expect(within(categoryCell()).queryByRole('note')).toBeNull();
       fireEvent.click(screen.getByTestId(ids.replace(3)));
-      expect(screen.getByTestId(ids.row(3)).textContent).toContain(text);
+      fireEvent.pointerEnter(within(categoryCell()).getByRole('note'));
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip.textContent).toBe(IMPORT_TEXT.chosenByRule('“corner cafe”'));
     });
 
     it('logsOnlyCounts', async () => {
