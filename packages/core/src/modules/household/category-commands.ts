@@ -265,8 +265,8 @@ function planArchiveCategory(
 
 /**
  * Bring an archived category back, and the main one above it if that is archived too. A main one's
- * subcategories stay archived, since some may have been archived before it. Lines and rules stay
- * as they are: undo is what reverses an archive.
+ * subcategories stay archived, since some may have been archived before it. No line changes, and
+ * its rules stay off until someone switches them on.
  * @param model - The model.
  * @param command - The unarchive command.
  * @returns The plan.

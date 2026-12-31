@@ -161,7 +161,7 @@ flowchart TD
 
 An archived category stays in the file for the locked months and is refused for a line, a rule or a new subcategory. Only an unused one can be removed.
 
-Unarchiving brings back the one category, and the main category above it if that is archived too. Its rules stay switched off and lines keep their category; only undo reverses those.
+Unarchiving brings back the one category, and the main category above it if that is archived too. It changes no line, and its rules stay off until someone switches them on.
 
 ## Category templates and copying
 
