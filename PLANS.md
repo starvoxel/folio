@@ -6,26 +6,27 @@ What is planned or under way, at a glance. The detail lives in each linked plan.
 
 The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 
-| Code | Section                                                               | Covers                                                                                              | Progress                            |
-| ---- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| E    | [Electron foundations](plans/electron-foundations.md)                 | Privacy capture in CI, save, lock and backups, menus and drops, test layers, web check, install     | Milestones 1 to 3 of 6 done         |
-| R    | [UI regression suite](plans/regression-suite.md)                      | End-to-end scenarios, per-OS screenshot baselines, Dependabot gating                                | Not started                         |
-| S    | [Setup and accounts](plans/setup-and-accounts.md)                     | New file, the `.folio` format, accounts, category templates, setup dialog, Accounts page            | Milestones 1 to 7 of 8 built        |
-| I    | [CSV import](plans/csv-import.md)                                     | Import pipeline, bank formats, preview, duplicates, suspicious flags                                | Milestones 1 to 6 of 7 built        |
-| C    | [Categorization](plans/categorization.md)                             | Rules engine, category and line commands, Transactions page, Rules & categories page                | Milestone 1 of 6 built              |
-| T    | [Transfers and savings](plans/transfers-and-savings.md)               | The classifier, pair suggestion and decisions, Transfers view                                       | Milestones 1 to 5 of 6 built        |
-| M    | [Month-end review and locking](plans/month-end-review-and-locking.md) | Month state, both lock checks (AD-4), checklist, close, reopen, review queue, Close page            | Not started                         |
-| A    | [Reporting](plans/reporting.md)                                       | Reporting and chart models, month breakdown, trends, drill-down                                     | Not started                         |
-| H    | [App shell and settings](plans/app-shell-and-settings.md)             | Undo, save state, start screen, Settings page, backups                                              | Milestone 2 of 6 built              |
-| N    | [Net worth](plans/net-worth.md)                                       | Balances, free-form entries, setup step, close integration, Net worth page                          | Not started                         |
-| D    | [Product docs site](plans/product-docs-site.md)                       | Screenshots in PRs, PRDs and a knowledge base on the `docs` branch, a Pages site                    | Milestone 1 partly built            |
-| G    | [Architecture docs refresh](plans/architecture-docs-refresh.md)       | Diagrams and shorter text in every arc42 doc                                                        | Milestones 1 to 4 in review         |
-| L    | [Diagnostic logging](plans/logging.md)                                | Safe stack traces, log file, uncaught errors, private fields, unredacted switch, diagnostic details | Milestones 1 to 6 of 7 done         |
-| K    | [Numbers beyond cents](plans/numbers-beyond-cents.md)                 | Rates, quantities, unit prices and projection maths for Investments and Retirement                  | Approved, not scheduled (see Later) |
-| F    | [Modular file foundation](plans/modular-file-foundation.md)           | Module manifest and carry rule, parts by module, account split, observations, module registry       | Done                                |
-| B    | [File purpose comments](plans/file-purpose-comments.md)               | A purpose comment on every source file, enforced by a lint rule                                     | Done                                |
-| –    | [App scaffold](plans/app-scaffold.md)                                 | Workspace, `core`, `host-api`, renderer shell, hardened Electron app, tests, CI                     | Done                                |
-| –    | [Layout foundation](plans/layout-foundation.md)                       | Form-factor profiles and width classes, with the desktop profile                                    | Done                                |
+| Code | Section                                                               | Covers                                                                                                      | Progress                            |
+| ---- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| E    | [Electron foundations](plans/electron-foundations.md)                 | Privacy capture in CI, save, lock and backups, menus and drops, test layers, web check, install             | Milestones 1 to 3 of 6 done         |
+| R    | [UI regression suite](plans/regression-suite.md)                      | End-to-end scenarios, per-OS screenshot baselines, Dependabot gating                                        | Not started                         |
+| S    | [Setup and accounts](plans/setup-and-accounts.md)                     | New file, the `.folio` format, accounts, category templates, setup dialog, Accounts page                    | Milestones 1 to 7 of 8 built        |
+| I    | [CSV import](plans/csv-import.md)                                     | Import pipeline, bank formats, preview, duplicates, suspicious flags                                        | Milestones 1 to 6 of 7 built        |
+| C    | [Categorization](plans/categorization.md)                             | Rules engine, category and line commands, Transactions page, Rules & categories page                        | Milestone 1 of 6 built              |
+| T    | [Transfers and savings](plans/transfers-and-savings.md)               | The classifier, pair suggestion and decisions, Transfers view                                               | Milestones 1 to 5 of 6 built        |
+| M    | [Month-end review and locking](plans/month-end-review-and-locking.md) | Month state, both lock checks (AD-4), checklist, close, reopen, review queue, Close page                    | Not started                         |
+| A    | [Reporting](plans/reporting.md)                                       | Reporting and chart models, month breakdown, trends, drill-down                                             | Not started                         |
+| H    | [App shell and settings](plans/app-shell-and-settings.md)             | Undo, save state, start screen, Settings page, backups                                                      | Milestone 2 of 6 built              |
+| N    | [Net worth](plans/net-worth.md)                                       | Balances, free-form entries, setup step, close integration, Net worth page                                  | Not started                         |
+| D    | [Product docs site](plans/product-docs-site.md)                       | Screenshots in PRs, PRDs and a knowledge base on the `docs` branch, a Pages site                            | Milestone 1 partly built            |
+| G    | [Architecture docs refresh](plans/architecture-docs-refresh.md)       | Diagrams and shorter text in every arc42 doc                                                                | Milestones 1 to 4 in review         |
+| J    | [Module boundaries](plans/module-boundaries.md)                       | Protect files, add what a module brings only while it is on, read-only APIs as the only way between modules | High priority, not started          |
+| L    | [Diagnostic logging](plans/logging.md)                                | Safe stack traces, log file, uncaught errors, private fields, unredacted switch, diagnostic details         | Milestones 1 to 6 of 7 done         |
+| K    | [Numbers beyond cents](plans/numbers-beyond-cents.md)                 | Rates, quantities, unit prices and projection maths for Investments and Retirement                          | Approved, not scheduled (see Later) |
+| F    | [Modular file foundation](plans/modular-file-foundation.md)           | Module manifest and carry rule, parts by module, account split, observations, module registry               | Done                                |
+| B    | [File purpose comments](plans/file-purpose-comments.md)               | A purpose comment on every source file, enforced by a lint rule                                             | Done                                |
+| –    | [App scaffold](plans/app-scaffold.md)                                 | Workspace, `core`, `host-api`, renderer shell, hardened Electron app, tests, CI                             | Done                                |
+| –    | [Layout foundation](plans/layout-foundation.md)                       | Form-factor profiles and width classes, with the desktop profile                                            | Done                                |
 
 "Built" means merged, with the plan's closing records milestone still open. S-M6 and S-M7 also wait for their end-to-end scenarios (E-M4), and S-M7's transaction filters and Review button moved to C-M4. S, I, C, T, M, A, H and N are the features of the [product requirements](knowledge/product/month-end-review.md).
 
@@ -33,41 +34,59 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 
 Unfinished milestones only. **Ready** can start now; **Waiting** needs the milestones under "Needs" first. Milestones of one section run in order, except E-M6, which waits for nothing.
 
+### High priority
+
+These come before the features. J-M1 starts either on the open pull requests or after they merge; that is decided when it starts.
+
+| #   | Milestone | What                                                | Status    | Needs | In parallel with |
+| --- | --------- | --------------------------------------------------- | --------- | ----- | ---------------- |
+| 1   | J-M1      | Protect files with a carried or switched-off module | **Ready** | –     | Side work only   |
+| 2   | J-M2      | Part names per module                               | Waiting   | J-M1  | Side work only   |
+| 3   | J-M3      | Active modules                                      | Waiting   | J-M2  | Side work only   |
+| 4   | J-M4      | Household settings for every account                | Waiting   | J-M3  | Side work only   |
+| 5   | J-M5      | Pages, menu commands and dialogs belong to modules  | Waiting   | J-M4  | Side work only   |
+| 6   | J-M6      | Test ids and log events belong to modules           | Waiting   | J-M5  | Side work only   |
+| 7   | J-M7      | Balances in the shared core                         | Waiting   | J-M6  | Side work only   |
+| 8   | J-M8      | Module data is private                              | Waiting   | J-M7  | Side work only   |
+| 9   | J-M9      | Module APIs and entry points                        | Waiting   | J-M8  | Side work only   |
+| 10  | J-M10     | Layers in the core and one host surface             | Waiting   | J-M9  | Side work only   |
+| 11  | J-M11     | Household by area                                   | Waiting   | J-M10 | Side work only   |
+
 ### Features
 
-The top row is next.
+The top row is next once the high-priority work is done. Ready here means nothing else is missing.
 
-| #   | Milestone | What                                    | Status    | Needs                           | In parallel with                        |
-| --- | --------- | --------------------------------------- | --------- | ------------------------------- | --------------------------------------- |
-| 1   | C-M2      | Rule, category and line commands        | **Ready** | –                               | Side work only                          |
-| 2   | C-M3      | Rules in the import, provider rules     | Waiting   | C-M2                            | Side work only                          |
-| 3   | C-M4      | Transactions page and detail panel      | Waiting   | C-M3                            | Side work only                          |
-| 4   | C-M5      | Rules & categories page                 | Waiting   | C-M4                            | M, A, H, side work                      |
-| 5   | C-M6      | Records and documents                   | Waiting   | C-M5                            | M, A, H, side work                      |
-| 6   | M-M1      | Month state and both lock checks        | Waiting   | C-M4                            | C-M5, C-M6, side work                   |
-| 7   | M-M2      | The checklist                           | Waiting   | M-M1                            | C-M5, C-M6, side work                   |
-| 8   | M-M3      | Close and its frozen results            | Waiting   | M-M2                            | C-M5, C-M6, side work                   |
-| 9   | M-M4      | Reopen, history and re-confirmation     | Waiting   | M-M3                            | C-M5, C-M6, A-M1, A-M2, H-M1, side work |
-| 10  | M-M5      | The review queue                        | Waiting   | M-M4                            | C-M5, C-M6, A-M1, A-M2, H-M1, side work |
-| 11  | M-M6      | Overview cards and the Close page       | Waiting   | M-M5                            | C-M5, C-M6, A-M1, A-M2, H, side work    |
-| 12  | M-M7      | Records and documents                   | Waiting   | M-M6                            | C-M5, C-M6, A, H, side work             |
-| 13  | A-M1      | The reporting model                     | Waiting   | M-M3                            | C-M5, C-M6, M-M4 to M-M7, H, side work  |
-| 14  | A-M2      | Chart models                            | Waiting   | A-M1                            | C-M5, C-M6, M-M4 to M-M7, H, side work  |
-| 15  | A-M3      | Overview totals and the month breakdown | Waiting   | A-M2, M-M6                      | C-M5, C-M6, M-M7, H, side work          |
-| 16  | A-M4      | The trend views                         | Waiting   | A-M3                            | C-M5, C-M6, M-M7, H, side work          |
-| 17  | A-M5      | Drill-down to the Transactions page     | Waiting   | A-M4                            | C-M5, C-M6, M-M7, H, side work          |
-| 18  | A-M6      | Records and documents                   | Waiting   | A-M5                            | C-M5, C-M6, M-M7, H, side work          |
-| 19  | H-M1      | Undo and redo                           | Waiting   | M-M3                            | C-M5, C-M6, M-M4 to M-M7, A, side work  |
-| 20  | H-M3      | Start screen and navigation             | Waiting   | H-M1, M-M5                      | C-M5, C-M6, M-M6, M-M7, A, side work    |
-| 21  | H-M4      | The Settings page                       | Waiting   | H-M3                            | C-M5, C-M6, M-M6, M-M7, A, side work    |
-| 22  | H-M5      | Backups and the corrupt-file flow       | Waiting   | H-M4                            | C-M5, C-M6, M-M6, M-M7, A, side work    |
-| 23  | H-M6      | Records and documents                   | Waiting   | H-M5                            | C-M5, C-M6, M-M6, M-M7, A, side work    |
-| 24  | N-M1      | Balance calculation                     | Waiting   | S, I, C, T, M, A and H finished | Side work only                          |
-| 25  | N-M2      | Free-form entries                       | Waiting   | N-M1                            | Side work only                          |
-| 26  | N-M3      | The Net worth setup step                | Waiting   | N-M2                            | Side work only                          |
-| 27  | N-M4      | Close integration                       | Waiting   | N-M3                            | Side work only                          |
-| 28  | N-M5      | The Net worth page                      | Waiting   | N-M4                            | Side work only                          |
-| 29  | N-M6      | Records and documents                   | Waiting   | N-M5                            | Side work only                          |
+| #   | Milestone | What                                    | Status    | Needs                                 | In parallel with                        |
+| --- | --------- | --------------------------------------- | --------- | ------------------------------------- | --------------------------------------- |
+| 1   | C-M2      | Rule, category and line commands        | **Ready** | –                                     | Side work only                          |
+| 2   | C-M3      | Rules in the import, provider rules     | Waiting   | C-M2                                  | Side work only                          |
+| 3   | C-M4      | Transactions page and detail panel      | Waiting   | C-M3                                  | Side work only                          |
+| 4   | C-M5      | Rules & categories page                 | Waiting   | C-M4                                  | M, A, H, side work                      |
+| 5   | C-M6      | Records and documents                   | Waiting   | C-M5                                  | M, A, H, side work                      |
+| 6   | M-M1      | Month state and both lock checks        | Waiting   | C-M4                                  | C-M5, C-M6, side work                   |
+| 7   | M-M2      | The checklist                           | Waiting   | M-M1                                  | C-M5, C-M6, side work                   |
+| 8   | M-M3      | Close and its frozen results            | Waiting   | M-M2                                  | C-M5, C-M6, side work                   |
+| 9   | M-M4      | Reopen, history and re-confirmation     | Waiting   | M-M3                                  | C-M5, C-M6, A-M1, A-M2, H-M1, side work |
+| 10  | M-M5      | The review queue                        | Waiting   | M-M4                                  | C-M5, C-M6, A-M1, A-M2, H-M1, side work |
+| 11  | M-M6      | Overview cards and the Close page       | Waiting   | M-M5                                  | C-M5, C-M6, A-M1, A-M2, H, side work    |
+| 12  | M-M7      | Records and documents                   | Waiting   | M-M6                                  | C-M5, C-M6, A, H, side work             |
+| 13  | A-M1      | The reporting model                     | Waiting   | M-M3                                  | C-M5, C-M6, M-M4 to M-M7, H, side work  |
+| 14  | A-M2      | Chart models                            | Waiting   | A-M1                                  | C-M5, C-M6, M-M4 to M-M7, H, side work  |
+| 15  | A-M3      | Overview totals and the month breakdown | Waiting   | A-M2, M-M6                            | C-M5, C-M6, M-M7, H, side work          |
+| 16  | A-M4      | The trend views                         | Waiting   | A-M3                                  | C-M5, C-M6, M-M7, H, side work          |
+| 17  | A-M5      | Drill-down to the Transactions page     | Waiting   | A-M4                                  | C-M5, C-M6, M-M7, H, side work          |
+| 18  | A-M6      | Records and documents                   | Waiting   | A-M5                                  | C-M5, C-M6, M-M7, H, side work          |
+| 19  | H-M1      | Undo and redo                           | Waiting   | M-M3                                  | C-M5, C-M6, M-M4 to M-M7, A, side work  |
+| 20  | H-M3      | Start screen and navigation             | Waiting   | H-M1, M-M5, J-M5                      | C-M5, C-M6, M-M6, M-M7, A, side work    |
+| 21  | H-M4      | The Settings page                       | Waiting   | H-M3                                  | C-M5, C-M6, M-M6, M-M7, A, side work    |
+| 22  | H-M5      | Backups and the corrupt-file flow       | Waiting   | H-M4                                  | C-M5, C-M6, M-M6, M-M7, A, side work    |
+| 23  | H-M6      | Records and documents                   | Waiting   | H-M5                                  | C-M5, C-M6, M-M6, M-M7, A, side work    |
+| 24  | N-M1      | Balance calculation                     | Waiting   | S, I, C, T, M, A and H finished, J-M9 | Side work only                          |
+| 25  | N-M2      | Free-form entries                       | Waiting   | N-M1                                  | Side work only                          |
+| 26  | N-M3      | The Net worth setup step                | Waiting   | N-M2                                  | Side work only                          |
+| 27  | N-M4      | Close integration                       | Waiting   | N-M3                                  | Side work only                          |
+| 28  | N-M5      | The Net worth page                      | Waiting   | N-M4                                  | Side work only                          |
+| 29  | N-M6      | Records and documents                   | Waiting   | N-M5                                  | Side work only                          |
 
 ### Side work
 
