@@ -14,7 +14,7 @@
 import type { Id } from '../../../domain/id.js';
 import type { LocalDate, YearMonth } from '../../../domain/local-date.js';
 import type { Money } from '../../../domain/money.js';
-import type { LineRef, RuleMatch, SourceCell } from '../transaction.js';
+import type { LineRef, RuleMatch } from '../transaction.js';
 
 /** What a seam is told about one staged row. */
 export interface SeamRow {
@@ -36,7 +36,7 @@ export interface TransferSuggestion {
 export interface RuleRow extends SeamRow {
   /** The profile that read the file, whose own rules run on it (C1.5). */
   readonly profileId: string;
-  readonly cells: readonly SourceCell[];
+  readonly merchantCategory: string | null;
 }
 
 /** The rules engine's part in staging. */

@@ -127,6 +127,12 @@ describe('BUNDLED_PROFILES', () => {
     it('readsAPurchaseAsMoneyOut', () => {
       expect(postedRow(fixture('ctfs'), 0)?.[1]).toBeLessThan(0);
     });
+
+    it('readsTheBanksCategory', () => {
+      expect(unwrapResult(readFixture(fixture('ctfs')))[0]).toMatchObject({
+        merchantCategory: 'Fuel',
+      });
+    });
   });
 
   describe('rbcFixture', () => {

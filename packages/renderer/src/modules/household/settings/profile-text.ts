@@ -109,6 +109,11 @@ export function profileItems(profile: ProviderProfile): readonly DetailItem[] {
       testId: ids.fact('currency'),
     },
     {
+      label: PROFILE_TEXT.merchantCategoryColumn,
+      value: columns.merchantCategory ?? PROFILE_TEXT.notInFile,
+      testId: ids.fact('merchantCategory'),
+    },
+    {
       label: PROFILE_TEXT.pending,
       value:
         pending === undefined

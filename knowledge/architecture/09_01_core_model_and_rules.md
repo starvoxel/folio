@@ -154,7 +154,7 @@ A profile made by matching columns is saved by a command of its own just before,
 
 The one command adds:
 
-- a transaction for each included row, with the category its rule suggested, its suspicious codes and a source fingerprint: file hash, line and raw text for auditing, and the cells of columns the profile does not read, so a later rule on such a column (C1.4) also fits past transactions;
+- a transaction for each included row, with the category its rule suggested, the bank's own category for the merchant when the profile names its column, its suspicious codes and a source fingerprint: file hash, line and raw text for auditing;
 - one known balance per open month from the file's balance column (I1.17): the closing one of the latest day that has any. A day whose closing row cannot be told gives none;
 - the account's provider and, when its starting balance has no date, that date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)).
 
@@ -224,7 +224,9 @@ flowchart TD
   mine -->|no| keep
 ```
 
-Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it. A rule on a provider's column (C1.4) compares only columns the profile does not read, since only those are kept, and never fits a transaction imported before they were.
+Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it.
+
+Rules read the transaction, never the statement's columns. What a bank gives beyond date, description and amount becomes a field of the transaction that profiles map a column to; the merchant category (C1.4) is the first. It is the bank's own text, so a rule on one bank's word does not fit another bank's word for the same thing.
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript, because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
 

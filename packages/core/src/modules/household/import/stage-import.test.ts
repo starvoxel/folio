@@ -92,7 +92,7 @@ function posted(date: string, description: string, cents: number): PostedRow {
     amount: money(cents),
     balance: null,
     currency: null,
-    cells: [],
+    merchantCategory: null,
   };
 }
 

@@ -131,7 +131,7 @@ function draftOf(rows: readonly (readonly [string, number, number])[]): ImportDr
     amount: money(cents),
     balance: money(balance),
     currency: null,
-    cells: [],
+    merchantCategory: null,
   }));
   return stage({ rows: posted });
 }
@@ -167,8 +167,13 @@ describe('confirmImportCommand', () => {
         fileHash: FILE_HASH,
         line: draft.rows[0]?.line,
         raw: draft.rows[0]?.raw,
-        cells: [],
       });
+    });
+
+    it('keepsTheBanksCategory', () => {
+      const rows = draft.rows.map((row) => ({ ...row, merchantCategory: 'Fuel' }));
+      const { transactions } = confirmImportCommand({ ...draft, rows }, FILE_HASH, countingIds());
+      expect(new Set(transactions.map((row) => row.merchantCategory))).toEqual(new Set(['Fuel']));
     });
 
     it('givesEachTransactionOneUncategorizedLineForItsAmount', () => {

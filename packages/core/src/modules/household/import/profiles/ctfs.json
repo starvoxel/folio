@@ -18,6 +18,7 @@
   "columns": {
     "date": { "column": "TRANSACTION DATE", "format": "YYYY-MM-DD" },
     "description": ["DESCRIPTION"],
-    "amount": { "kind": "signed", "column": "AMOUNT", "moneyOut": "positive" }
+    "amount": { "kind": "signed", "column": "AMOUNT", "moneyOut": "positive" },
+    "merchantCategory": "Category"
   }
 }

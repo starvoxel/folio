@@ -16,7 +16,6 @@ import type { Id } from '../../../domain/id.js';
 import type { YearMonth } from '../../../domain/local-date.js';
 import type { Category } from '../category.js';
 import { profilesOf } from '../import/bundled-profiles.js';
-import { foldHeader } from '../import/header-matching.js';
 import { profileOfProvider } from '../import/import-account.js';
 import type { RuleRow } from '../import/import-seams.js';
 import { recategorizeOpenLines, type RecategorizedLine } from '../recategorize.js';
@@ -24,7 +23,6 @@ import {
   CATEGORY_SET_BY,
   lineByRule,
   type RuleMatch,
-  type SourceCell,
   type Transaction,
   type TransactionLine,
 } from '../transaction.js';
@@ -64,13 +62,13 @@ export function runRules(
   rows: readonly RuleRow[],
 ): RulesRun {
   const engine = engineFor(model.rules, model.categories);
-  const outcomes = rows.map(({ accountId, profileId, description, amount, cells }) =>
+  const outcomes = rows.map(({ accountId, profileId, description, amount, merchantCategory }) =>
     engine.evaluate({
       accountId,
       profileId,
       description,
       amount,
-      fields: fieldsOf(cells),
+      merchantCategory,
       setBy: CATEGORY_SET_BY.none,
     }),
   );
@@ -161,17 +159,9 @@ function ruleLineOf(
   transaction: Transaction,
   profileId: string | null,
 ): RuleLine {
-  const { accountId, description, source } = transaction;
+  const { accountId, description, merchantCategory } = transaction;
   const { amount, setBy } = line;
-  return { accountId, profileId, description, amount, fields: fieldsOf(source.cells), setBy };
-}
-
-/**
- * @param cells - The cells of an imported row.
- * @returns Them by folded column name; of two columns with one name, the first.
- */
-function fieldsOf(cells: readonly SourceCell[]): ReadonlyMap<string, string> {
-  return new Map(cells.map(({ column, value }) => [foldHeader(column), value] as const).reverse());
+  return { accountId, profileId, description, amount, merchantCategory, setBy };
 }
 
 /**
