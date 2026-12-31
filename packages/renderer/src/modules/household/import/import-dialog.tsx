@@ -15,8 +15,7 @@ import type { ReactElement } from 'react';
 
 import {
   canReplace,
-  ROW_FATE,
-  rowFate,
+  keepsCategory,
   STAGING_FAILURE_MESSAGES,
   type Category,
   type DraftRow,
@@ -319,7 +318,7 @@ function DraftPreview(props: {
               return { id: String(index), cells: {} };
             }
             const texts = rowTexts(row, names);
-            const match = rowFate(row) === ROW_FATE.replace ? null : row.suggestedCategory;
+            const match = keepsCategory(row) ? null : row.suggestedCategory;
             const rule = match === null ? undefined : ruleTexts.get(match.ruleId);
             return {
               id: String(row.line),

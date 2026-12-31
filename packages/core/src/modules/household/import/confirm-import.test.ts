@@ -491,7 +491,7 @@ describe('pendingRowsOfAFile', () => {
   });
 
   describe('postedLater', () => {
-    it('takeTheBanksCategoryOfThePostedRow', () => {
+    it('takeTheBanksCategoryAndTheRuleOfThePostedRow', () => {
       const [first] = draft.rows;
       if (first === undefined) {
         throw new Error('The test draft is not empty');
@@ -505,10 +505,16 @@ describe('pendingRowsOfAFile', () => {
         lockedMonth: null,
         pairLockedMonth: null,
         changesSplit: false,
+        isUncategorized: false,
       };
-      const row = { ...first, merchantCategory: 'Fuel', pendingMatch, isReplacing: true };
+      const category = {
+        ruleId: id<'Rule'>('ffffffff-0000-4000-8000-0000000000f1'),
+        categoryId: id<'Category'>('cccccccc-0000-4000-8000-0000000000c1'),
+      };
+      const said = { merchantCategory: 'Fuel', suggestedCategory: category };
+      const row = { ...first, ...said, pendingMatch, isReplacing: true };
       const made = confirmImportCommand({ ...draft, rows: [row] }, FILE_HASH, countingIds());
-      expect(made.replacements.map((later) => later.merchantCategory)).toEqual(['Fuel']);
+      expect(made.replacements).toMatchObject([{ merchantCategory: 'Fuel', category }]);
     });
   });
 });

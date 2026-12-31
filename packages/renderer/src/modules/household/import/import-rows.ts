@@ -11,6 +11,7 @@
 import {
   COVERAGE_KIND,
   isUnresolvedAt,
+  keepsCategory,
   ROW_FATE,
   rowFate,
   SUSPICIOUS_MESSAGES,
@@ -147,7 +148,7 @@ export function canChoose(row: DraftRow): boolean {
 
 /**
  * Write a row's date, description, amount and suggested category (I1.7). A row that replaces a
- * pending transaction leaves the category it has.
+ * pending transaction leaves the category it has, if it has one.
  * @param row - The row.
  * @param categoryNames - The name of each category, by id.
  * @returns The text of each column.
@@ -161,11 +162,10 @@ export function rowTexts(
     date: formatDayLabel(row.date),
     description: row.description,
     amount: formatMoney(row.amount),
-    category:
-      rowFate(row) === ROW_FATE.replace
-        ? IMPORT_TEXT.keepsCategory
-        : ((suggested === null ? undefined : categoryNames.get(suggested.categoryId)) ??
-          IMPORT_TEXT.uncategorized),
+    category: keepsCategory(row)
+      ? IMPORT_TEXT.keepsCategory
+      : ((suggested === null ? undefined : categoryNames.get(suggested.categoryId)) ??
+        IMPORT_TEXT.uncategorized),
   };
 }
 

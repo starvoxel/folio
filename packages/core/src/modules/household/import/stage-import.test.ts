@@ -12,7 +12,12 @@ import ctfsCsv from '#tests/fixtures/csv/providers/ctfs.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { CATEGORIZED_BUDGET, CATEGORY } from '#tests/support/categorized-budget.js';
-import { inventedCategoryId, inventedRule, inventedRuleId } from '#tests/support/invented-rules.js';
+import {
+  describedAs,
+  inventedCategoryId,
+  inventedRule,
+  inventedRuleId,
+} from '#tests/support/invented-rules.js';
 import { id } from '../../../domain/id.js';
 import { localDate, yearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
@@ -385,6 +390,7 @@ const HELD: HeldPending = {
   description: 'Corner Cafe',
   amount: money(-450),
   isSplit: false,
+  isUncategorized: false,
   seenOn: localDate('2026-12-31'),
   lockedMonth: null,
   pairLockedMonth: null,
@@ -481,6 +487,21 @@ describe('pendingTransactionsTheFileNoLongerHas', () => {
       const draft = settle([old], [earlier, tipped, newer]);
       expect(draft.missing).toEqual([]);
       expect(includeRow(draft, 3, false, NULL_SEAMS.transfers).missing).toEqual([]);
+    });
+  });
+});
+
+describe('rulesAndPendingRows', () => {
+  describe('aPendingRow', () => {
+    it('isGivenACategoryLikeAPostedOne', () => {
+      const rule = inventedRule(1, [describedAs('cafe')], { categoryId: CATEGORY.travel });
+      const rules: ImportSeams['rules'] = {
+        suggestCategories: (rows) =>
+          runRules({ ...CATEGORIZED_BUDGET, rules: [rule] }, rows).matches,
+      };
+      const draft = settle([], [pending(later)], { seams: { ...NULL_SEAMS, rules } });
+      const match = { ruleId: rule.id, categoryId: CATEGORY.travel };
+      expect(draft.rows.map((row) => row.suggestedCategory)).toEqual([match]);
     });
   });
 });

@@ -361,6 +361,14 @@ export function rowFate({
 
 /**
  * @param row - The row.
+ * @returns True when it replaces a pending transaction that has a category of its own to keep.
+ */
+export function keepsCategory(row: DraftRow): boolean {
+  return rowFate(row) === ROW_FATE.replace && row.pendingMatch?.isUncategorized === false;
+}
+
+/**
+ * @param row - The row.
  * @returns True when it may replace the pending transaction it matches: no closed month stops it.
  */
 export function canReplace(row: DraftRow): boolean {
