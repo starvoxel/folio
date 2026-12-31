@@ -188,5 +188,5 @@ export function removeDraftCategory(
 export function chosenCategories(draft: CategoryDraft): readonly Category[] {
   return draft.categories
     .filter((category) => category.enabled)
-    .map(({ id, name, parentId }) => ({ id, name, parentId }));
+    .map(({ id, name, parentId }) => ({ id, name, parentId, isArchived: false }));
 }

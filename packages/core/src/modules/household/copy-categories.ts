@@ -29,7 +29,7 @@ export interface CopyOptions {
 }
 
 /**
- * Read the categories of another budget file, and nothing else of it. The file goes through the
+ * Read the categories of another budget file that are not archived, and nothing else of it. The file goes through the
  * same codec as any file, so a damaged or newer one fails the same way, and its accounts,
  * transactions and months are never carried over.
  * @param bytes - The other file's bytes, read without opening or locking it.
@@ -44,20 +44,19 @@ export async function categoriesFromFile(
   if (!decoded.ok) {
     return err(decoded.error);
   }
+  const current = decoded.value.model.categories.filter((category) => !category.isArchived);
   const fresh = new Map<string, Category['id']>();
-  for (const category of decoded.value.model.categories) {
+  for (const category of current) {
     fresh.set(
       category.id,
       category.id === INCOME_CATEGORY_ID ? INCOME_CATEGORY_ID : newId<'Category'>(options.ids),
     );
   }
   return ok(
-    decoded.value.model.categories.flatMap((category) => {
+    current.flatMap((category) => {
       const id = fresh.get(category.id);
       const parentId = category.parentId === null ? null : fresh.get(category.parentId);
-      return id === undefined || parentId === undefined
-        ? []
-        : [{ id, name: category.name, parentId }];
+      return id === undefined || parentId === undefined ? [] : [{ ...category, id, parentId }];
     }),
   );
 }
