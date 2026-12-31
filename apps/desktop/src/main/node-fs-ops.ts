@@ -25,12 +25,22 @@ function hasCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === code;
 }
 
+/** Whether files carry POSIX permission bits; Node only emulates them on Windows. */
+const HAS_MODES = process.platform !== 'win32';
+
+/** The read, write and execute bits of a file's mode. */
+const PERMISSION_BITS = 0o777;
+
 /** The real file system. */
 export const nodeFsOps: FsOps = {
   stat: async (path) => {
     try {
       const found = await stat(path);
-      return { mtimeMs: found.mtimeMs, size: found.size };
+      return {
+        mtimeMs: found.mtimeMs,
+        size: found.size,
+        mode: HAS_MODES ? found.mode & PERMISSION_BITS : null,
+      };
     } catch (error) {
       if (hasCode(error, 'ENOENT')) {
         return null;
@@ -49,9 +59,14 @@ export const nodeFsOps: FsOps = {
       throw error;
     }
   },
-  writeFileSynced: async (path, bytes) => {
-    const handle = await open(path, 'w');
+  writeFileSynced: async (path, bytes, mode) => {
+    const handle = await open(path, 'w', mode ?? undefined);
     try {
+      if (mode !== null) {
+        // Creating the file dropped the umask's bits. A disk that refuses this keeps the file
+        // stricter than asked, never more open, so the save goes on.
+        await handle.chmod(mode).catch(() => undefined);
+      }
       await handle.writeFile(bytes);
       await handle.sync();
     } finally {

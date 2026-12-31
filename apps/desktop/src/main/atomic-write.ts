@@ -72,7 +72,8 @@ export async function readStamped(fs: FsOps, path: string): Promise<FileContents
 /**
  * Replace a file so that a crash leaves either the old file or the new one, never a mix: write a
  * temporary file beside it, flush it, rename it over the target, then flush the folder (AD-12).
- * When `expected` is given and the file on disk no longer matches, nothing is written.
+ * The new file keeps the old one's permission bits. When `expected` no longer matches the file on
+ * disk, nothing is written.
  * @param fs - The file system.
  * @param path - The target file.
  * @param bytes - The new contents.
@@ -99,7 +100,7 @@ export async function writeAtomically(
   }
   const temporary = temporaryPathFor(path, id);
   try {
-    await fs.writeFileSynced(temporary, bytes);
+    await fs.writeFileSynced(temporary, bytes, current?.mode ?? null);
     await fs.rename(temporary, path);
   } catch (error) {
     await fs.remove(temporary).catch(() => undefined);
