@@ -28,6 +28,7 @@ The main process does this behind `HostApi` and `FileStore`, and the mock host f
 A crash leaves the old file or the new one, never a mix:
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-340px, 21px); } .sectionTitle { transform: translate(-315px, -15px); } .messageText:nth-of-type(2) { transform: translate(117px, 0); }"}}%%
 sequenceDiagram
     participant S as File session
     participant M as Main process
@@ -50,7 +51,7 @@ sequenceDiagram
 - The stamp is the modification time in whole milliseconds and the size. A new file has none, so nothing is compared.
 - On Windows the folder cannot be flushed, and the rename is retried a few times when antivirus or a sync client briefly holds the target.
 - A crash can leave a `.name.id.tmp` file, or a `.lock.id.stale` file from a takeover. Later saves ignore both.
-- The new file gets the default permissions, not the old file's.
+- _Limit._ The new file gets the default permissions: any set by hand on the old one are lost at the next save.
 
 ### Locking
 
