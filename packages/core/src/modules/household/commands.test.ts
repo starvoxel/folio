@@ -61,6 +61,7 @@ const anyCommand: fc.Arbitrary<Command> = fc.oneof(
     id,
     moveTo,
   })),
+  category.map((id): Command => ({ kind: CATEGORY_COMMAND.unarchiveCategory, id })),
   fc.tuple(shop, category).map(([at, categoryId]): Command => ({
     kind: LINE_COMMAND.setLineCategory,
     line: lineOf(at),
