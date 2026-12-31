@@ -141,13 +141,13 @@ Made when this plan is approved, in the same PR as the approval:
 
 ## Decisions
 
-Answered by Jeremy, 2026-12-26 and 2026-12-27 unless dated otherwise:
+Answered by Jeremy:
 
 1. Import shows in the command bar only while Household is on.
 2. Modules supply their own pages, menu commands, test ids and log events. The page order stays fixed and the event list closed.
 3. Switching Household on asks about accounts of type Other and can be deferred. A deferred account shows "Needs a choice" and is left out of imports and analysis until then.
 4. With Household data from a newer Folio, Household is hidden with a note and the rest of the file works. Deleting an account that data mentions is refused.
-5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints. A call to a module that is not active returns a named reason instead of a value; the reasons are named codes, not HTTP numbers (Jeremy, 2026-12-29).
+5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints. A call to a module that is not active returns a named reason instead of a value; the reasons are named codes, not HTTP numbers.
 6. Where the work starts, on the open stack or after it merges, is decided when it is implemented.
 7. With no budget open, only the app's own pages show: Overview, Accounts and Settings.
 8. Overview is the hub, owned by the app, and modules can add cards to it. For now this is only a concept: the plan that builds the first card adds the way to register one.
