@@ -19,11 +19,15 @@ key_files:
 
 ```mermaid
 flowchart TD
+  main["ui-startup.ts"] --> modules["modules/"]
+  main --> host["module-host/"]
   app["app/<br/>shell and app state"] --> screens["screens/, accounts/,<br/>setup/, settings/"]
   app --> layout["layout/"]
-  screens --> ui["ui/fluent/"]
-  screens --> session["session/"]
-  modules["modules/"] --> screens
+  modules --> app
+  modules --> ui["ui/fluent/"]
+  screens --> ui
+  app --> session["session/"]
+  modules --> session
   session --> core["core and<br/>host-api"]
 ```
 
