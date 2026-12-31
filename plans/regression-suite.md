@@ -77,7 +77,7 @@ In build order. The harness, the scenarios in `tests/e2e/` and both CI runs exis
 ### 7. Versioned fixtures and migration chains
 
 - Does:
-  - A script, run by hand until that automation exists, that saves a release's files for `folio-versions`: one with data in every part, and one for each set of modules that can be on, each with a description of what it holds.
+  - A script that saves a release's files for `folio-versions`, run by hand when a format version is released until saving is automated: one with data in every part, and one for each set of modules that can be on, each with a description of what it holds.
   - A file on `main` that pins the branch's exact commit, and one command that fetches the files, locally and in CI.
   - A test that opens every stored file with the current app and compares it with its description. The container and each module have their own version and chain (AD-2), so the files cover each chain, and versions that differ between modules.
   - A fix: decoding asks for every part of a module before it migrates, so an older file would be refused with `partMissing` once a later version adds a part. Check parts after the migration, or against the file's own version.
