@@ -58,8 +58,8 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ### 5. The review queue
 
-- Does: the queue with its five groups and thresholds (the defaults in Decisions, adjustable in Settings), item actions, the full pass (M1.2), "Mark all as checked", and continue to close.
-- Acceptance criteria: each group has a tripping and a non-tripping case; resolving removes an item and sending it back returns it when fixed; changing a threshold changes the next queue and no closed month; the queue is operable by keyboard with accessible names.
+- Does: the queue with its five groups and thresholds (the defaults in Decisions, adjustable in Settings), item actions, dismissing a suspicious flag or marking its transaction as fraud with a note (I1.22, with the commands import built), the full pass (M1.2), "Mark all as checked", and continue to close.
+- Acceptance criteria: each group has a tripping and a non-tripping case; resolving removes an item and sending it back returns it when fixed; changing a threshold changes the next queue and no closed month; a dismissed flag leaves the queue; fraud cannot be marked without a note, and a marked transaction leaves the queue and the month's totals; the queue is operable by keyboard with accessible names.
 - Verified by: unit tests, component tests, an end-to-end scenario.
 
 ### 6. Overview cards and the Close page
@@ -92,3 +92,4 @@ Answered by Jeremy, 2026-11-28:
 
 1. "Unusually large" reuses import's check (at least $500 and at least three times the account's median row); a new merchant has no earlier line in any month. One definition for import and review; both adjustable in Settings.
 2. The full pass stores no flag: "Mark all as checked" only clears the session's list.
+3. Dismissing a suspicious flag and marking fraud (I1.22) are part of the review queue, milestone 5 (Jeremy, 2026-12-31). The import plan had built only the commands.
