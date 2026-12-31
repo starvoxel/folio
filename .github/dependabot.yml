@@ -105,6 +105,23 @@ updates:
       - dependency-name: '@types/node'
         versions: ['>=27.0.0']
 
+  # The entry above already updates the workspaces, together with the root lockfile. Without this one,
+  # a security alert on a workspace's package.json starts a second job there, which cannot see that
+  # lockfile and opens a pull request `npm ci` refuses (dependabot/dependabot-core#6346). List every
+  # workspace: tests/architecture/dependabot-groups.test.ts checks it.
+  - package-ecosystem: npm
+    directories:
+      - /apps/desktop
+      - /packages/core
+      - /packages/host-api
+      - /packages/renderer
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: '*'
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
