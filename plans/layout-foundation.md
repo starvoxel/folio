@@ -58,12 +58,12 @@ Decisions are in [AD-14](../knowledge/architecture/09_08_ui_and_structure.md#ad-
 - Width is measured on the app's root element, in CSS pixels, so the resize that a scrollbar causes inside the page cannot flip the class.
 - Touch target size and hover-free interaction belong to the input style, not the width class: a phone and a tablet differ in width but share touch, and a desktop window dragged narrow is still driven by a pointer. The registry therefore never carries them; `interactionFor` does.
 - Navigation forms exist only when implemented: `leftPane` and `drawer` now. `rail` and `bottomBar` are added to the union together with the profile that uses them, so no variant is declared that nothing renders.
-- Fallback for a class a profile does not define: the nearest narrower class the profile defines, then the profile default, then desktop. This refines the agreed rule, which sent `ultrawide` to the regular layout, narrower than wide. Desktop therefore lists compact, regular and wide: medium inherits compact, ultrawide inherits wide (Jeremy, 2026-11-16).
-- Thresholds in CSS pixels: compact under 600, medium 600 to 899, regular 900 to 1599 (900 is the app's minimum window), wide 1600 to 2559, ultrawide 2560 and up, in one table (Jeremy, 2026-11-16).
-- Desktop compact navigation is an overlay drawer opened from a navigation button in the top bar; the file menu entries and the commands move to an overflow menu. It is reached only by zooming or by a window below the 900 px minimum (Jeremy, 2026-11-16).
-- Content width: regular 1240 as in the design notes, wide and ultrawide 1440, compact full width; the design notes are updated in the same change (Jeremy, 2026-11-16).
+- Fallback for a class a profile does not define: the nearest narrower class the profile defines, then the profile default, then desktop. This refines the agreed rule, which sent `ultrawide` to the regular layout, narrower than wide. Desktop therefore lists compact, regular and wide: medium inherits compact, ultrawide inherits wide.
+- Thresholds in CSS pixels: compact under 600, medium 600 to 899, regular 900 to 1599 (900 is the app's minimum window), wide 1600 to 2559, ultrawide 2560 and up, in one table.
+- Desktop compact navigation is an overlay drawer opened from a navigation button in the top bar; the file menu entries and the commands move to an overflow menu. It is reached only by zooming or by a window below the 900 px minimum.
+- Content width: regular 1240 as in the design notes, wide and ultrawide 1440, compact full width; the design notes are updated in the same change.
 - Tests: the matrix passes the profile and the input style to the mock host through the URL of the test page; only the test entry reads them.
 
 ## Open questions
 
-None open. The four questions asked before implementation were answered with the recommendations (Jeremy, 2026-11-16), recorded under Decisions.
+None open. The four questions asked before implementation were answered with the recommendations, recorded under Decisions.

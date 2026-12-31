@@ -159,6 +159,7 @@ export const IMPORT_TEXT = {
   columnReplace: 'Replace pending',
   uncategorized: 'Uncategorized',
   keepsCategory: 'Unchanged',
+  chosenByRule: (rule: string): string => `Rule: ${rule}`,
   keepRow: (date: string, description: string): string =>
     `Keep the duplicate of ${date}, ${description}`,
   usePending: (date: string, description: string): string =>
