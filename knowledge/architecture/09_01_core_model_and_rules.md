@@ -20,6 +20,8 @@ key_files:
   - packages/core/src/modules/household/import/profile-table.ts
   - packages/core/src/modules/household/import/profile-files.ts
   - packages/core/src/modules/household/import/stage-import.ts
+  - packages/core/src/modules/household/import/missing-pending.ts
+  - packages/core/src/modules/household/import/pending-match.ts
   - packages/core/src/modules/household/import/import-file.ts
   - packages/core/src/modules/household/import/import-account.ts
   - packages/core/src/modules/household/import/suspicious-checks.ts
@@ -75,7 +77,7 @@ _Consequences._ If fractions of a cent are ever needed, only the `Money` helpers
 
 ## AD-6. Transactions have lines
 
-_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (by which rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only. [Records](09_03_shared_records_and_household.md#records) draws them.
+_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (by which rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only. A transaction the bank has not posted yet is marked pending; [Pending transactions](09_03_shared_records_and_household.md#pending-transactions) says what that changes. [Records](09_03_shared_records_and_household.md#records) draws them.
 
 _Consequences._ Splits need no special handling in rules, classification or reporting (C1.13, A1.11).
 
@@ -91,15 +93,15 @@ flowchart TD
   detect -->|none| match["The person says what<br/>each column is (I1.4)"]
   match --> read
   read --> account{"Is the file from the<br/>account's provider?"}
-  account -->|"yes, or it has none"| drop["Drop pending rows"]
-  drop --> flag["Flag duplicates,<br/>locked months, gaps<br/>and suspicious rows"]
+  account -->|"yes, or it has none"| settle["Match rows with pending<br/>transactions (I1.26)"]
+  settle --> flag["Flag duplicates,<br/>locked months, gaps<br/>and suspicious rows"]
   flag --> suggest["Suggest transfers"]
   suggest --> draft["ImportDraft"]
   flag -.-> rules["Suggest categories"]
   rules -.-> draft
   decode -->|"too large, or not a CSV"| refused["Refused,<br/>nothing added"]
   detect -->|several| refused
-  read -->|"any unreadable row"| refused
+  read -->|"any unreadable<br/>posted row"| refused
   account -->|"no (I1.25)"| refused
 ```
 
@@ -111,13 +113,25 @@ _Reading._
 - Provider profiles are data: bundled JSON files, whose format and how to add one are in the [profiles README](../../packages/core/src/modules/household/import/profiles/README.md), and the household's own, whose ids start with `own-`.
 - A profile must win by a margin. The household's own copy beats the built-in one it came from. Built-in ones are found by folder at build time, so a new bank is a data file and no code.
 - When no profile fits, the person matches the columns, which makes a profile of the household's own (I1.4). A file with other lines above rows whose columns have no names is refused, since one of those lines may be a transaction.
-- One unreadable row fails the whole file. The failure names the row and column, never the cell.
+- A pending row's balance is not read, because the bank's balance leaves it out. One whose date or amount is missing is left out and counted (I1.9).
+- Any other unreadable row fails the whole file. The failure names the row and column, never the cell.
 
 _Staging._
 
-- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). It is skipped unless the person keeps it, the only choice a row offers (I1.8). Identical rows within one file are kept.
+- **Duplicate:** an earlier transaction of the account has the same date, amount and description (ignoring case and extra spaces). It is skipped unless the person keeps it (I1.8). Identical rows within one file are kept. A pending row is also a duplicate when it surely matches (below) a posted transaction no other row accounts for, so importing an older file again adds nothing.
+- **Match:** a row that may be the later version of a pending transaction of the account: same sign, dates within the household's window (10 days by default), and the same amount or description. Matching is one to one and always gives the same answer. The preview names the transaction and lets the person choose:
+
+  | Match                                                     | Its month | Starts as                                                                                              |
+  | --------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+  | Sure: same amount and description, no other date as close | Open      | Replacing it                                                                                           |
+  | Possible: anything less                                   | Open      | Added beside it                                                                                        |
+  | Either                                                    | Locked    | Skipped, since the closed month already counts it; for a possible match a warning recommends reopening |
+
+  When only the other side of the pending transaction's transfer is in a locked month, a row with a new amount is added beside it, with a warning, because the pair cannot change.
+
+- **Missing:** a pending transaction of the account that no row lists or, short of a sure match with another one, may be a later version of. Confirming removes it unless the person unticks it (I1.28), when the last import that listed it was more than the clearing time ago (5 days by default; it can be turned off). It stays when its absence proves nothing: the file does not reach its date, has a pending row that could not be read, or ends before the account's posted data does. One that a closed month holds, itself or through a decided transfer (a dismissed one too), stays too. Staging takes today's date as input, so it stays pure.
 - **Locked month:** the row is listed and can never be included (I1.11).
-- **Coverage gap:** the file starts more than a day after the account's last transaction.
+- **Coverage gap:** the file's posted rows start more than a day after the account's last posted transaction.
 - **Suspicious:** a new merchant with a large charge, repeated charges, a charge far above the merchant's median, or a foreign currency. The first and third compare with history, so they stay silent until there is some.
 - **Transfers:** the search covers the rows that will be added together with the budget's undecided lines, and runs again when a row is kept or skipped. When the other side is in a locked month, the preview names it and recommends reopening (T1.12).
 
@@ -152,9 +166,11 @@ sequenceDiagram
 
 A profile made by matching columns is saved by a command of its own just before, so undoing the import, or a refusal of it, keeps the profile.
 
-The one command adds:
+The one command makes these changes:
 
-- a transaction for each included row, uncategorized until rules are connected, with its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
+- a later version of each pending transaction that a row replaces ([Pending transactions](09_03_shared_records_and_household.md#pending-transactions));
+- the removal of each missing pending transaction, and today as the last-listed date of those the file still has;
+- a transaction for each other included row, uncategorized until rules are connected, with its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
 - one known balance per open month from the file's balance column (I1.17): the closing one of the latest day that has any. A day whose closing row cannot be told gives none;
 - the account's provider and, when its starting balance has no date, that date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)).
 

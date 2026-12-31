@@ -31,14 +31,14 @@ Copy this, then change each value. Remove the optional fields you don't need.
 
 ## Fields
 
-| Field     | Required | Meaning                                                                                                                                                 |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version` | Yes      | The profile format version. Always `1` for now.                                                                                                         |
-| `id`      | Yes      | A short, unique name, such as `rbc`. An account's provider setting refers to it, so don't change it once accounts use it.                               |
-| `name`    | Yes      | The name shown to people.                                                                                                                               |
-| `layout`  | Yes      | How the file names its columns. See [Layout](#layout).                                                                                                  |
-| `columns` | Yes      | Which column holds what. See [Columns](#columns). Every column named here must be one the layout names.                                                 |
-| `pending` | No       | How to spot a pending row, which is never imported: the `column` to look in and the `values` that mean pending. Matching ignores case and extra spaces. |
+| Field     | Required | Meaning                                                                                                                                                                                          |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `version` | Yes      | The profile format version. Always `1` for now.                                                                                                                                                  |
+| `id`      | Yes      | A short, unique name, such as `rbc`. An account's provider setting refers to it, so don't change it once accounts use it.                                                                        |
+| `name`    | Yes      | The name shown to people.                                                                                                                                                                        |
+| `layout`  | Yes      | How the file names its columns. See [Layout](#layout).                                                                                                                                           |
+| `columns` | Yes      | Which column holds what. See [Columns](#columns). Every column named here must be one the layout names.                                                                                          |
+| `pending` | No       | How to spot a pending row, which imports marked as pending until a later file has it posted: the `column` to look in and the `values` that mean pending. Matching ignores case and extra spaces. |
 
 ### Layout
 

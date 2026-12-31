@@ -17,6 +17,7 @@ import type { Account } from '../../../shared/account.js';
 import type { Result } from '../../../support/result.js';
 import { accountActivity, coveredThrough, pickableAccounts } from '../account-balance.js';
 import type { HouseholdAccount } from '../household-account.js';
+import { heldPending } from '../pending-transactions.js';
 import { profilesOf } from './bundled-profiles.js';
 import { foldHeader } from './header-matching.js';
 import type { ImportFile } from './import-file.js';
@@ -40,6 +41,8 @@ export interface ImportAccount {
 
 /** What staging needs besides the file and the account. */
 export interface StagingSettings {
+  /** The day of the import, from the clock. */
+  readonly importedOn: LocalDate;
   readonly lockedMonths: readonly YearMonth[];
   readonly thresholds: SuspiciousThresholds;
   readonly seams: ImportSeams;
@@ -142,7 +145,7 @@ export function suggestAccount(
  * @param model - The model.
  * @param file - The file that was read.
  * @param into - The chosen account.
- * @param settings - The locked months, the thresholds and the seams.
+ * @param settings - The day, the locked months, the thresholds and the seams.
  * @returns The draft, or why the file is refused for this account.
  */
 export function stageForAccount(
@@ -162,5 +165,8 @@ export function stageForAccount(
     profile: file.profile,
     rows: file.rows,
     existing: model.transactions,
+    held: heldPending(model, into.account.id, settings.lockedMonths),
+    pendingMatchDays: model.householdPreferences.pendingMatchDays,
+    pendingClearDays: model.householdPreferences.pendingClearDays,
   });
 }

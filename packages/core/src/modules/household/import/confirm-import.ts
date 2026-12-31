@@ -21,7 +21,8 @@ import {
 import { subtractMoney } from '../../../domain/money.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
 import { lineByRule, type Transaction } from '../transaction.js';
-import type { DraftRow, ImportDraft } from './stage-import.js';
+import type { PendingReplacement } from '../pending-commands.js';
+import { ROW_FATE, rowFate, type DraftRow, type ImportDraft } from './stage-import.js';
 import type { Command } from '../../../commands/command.js';
 import { TRANSACTION_COMMAND } from '../transaction-commands.js';
 
@@ -39,7 +40,8 @@ type BalanceRow = DraftRow & { readonly balance: NonNullable<DraftRow['balance']
  * @param draft - The draft as the preview shows it, with the person's keep and skip choices.
  * @param fileHash - SHA-256 of the file's bytes, for each row's source fingerprint (AD-8).
  * @param ids - Supplies a fresh UUID for each new record.
- * @returns The command: one transaction per included row, in file order, and the known balances.
+ * @returns The command: a transaction per added row and a replacement per row that settles a pending
+ *   one, in file order, and the known balances.
  */
 export function confirmImportCommand(
   draft: ImportDraft,
@@ -51,8 +53,14 @@ export function confirmImportCommand(
     accountId: draft.accountId,
     providerId: draft.providerId,
     transactions: draft.rows
-      .filter((row) => row.isIncluded)
+      .filter((row) => rowFate(row) === ROW_FATE.add)
       .map((row) => transactionOf(row, draft, fileHash, newId<'Transaction'>(ids))),
+    replacements: draft.rows
+      .filter((row) => rowFate(row) === ROW_FATE.replace)
+      .flatMap((row) => replacementOf(row, fileHash)),
+    importedOn: draft.importedOn,
+    relisted: draft.relisted,
+    cleared: draft.missing.filter((held) => held.isCleared).map((held) => held.id),
     knownBalances: knownBalancesOf(draft).map((row) => ({
       id: newId<'Observation'>(ids),
       subject: draft.accountId,
@@ -64,7 +72,29 @@ export function confirmImportCommand(
 }
 
 /**
- * @param row - An included draft row.
+ * @param row - A draft row that replaces a pending transaction.
+ * @param fileHash - The file's hash.
+ * @returns The replacement; none when the row matches no pending transaction.
+ */
+function replacementOf(row: DraftRow, fileHash: string): readonly PendingReplacement[] {
+  const { pendingMatch, date, description, amount, line, raw, isPending, suspicious } = row;
+  return pendingMatch === null
+    ? []
+    : [
+        {
+          id: pendingMatch.transactionId,
+          date,
+          description,
+          amount,
+          source: { fileHash, line, raw },
+          pending: isPending,
+          suspicious,
+        },
+      ];
+}
+
+/**
+ * @param row - An added draft row.
  * @param draft - Its draft.
  * @param fileHash - The file's hash.
  * @param id - The new transaction's id.
@@ -83,6 +113,8 @@ function transactionOf(
     description: row.description,
     amount: row.amount,
     source: { fileHash, line: row.line, raw: row.raw },
+    pending: row.isPending,
+    pendingSeenOn: row.isPending ? draft.importedOn : null,
     lines: [lineByRule(row.amount, row.suggestedCategory)],
     suspicious: row.suspicious.length === 0 ? null : { codes: row.suspicious, dismissed: false },
     fraud: null,
@@ -109,7 +141,7 @@ export function knownBalancesOf(draft: ImportDraft): readonly BalanceRow[] {
       latestDay.set(month, row.date);
     }
   }
-  const direction = fileDirection(draft.rows);
+  const direction = fileDirection(draft.rows.filter((row) => !row.isPending));
   return [...latestDay.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([, day]) =>
@@ -128,7 +160,7 @@ const DIRECTION = { ascending: 'ascending', descending: 'descending', unknown: '
 type Direction = (typeof DIRECTION)[keyof typeof DIRECTION];
 
 /**
- * @param rows - Every draft row, in file order.
+ * @param rows - The posted rows, in file order; a bank may list its pending ones apart.
  * @returns The order the file lists its dates in.
  */
 function fileDirection(rows: readonly DraftRow[]): Direction {

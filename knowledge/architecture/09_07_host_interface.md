@@ -108,13 +108,14 @@ sequenceDiagram
 
 _The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
 
-| Event                                                                       | Level |
-| --------------------------------------------------------------------------- | ----- |
-| Created, opened, saved (with what started the save)                         | Info  |
-| Open failed, save refused (with the trigger and reason), module carried     | Warn  |
-| Account delete refused by a module's reference, a transfer decision refused | Info  |
-| Search for transfers: how many and how long                                 | Debug |
-| Search for transfers failed; it suggests nothing, so an import still works  | Warn  |
+| Event                                                                                                                       | Level |
+| --------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Created, opened, saved (with what started the save)                                                                         | Info  |
+| Open failed, save refused (with the trigger and reason), module carried                                                     | Warn  |
+| Account delete refused by a module's reference, a transfer decision refused                                                 | Info  |
+| Pending rows imported (how many added, replaced, cleared and left out), a pending transaction removed or kept, that refused | Info  |
+| Search for transfers: how many and how long                                                                                 | Debug |
+| Search for transfers failed; it suggests nothing, so an import still works                                                  | Warn  |
 
 A module logs through the document's `report`, and a refused command is offered to each module's `logRefusals`.
 

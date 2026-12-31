@@ -67,7 +67,7 @@ function readsEveryDataLine(text: string): boolean {
   const rows = readFixture(text);
   const lines = text.split('\r\n').join('\n').trimEnd().split('\n');
   const raws = rows.ok
-    ? rows.value.filter((row) => row.kind === STATEMENT_ROW_KIND.posted).map((row) => row.raw)
+    ? rows.value.flatMap((row) => (row.kind === STATEMENT_ROW_KIND.posted ? [row.raw] : []))
     : [];
   const before = lines[lines.length - raws.length - 1];
   const { layout } =

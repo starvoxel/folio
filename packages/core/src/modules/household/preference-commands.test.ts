@@ -22,7 +22,9 @@ import { localDate } from '../../domain/local-date.js';
 import { unwrapResult } from '../../support/result.js';
 import {
   DEFAULT_HOUSEHOLD_PREFERENCES,
+  DEFAULT_PENDING_DAYS,
   isTransferWindow,
+  MAX_PENDING_DAYS,
   MAX_TRANSFER_WINDOW_DAYS,
 } from './household-preferences.js';
 import { BUNDLED_PROFILES } from './import/bundled-profiles.js';
@@ -63,6 +65,55 @@ describe('setTransferWindow', () => {
         expect(refusal(empty, setWindow(days))).toEqual({
           code: PREFERENCE_FAILURE.transferWindowOutOfRange,
         });
+      }
+    });
+  });
+});
+
+const setPendingDays = (
+  matchDays: number,
+  waitDays: number,
+  clearDays: number | null = null,
+): Command => ({
+  kind: PREFERENCE_COMMAND.setPendingDays,
+  matchDays,
+  waitDays,
+  clearDays,
+});
+
+describe('setPendingDays', () => {
+  describe('wholeNumbersInRange', () => {
+    it('areKeptApartAndUndone', () => {
+      const command = setPendingDays(0, MAX_PENDING_DAYS, 7);
+      const { model, changeSet } = unwrapResult(applyCommand(empty, command, contextWith()));
+      expect(model.householdPreferences).toMatchObject({
+        pendingMatchDays: 0,
+        pendingWaitDays: MAX_PENDING_DAYS,
+        pendingClearDays: 7,
+      });
+      expect(applyChangeSet(model, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(empty);
+    });
+  });
+
+  describe('noClearingTime', () => {
+    it('turnsClearingOff', () => {
+      const { model } = unwrapResult(applyCommand(empty, setPendingDays(1, 1), contextWith()));
+      expect(model.householdPreferences.pendingClearDays).toBeNull();
+    });
+  });
+
+  describe('anyOneOutOfRange', () => {
+    it('refusesAll', () => {
+      for (const days of [-1, 2.5, MAX_PENDING_DAYS + 1, Number.NaN]) {
+        for (const command of [
+          setPendingDays(days, DEFAULT_PENDING_DAYS),
+          setPendingDays(DEFAULT_PENDING_DAYS, days),
+          setPendingDays(DEFAULT_PENDING_DAYS, DEFAULT_PENDING_DAYS, days),
+        ]) {
+          expect(refusal(empty, command)).toEqual({
+            code: PREFERENCE_FAILURE.pendingDaysOutOfRange,
+          });
+        }
       }
     });
   });
