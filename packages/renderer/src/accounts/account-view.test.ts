@@ -22,6 +22,8 @@ import {
 } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
+
 import {
   ACCOUNT_ACTION,
   accountLists,
@@ -124,6 +126,15 @@ describe('accountView', () => {
       });
       expect(view?.actions).toEqual([ACCOUNT_ACTION.archive]);
       expect(view?.canEnterBalance).toBe(false);
+    });
+  });
+
+  describe('anAccountWithOnlyAPendingTransaction', () => {
+    it('offersArchiveButNeverDelete', () => {
+      const held = { ...inventedTransaction(1, everyday, today), pending: true };
+      const view = accountView({ ...modelAfter(addEveryday), transactions: [held] }, everyday);
+      expect(view?.actions).toEqual([ACCOUNT_ACTION.archive]);
+      expect(view?.canEnterBalance).toBe(true);
     });
   });
 

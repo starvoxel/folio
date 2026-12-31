@@ -16,12 +16,19 @@ import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from '../../commands/change-
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
-import { dayBefore, yearMonthOf, type YearMonth } from '../../domain/local-date.js';
+import { yearMonthOf } from '../../domain/local-date.js';
 import { isArchived, type Account } from '../../shared/account.js';
 import { OBSERVATION_SOURCE, type Observation } from '../../shared/observation.js';
 import { err, ok, type Result } from '../../support/result.js';
 import type { Transaction } from './transaction.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
+import {
+  settlingParts,
+  type PendingFailureCode,
+  type PendingSettlement,
+} from './pending-commands.js';
+import { startingBalanceParts } from './starting-balance.js';
+import { monthsTouched } from './transfer-commands.js';
 
 /** The kinds of the transaction commands. */
 export const TRANSACTION_COMMAND = {
@@ -43,7 +50,7 @@ export type TransactionFailureCode = (typeof TRANSACTION_FAILURE)[keyof typeof T
 
 /** The commands on transactions. */
 export type TransactionCommand =
-  | {
+  | ({
       /** Built from an `ImportDraft` by `confirmImportCommand`, so it adds what the preview showed. */
       readonly kind: typeof TRANSACTION_COMMAND.confirmImport;
       readonly accountId: Id<'Account'>;
@@ -52,7 +59,7 @@ export type TransactionCommand =
       readonly transactions: readonly Transaction[];
       /** The file's balance column as imported observations of the account (I1.17). */
       readonly knownBalances: readonly Observation[];
-    }
+    } & PendingSettlement)
   | { readonly kind: typeof TRANSACTION_COMMAND.dismissSuspicious; readonly id: Id<'Transaction'> }
   | {
       readonly kind: typeof TRANSACTION_COMMAND.confirmFraud;
@@ -62,16 +69,19 @@ export type TransactionCommand =
     };
 
 /** The function that plans each transaction command. */
-export const TRANSACTION_PLANNERS: Planners<TransactionCommand, TransactionFailureCode> = {
+export const TRANSACTION_PLANNERS: Planners<
+  TransactionCommand,
+  TransactionFailureCode | PendingFailureCode
+> = {
   [TRANSACTION_COMMAND.confirmImport]: planConfirmImport,
   [TRANSACTION_COMMAND.dismissSuspicious]: planDismissSuspicious,
   [TRANSACTION_COMMAND.confirmFraud]: planConfirmFraud,
 };
 
 /**
- * Add an import's transactions and known balances, each part tagged with its month (AD-5), so undo
- * after a month closes removes only the open months' records (I1.15). A known balance the file
- * already gave is not added twice. The account keeps the file's provider and a starting balance.
+ * Add an import's transactions and known balances and settle the pending ones it can, each
+ * part tagged with its month (AD-5), so undo after a month closes removes only the open months'
+ * records (I1.15). A known balance is not added twice. The account keeps the file's provider.
  * @param model - The model.
  * @param command - The confirm command.
  * @returns The plan; the lock guard then refuses it if any record falls in a locked month.
@@ -79,7 +89,7 @@ export const TRANSACTION_PLANNERS: Planners<TransactionCommand, TransactionFailu
 function planConfirmImport(
   model: BudgetModel,
   command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.confirmImport }>,
-): Planned<TransactionFailureCode> {
+): Planned<TransactionFailureCode | PendingFailureCode> {
   const account = model.accounts.find((candidate) => candidate.id === command.accountId);
   const belongs =
     command.transactions.every((row) => row.accountId === command.accountId) &&
@@ -101,7 +111,12 @@ function planConfirmImport(
   if (new Set(newIds).size !== newIds.length || newIds.some((id) => takenIds.has(id))) {
     return err({ code: FAILURE.duplicateId });
   }
+  const settled = settlingParts(model, account.id, command);
+  if (!settled.ok) {
+    return settled;
+  }
   const parts: ChangePart[] = [
+    ...settled.value,
     ...command.transactions.map((value, offset): ChangePart => ({
       kind: HOUSEHOLD_CHANGE.transaction,
       scope: yearMonthOf(value.date),
@@ -116,19 +131,16 @@ function planConfirmImport(
     })),
     ...accountParts(model, account, command),
   ];
-  const months = [...command.transactions, ...balances].map((record) => yearMonthOf(record.date));
-  return ok({ parts, touchedMonths: [...new Set<YearMonth>(months)].sort() });
+  return ok({ parts, touchedMonths: monthsTouched(parts) });
 }
 
 /**
  * What an import changes on its account: the provider and the account's place among the imports, for
- * the next file's suggestion (I1.6), and the date of a starting balance that has none: the day
- * before the first row (S1.5).
+ * the next file's suggestion (I1.6), and the date of a starting balance that has none (S1.5).
  * @param model - The model.
  * @param account - The account.
  * @param command - The confirm command.
- * @returns The parts. The date belongs to the first row's month, so undo after that
- *   month closed keeps both.
+ * @returns The parts.
  */
 function accountParts(
   model: BudgetModel,
@@ -153,21 +165,15 @@ function accountParts(
       },
     });
   }
-  const firstDate = command.transactions.map((row) => row.date).sort()[0];
-  const { startingBalance } = account;
-  if (startingBalance?.on === null && firstDate !== undefined) {
-    const index = model.accounts.indexOf(account);
-    parts.push({
-      kind: PART_KIND.account,
-      scope: yearMonthOf(firstDate),
-      before: { index, value: account },
-      after: {
-        index,
-        value: { ...account, startingBalance: { ...startingBalance, on: dayBefore(firstDate) } },
-      },
-    });
-  }
-  return parts;
+  const posted = [...command.transactions, ...command.replacements].filter((row) => !row.pending);
+  return [
+    ...parts,
+    ...startingBalanceParts(
+      model,
+      account.id,
+      posted.map((row) => row.date),
+    ),
+  ];
 }
 
 /**

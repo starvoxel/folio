@@ -164,8 +164,9 @@ const BALANCE_SOURCE_OF: Readonly<Record<ObservationSource, KnownBalance['source
 };
 
 /**
- * Read an account's activity from the model: its transactions and its observed balances. The
- * covered-through date (I1.12) follows from it, so an import or its undo moves it with no stored date.
+ * Read an account's activity from the model: its posted transactions, since the bank's balance leaves
+ * pending ones out, and its observed balances. The covered-through date (I1.12) follows from it, so
+ * an import or its undo moves it with no stored date.
  * @param model - The model.
  * @param accountId - The account.
  * @returns Its known balances and transactions.
@@ -180,7 +181,7 @@ export function accountActivity(model: BudgetModel, accountId: Account['id']): A
         source: BALANCE_SOURCE_OF[source],
       })),
     transactions: model.transactions
-      .filter((transaction) => transaction.accountId === accountId)
+      .filter((transaction) => transaction.accountId === accountId && !transaction.pending)
       .map(({ date, amount }) => ({ date, amount })),
   };
 }

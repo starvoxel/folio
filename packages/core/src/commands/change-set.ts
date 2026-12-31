@@ -235,7 +235,7 @@ export function monthsStoppingUndo(
 ): readonly YearMonth[] {
   const closed = new Set<PartScope>(months);
   const split = changeSet.parts
-    .map(monthsOf)
+    .map(partMonths)
     .filter((scopes) => !scopes.every((scope) => closed.has(scope)));
   return months.filter((month) => split.some((scopes) => scopes.includes(month))).sort();
 }
@@ -250,13 +250,13 @@ export function monthsStoppingUndo(
 export function withoutMonths(changeSet: ChangeSet, months: readonly YearMonth[]): ChangeSet {
   const closed = new Set<PartScope>(months);
   return {
-    parts: changeSet.parts.filter((part) => !monthsOf(part).some((month) => closed.has(month))),
+    parts: changeSet.parts.filter((part) => !partMonths(part).some((month) => closed.has(month))),
     touchedMonths: changeSet.touchedMonths.filter((month) => !closed.has(month)),
   };
 }
 
 /** What a part belongs to; a kind may give it a second month. */
-interface PartMonths {
+export interface PartMonths {
   readonly scope: PartScope;
   readonly otherMonth?: YearMonth | null;
 }
@@ -265,7 +265,7 @@ interface PartMonths {
  * @param part - One part.
  * @returns What it belongs to: one month or `global`, or both months of a part across two.
  */
-function monthsOf(part: PartMonths): readonly PartScope[] {
+export function partMonths(part: PartMonths): readonly PartScope[] {
   const other = part.otherMonth ?? null;
   return other === null ? [part.scope] : [part.scope, other];
 }

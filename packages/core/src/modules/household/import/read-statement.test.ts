@@ -78,12 +78,18 @@ describe('readStatement', () => {
       ]);
     });
 
-    it('marksThePendingRow', () => {
+    it('readsThePendingRowLikeAPostedOne', () => {
       const result = readStatement(unwrapResult(readCsv(SIGNED_CSV)), SIGNED_PROFILE);
       expect(result.ok && result.value[2]).toEqual({
         kind: STATEMENT_ROW_KIND.pending,
         line: 4,
         raw: '2026-01-04,Bookshop,,-12.00,Pending',
+        date: '2026-01-04',
+        description: 'Bookshop',
+        merchantCategory: null,
+        amount: -1200,
+        balance: null,
+        currency: null,
       });
     });
   });
@@ -121,7 +127,25 @@ describe('readStatement', () => {
 
   describe('pendingRowWithBadCells', () => {
     it('stillReadsTheFile', () => {
-      expect(readSigned([',Cafe,,,pending']).ok).toBe(true);
+      const result = readSigned([',Cafe,,-1.00,pending', '2026-01-02,Cafe,,,Pending']);
+      expect(result.ok && result.value).toEqual([
+        { kind: STATEMENT_ROW_KIND.unread, line: 2 },
+        { kind: STATEMENT_ROW_KIND.unread, line: 3 },
+      ]);
+    });
+  });
+
+  describe('pendingRowWithABalance', () => {
+    it('leavesTheBalanceUnread', () => {
+      const profile: ProviderProfile = {
+        ...SIGNED_PROFILE,
+        columns: { ...SIGNED_PROFILE.columns, balance: 'Memo' },
+      };
+      const result = readSigned(['2026-01-02,Cafe,n/a,-1.00,Pending'], profile);
+      expect(result.ok && result.value[0]).toMatchObject({
+        kind: STATEMENT_ROW_KIND.pending,
+        balance: null,
+      });
     });
   });
 

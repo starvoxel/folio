@@ -17,6 +17,11 @@ import {
 } from './category-commands.js';
 import { LINE_PLANNERS, type LineCommand, type LineFailureCode } from './line-commands.js';
 import {
+  PENDING_PLANNERS,
+  type PendingCommand,
+  type PendingFailureCode,
+} from './pending-commands.js';
+import {
   PREFERENCE_PLANNERS,
   type PreferenceCommand,
   type PreferenceFailureCode,
@@ -37,6 +42,7 @@ import {
 export type HouseholdCommand =
   | CategoryCommand
   | LineCommand
+  | PendingCommand
   | PreferenceCommand
   | RuleCommand
   | TransactionCommand
@@ -47,6 +53,7 @@ export type HouseholdFailureCode =
   | AccountSettingsFailureCode
   | CategoryFailureCode
   | LineFailureCode
+  | PendingFailureCode
   | PreferenceFailureCode
   | RuleFailureCode
   | TransactionFailureCode
@@ -56,6 +63,7 @@ export type HouseholdFailureCode =
 export const HOUSEHOLD_PLANNERS: Planners<HouseholdCommand, HouseholdFailureCode> = {
   ...CATEGORY_PLANNERS,
   ...LINE_PLANNERS,
+  ...PENDING_PLANNERS,
   ...PREFERENCE_PLANNERS,
   ...RULE_PLANNERS,
   ...TRANSACTION_PLANNERS,

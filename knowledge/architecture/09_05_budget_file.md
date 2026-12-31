@@ -74,10 +74,10 @@ _Consequences._ There is no native dependency. We write migration code by hand, 
 
 _Decision._ What belongs to the household is in the budget file; what belongs to the person is on the machine.
 
-|         | In the budget file (household)                                                                | On the machine (person)                             |
-| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Built   | Modules switched on, provider profiles, transfer matching window, suspicious-check thresholds | Theme, autosave interval, minimum gap between saves |
-| Planned | Rolling average length, coverage tolerance, review thresholds                                 | Auto-open last file, recent files, backup settings  |
+|         | In the budget file (household)                                                                                          | On the machine (person)                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Built   | Modules switched on, provider profiles, transfer matching window, suspicious-check thresholds, pending transaction days | Theme, autosave interval, minimum gap between saves |
+| Planned | Rolling average length, coverage tolerance, review thresholds                                                           | Auto-open last file, recent files, backup settings  |
 
 - Which modules are on is in the shared settings. Each module's household-level settings are in its own part; Household's is `preferences`. Each is changed by a command, so it can be undone and audited.
 - Deleting a provider profile deletes its rules, clears it from the accounts that name it and leaves their transactions alone.
