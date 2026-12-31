@@ -66,7 +66,7 @@ What each part of the PRD becomes:
 | Shared context: constraints, success measures, product structure | The architecture docs for constraints, the site's landing page for the rest; later modules go to "Later" in `PLANS.md` |
 | An id or link in a finished plan                                 | The id stays as history; the link becomes plain text                                                                   |
 
-The shared `month-end-review.md` goes last, with the last v1 area. The design notes (`month-end-review-design.md`) are not a PRD and stay until Jeremy decides (Open questions).
+The shared `month-end-review.md` goes last, with the last v1 area. The design notes (`month-end-review-design.md`) and the prototype they describe (`design/Month-End_Financial_Review-v1.html`) are deleted with it, once the design standard (section O in [PLANS.md](../PLANS.md)) holds the rules worth keeping: colours, icons, type, spacing, messages and touch targets. Layout widths move to [09.08](../knowledge/architecture/09_08_ui_and_structure.md) where it lacks them. What each screen shows is on the product pages, written from the app.
 
 Product pages and KB articles live on `docs`, not in `{paths.product}`, the home the document-types rule gives product docs; `project-standards.md` says so in one line.
 
@@ -102,7 +102,7 @@ GitHub Pages serves the `docs` branch directly ("Deploy from a branch", root), b
 
 - Does: for each v1 area, once its plan is `Done`, the two pull requests under "From PRD to product docs". This milestone is one pair per area, not one pull request. The areas do not wait for one another. PRDs for later features are replaced the same way, as the last step of their own plans.
 - Acceptance criteria, per area: every requirement in the PRD is listed in the `main` pull request with where it went; the site has the area's product page and at least one how-to; the area's PRD file is gone, and no link to it or id of its requirements is left outside finished plans, `knowledge/research/`, `.claude/` and, until the last area, the shared files.
-- Acceptance criteria, at the end: `knowledge/product/` holds no v1 PRD, nothing outside finished plans and `knowledge/research/` cites one, by name or as "the PRD", and `aif index architecture --check` passes.
+- Acceptance criteria, at the end: `knowledge/product/` holds no v1 PRD, the design notes and the prototype are gone, nothing outside finished plans and `knowledge/research/` cites one, by name or as "the PRD", and `aif index architecture --check` passes.
 - Verified by: a search for the area's ids and file name, a link check, `npm run check` and the test suites, and a read of the new pages against the running app.
 
 ## Requirements
@@ -114,7 +114,4 @@ GitHub Pages serves the `docs` branch directly ("Deploy from a branch", root), b
 
 1. New features are planned with a PRD, which a product page, KB articles and how-tos replace once the feature is done (Jeremy, 2026-12-30 and 2026-12-31). A PRD plans work and is not worth maintaining after it.
 2. Finished plans and research keep the requirement ids they cite, as history (Jeremy, 2026-12-31).
-
-## Open questions
-
-1. What happens to the design notes at the end: keep them in the repository, move them to the site, or delete them? [Jeremy, before the last v1 area]
+3. The design notes and the prototype are planning material too, so they go with the last v1 area. A design standard replaces the rules in them (Jeremy, 2026-12-31).
