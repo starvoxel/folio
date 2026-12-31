@@ -32,7 +32,7 @@ import {
   type Treatment,
 } from './classify.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
-import { CATEGORY_SET_BY, type LineRef, type Transaction } from './transaction.js';
+import { lineByHand, type LineRef, type Transaction } from './transaction.js';
 
 const NOVEMBER = yearMonth('2026-11');
 const areas = classifierAreas(CLASSIFIED_HOUSEHOLD, householdTransferOf);
@@ -197,11 +197,7 @@ describe('classifyMonth', () => {
       rows.map((row, index): Transaction => ({
         ...inventedTransaction(index, row.accountId, row.date),
         amount: sumMoney(row.parts.map((part) => money(part.cents))),
-        lines: row.parts.map((part) => ({
-          amount: money(part.cents),
-          categoryId: part.categoryId,
-          setBy: part.categoryId === null ? CATEGORY_SET_BY.none : CATEGORY_SET_BY.manual,
-        })),
+        lines: row.parts.map((part) => lineByHand(money(part.cents), part.categoryId)),
         fraud: row.isFraud ? { note: 'Not ours' } : null,
       })),
     );

@@ -30,7 +30,7 @@ import {
   type HouseholdAccount,
 } from '../../packages/core/src/modules/household/household-account.js';
 import {
-  CATEGORY_SET_BY,
+  lineByHand,
   type LineRef,
   type Transaction,
 } from '../../packages/core/src/modules/household/transaction.js';
@@ -273,9 +273,9 @@ export const CLASSIFIED_HOUSEHOLD: BudgetModel = {
   householdAccounts: SETTINGS,
   categories: [
     ...start.categories,
-    { id: salary, name: 'Pay', parentId: INCOME_CATEGORY_ID },
-    { id: groceries, name: 'Groceries', parentId: null },
-    { id: housing, name: 'Housing', parentId: null },
+    { id: salary, name: 'Pay', parentId: INCOME_CATEGORY_ID, isArchived: false },
+    { id: groceries, name: 'Groceries', parentId: null, isArchived: false },
+    { id: housing, name: 'Housing', parentId: null, isArchived: false },
   ],
   transactions: ORDERED.map(transactionOf),
 };
@@ -299,11 +299,7 @@ function transactionOf(entry: Entry, index: number): Transaction {
   return {
     ...inventedTransaction(index, entry.on),
     amount: sumMoney(entry.lines.map((line) => money(line.cents))),
-    lines: entry.lines.map((line) => ({
-      amount: money(line.cents),
-      categoryId: line.category,
-      setBy: line.category === null ? CATEGORY_SET_BY.none : CATEGORY_SET_BY.manual,
-    })),
+    lines: entry.lines.map((line) => lineByHand(money(line.cents), line.category)),
     fraud: entry.fraud === true ? { note: 'Not ours' } : null,
   };
 }

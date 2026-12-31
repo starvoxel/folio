@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { inventedCategoryId, inventedRuleId } from '#tests/support/invented-rules.js';
 import { id } from '../../../domain/id.js';
 import { localDate, yearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
@@ -35,7 +36,7 @@ import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './suspicious-checks.js';
 
 const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-000000000001');
 const OTHER_ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-000000000002');
-const CATEGORY_ID = id<'Category'>('00000000-0000-4000-8000-000000000003');
+const MATCH = { ruleId: inventedRuleId(1), categoryId: inventedCategoryId(1) };
 const NOVEMBER = yearMonth('2026-11');
 const EQ_PROFILE = BUNDLED_PROFILES.find((profile) => profile.id === 'eq-bank') ?? SIGNED_PROFILE;
 const eqRows = unwrapResult(readStatement(unwrapResult(readCsv(eqBankCsv)), EQ_PROFILE));
@@ -252,11 +253,11 @@ describe('stageImport', () => {
   describe('seams', () => {
     it('carriesTheirSuggestions', () => {
       const seams: ImportSeams = {
-        rules: { suggestCategory: () => CATEGORY_ID },
+        rules: { suggestCategory: () => MATCH },
         transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
       };
       const [row] = unwrapResult(stageImport(input({ seams }))).rows;
-      expect([row?.suggestedCategory, row?.transferSuggestion]).toEqual([CATEGORY_ID, TRANSFER]);
+      expect([row?.suggestedCategory, row?.transferSuggestion]).toEqual([MATCH, TRANSFER]);
     });
   });
 
