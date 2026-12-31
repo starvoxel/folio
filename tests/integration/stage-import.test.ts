@@ -17,6 +17,11 @@ import { money, moneyToDecimalString } from '../../packages/core/src/domain/mone
 import { unwrapResult } from '../../packages/core/src/support/result.js';
 import { readCsv } from '../../packages/core/src/modules/household/import/csv-reader.js';
 import { NULL_SEAMS } from '../../packages/core/src/modules/household/import/import-seams.js';
+import {
+  DEFAULT_PENDING_CLEAR_DAYS,
+  DEFAULT_PENDING_DAYS,
+} from '../../packages/core/src/modules/household/household-preferences.js';
+import type { HeldPending } from '../../packages/core/src/modules/household/import/pending-match.js';
 import { readStatement } from '../../packages/core/src/modules/household/import/read-statement.js';
 import {
   stageImport,
@@ -30,6 +35,7 @@ const STAGING_BUDGET_MS = 1_000;
 const FILE_ROWS = 5_000;
 const EXISTING_ROWS = 30_000;
 const REIMPORTED_ROWS = 1_000;
+const PENDING_ROWS = 300;
 const SEED = 0x5eed_f011;
 const MS_PER_DAY = 86_400_000;
 
@@ -133,6 +139,20 @@ function largeInput(): StagingInput {
       date,
       description,
       amount: money(cents),
+      pending: false,
+    }),
+  );
+  const held = inventRows(random, PENDING_ROWS, localDate('2026-11-25'), 20).map(
+    ({ date, description, cents }, index): HeldPending => ({
+      id: id<'Transaction'>(`7a000000-0000-4000-8000-${String(index).padStart(12, '0')}`),
+      date,
+      description,
+      amount: money(cents),
+      isSplit: false,
+      seenOn: localDate('2026-12-01'),
+      lockedMonth: null,
+      pairLockedMonth: null,
+      decisionLockedMonth: null,
     }),
   );
   const reimported = earlier
@@ -149,6 +169,10 @@ function largeInput(): StagingInput {
     profile: SIGNED_PROFILE,
     rows: unwrapResult(readStatement(unwrapResult(readCsv(csv)), SIGNED_PROFILE)),
     existing,
+    held,
+    pendingMatchDays: DEFAULT_PENDING_DAYS,
+    pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+    importedOn: localDate('2026-12-31'),
     lockedMonths: [yearMonth('2026-11')],
     thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
     seams: NULL_SEAMS,

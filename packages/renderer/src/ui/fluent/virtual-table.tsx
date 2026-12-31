@@ -21,10 +21,12 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
+  Tooltip,
   makeStyles,
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
+import { Info12Regular } from '@fluentui/react-icons';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 import { useTableStyles } from './table-styles.js';
@@ -49,6 +51,22 @@ const useStyles = makeStyles({
     position: 'sticky',
     top: 0,
     zIndex: 1,
+  },
+  // Inside a `WarningPanel`, whose border the table fills.
+  warningFrame: {
+    border: 'none',
+    borderRadius: 0,
+    // The panel shows the focus: it clips an outline here, and the header would cover an inset one.
+    ':focus-visible': {
+      outline: 'none',
+    },
+  },
+  warningHeader: {
+    backgroundColor: tokens.colorStatusWarningBackground2,
+  },
+  warningHeaderCell: {
+    color: tokens.colorNeutralForeground1,
+    borderBottomColor: tokens.colorStatusWarningBorder1,
   },
   cell: {
     paddingTop: tokens.spacingVerticalXS,
@@ -122,6 +140,8 @@ export interface VirtualTableProps {
   /** Builds a row when it comes into view, so thousands are never built at once. */
   readonly rowAt: (index: number) => VirtualRow;
   readonly testId: string;
+  /** `warning` for the table of a `WarningPanel`; `plain` when omitted. */
+  readonly tone?: MarkTone;
 }
 
 /**
@@ -133,6 +153,7 @@ export interface VirtualTableProps {
 export function VirtualTable(props: VirtualTableProps): ReactElement {
   const styles = useStyles();
   const table = useTableStyles();
+  const isWarning = props.tone === 'warning';
   const frame = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: props.rowCount,
@@ -153,19 +174,21 @@ export function VirtualTable(props: VirtualTableProps): ReactElement {
   return (
     <div
       ref={frame}
-      className={styles.frame}
+      className={mergeClasses(styles.frame, isWarning && styles.warningFrame)}
       tabIndex={0}
       role="group"
       aria-label={props.label}
       data-testid={props.testId}
     >
       <Table size="small" aria-label={props.label} aria-rowcount={props.rowCount + 1}>
-        <TableHeader className={mergeClasses(table.header, styles.header)}>
+        <TableHeader
+          className={mergeClasses(table.header, styles.header, isWarning && styles.warningHeader)}
+        >
           <TableRow aria-rowindex={1}>
             {props.columns.map((column) => (
               <TableHeaderCell
                 key={column.key}
-                className={table.headerCell}
+                className={mergeClasses(table.headerCell, isWarning && styles.warningHeaderCell)}
                 style={{ width: `${String(((column.share ?? 1) / shares) * 100)}%` }}
                 button={{ className: column.align === 'end' ? styles.endHeader : undefined }}
               >
@@ -243,6 +266,36 @@ export interface RowMark {
   readonly tone: MarkTone;
   /** A smaller line under the badge that says why. */
   readonly detail?: string;
+  /** More about it, shown on hover and on keyboard focus so the row stays short. */
+  readonly tooltip?: string;
+}
+
+/**
+ * The badge of one mark. One with a tooltip has an info icon and takes focus, so the keyboard and a
+ * screen reader reach the text too.
+ * @param props - The mark.
+ * @param props.mark - The mark.
+ * @returns The badge element.
+ */
+function MarkBadge(props: { readonly mark: RowMark }): ReactElement {
+  const { label, tone, tooltip } = props.mark;
+  const styles = useStyles();
+  const look = { className: styles.badge, appearance: 'tint', color: BADGE_COLOR[tone] } as const;
+  return tooltip === undefined ? (
+    <Badge {...look}>{label}</Badge>
+  ) : (
+    <Tooltip content={tooltip} relationship="description" withArrow>
+      <Badge
+        {...look}
+        role="note"
+        tabIndex={0}
+        icon={<Info12Regular aria-hidden />}
+        iconPosition="after"
+      >
+        {label}
+      </Badge>
+    </Tooltip>
+  );
 }
 
 /**
@@ -257,9 +310,7 @@ export function RowMarks(props: { readonly marks: readonly RowMark[] }): ReactEl
     <div className={styles.marks}>
       {props.marks.map((mark) => (
         <div key={`${mark.label} ${mark.detail ?? ''}`}>
-          <Badge className={styles.badge} appearance="tint" color={BADGE_COLOR[mark.tone]}>
-            {mark.label}
-          </Badge>
+          <MarkBadge mark={mark} />
           {mark.detail !== undefined && <span className={styles.detail}>{mark.detail}</span>}
         </div>
       ))}

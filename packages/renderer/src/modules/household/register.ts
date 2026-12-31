@@ -25,9 +25,11 @@ import { ImportLauncher } from './import/import-launcher.js';
 import { IMPORT_ENTRY_TEXT } from './import/import-messages.js';
 import { ImportStep } from './import/import-step.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
+import { PendingDaysSection } from './settings/pending-days-section.js';
 import { ProfilesSection } from './settings/profiles-section.js';
 import { ThresholdsSection } from './settings/thresholds-section.js';
 import { TransferWindowSection } from './settings/transfer-window-section.js';
+import { pendingRefusalEvent } from './pending-refusal.js';
 import { CATEGORIES_STEP, chosenCategories, NO_CATEGORIES } from './setup-categories.js';
 import { TransactionsPage } from './transactions-page.js';
 import { transferRefusalEvent } from './transfer-refusal.js';
@@ -78,7 +80,9 @@ export const householdUi: UiModule = {
     host.addSettingsSection({ id: 'profiles', component: ProfilesSection });
     host.addSettingsSection({ id: 'thresholds', component: ThresholdsSection });
     host.addSettingsSection({ id: 'transfers', component: TransferWindowSection });
+    host.addSettingsSection({ id: 'pending', component: PendingDaysSection });
     host.logRefusals(transferRefusalEvent);
+    host.logRefusals(pendingRefusalEvent);
     host.addDialog(ImportDropOverlay);
   },
 };

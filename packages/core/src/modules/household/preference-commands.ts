@@ -14,7 +14,11 @@ import type { Planned, Planners } from '../../commands/planner.js';
 import { err, ok } from '../../support/result.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
 import type { HouseholdAccount } from './household-account.js';
-import { isTransferWindow, type HouseholdPreferences } from './household-preferences.js';
+import {
+  isPendingDays,
+  isTransferWindow,
+  type HouseholdPreferences,
+} from './household-preferences.js';
 import { profilesOf } from './import/bundled-profiles.js';
 import { foldHeader } from './import/header-matching.js';
 import { accountsUsing } from './import/import-account.js';
@@ -29,6 +33,7 @@ import { thresholdProblems, type SuspiciousThresholds } from './import/suspiciou
 /** The kinds of the preference commands. */
 export const PREFERENCE_COMMAND = {
   setTransferWindow: 'setTransferWindow',
+  setPendingDays: 'setPendingDays',
   setSuspiciousThresholds: 'setSuspiciousThresholds',
   saveProviderProfile: 'saveProviderProfile',
   deleteProviderProfile: 'deleteProviderProfile',
@@ -37,6 +42,7 @@ export const PREFERENCE_COMMAND = {
 /** Why only a preference command can be refused. */
 export const PREFERENCE_FAILURE = {
   transferWindowOutOfRange: 'transferWindowOutOfRange',
+  pendingDaysOutOfRange: 'pendingDaysOutOfRange',
   thresholdOutOfRange: 'thresholdOutOfRange',
   builtInProfile: 'builtInProfile',
   invalidProfile: 'invalidProfile',
@@ -53,6 +59,14 @@ export type PreferenceCommand =
       readonly kind: typeof PREFERENCE_COMMAND.setTransferWindow;
       /** A whole number of days, 0 to `MAX_TRANSFER_WINDOW_DAYS`. */
       readonly days: number;
+    }
+  | {
+      readonly kind: typeof PREFERENCE_COMMAND.setPendingDays;
+      /** Whole numbers of days, 0 to `MAX_PENDING_DAYS`. */
+      readonly matchDays: number;
+      readonly waitDays: number;
+      /** Null turns clearing off. */
+      readonly clearDays: number | null;
     }
   | {
       readonly kind: typeof PREFERENCE_COMMAND.setSuspiciousThresholds;
@@ -79,6 +93,7 @@ type PreferenceCommandOf<Kind extends PreferenceCommand['kind']> = Extract<
 /** The function that plans each preference command. */
 export const PREFERENCE_PLANNERS: Planners<PreferenceCommand, PreferenceFailureCode> = {
   [PREFERENCE_COMMAND.setTransferWindow]: planSetTransferWindow,
+  [PREFERENCE_COMMAND.setPendingDays]: planSetPendingDays,
   [PREFERENCE_COMMAND.setSuspiciousThresholds]: planSetSuspiciousThresholds,
   [PREFERENCE_COMMAND.saveProviderProfile]: planSaveProviderProfile,
   [PREFERENCE_COMMAND.deleteProviderProfile]: planDeleteProviderProfile,
@@ -120,6 +135,28 @@ function planSetTransferWindow(
   return isTransferWindow(command.days)
     ? change(model, { transferWindowDays: command.days })
     : err({ code: PREFERENCE_FAILURE.transferWindowOutOfRange });
+}
+
+/**
+ * Change how pending transactions are matched, flagged and cleared (I1.24). All are read when needed,
+ * so no stored transaction changes.
+ * @param model - The model.
+ * @param command - The command.
+ * @returns The plan.
+ */
+function planSetPendingDays(
+  model: BudgetModel,
+  command: PreferenceCommandOf<typeof PREFERENCE_COMMAND.setPendingDays>,
+): Planned<PreferenceFailureCode> {
+  const { matchDays, waitDays, clearDays } = command;
+  const isInRange = [matchDays, waitDays, clearDays ?? 0].every(isPendingDays);
+  return isInRange
+    ? change(model, {
+        pendingMatchDays: matchDays,
+        pendingWaitDays: waitDays,
+        pendingClearDays: clearDays,
+      })
+    : err({ code: PREFERENCE_FAILURE.pendingDaysOutOfRange });
 }
 
 /**

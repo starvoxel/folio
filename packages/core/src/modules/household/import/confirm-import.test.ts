@@ -39,12 +39,13 @@ import { SHIPPED_REGISTRY } from '../../../startup.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
 import { unwrapResult } from '../../../support/result.js';
 import { accountActivity, coveredThrough } from '../account-balance.js';
+import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from '../household-preferences.js';
 import { CATEGORY_SET_BY } from '../transaction.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { confirmImportCommand, knownBalancesOf } from './confirm-import.js';
 import { readCsv } from './csv-reader.js';
 import { NULL_SEAMS } from './import-seams.js';
-import { readStatement, STATEMENT_ROW_KIND, type PostedRow } from './read-statement.js';
+import { readStatement, STATEMENT_ROW_KIND, type TransactionRow } from './read-statement.js';
 import { stageImport, type ImportDraft, type StagingInput } from './stage-import.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS, SUSPICIOUS_CODE } from './suspicious-checks.js';
 
@@ -108,6 +109,10 @@ function stage(overrides: Partial<StagingInput> = {}): ImportDraft {
       profile: EQ_PROFILE,
       rows: eqRows,
       existing: [],
+      held: [],
+      pendingMatchDays: DEFAULT_PENDING_DAYS,
+      pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+      importedOn: localDate('2026-12-31'),
       lockedMonths: [],
       thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
       seams: NULL_SEAMS,
@@ -122,7 +127,7 @@ function stage(overrides: Partial<StagingInput> = {}): ImportDraft {
  * @returns The draft.
  */
 function draftOf(rows: readonly (readonly [string, number, number])[]): ImportDraft {
-  const posted = rows.map(([date, cents, balance], index): PostedRow => ({
+  const posted = rows.map(([date, cents, balance], index): TransactionRow => ({
     kind: STATEMENT_ROW_KIND.posted,
     line: index + 2,
     raw: '',
@@ -457,6 +462,53 @@ describe('applyCommand', () => {
           },
         ),
       );
+    });
+  });
+});
+
+describe('pendingRowsOfAFile', () => {
+  describe('listedAboveThePostedOnesOfAnEarlierToLaterFile', () => {
+    it('doNotHideWhichWayTheFileRuns', () => {
+      const listed = draftOf([
+        ['2026-12-09', -100, 0],
+        ['2026-12-01', -200, 5_000],
+        ['2026-12-03', -300, 4_700],
+        ['2026-12-03', -400, 4_300],
+      ]);
+      const rows = listed.rows.map((row, index) =>
+        index === 0 ? { ...row, isPending: true, balance: null } : row,
+      );
+      expect(knownBalancesOf({ ...listed, rows }).map((row) => row.amount)).toEqual([-400]);
+    });
+  });
+
+  describe('confirmed', () => {
+    it('stayPending', () => {
+      const rows = draft.rows.map((row) => ({ ...row, isPending: true }));
+      const { transactions } = confirmImportCommand({ ...draft, rows }, FILE_HASH, countingIds());
+      expect(transactions.every((row) => row.pending)).toBe(true);
+    });
+  });
+
+  describe('postedLater', () => {
+    it('takeTheBanksCategoryOfThePostedRow', () => {
+      const [first] = draft.rows;
+      if (first === undefined) {
+        throw new Error('The test draft is not empty');
+      }
+      const pendingMatch = {
+        transactionId: id<'Transaction'>('eeeeeeee-0000-4000-8000-0000000000e1'),
+        date: first.date,
+        description: first.description,
+        amount: first.amount,
+        isSure: true,
+        lockedMonth: null,
+        pairLockedMonth: null,
+        changesSplit: false,
+      };
+      const row = { ...first, merchantCategory: 'Fuel', pendingMatch, isReplacing: true };
+      const made = confirmImportCommand({ ...draft, rows: [row] }, FILE_HASH, countingIds());
+      expect(made.replacements.map((later) => later.merchantCategory)).toEqual(['Fuel']);
     });
   });
 });

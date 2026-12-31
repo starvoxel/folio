@@ -17,6 +17,8 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  PENDING_OUTCOME,
+  PENDING_REFUSAL_REASON,
   RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
   type FileEvent,
@@ -417,6 +419,20 @@ export function parseFileEvent(value: unknown): FileEvent | null {
       return typeof id === 'string' && parseId(id).ok && reason !== undefined
         ? { kind: FILE_EVENT_KIND.ruleSkipped, id, reason }
         : null;
+    }
+    case FILE_EVENT_KIND.pendingImported: {
+      const { added, replaced, cleared, leftOut } = value;
+      return isCount(added) && isCount(replaced) && isCount(cleared) && isCount(leftOut)
+        ? { kind: FILE_EVENT_KIND.pendingImported, added, replaced, cleared, leftOut }
+        : null;
+    }
+    case FILE_EVENT_KIND.pendingSettled: {
+      const outcome = knownValue(PENDING_OUTCOME, value['outcome']);
+      return outcome === undefined ? null : { kind: FILE_EVENT_KIND.pendingSettled, outcome };
+    }
+    case FILE_EVENT_KIND.pendingRefused: {
+      const reason = knownValue(PENDING_REFUSAL_REASON, value['reason']);
+      return reason === undefined ? null : { kind: FILE_EVENT_KIND.pendingRefused, reason };
     }
     default:
       return null;

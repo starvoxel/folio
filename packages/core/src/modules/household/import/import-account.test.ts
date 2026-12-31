@@ -48,6 +48,7 @@ const FILE_HASH = 'f'.repeat(64);
 const PROFILES = [...BUNDLED_PROFILES, SIGNED_PROFILE];
 const file = unwrapResult(readImportFile(asciiBytes(eqBankCsv), PROFILES));
 const SETTINGS = {
+  importedOn: localDate('2026-12-31'),
   lockedMonths: [],
   thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
   seams: NULL_SEAMS,

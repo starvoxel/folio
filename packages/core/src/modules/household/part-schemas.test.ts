@@ -84,6 +84,13 @@ describe('transactionLineSchema', () => {
     });
   });
 
+  describe('aTransactionFromBeforePendingRowsWereImported', () => {
+    it('readsAsPosted', () => {
+      const { pending, ...before } = transaction;
+      expect(transactionLineSchema.parse(before).pending).toBe(pending);
+    });
+  });
+
   describe('aLineThatNamesARule', () => {
     it('isReadOnlyWhenTheRuleSetIt', () => {
       const match = { ruleId: inventedRuleId(1), categoryId: inventedCategoryId(1) };
