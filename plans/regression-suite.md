@@ -1,10 +1,10 @@
 # Plan: UI regression suite
 
-| Field       | Value              |
-| ----------- | ------------------ |
-| Status      | Approved           |
-| Approved by | Jeremy, 2026-12-02 |
-| Created     | 2026-11-11         |
+| Field       | Value                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Status      | Draft                                                                                                                                   |
+| Approved by | Pending: revised 2026-12-31 (test data, testing guide, what is already built). The version before it was approved by Jeremy, 2026-12-02 |
+| Created     | 2026-11-11                                                                                                                              |
 
 ## Goal
 
@@ -19,11 +19,25 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 - Cadence: a short smoke subset on every pull request, the full suite nightly and on demand.
 - The repository is public, so hosted runners are free on all three OSes.
 - Baseline images: one window size at scale 1, in light and dark; standard and compact (density) variants are added later (Jeremy, 2026-12-02).
+- Test data has two sources (Jeremy, 2026-12-31): `npm run fixtures` generates every `.folio` file, and CSV files are written by hand, committed once in `tests/fixtures/csv/`, and reused by the integration, end-to-end and manual tests. A separate branch for them would be overkill: they are small, and should change in the same pull request as the tests that read them.
 - First scenarios: launch and main window; open or create a `.folio` file; import a provider CSV; dialogs and focus.
+
+## What is already built
+
+Other plans built part of this one. Checked on 2026-12-31:
+
+| Part                                                                                         | State                                                                                                        |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Harness: start the packaged app, attach through the pipe, read state, stop                   | Built                                                                                                        |
+| Scenarios: launch and every page, theme, saving, closing, menu, drops, CSV import, transfers | Built, in `tests/e2e/`                                                                                       |
+| CI                                                                                           | The whole suite runs on Windows for each code pull request (`ci.yml`) and on macOS daily (`macos-daily.yml`) |
+| `npm run screens`                                                                            | Captures light and dark screenshots for review; compares nothing                                             |
+| `npm run fixtures`                                                                           | Writes nine `.folio` files, none with a transaction                                                          |
+| Opening a `.folio` from the app                                                              | Not built; it comes with the [app shell plan](app-shell-and-settings.md), milestone 3                        |
 
 ## Scope
 
-- In: the end-to-end suite, per-OS screenshot comparison, a baseline-update workflow, CI workflows, Dependabot gating, and the rule that every Electron update runs the privacy capture (AD-18).
+- In: test data and a testing guide, the end-to-end suite, per-OS screenshot comparison, a baseline-update workflow, CI workflows, Dependabot gating, and the rule that every Electron update runs the privacy capture (AD-18).
 - Out: performance and stress testing (a separate initiative, see [the research brief](../knowledge/research/performance-and-e2e-testing.md)); OS-level accessibility drivers; Linux and web suites (later).
 
 ## Approach
@@ -32,7 +46,7 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 
 - Playwright projects under `tests/e2e/` (AD-14), outside the default unit and integration run. Each test starts the packaged release binary with `FOLIO_AUTOMATION=1`, attaches through the debugging pipe relayed by the test process, drives the app by role, name and test ID, reads state through the hook, and closes the app.
 - A scenario is a short function: open a fixture, navigate, assert on the state JSON, optionally capture and compare a screenshot. Adding a scenario needs no new infrastructure.
-- Input data comes from the seeded synthetic household generator and the provider CSV fixtures named in the performance brief.
+- Input data comes from the two sources above. A test that needs a CSV uses a committed one; it writes its own only when the content depends on the run, such as today's date. The seeded household generator of the performance brief is for large files only.
 
 ### Display
 
@@ -53,27 +67,33 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 
 Depends on the [app scaffold plan](app-scaffold.md), milestone 4 (the desktop app and its smoke test).
 
+Milestone 6 is built first. It was added last, so the other numbers, which pull requests and other plans use, stay as they are.
+
 ### 1. Harness and launch scenario
 
 - Does: the Playwright harness, app start and stop, and the first scenario (launch, main window renders, shell state is as expected).
+- Left to do: the harness and scenario exist. Choose the smoke subset, run it on macOS for each pull request too, and measure it against the time below.
 - Acceptance criteria: runs locally and on Windows and macOS CI in under a stated time (proposed 90 seconds).
 - Verified by: a green `e2e.yml` run on a pull request.
 
 ### 2. Screenshot comparison and baselines
 
+- Left to do: all of it. Reuse the captures of `npm run screens`. The [Electron foundations plan](electron-foundations.md), milestone 4, also lists screenshot baselines; they are built here, once.
 - Does: fixed capture settings, the comparer, artifacts on failure, the baseline-update workflow, and baselines for the launch scenario in light and dark on each OS.
 - Acceptance criteria: two consecutive runs produce no pixel failures on each OS; a deliberate change fails with a diff artifact.
 - Verified by: those two runs and one intentional failure shown in the pull request.
 
 ### 3. File and import scenarios
 
-- Does: open or create a `.folio` file, and import a provider CSV, with assertions on state and key screenshots. Needs the file format (AD-2) and the CSV fixtures.
+- Does: open or create a `.folio` file, and import a provider CSV, with assertions on state and key screenshots.
+- Left to do: creating a file and importing are covered. Opening each generated `.folio`, damaged ones included, waits for the app to open files. Then scenarios start from a generated file instead of repeating setup.
 - Acceptance criteria: each scenario passes on both OSes; adding a scenario takes a single file.
 - Verified by: green CI.
 
 ### 4. Dialogs and focus
 
 - Does: scenarios that open dialogs and check keyboard focus, using real key events where the platform allows.
+- Left to do: the reset and import dialogs have focus checks. Cover the other dialogs, and add the deliberately broken one.
 - Acceptance criteria: the focus assertion fails against a deliberately broken dialog, to show it can catch a regression.
 - Verified by: the nightly result on both OSes.
 
@@ -83,6 +103,25 @@ Depends on the [app scaffold plan](app-scaffold.md), milestone 4 (the desktop ap
 - Acceptance criteria: a test Dependabot-style Electron bump shows the check results on the pull request; the suite runs clean for two weeks before it becomes required.
 - Verified by: the run history.
 
+### 6. Test data and testing guide (built first)
+
+- Does:
+  - `tests/README.md`, the testing guide: what each `.folio` and CSV fixture holds and what must happen with it, how to run each kind of test, how to add a fixture or a scenario, and manual walkthroughs, each a table of steps and expected results. The README links to it.
+  - New generated `.folio` files: a household with transactions in several months, categories and a transfer; and one with pending transactions, including one overdue.
+  - New CSVs: a file whose rows fall in two months, one that partly repeats another file and continues it, and the five of the pending-transactions walkthrough (Jeremy, 2026-12-31).
+  - End-to-end cover of that walkthrough, from the same CSVs, extending the existing pending scenario rather than repeating it. CSV text written inside tests moves to a committed file unless its content depends on the run.
+- Acceptance criteria: a test fails when a fixture has no entry in the guide or the guide names one that does not exist; every generated file opens or fails as its definition says; each committed CSV is read by at least one automated test; a person can follow each walkthrough with only the guide; all data is invented.
+- Verified by: CI, and Jeremy following the pending-transactions walkthrough.
+- Needs: CSV import milestone 8 (pending transactions).
+
+From then on, a pull request that adds something a person can try adds its fixtures and its walkthrough to the guide. This milestone puts that rule in `project-standards.md`.
+
+## Requirements
+
+- Privacy: every fixture is invented; nothing from a household statement enters the repository.
+- Security: no new test hook in the app. Fixtures reach it the ways the harness already uses (AD-16).
+- Logging: nothing new is logged; the smoke test keeps failing on an unexpected warning or error in the app log.
+
 ## Risks
 
 - A required check that flakes blocks every Dependabot pull request. Mitigation: keep it out of the required set until it has run clean for two weeks.
@@ -90,4 +129,5 @@ Depends on the [app scaffold plan](app-scaffold.md), milestone 4 (the desktop ap
 
 ## Open questions
 
+- Should each pull request run the smoke subset on macOS, or is the daily macOS run enough? [Jeremy, before milestone 1] Proposed: keep it daily, since a pull request already waits for the whole suite on Windows. Milestone 1 would then only need its time measured.
 - Should the suite be a required check for all pull requests or only Dependabot's? [Jeremy, after milestone 5] Deferred by Jeremy, 2026-12-02, to after milestone 5.
