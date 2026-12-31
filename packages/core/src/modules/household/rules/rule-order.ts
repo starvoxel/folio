@@ -107,9 +107,8 @@ const IMPLIES: {
     (wanted.min === null || (given.min !== null && given.min >= wanted.min)) &&
     (wanted.max === null || (given.max !== null && given.max <= wanted.max)),
   [CONDITION_KIND.account]: (given, wanted) => given.accountId === wanted.accountId,
-  [CONDITION_KIND.field]: (given, wanted) =>
-    foldHeader(given.column) === foldHeader(wanted.column) &&
-    foldHeader(given.value) === foldHeader(wanted.value),
+  [CONDITION_KIND.merchantCategory]: (given, wanted) =>
+    foldHeader(given.category) === foldHeader(wanted.category),
 };
 
 /**

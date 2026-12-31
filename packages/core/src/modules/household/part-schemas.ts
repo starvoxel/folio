@@ -112,13 +112,13 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
     accountId,
     date: localDateSchema,
     description: z.string(),
+    // A file from before imports kept it has none.
+    merchantCategory: z.string().min(1).nullable().default(null),
     amount: moneySchema,
     source: z.object({
       fileHash: z.string().regex(/^[0-9a-f]{64}$/u),
       line: z.number().int().positive(),
       raw: z.string(),
-      // A file from before rules ran on imports has none.
-      cells: z.array(z.object({ column: z.string(), value: z.string() })).default([]),
     }),
     lines: z.array(lineSchema).min(1),
     suspicious: z

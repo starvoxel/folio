@@ -21,7 +21,7 @@ const ROW: RuleRow = {
   description: 'MAPLE LANE GROCER',
   amount: money(-4_210),
   profileId: 'eq-bank',
-  cells: [],
+  merchantCategory: null,
 };
 const { groceries } = CATEGORY;
 const model = {

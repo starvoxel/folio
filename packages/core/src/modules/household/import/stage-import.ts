@@ -139,11 +139,12 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     checked.map((row) => ({
       ...seamRowOf(row, account.id),
       profileId: profile.id,
-      cells: row.cells,
+      merchantCategory: row.merchantCategory,
     })),
   );
   const unmatched = checked.map((row, index): DraftRow => {
-    const { line, raw, date, description, amount, balance, currency, cells, isDuplicate } = row;
+    const { line, raw, date, description, amount, balance, currency } = row;
+    const { merchantCategory, isDuplicate } = row;
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     return {
       line,
@@ -153,7 +154,7 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
       amount,
       balance,
       currency,
-      cells,
+      merchantCategory,
       month: yearMonthOf(date),
       isDuplicate,
       isInLockedMonth,

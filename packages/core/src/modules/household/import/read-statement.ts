@@ -20,7 +20,6 @@ import {
   parseAmountCell,
   type AmountCellFailure,
 } from './amount-parsing.js';
-import type { SourceCell } from '../transaction.js';
 import type { CsvRecord, CsvTable } from './csv-reader.js';
 import { parseDateColumns } from './date-parsing.js';
 import { findColumn, foldHeader } from './header-matching.js';
@@ -47,8 +46,8 @@ export interface PostedRow {
   readonly amount: Money;
   readonly balance: Money | null;
   readonly currency: string | null;
-  /** The columns the profile does not read, for rules (C1.4). */
-  readonly cells: readonly SourceCell[];
+  /** The bank's own category for the merchant, as written in the file. */
+  readonly merchantCategory: string | null;
 }
 
 /** A pending row. Its other cells are not read, since it never becomes a transaction. */
@@ -125,7 +124,8 @@ function readRow(
     .map((name) => cell(name).trim())
     .filter((text) => text !== '')
     .join(' ');
-  const currency = columns.currency === undefined ? '' : cell(columns.currency).trim();
+  const optionalText = (name: string | undefined): string | null =>
+    (name === undefined ? '' : cell(name).trim()) || null;
   return ok({
     kind: STATEMENT_ROW_KIND.posted,
     line,
@@ -134,26 +134,8 @@ function readRow(
     description,
     amount: amount.value,
     balance: balance.value,
-    currency: currency === '' ? null : currency,
-    cells: unreadCells(record, header, profile),
-  });
-}
-
-/**
- * @param record - The row.
- * @param header - The header cells.
- * @param profile - The profile.
- * @returns The row's cells in named columns the profile does not read, without the empty ones.
- */
-function unreadCells(
-  record: CsvRecord,
-  header: readonly string[],
-  profile: ProviderProfile,
-): readonly SourceCell[] {
-  const read = new Set(profileColumns(profile).map((name) => findColumn(header, name)));
-  return header.flatMap((name, index) => {
-    const [column, value] = [name.trim(), (record.fields[index] ?? '').trim()];
-    return read.has(index) || column === '' || value === '' ? [] : [{ column, value }];
+    currency: optionalText(columns.currency),
+    merchantCategory: optionalText(columns.merchantCategory),
   });
 }
 

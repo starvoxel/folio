@@ -111,6 +111,7 @@ No feature before N waits for these, so any that is ready can fill a gap.
 ## Later
 
 - Categorization: analyse example CSVs supplied by Jeremy and decide whether a richer engine than rules plus regular expressions is wanted.
+- Categorization: map each bank's merchant categories and codes to one standard set, so one rule fits every bank.
 - Budget targets and goals per category (version 2).
 - PDF statement import, reusing the import preview step.
 - Bulk tagging across categories.

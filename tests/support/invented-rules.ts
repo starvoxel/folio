@@ -88,7 +88,7 @@ export function inventedRuleLine(changes: Partial<RuleLine> = {}): RuleLine {
     profileId: 'maple-bank',
     description: INVENTED_DESCRIPTIONS[0],
     amount: money(-4210),
-    fields: new Map([['merchant code', '5411']]),
+    merchantCategory: 'Home  stores',
     setBy: CATEGORY_SET_BY.none,
     ...changes,
   };

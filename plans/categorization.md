@@ -46,7 +46,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 ### 3. Import seam and provider rules
 
 - Depends on: import milestone 2 (the stage seam).
-- Does: the rules stage replaces the null implementation (C and I1.14); rules run on import and when saved, open months only; a provider rule is stored with its profile and a new profile starts with none (C1.5, C1.6); Copy from an existing file also copies rules, provider rules included.
+- Does: the rules stage replaces the null implementation (C and I1.14); a profile can name the column with the bank's own merchant category, which the import stores on the transaction for rules (C1.4); rules run on import and when saved, open months only; a provider rule is stored with its profile and a new profile starts with none (C1.5, C1.6); Copy from an existing file also copies rules, provider rules included.
 - Acceptance criteria: an import preview shows each row's suggested category and the rule behind it; re-importing and rules-on-save never change a manual line; a provider rule applies only to accounts using that profile; copying a file's rules never copies its transactions.
 - Verified by: unit tests on fixtures and one integration test on a real temporary file.
 
@@ -88,3 +88,4 @@ Answered by Jeremy, 2026-11-28:
 2. The Transactions page is built here, not in Reporting; the reporting plan wires drill-down to it.
 3. Archiving a category in use offers a target category for its open-month lines; if none is chosen they become uncategorized (and so block closing until resolved). Locked months keep their stored treatment.
 4. Categorization stays rules plus regular expressions (Jeremy, 2026-11-29). A richer engine waits for analysis of example CSVs, which Jeremy will supply.
+5. Rules read the transaction's own fields, never a statement's raw columns (Jeremy, 2026-12-31). The merchant category is the first such field; more are considered as banks are added.
