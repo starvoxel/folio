@@ -59,7 +59,7 @@ In build order. The harness, the scenarios in `tests/e2e/` and both CI runs exis
 
 ### 4. File and import scenarios
 
-- Does: key screenshots for creating a file and importing a CSV. Scenarios that open each generated `.folio`, damaged ones included, come with the [app shell plan](app-shell-and-settings.md), milestone 3, because the app cannot open a file until then; they do not hold up milestones 5 and 6.
+- Does: key screenshots for creating a file and importing a CSV. Scenarios that open each generated `.folio`, damaged ones included, come with the [app shell plan](app-shell-and-settings.md), milestone 3, because the app cannot open a file until then; they do not hold up milestones 5 and 6. From then on, scenarios start from a generated file instead of repeating setup.
 - Acceptance criteria: each scenario passes on both OSes; adding a scenario takes a single file.
 - Verified by: green CI.
 
@@ -96,7 +96,7 @@ In build order. The harness, the scenarios in `tests/e2e/` and both CI runs exis
 ## Risks
 
 - A required check that flakes blocks every Dependabot pull request, hence the two clean weeks in milestone 6.
-- Hosted runners have no GPU and a small display, so screenshots only guard against changes between runs. A new runner image may need new baselines.
+- Hosted runners have no GPU and a small display, so screenshots only guard against changes between runs. A new Electron version or runner image may need new baselines.
 
 ## Open questions
 

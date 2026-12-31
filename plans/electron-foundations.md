@@ -70,4 +70,4 @@ This plan follows the [app scaffold plan](app-scaffold.md), which provides the w
 
 ## Open questions
 
-- Whether `apps/web` is kept as a real app or discarded after the check. [Jeremy, at milestone 5] Deferred to milestone 5.
+- Whether `apps/web` is kept as a real app or discarded after the check. [Jeremy, at milestone 5]

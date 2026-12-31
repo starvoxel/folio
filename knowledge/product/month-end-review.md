@@ -112,7 +112,7 @@ Months are calendar months; statements are not. Each transaction is filed under 
 
 ## Assumptions and open questions
 
-No open questions. Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md) (decided 2026-11-05).
+No open questions. Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md).
 
 Assumptions made while detailing the areas (each is a stated default, change freely):
 

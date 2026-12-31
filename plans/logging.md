@@ -138,8 +138,8 @@ Recorded so they are not lost. None is scheduled. The ones that are plans of the
 ## Decisions
 
 - Milestone 7 is approved and its implementation is parked until asked for.
-- Frames only, app-relative paths, everything else cut to the file name (proposal changed from "strip the install, home and temp folders").
-- A log file under the user-data folder in packaged builds, with 1 MB size rotation and two backups (the owner asked for the decision to be made here).
+- Frames only, app-relative paths, everything else cut to the file name.
+- A log file under the user-data folder in packaged builds, with 1 MB size rotation and two backups.
 
 - Raw details are kept in an in-memory ring buffer and saved to a file only when the person chooses; milestone 7 is "Save diagnostic details", and age sealing moved to Later. The sealing decisions (age format, per-install keys from an owner-held master secret kept in Bitwarden Secrets Manager and never given to CI, only Jeremy holding it, an environment variable first and a Settings toggle later) are recorded in the Later row.
 - Uncaught exceptions and unhandled rejections: log, show one error box, keep running.
@@ -149,8 +149,8 @@ Recorded so they are not lost. None is scheduled. The ones that are plans of the
 - Per-line ids are `session-counter` in one string, shown the same way in log lines, the unredacted file, the saved file and the error boxes, so a log entry and its raw details are easy to connect. They are built in milestone 6, because the unredacted file needs them; milestone 7 reuses them.
 - The unredacted file does not repeat the normal line: it holds only the raw details, linked to the normal log by the line `id`.
 - A repeated stack collapses into one entry that keeps the latest message: with the same stack, a meaningfully different message is unlikely, so the first message is not kept as well.
-- `npm run dev` builds and starts the app unpackaged from the repository root, and a `.env` file there can set `FOLIO_LOG_LEVEL`, `FOLIO_LOG_UNREDACTED` and `FOLIO_AUTOMATION`, so engineers can drive a development run from the command line (AD-16). Packaged builds never read it, only those keys are used (it cannot set `GOOGLE_API_KEY`, `NODE_OPTIONS` and the like), and the real environment wins (`FOLIO_AUTOMATION` added after review, 2026-11-23).
-- Unpackaged runs write a log file too, in `logs-dev`, and the unredacted details go to their own rotating file there (they asked for a written log in dev builds).
+- `npm run dev` builds and starts the app unpackaged from the repository root, and a `.env` file there can set `FOLIO_LOG_LEVEL`, `FOLIO_LOG_UNREDACTED` and `FOLIO_AUTOMATION`, so engineers can drive a development run from the command line (AD-16). Packaged builds never read it, only those keys are used (it cannot set `GOOGLE_API_KEY`, `NODE_OPTIONS` and the like), and the real environment wins.
+- Unpackaged runs write a log file too, in `logs-dev`, and the unredacted details go to their own rotating file there.
 - Milestone 6 is kept: it is development-only and ignored in packaged builds, where milestone 7 is the only way to see raw details.
 - Whether a dialog with buttons can be shown before the app is ready is dealt with when milestone 7 reaches it; there is no fallback decision until then.
 - If a bug investigation stalls on hidden text, the list is not widened and no identifier mode is added: raise a `FolioError` with ids at that spot instead, and ask the person to save diagnostic details (milestone 7); consider the age sealing in Later only if neither is possible.
