@@ -27,13 +27,14 @@ import {
   type PendingReplacement,
   type PendingSettlement,
 } from './pending-commands.js';
-import { lineByHand, type Transaction } from './transaction.js';
+import { lineByHand, lineByRule, type Transaction, type TransactionLine } from './transaction.js';
 import { TRANSACTION_COMMAND } from './transaction-commands.js';
 import { TRANSFER_COMMAND } from './transfer-commands.js';
 import { TRANSFER_DECISION } from './transfer-decision.js';
 
 const IMPORTED_ON = localDate('2026-12-31');
 const CATEGORY = id<'Category'>('cccccccc-0000-4000-8000-0000000000c1');
+const RULE = id<'Rule'>('ffffffff-0000-4000-8000-0000000000f1');
 const DECISION = id<'TransferDecision'>('dddddddd-0000-4000-8000-0000000000d1');
 
 const base = transferBudget();
@@ -111,6 +112,7 @@ function replace(changes: Partial<PendingReplacement> = {}, accountId = sent.acc
         source: { fileHash: 'b'.repeat(64), line: 9, raw: 'later' },
         pending: false,
         suspicious: [],
+        category: null,
         ...changes,
       },
     ],
@@ -152,6 +154,20 @@ describe('replacingAPendingTransaction', () => {
       const said = { pending: false, description: 'Posted', merchantCategory: 'Travel' };
       expect(settled).toMatchObject({ ...said, lines, fraud, note });
       expect(model.transactions).toHaveLength(base.transactions.length);
+    });
+
+    it('takesTheRowsRuleOnlyWhenItHasNoCategory', () => {
+      const category = { ruleId: RULE, categoryId: CATEGORY };
+      const linesAfter = (line: TransactionLine) =>
+        after(withPending({ lines: [line] }), replace({ category })).settled?.lines;
+      expect(linesAfter(lineByRule(sent.amount, null))).toEqual([
+        lineByRule(sent.amount, category),
+      ]);
+      const chosen = lineByHand(
+        sent.amount,
+        id<'Category'>('cccccccc-0000-4000-8000-0000000000c2'),
+      );
+      expect(linesAfter(chosen)).toEqual([chosen]);
     });
 
     it('keepsItsTransfer', () => {

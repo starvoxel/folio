@@ -189,6 +189,7 @@ export {
   clearMissing,
   includeRow,
   replaceWithRow,
+  keepsCategory,
   ROW_FATE,
   rowFate,
   type Coverage,

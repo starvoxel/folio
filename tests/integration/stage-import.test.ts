@@ -149,6 +149,7 @@ function largeInput(): StagingInput {
       description,
       amount: money(cents),
       isSplit: false,
+      isUncategorized: false,
       seenOn: localDate('2026-12-01'),
       lockedMonth: null,
       pairLockedMonth: null,
