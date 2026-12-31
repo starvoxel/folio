@@ -32,7 +32,7 @@ interface RawGroup {
 interface RawUpdate {
   readonly 'package-ecosystem': string;
   readonly directories?: string[];
-  readonly ignore?: { readonly 'dependency-name': string; readonly versions?: string[] }[];
+  readonly ignore?: Record<string, unknown>[];
   readonly groups?: Record<string, RawGroup>;
 }
 
@@ -171,7 +171,7 @@ describe('dependabotWorkspaces', () => {
       const ignored = readNpmUpdates()
         .filter((update) =>
           update.ignore?.some(
-            (rule) => rule['dependency-name'] === '*' && rule.versions === undefined,
+            (rule) => rule['dependency-name'] === '*' && Object.keys(rule).length === 1,
           ),
         )
         .flatMap((update) => update.directories ?? []);
