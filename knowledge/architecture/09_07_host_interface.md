@@ -72,6 +72,7 @@ The renderer creates, opens and saves through one `FileSession`, which wraps the
 _Opening._ The session does this today; the screens that call it are planned ([app shell plan](../../plans/app-shell-and-settings.md)):
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-196px, 21px); } .sectionTitle { transform: translate(-171px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-356px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-331px, -15px); }"}}%%
 sequenceDiagram
     participant P as Page (planned)
     participant S as File session
@@ -158,6 +159,7 @@ _Encoding in a worker._ The page sends the transactions in batches and handles w
 While there are unsaved changes or a save is running, the page turns on the close guard, and the main process holds the window's close and the app's quit:
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-176px, 21px); } .sectionTitle { transform: translate(-151px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-294px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-269px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-111px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-86px, -15px); } .messageText:nth-of-type(2) { transform: translate(1px, 0); } .messageText:nth-of-type(3) { transform: translate(-102px, 0); } .messageText:nth-of-type(4) { transform: translate(68px, 0); } .messageText:nth-of-type(6) { transform: translate(-74px, 0); } .messageText:nth-of-type(8) { transform: translate(109px, 0); }"}}%%
 sequenceDiagram
     actor U as Person
     participant M as Main process
@@ -198,6 +200,7 @@ _The open dialog_ returns a list: one file, or several when `multiple` is set (I
 _Dropped files._ The sandboxed page cannot read a dropped file's path, so the preload and the main process do it:
 
 ```mermaid
+%%{init: {"themeCSS": ".messageText:nth-of-type(2) { transform: translate(-110px, 0); } .messageText:nth-of-type(4) { transform: translate(109px, 0); } .messageText:nth-of-type(5) { transform: translate(109px, 0); } .messageText:nth-of-type(6) { transform: translate(112px, 0); }"}}%%
 sequenceDiagram
     actor U as Person
     participant L as Preload
