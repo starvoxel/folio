@@ -101,12 +101,12 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 
 5,600 words to about 3,200.
 
-| Doc   | Diagram                                                                                          |
-| ----- | ------------------------------------------------------------------------------------------------ |
-| 09.08 | How a layout is chosen from profile and width class, with the fallbacks                          |
-| 09.09 | How Playwright drives the release binary through the debugging pipe, and where the guard refuses |
-| 09.10 | The layers a request meets before it could leave the computer; the capture job                   |
-| 09.11 | What is written to the log for each kind of error message                                        |
+| Doc   | Diagram                                                                                                                                |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 09.08 | How a layout is chosen from profile and width class, with the fallbacks; how one chart model feeds the chart, table and legend         |
+| 09.09 | How Playwright drives the release binary through the debugging pipe, and where the guard refuses; what is packaged from one app folder |
+| 09.10 | The layers a request meets before it could leave the computer; the capture job                                                         |
+| 09.11 | What is written to the log for each kind of error; how a change becomes an audit entry                                                 |
 
 ## Requirements
 

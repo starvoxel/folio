@@ -2,6 +2,8 @@
 
 Source: product write-up of 2026-11-02 (Jeremy). Per-area requirements live in the linked docs; this file owns the shared context.
 
+This PRD is the list of what is left to build for v1. When an area ships, product docs replace its file ([product docs site plan](../../plans/product-docs-site.md), "From PRD to product docs").
+
 ## Problem
 
 Our household spreads money across credit cards, chequing, savings and investments. Reviewing a month means exporting each account, sorting transactions by hand, and guessing at totals that double-count transfers and card payments. Past months drift as data is re-sorted, so trends are untrustworthy.
@@ -77,7 +79,7 @@ Priority: areas S, I, C, T, M, A, H are the core month-end views and ship first;
 
 ## Requirement IDs
 
-An ID is permanent: plans, tests and architecture docs cite it, so it is never renumbered, reused or given a letter suffix.
+An ID keeps its meaning for as long as this PRD exists: plans, tests and architecture docs cite it, so it is never renumbered, reused or given a letter suffix. When an area's file is deleted, its IDs leave the code and docs with it.
 
 - A new requirement takes the next unused number in its area (H1.18 after H1.17), wherever it sits in the table. Table order is for reading only.
 - A requirement that refines or splits an existing one may take a child ID one level down (H1.6.1, H1.6.2). The parent keeps its meaning, and children do not nest further.
