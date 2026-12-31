@@ -17,8 +17,10 @@ import { id } from '../../domain/id.js';
 import { localDate, yearMonth } from '../../domain/local-date.js';
 import { money } from '../../domain/money.js';
 import { accountActivity, currentBalance } from './account-balance.js';
+import { matchPending } from './import/pending-match.js';
 import { PENDING_COMMAND } from './pending-commands.js';
 import { heldPending, isUnresolvedAt, pendingTransactions } from './pending-transactions.js';
+import { lineByHand, type Transaction } from './transaction.js';
 import { TRANSFER_DECISION } from './transfer-decision.js';
 
 const ACCOUNT = TRANSFER_ACCOUNT.chequing.id;
@@ -63,6 +65,20 @@ describe('pendingTransactions', () => {
 });
 
 describe('heldPending', () => {
+  describe('aTransactionWithNoCategory', () => {
+    it('isMatchedAsHavingNoneToKeep', () => {
+      const chosen = [
+        lineByHand(hold.amount, id<'Category'>('cccccccc-0000-4000-8000-0000000000c1')),
+      ];
+      const matchOf = (transaction: Transaction) => {
+        const held = heldPending({ ...model, transactions: [transaction] }, ACCOUNT, []);
+        return matchPending([{ ...transaction, line: 2 }], held, 0).get(2)?.isUncategorized;
+      };
+      expect(matchOf(hold)).toBe(true);
+      expect(matchOf({ ...hold, lines: chosen })).toBe(false);
+    });
+  });
+
   describe('aTransferWithItsOtherSideInALockedMonth', () => {
     it('namesThatMonthOnEitherSide', () => {
       const decision = {
