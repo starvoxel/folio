@@ -90,6 +90,10 @@ export interface Transaction {
   readonly description: string;
   readonly amount: Money;
   readonly source: SourceFingerprint;
+  /** True while the bank has not posted it, so it can still change or never happen (I1.9). */
+  readonly pending: boolean;
+  /** The day of the import that last listed it as pending (I1.28); null once posted. */
+  readonly pendingSeenOn: LocalDate | null;
   /** At least one; an unsplit transaction has one. */
   readonly lines: readonly TransactionLine[];
   readonly suspicious: SuspiciousFlag | null;

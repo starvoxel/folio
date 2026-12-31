@@ -35,13 +35,13 @@ _What an entry holds:_ when; the command, and whether it was an undo; the months
 
 _Money-relevant fields_ are kept before and after; every other kind is recorded by kind and id only:
 
-| Entity                       | Fields                              |
-| ---------------------------- | ----------------------------------- |
-| Transaction                  | Amount, line categories, fraud flag |
-| Observation                  | Value                               |
-| Account                      | Starting balance                    |
-| Household's account settings | Analysis flag, transfer treatment   |
-| Transfer decision            | What was decided                    |
+| Entity                       | Fields                                             |
+| ---------------------------- | -------------------------------------------------- |
+| Transaction                  | Amount, line categories, fraud flag, pending state |
+| Observation                  | Value                                              |
+| Account                      | Starting balance                                   |
+| Household's account settings | Analysis flag, transfer treatment                  |
+| Transfer decision            | What was decided                                   |
 
 - An entry never holds a description, a note or a row's raw text.
 - The audit log never feeds diagnostic logging, which stays free of financial data.

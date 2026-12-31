@@ -19,8 +19,9 @@ import { id, type Id } from '../../domain/id.js';
 import { localDate, yearMonth, type YearMonth } from '../../domain/local-date.js';
 import { money } from '../../domain/money.js';
 import { NULL_SEAMS, type SeamRow } from './import/import-seams.js';
-import { STATEMENT_ROW_KIND, type PostedRow } from './import/read-statement.js';
+import { STATEMENT_ROW_KIND, type TransactionRow } from './import/read-statement.js';
 import { includeRow, stageImport, type DraftRow } from './import/stage-import.js';
+import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from './household-preferences.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { findTransfers, openLines, pairCandidates, transfersSeam } from './match-transfers.js';
 import type { Transaction } from './transaction.js';
@@ -72,7 +73,7 @@ function row(day: string, cents: number): SeamRow {
  * @param description - Its description.
  * @returns A row of a file for the savings account that brings in the amount of one payment.
  */
-function fileRow(line: number, day: string, description: string): PostedRow {
+function fileRow(line: number, day: string, description: string): TransactionRow {
   return {
     kind: STATEMENT_ROW_KIND.posted,
     line,
@@ -164,7 +165,7 @@ const budget = budgetOf(...paid, kept);
  * @param others - Rows of the file besides the one the budget already has.
  * @returns The draft before and after that duplicate is kept.
  */
-function keepDuplicate(lockedMonths: readonly YearMonth[], ...others: readonly PostedRow[]) {
+function keepDuplicate(lockedMonths: readonly YearMonth[], ...others: readonly TransactionRow[]) {
   const transfers = transfersSeam(budget, lockedMonths);
   const draft = unwrapResult(
     stageImport({
@@ -172,6 +173,10 @@ function keepDuplicate(lockedMonths: readonly YearMonth[], ...others: readonly P
       profile: SIGNED_PROFILE,
       rows: [fileRow(1, '2026-11-01', kept.description), ...others],
       existing: budget.transactions,
+      held: [],
+      pendingMatchDays: DEFAULT_PENDING_DAYS,
+      pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+      importedOn: localDate('2026-12-31'),
       lockedMonths,
       thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
       seams: { ...NULL_SEAMS, transfers },
