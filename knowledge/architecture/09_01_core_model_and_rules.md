@@ -126,7 +126,7 @@ _Accounts._ The dialog suggests the account last imported into with the file's p
 _Confirming._
 
 ```mermaid
-%%{init: {"themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .loopText { transform: translate(-360px, 18px); } .sectionTitle { transform: translate(-335px, 0); }"}}%%
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-361px, 21px); } .sectionTitle { transform: translate(-336px, -15px); } .messageText:nth-of-type(9) { transform: translate(-51px, 0); } .messageText:nth-of-type(10) { transform: translate(-52px, 0); } .messageText:nth-of-type(11) { transform: translate(-15px, 0); } .messageText:nth-of-type(12) { transform: translate(50px, 0); }"}}%%
 sequenceDiagram
   actor person as Person
   participant dialog as Import dialog
