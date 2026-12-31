@@ -1,11 +1,11 @@
 # Plan: CSV import
 
-| Field       | Value                                       |
-| ----------- | ------------------------------------------- |
-| Status      | Approved                                    |
-| Approved by | Jeremy, 2026-12-02; milestone 8, 2026-12-29 |
-| Created     | 2026-11-21                                  |
-| PR code     | I                                           |
+| Field       | Value                                                            |
+| ----------- | ---------------------------------------------------------------- |
+| Status      | Approved                                                         |
+| Approved by | Jeremy, 2026-12-02; milestone 8, 2026-12-29, clearing 2026-12-31 |
+| Created     | 2026-11-21                                                       |
+| PR code     | I                                                                |
 
 ## Goal
 
