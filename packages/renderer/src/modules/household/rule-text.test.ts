@@ -57,10 +57,10 @@ describe('ruleText', () => {
       expect(
         textOf(
           describedAs('grocer'),
-          { kind: CONDITION_KIND.field, column: 'Type', value: 'POS' },
+          { kind: CONDITION_KIND.merchantCategory, category: 'Fuel' },
           { kind: CONDITION_KIND.account, accountId: BANK_ACCOUNT.td },
         ),
-      ).toBe('“grocer”, Type: POS, in Invented td');
+      ).toBe('“grocer”, bank category “Fuel”, in Invented td');
     });
   });
 

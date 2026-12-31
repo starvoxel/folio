@@ -75,7 +75,7 @@ An `Observation` is a dated value of an account or a net worth entry, true at th
 
 ## Transactions
 
-A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
+A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). When its bank gives the merchant a category or code, it keeps that text for rules to match (C1.4). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
 
 ```mermaid
 stateDiagram-v2

@@ -29,10 +29,9 @@ const between = (min: number | null, max: number | null): RuleCondition => ({
   min: min === null ? null : money(min),
   max: max === null ? null : money(max),
 });
-const field = (column: string, value: string): RuleCondition => ({
-  kind: CONDITION_KIND.field,
-  column,
-  value,
+const bankCategory = (category: string): RuleCondition => ({
+  kind: CONDITION_KIND.merchantCategory,
+  category,
 });
 
 // Few letters and values, so rules overlap often.
@@ -147,7 +146,7 @@ describe('shadowedRules', () => {
         { kind: CONDITION_KIND.account, accountId: accountId(1) },
         { kind: CONDITION_KIND.account, accountId: accountId(1) },
       ],
-      ['the same field', field('MCC', '5411'), field('mcc', '5411')],
+      ['the same bank category', bankCategory('Fuel'), bankCategory(' fuel')],
     ])('shadowsFor', (_, earlier, later) => {
       expect(shadowOf([earlier], [later])).toBe(true);
     });
@@ -174,7 +173,7 @@ describe('shadowedRules', () => {
         { kind: CONDITION_KIND.account, accountId: accountId(1) },
         { kind: CONDITION_KIND.account, accountId: accountId(2) },
       ],
-      ['another field value', field('MCC', '5411'), field('MCC', '5812')],
+      ['another bank category', bankCategory('5411'), bankCategory('5812')],
       ['another kind', describedAs('a'), between(0, 0)],
     ])('doesNotShadowFor', (_, earlier, later) => {
       expect(shadowOf([earlier], [later])).toBe(false);

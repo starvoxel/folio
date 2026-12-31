@@ -23,9 +23,9 @@ const ROW = {
 describe('NULL_SEAMS', () => {
   describe('anyRow', () => {
     it('suggestsNoCategory', () => {
-      expect(NULL_SEAMS.rules.suggestCategories([{ ...ROW, profileId: 'td', cells: [] }])).toEqual([
-        null,
-      ]);
+      expect(
+        NULL_SEAMS.rules.suggestCategories([{ ...ROW, profileId: 'td', merchantCategory: null }]),
+      ).toEqual([null]);
     });
 
     it('suggestsNoTransfer', () => {

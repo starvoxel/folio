@@ -33,15 +33,18 @@ function readSigned(rows: readonly string[], profile: ProviderProfile = SIGNED_P
 }
 
 describe('readStatement', () => {
-  describe('columnsTheProfileDoesNotRead', () => {
-    it('areKeptByNameUnlessEmptyForRulesToRead', () => {
+  describe('aBankCategoryColumn', () => {
+    it('isReadAndIsNullWhenEmpty', () => {
+      const columns = { ...SIGNED_PROFILE.columns, merchantCategory: 'Category' };
       const lines = [
-        `${HEADER},Merchant Code,,Branch`,
-        '2026-01-02,Corner Cafe,Card 1,-4.50,Posted, 5812 ,unnamed,',
+        `${HEADER},Category`,
+        '2026-01-02,Corner Cafe,Card 1,-4.50,Posted, Fast  food ',
+        '2026-01-03,Corner Cafe,Card 1,-4.50,Posted,',
       ];
       const table = unwrapResult(readCsv(lines.join('\n')));
-      expect(unwrapResult(readStatement(table, SIGNED_PROFILE))).toMatchObject([
-        { cells: [{ column: 'Merchant Code', value: '5812' }] },
+      expect(unwrapResult(readStatement(table, { ...SIGNED_PROFILE, columns }))).toMatchObject([
+        { merchantCategory: 'Fast  food' },
+        { merchantCategory: null },
       ]);
     });
   });
@@ -59,7 +62,7 @@ describe('readStatement', () => {
           amount: -450,
           balance: null,
           currency: null,
-          cells: [],
+          merchantCategory: null,
         },
         {
           kind: STATEMENT_ROW_KIND.posted,
@@ -70,7 +73,7 @@ describe('readStatement', () => {
           amount: 120000,
           balance: null,
           currency: null,
-          cells: [],
+          merchantCategory: null,
         },
       ]);
     });

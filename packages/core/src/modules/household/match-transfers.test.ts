@@ -82,7 +82,7 @@ function fileRow(line: number, day: string, description: string): PostedRow {
     amount: money(5_000),
     balance: null,
     currency: null,
-    cells: [],
+    merchantCategory: null,
   };
 }
 
