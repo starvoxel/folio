@@ -29,7 +29,12 @@ export function enableHousehold(model: BudgetModel): readonly ChangePart[] {
       before: null,
       after: {
         index: 0,
-        value: { id: INCOME_CATEGORY_ID, name: INCOME_CATEGORY_NAME, parentId: null },
+        value: {
+          id: INCOME_CATEGORY_ID,
+          name: INCOME_CATEGORY_NAME,
+          parentId: null,
+          isArchived: false,
+        },
       },
     },
   ];

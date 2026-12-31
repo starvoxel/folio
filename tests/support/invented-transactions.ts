@@ -12,7 +12,7 @@ import { id, type Id } from '../../packages/core/src/domain/id.js';
 import { localDate, type LocalDate } from '../../packages/core/src/domain/local-date.js';
 import { money } from '../../packages/core/src/domain/money.js';
 import {
-  CATEGORY_SET_BY,
+  lineByRule,
   type Transaction,
 } from '../../packages/core/src/modules/household/transaction.js';
 
@@ -39,8 +39,9 @@ export function inventedTransaction(
     description: `Invented shop ${String(index)}`,
     amount,
     source: { fileHash: INVENTED_FILE_HASH, line: index + 2, raw: `row ${String(index)}` },
-    lines: [{ amount, categoryId: null, setBy: CATEGORY_SET_BY.none }],
+    lines: [lineByRule(amount, null)],
     suspicious: null,
     fraud: null,
+    note: null,
   };
 }
