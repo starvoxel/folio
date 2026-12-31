@@ -22,6 +22,7 @@ const HELD: HeldPending = {
   description: 'Fuel Stop Hold',
   amount: money(-10_000),
   isSplit: false,
+  isUncategorized: false,
   seenOn: localDate('2026-12-04'),
   lockedMonth: null,
   pairLockedMonth: null,

@@ -136,6 +136,7 @@ function draftOf(rows: readonly (readonly [string, number, number])[]): ImportDr
     amount: money(cents),
     balance: money(balance),
     currency: null,
+    merchantCategory: null,
   }));
   return stage({ rows: posted });
 }
@@ -172,6 +173,12 @@ describe('confirmImportCommand', () => {
         line: draft.rows[0]?.line,
         raw: draft.rows[0]?.raw,
       });
+    });
+
+    it('keepsTheBanksCategory', () => {
+      const rows = draft.rows.map((row) => ({ ...row, merchantCategory: 'Fuel' }));
+      const { transactions } = confirmImportCommand({ ...draft, rows }, FILE_HASH, countingIds());
+      expect(new Set(transactions.map((row) => row.merchantCategory))).toEqual(new Set(['Fuel']));
     });
 
     it('givesEachTransactionOneUncategorizedLineForItsAmount', () => {
@@ -218,7 +225,7 @@ describe('confirmImportCommand', () => {
     it('setsTheLineCategoryAsSetByARule', () => {
       const match = { ruleId: inventedRuleId(1), categoryId: inventedCategoryId(1) };
       const suggested = stage({
-        seams: { ...NULL_SEAMS, rules: { suggestCategory: () => match } },
+        seams: { ...NULL_SEAMS, rules: { suggestCategories: (rows) => rows.map(() => match) } },
       });
       expect(
         confirmImportCommand(suggested, FILE_HASH, countingIds()).transactions[0]?.lines,
@@ -480,6 +487,34 @@ describe('pendingRowsOfAFile', () => {
       const rows = draft.rows.map((row) => ({ ...row, isPending: true }));
       const { transactions } = confirmImportCommand({ ...draft, rows }, FILE_HASH, countingIds());
       expect(transactions.every((row) => row.pending)).toBe(true);
+    });
+  });
+
+  describe('postedLater', () => {
+    it('takeTheBanksCategoryAndTheRuleOfThePostedRow', () => {
+      const [first] = draft.rows;
+      if (first === undefined) {
+        throw new Error('The test draft is not empty');
+      }
+      const pendingMatch = {
+        transactionId: id<'Transaction'>('eeeeeeee-0000-4000-8000-0000000000e1'),
+        date: first.date,
+        description: first.description,
+        amount: first.amount,
+        isSure: true,
+        lockedMonth: null,
+        pairLockedMonth: null,
+        changesSplit: false,
+        isUncategorized: false,
+      };
+      const category = {
+        ruleId: id<'Rule'>('ffffffff-0000-4000-8000-0000000000f1'),
+        categoryId: id<'Category'>('cccccccc-0000-4000-8000-0000000000c1'),
+      };
+      const said = { merchantCategory: 'Fuel', suggestedCategory: category };
+      const row = { ...first, ...said, pendingMatch, isReplacing: true };
+      const made = confirmImportCommand({ ...draft, rows: [row] }, FILE_HASH, countingIds());
+      expect(made.replacements).toMatchObject([{ merchantCategory: 'Fuel', category }]);
     });
   });
 });

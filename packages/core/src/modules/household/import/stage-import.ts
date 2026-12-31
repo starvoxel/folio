@@ -197,6 +197,13 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     earlier.map((row) => ({ ...row, currency: null })),
     thresholds,
   );
+  const suggested = seams.rules.suggestCategories(
+    checked.map((row) => ({
+      ...seamRowOf(row, account.id),
+      profileId: profile.id,
+      merchantCategory: row.merchantCategory,
+    })),
+  );
   const unmatched = checked.map((row, index): DraftRow => {
     const { kind, ...fields } = row;
     return {
@@ -204,7 +211,7 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
       month: yearMonthOf(row.date),
       isPending: kind === STATEMENT_ROW_KIND.pending,
       suspicious: flags[index] ?? [],
-      suggestedCategory: seams.rules.suggestCategory(seamRowOf(row, account.id)),
+      suggestedCategory: suggested[index] ?? null,
       transferSuggestion: null,
     };
   });
@@ -350,6 +357,14 @@ export function rowFate({
     return ROW_FATE.skip;
   }
   return isReplacing ? ROW_FATE.replace : ROW_FATE.add;
+}
+
+/**
+ * @param row - The row.
+ * @returns True when it replaces a pending transaction that has a category of its own to keep.
+ */
+export function keepsCategory(row: DraftRow): boolean {
+  return rowFate(row) === ROW_FATE.replace && row.pendingMatch?.isUncategorized === false;
 }
 
 /**

@@ -90,6 +90,7 @@ export const providerProfileSchema = z
       amount: z.discriminatedUnion('kind', [signedAmountSchema, debitCreditAmountSchema]),
       balance: columnName.optional(),
       currency: columnName.optional(),
+      merchantCategory: columnName.optional(),
     }),
     pending: z.strictObject({ column: columnName, values: columnNames }).optional(),
   })
@@ -207,6 +208,7 @@ export function profileColumns(profile: Pick<ProviderProfile, 'columns' | 'pendi
     ...amount,
     ...(columns.balance === undefined ? [] : [columns.balance]),
     ...(columns.currency === undefined ? [] : [columns.currency]),
+    ...(columns.merchantCategory === undefined ? [] : [columns.merchantCategory]),
     ...(pending === undefined ? [] : [pending.column]),
   ];
 }

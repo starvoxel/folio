@@ -17,7 +17,7 @@ import { dayNumber, yearMonthOf, type LocalDate, type YearMonth } from '../../do
 import { accountActivity, coveredThrough } from './account-balance.js';
 import type { HeldPending } from './import/pending-match.js';
 import { TRANSFER_DECISION, type TransferDecision } from './transfer-decision.js';
-import type { Transaction } from './transaction.js';
+import { isUncategorized, type Transaction } from './transaction.js';
 
 /** A pending transaction and whether it should have posted by now. */
 export interface PendingTransaction {
@@ -94,6 +94,7 @@ export function heldPending(
     description: transaction.description,
     amount: transaction.amount,
     isSplit: transaction.lines.length > 1,
+    isUncategorized: isUncategorized(transaction),
     seenOn: transaction.pendingSeenOn ?? transaction.date,
     lockedMonth: lockedMonthOf(transaction),
     pairLockedMonth: amountLocks.get(transaction.id) ?? null,

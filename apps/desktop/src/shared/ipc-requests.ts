@@ -19,6 +19,7 @@ import {
   SAVE_TRIGGER,
   PENDING_OUTCOME,
   PENDING_REFUSAL_REASON,
+  RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
   type FileEvent,
   type FileFilter,
@@ -403,6 +404,21 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     case FILE_EVENT_KIND.transferRefused: {
       const reason = knownValue(TRANSFER_REFUSAL_REASON, value['reason']);
       return reason === undefined ? null : { kind: FILE_EVENT_KIND.transferRefused, reason };
+    }
+    case FILE_EVENT_KIND.rulesRun: {
+      const { rows, categorized, milliseconds } = value;
+      return isCount(rows) && isCount(categorized) && isCount(milliseconds)
+        ? { kind: FILE_EVENT_KIND.rulesRun, rows, categorized, milliseconds }
+        : null;
+    }
+    case FILE_EVENT_KIND.rulesRunFailed:
+      return { kind: FILE_EVENT_KIND.rulesRunFailed };
+    case FILE_EVENT_KIND.ruleSkipped: {
+      const { id } = value;
+      const reason = knownValue(RULE_SKIP_REASON, value['reason']);
+      return typeof id === 'string' && parseId(id).ok && reason !== undefined
+        ? { kind: FILE_EVENT_KIND.ruleSkipped, id, reason }
+        : null;
     }
     case FILE_EVENT_KIND.pendingImported: {
       const { added, replaced, cleared, leftOut } = value;

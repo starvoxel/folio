@@ -1,5 +1,5 @@
 // ------------------------------
-// copy-categories.test.ts
+// copy-setup.test.ts
 //
 // Author: Starvoxel AI Agent - 2026-11-28
 //
@@ -14,12 +14,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   CATEGORY_COMMAND,
+  RULE_COMMAND,
+  copyCommands,
   applyCommand,
   COMMAND_KIND,
   createBudget,
   encodeFolio,
   fixedClock,
   id,
+  INCOME_CATEGORY_ID,
   instantiateTemplate,
   localDate,
   type BudgetModel,
@@ -27,7 +30,9 @@ import {
   SHIPPED_REGISTRY,
 } from '@folio/core';
 import type { FileStore } from '@folio/host-api';
-import { copyCategoriesFromFile } from '../../packages/renderer/src/modules/household/copy-from-file.js';
+import { describedAs } from '#tests/support/invented-rules.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
+import { copySetupFromFile } from '../../packages/renderer/src/modules/household/copy-from-file.js';
 import { webDigest } from '../../packages/renderer/src/session/web-digest.js';
 import { createFileHost } from '../../apps/desktop/src/main/file-host.js';
 import type { Logger } from '../../apps/desktop/src/main/logger.js';
@@ -102,9 +107,9 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-describe('copyCategoriesFromFile', () => {
+describe('copySetupFromFile', () => {
   describe('twoRealFiles', () => {
-    it('copiesOnlyTheCategoriesIntoTheNewBudget', async () => {
+    it('copiesOnlyTheCategoriesAndRulesIntoTheNewBudget', async () => {
       let source = createBudget('Source', clock);
       source = run(source, {
         kind: CATEGORY_COMMAND.applyTemplate,
@@ -116,25 +121,38 @@ describe('copyCategoriesFromFile', () => {
         name: 'Everyday',
         type: 'chequing',
       });
+      source = run(source, {
+        kind: RULE_COMMAND.addRule,
+        id: id<'Rule'>('4e000000-0000-4000-8000-000000000001'),
+        profileId: 'td',
+        conditions: [describedAs('maple lane')],
+        categoryId: INCOME_CATEGORY_ID,
+      });
+      source = {
+        ...source,
+        transactions: [
+          inventedTransaction(0, id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001')),
+        ],
+      };
       const path = join(root, 'Source.folio');
       await writeFile(path, await encodeFolio(source, { digest: webDigest }));
 
-      const copied = await copyCategoriesFromFile(
+      const copied = await copySetupFromFile(
         storeFor(path),
         { path, name: 'Source.folio' },
         { digest: webDigest, ids: ids() },
       );
       expect(copied.ok).toBe(true);
       const target = copied.ok
-        ? run(createBudget('Target', clock), {
-            kind: CATEGORY_COMMAND.applyTemplate,
-            categories: copied.value,
-          })
+        ? copyCommands(copied.value).reduce(run, createBudget('Target', clock))
         : createBudget('Target', clock);
       expect(target.categories.map((category) => category.name)).toEqual(
         source.categories.map((category) => category.name),
       );
-      expect(target.accounts).toEqual([]);
+      expect(target.rules).toMatchObject([
+        { profileId: 'td', conditions: [describedAs('maple lane')] },
+      ]);
+      expect([target.accounts, target.transactions]).toEqual([[], []]);
     });
   });
 
@@ -142,7 +160,7 @@ describe('copyCategoriesFromFile', () => {
     it('failsAndLeavesTheTargetUntouched', async () => {
       const path = join(root, 'Broken.folio');
       await writeFile(path, 'not a folio file');
-      const failed = await copyCategoriesFromFile(
+      const failed = await copySetupFromFile(
         storeFor(path),
         { path, name: 'Broken.folio' },
         { digest: webDigest, ids: ids() },

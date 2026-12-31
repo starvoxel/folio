@@ -83,6 +83,7 @@ function fileRow(line: number, day: string, description: string): TransactionRow
     amount: money(5_000),
     balance: null,
     currency: null,
+    merchantCategory: null,
   };
 }
 

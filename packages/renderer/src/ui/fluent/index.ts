@@ -66,6 +66,7 @@ export {
 } from './form-fields.js';
 export {
   CellActions,
+  CellHint,
   CellText,
   RowMarks,
   VirtualTable,

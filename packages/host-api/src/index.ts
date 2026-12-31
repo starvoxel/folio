@@ -20,6 +20,7 @@ export {
   SAVE_TRIGGER,
   PENDING_OUTCOME,
   PENDING_REFUSAL_REASON,
+  RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
   tagHostErrorMessage,
   type FileContents,

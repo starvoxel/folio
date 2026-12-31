@@ -15,10 +15,12 @@ import type { ReactElement } from 'react';
 
 import {
   canReplace,
+  keepsCategory,
   STAGING_FAILURE_MESSAGES,
   type Category,
   type DraftRow,
   type Id,
+  type Rule,
   type ImportAccount,
   type ImportDraft,
   type LocalDate,
@@ -33,6 +35,7 @@ import {
   ErrorBanner,
   FieldGrid,
   RowCheckbox,
+  CellHint,
   RowMarks,
   SecondaryText,
   SelectField,
@@ -63,6 +66,7 @@ import {
 } from './import-rows.js';
 import { MappingContent, type MappingContentProps } from './mapping-content.js';
 import { newProfileOf } from './mapping-step.js';
+import { ruleText } from '../rule-text.js';
 
 /** Properties of `ImportDialog`. */
 export interface ImportDialogProps {
@@ -72,6 +76,7 @@ export interface ImportDialogProps {
   /** The accounts a file can go into. */
   readonly accounts: readonly ImportAccount[];
   readonly categories: readonly Category[];
+  readonly rules: readonly Rule[];
   /** How many pending transactions will be overdue to post after the import. */
   readonly unresolved: number;
   readonly onChooseFile: () => void;
@@ -239,6 +244,15 @@ function DraftPreview(props: {
 }): ReactElement {
   const { draft, dialog } = props;
   const names = new Map(dialog.categories.map((category) => [category.id, category.name]));
+  const ruleTexts = new Map(
+    dialog.rules.map((rule) => [
+      rule.id,
+      ruleText(
+        rule,
+        dialog.accounts.map((each) => each.account),
+      ),
+    ]),
+  );
   const account = dialog.accounts.find((candidate) => candidate.account.id === draft.accountId);
   const through = dataThroughAfter(draft, account?.coveredThrough ?? null);
   // It says why Import is off, so then it stays outside the part that can be closed.
@@ -304,12 +318,20 @@ function DraftPreview(props: {
               return { id: String(index), cells: {} };
             }
             const texts = rowTexts(row, names);
+            const match = keepsCategory(row) ? null : row.suggestedCategory;
+            const rule = match === null ? undefined : ruleTexts.get(match.ruleId);
             return {
               id: String(row.line),
               testId: testIds.importCsv.row(row.line),
               muted: !row.isIncluded,
               cells: {
                 ...texts,
+                category:
+                  rule === undefined ? (
+                    texts.category
+                  ) : (
+                    <CellHint text={texts.category} tooltip={IMPORT_TEXT.chosenByRule(rule)} />
+                  ),
                 status: <RowMarks marks={rowMarks(row)} />,
                 keep: canChoose(row) ? keepBox(row, texts.date) : null,
                 replace: row.isIncluded && canReplace(row) ? replaceBox(row, texts.date) : null,

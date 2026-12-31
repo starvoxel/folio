@@ -133,6 +133,7 @@ export const PROFILE_TEXT = {
   others: 'Other columns',
   balanceColumn: 'Balance column',
   currencyColumn: 'Currency column',
+  merchantCategoryColumn: 'Bank category column',
   pendingColumn: 'Column that says a row is pending',
   pendingValues: 'Words that mean pending',
   pendingValuesHint: 'With commas between. These rows import as pending.',

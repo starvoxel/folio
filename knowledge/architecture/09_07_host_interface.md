@@ -115,6 +115,9 @@ _The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, 
 | Account delete refused by a module's reference, a transfer decision refused                                                 | Info  |
 | Pending rows imported (how many added, replaced, cleared and left out), a pending transaction removed or kept, that refused | Info  |
 | Search for transfers: how many and how long                                                                                 | Debug |
+| Run of the rules on an import: rows, how many got a category, how long                                                      | Debug |
+| Rules could not run; they suggest nothing, so an import still works                                                         | Warn  |
+| Rule skipped, by id: its pattern is refused, or a description is too long                                                   | Warn  |
 | Search for transfers failed; it suggests nothing, so an import still works                                                  | Warn  |
 
 A module logs through the document's `report`, and a refused command is offered to each module's `logRefusals`.

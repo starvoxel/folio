@@ -51,6 +51,7 @@ export const COLUMN_FIELDS = [
   'creditColumn',
   'balanceColumn',
   'currencyColumn',
+  'merchantCategoryColumn',
   'pendingColumn',
 ] as const;
 
@@ -108,6 +109,7 @@ export const EMPTY_PROFILE_FORM: ProfileForm = {
   creditColumn: '',
   balanceColumn: '',
   currencyColumn: '',
+  merchantCategoryColumn: '',
   pendingColumn: '',
   pendingValues: '',
 };
@@ -146,6 +148,7 @@ export function profileForm(profile: ProviderProfile): ProfileForm {
     creditColumn: listed(debitCredit?.credit),
     balanceColumn: listed(columns.balance),
     currencyColumn: listed(columns.currency),
+    merchantCategoryColumn: listed(columns.merchantCategory),
     pendingColumn: listed(pending?.column),
     pendingValues: formatNameList(pending?.values ?? []),
   };
@@ -187,7 +190,12 @@ function columnNamesProblem(form: ProfileForm): ProfileProblem | null {
  * @returns Those of the chosen kinds of date and amount, and the optional ones that are filled in.
  */
 function neededColumns(form: ProfileForm): readonly ColumnField[] {
-  const optional: readonly ColumnField[] = ['balanceColumn', 'currencyColumn', 'pendingColumn'];
+  const optional: readonly ColumnField[] = [
+    'balanceColumn',
+    'currencyColumn',
+    'merchantCategoryColumn',
+    'pendingColumn',
+  ];
   return [
     ...DATE_COLUMNS[form.dateKind],
     ...AMOUNT_COLUMNS[form.amountKind],
@@ -291,6 +299,9 @@ export function readProfileForm(form: ProfileForm): Result<ProfileContents, Prof
             },
       ...(form.balanceColumn !== '' && { balance: form.balanceColumn }),
       ...(form.currencyColumn !== '' && { currency: form.currencyColumn }),
+      ...(form.merchantCategoryColumn !== '' && {
+        merchantCategory: form.merchantCategoryColumn,
+      }),
     },
     ...(form.pendingColumn !== '' && {
       pending: { column: form.pendingColumn, values: [...pendingValuesOf(form)] },

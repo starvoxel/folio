@@ -88,6 +88,8 @@ export interface Transaction {
   readonly accountId: Id<'Account'>;
   readonly date: LocalDate;
   readonly description: string;
+  /** The bank's own category for the merchant, as its file wrote it, for rules (C1.4); or null. */
+  readonly merchantCategory: string | null;
   readonly amount: Money;
   readonly source: SourceFingerprint;
   /** True while the bank has not posted it, so it can still change or never happen (I1.9). */
@@ -100,6 +102,15 @@ export interface Transaction {
   readonly fraud: FraudMark | null;
   /** What the person wrote about it (C1.16), or null. In the file only, never in a log. */
   readonly note: string | null;
+}
+
+/**
+ * @param transaction - A transaction.
+ * @param transaction.lines - Its lines.
+ * @returns True when neither a rule nor the person has categorized or split it.
+ */
+export function isUncategorized({ lines }: Pick<Transaction, 'lines'>): boolean {
+  return lines.length === 1 && lines[0]?.setBy === CATEGORY_SET_BY.none;
 }
 
 /** Names one line of a transaction, since a line has no id of its own. */
