@@ -62,7 +62,7 @@ flowchart TD
 | Control  | A process that connects to a non-routable address and looks up a name that does not exist                                                                                                | A process whose child connects to the runner's own non-loopback address, which also proves the process-tree walk                              |
 | Can miss | No limit listed: every attempt is seen                                                                                                                                                   | Connections shorter than a second; on Windows, UDP peers; DNS lookups a system service makes for the app; helpers another service starts (R4) |
 
-- The capture is its own workflow, so no required check waits on a path filter. The [workflow](../../.github/workflows/privacy-capture.yml) lists the paths. Three files that matter are not among them, so a change to one of them alone runs no capture: `csp.ts` (the content security policy), `app-origin.ts` (what the request filter allows) and `package.mjs` (the fuses).
+- The capture is its own workflow, so no required check waits on a path filter. The [workflow](../../.github/workflows/privacy-capture.yml) lists the paths.
 - It fails on any non-loopback destination or outside DNS query except the known notice.
 - `npm run test:capture` runs the scenario locally. The analyzers are pure modules with unit tests.
 
