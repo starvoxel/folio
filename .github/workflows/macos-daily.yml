@@ -6,7 +6,9 @@ name: macOS daily
 # Daily, not weekly, while the app is young: breakage should show up within a day of the change.
 on:
   schedule:
-    - cron: '23 5 * * *'
+    # Early UTC, when macOS runners are most reliable; GitHub often starts it hours late, so the
+    # time leaves room before the bad hours (12:00 to 18:00). See plans/regression-suite.md.
+    - cron: '23 0 * * *'
   workflow_dispatch:
 
 permissions:
