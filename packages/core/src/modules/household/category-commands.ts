@@ -26,6 +26,7 @@ export const CATEGORY_COMMAND = {
   renameCategory: 'renameCategory',
   removeCategory: 'removeCategory',
   archiveCategory: 'archiveCategory',
+  unarchiveCategory: 'unarchiveCategory',
   applyTemplate: 'applyTemplate',
 } as const;
 
@@ -67,6 +68,7 @@ export type CategoryCommand =
       /** Where its rules and open-month lines go, or null to leave the lines uncategorized. */
       readonly moveTo: Id<'Category'> | null;
     }
+  | { readonly kind: typeof CATEGORY_COMMAND.unarchiveCategory; readonly id: Id<'Category'> }
   | {
       readonly kind: typeof CATEGORY_COMMAND.applyTemplate;
       /** The whole category set, Income first or anywhere in it; it replaces the current one. */
@@ -79,6 +81,7 @@ export const CATEGORY_PLANNERS: Planners<CategoryCommand, CategoryFailureCode> =
   [CATEGORY_COMMAND.renameCategory]: planRenameCategory,
   [CATEGORY_COMMAND.removeCategory]: planRemoveCategory,
   [CATEGORY_COMMAND.archiveCategory]: planArchiveCategory,
+  [CATEGORY_COMMAND.unarchiveCategory]: planUnarchiveCategory,
   [CATEGORY_COMMAND.applyTemplate]: planApplyTemplate,
 };
 
@@ -258,6 +261,34 @@ function planArchiveCategory(
     return moveTo === null ? lineByHand(line.amount, null) : { ...line, categoryId: moveTo };
   });
   return planWithLines(model, [...categories, ...rules], lines);
+}
+
+/**
+ * Bring an archived category back, and the main one above it if that is archived too. A main one's
+ * subcategories stay archived, since some may have been archived before it. No line changes, and
+ * its rules stay off until someone switches them on.
+ * @param model - The model.
+ * @param command - The unarchive command.
+ * @returns The plan.
+ */
+function planUnarchiveCategory(
+  model: BudgetModel,
+  command: Extract<CategoryCommand, { kind: typeof CATEGORY_COMMAND.unarchiveCategory }>,
+): Planned<CategoryFailureCode> {
+  const category = model.categories.find((held) => held.id === command.id);
+  if (category === undefined) {
+    return err({ code: CATEGORY_FAILURE.unknownCategory });
+  }
+  if (!category.isArchived) {
+    return err({ code: FAILURE.notArchived });
+  }
+  return globalChange(
+    model.categories.flatMap((value, index): ChangePart[] =>
+      value.isArchived && (value.id === category.id || value.id === category.parentId)
+        ? [categoryPart(value, index, { ...value, isArchived: false }, index)]
+        : [],
+    ),
+  );
 }
 
 /**
