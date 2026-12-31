@@ -130,7 +130,7 @@ File-format pieces, from this plan:
    - `household-archived.folio`: one account archived mid-month and one unarchived, for S1.12 to S1.15.
    - `setup-unfinished.folio`: left after step 2 (S1.11).
    - Damaged variants for H1.11: `corrupt-checksum.folio`, `corrupt-truncated.folio`, `corrupt-jsonl-line.folio`, `newer-format.folio`, and a plain text file named `.folio`.
-4. A committed golden file per released format version (none until Version 1 is frozen, after the core views ship), loaded by a migration test, so an upgrade of the format cannot silently break old files. These are the only binary `.folio` files in the repository.
+4. Golden files for each released format version, kept on the `folio-versions` branch ([regression suite](regression-suite.md), milestone 7; Jeremy, 2026-12-31) (none until Version 1 is frozen, after the core views ship), loaded by a migration test, so an upgrade of the format cannot silently break old files. No binary `.folio` file is on `main`.
 5. The state hook (`window.__folio`) shows file status: path, dirty flag, account list with archived and covered-through, setup state, and the last open error code. Test IDs follow the existing convention for the setup dialog steps, the Accounts rows and the error dialog.
 6. A scenario list for the suite, one file each (the suite's rule): create a file; open `household-small`; each damaged variant shows the error and the backup offer; a second instance sees the in-use warning; archive and unarchive an account.
 

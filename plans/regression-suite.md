@@ -1,10 +1,10 @@
 # Plan: UI regression suite
 
-| Field       | Value                                                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Status      | Draft                                                                                                                                   |
-| Approved by | Pending: revised 2026-12-31 (test data, testing guide, what is already built). The version before it was approved by Jeremy, 2026-12-02 |
-| Created     | 2026-11-11                                                                                                                              |
+| Field       | Value                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status      | Draft                                                                                                                                                                      |
+| Approved by | Pending: revised 2026-12-31 (test data, testing guide, versioned fixtures for migrations, what is already built). The version before it was approved by Jeremy, 2026-12-02 |
+| Created     | 2026-11-11                                                                                                                                                                 |
 
 ## Goal
 
@@ -20,7 +20,7 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 - The repository is public, so hosted runners are free on all three OSes.
 - Baseline images: one window size at scale 1, in light and dark; standard and compact (density) variants are added later (Jeremy, 2026-12-02).
 - Test data has two sources (Jeremy, 2026-12-31): `npm run fixtures` generates every `.folio` file in the current format, and CSV files are written by hand, committed once in `tests/fixtures/csv/`, and reused by the integration, end-to-end and manual tests. A separate branch for them would be overkill: they are small, and should change in the same pull request as the tests that read them.
-- The one exception is a file per released format version, committed and never regenerated, so every migration chain is tested from what that release really wrote (Jeremy, 2026-12-31). It extends the golden files of the [setup and accounts plan](setup-and-accounts.md), decision 6. There are none until version 1 is frozen.
+- Files of released format versions are kept too, and never regenerated, so every migration chain is tested from what that release really wrote. They live on a branch of their own, `folio-versions`, not on `main` (Jeremy, 2026-12-31). They extend the golden files of the [setup and accounts plan](setup-and-accounts.md), decision 6. There are none until version 1 is frozen.
 - First scenarios: launch and main window; open or create a `.folio` file; import a provider CSV; dialogs and focus.
 
 ## What is already built
@@ -120,12 +120,14 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 ### 7. Versioned fixtures and migration chains (later)
 
 - Does:
-  - A script that saves the release's files as fixtures when a format version is released: one with data in every part, and one for each set of modules that can be on. Each has a description of what it holds, written with it and committed beside it.
-  - A test that opens every committed file with the current app and compares it with its description, so each chain runs from its oldest version to the newest. The container and each module have their own version and chain (AD-2), so the files cover each chain and versions that differ between modules.
+  - A script that saves the release's files when a format version is released, to be committed to `folio-versions`: one with data in every part, and one for each set of modules that can be on. Each has a description of what it holds beside it.
+  - A file on `main` that pins the branch's exact commit, so a test run always reads the same files and adding a version is a reviewed change on `main`. One command fetches them, locally and in CI.
+  - A test that opens every stored file with the current app and compares it with its description, so each chain runs from its oldest version to the newest. The container and each module have their own version and chain (AD-2), so the files cover each chain and versions that differ between modules.
   - The guide lists each file and the versions in it.
-- Acceptance criteria: raising the container's or a module's version without a committed file of the version before fails CI, and so does changing a committed file; every file opens with nothing lost, and saving and reopening it gives the same budget; a step that is made to fail gives `migrationFailed` and leaves the file as it was; the committed files are invented data.
-- Verified by: CI. Until a real version 2 exists, by a test-only version with two steps.
-- Needs: format version 1 frozen, after the core views ship (setup and accounts plan, decision 6).
+  - A fix for a gap found while planning: decoding asks for every part of a module before it migrates, so an older file would be refused with `partMissing` once a later version adds a part. Parts must be checked after the migration, or against the file's own version.
+- Acceptance criteria: raising the container's or a module's version without a stored file of the version before fails CI, and so does changing or removing a stored file; when the files cannot be fetched CI fails, never skips; a file from before a module gained a part opens; every file opens with nothing lost, and saving and reopening it gives the same budget; a step that is made to fail gives `migrationFailed` and leaves the file as it was; the stored files are invented data.
+- Verified by: CI. Until a real version 2 exists, by a test-only module version with two steps through `decodeFolio`, and by calling `runMigrations` for the container, whose version cannot be injected.
+- Needs: milestone 6, and format version 1 frozen, after the core views ship (setup and accounts plan, decision 6).
 
 ## Requirements
 
@@ -135,6 +137,7 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 
 ## Risks
 
+- The stored files are on another branch, so a force-push or a deleted branch would lose them. Mitigation: a ruleset on `folio-versions` that blocks both; Jeremy adds it when milestone 7 starts, because agents do not change repository settings.
 - A required check that flakes blocks every Dependabot pull request. Mitigation: keep it out of the required set until it has run clean for two weeks.
 - macOS and Windows runners have no GPU and a small display, so baselines come from a configuration unlike a real desktop. Mitigation: treat screenshots as regression guards between runs on the same runner image, not as proof of how the app looks on a user's machine; a runner-image update may require a baseline refresh.
 
