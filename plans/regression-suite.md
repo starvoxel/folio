@@ -16,7 +16,7 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 - Driver: Playwright, attached to the packaged release binary through Chromium's debugging pipe, with the `window.__folio` state hook and the debugging guard of [AD-16](../knowledge/architecture/09_09_stack_testing_packaging.md#ad-16-testing-and-drivability-without-a-network-port). Domain-level scenarios run as plain Node tests with no window.
 - Images: pixel comparison against baselines kept per operating system, because fonts and rendering differ by OS. Electron pins Chromium, so baselines move only when Electron is updated.
 - Platforms: Windows and macOS runners run the end-to-end suite; Linux runners run the fast kinds (lint, type check, architecture, unit, integration). Linux is not a v1 platform.
-- Cadence: a short smoke subset on every pull request, the full suite nightly and on demand.
+- Cadence: the full suite on Windows for every code pull request, and on macOS once a day and on demand. macOS stays daily because its hosted runners are unreliable; it runs at the time of day they have been most reliable (Jeremy, 2026-12-31).
 - The repository is public, so hosted runners are free on all three OSes.
 - Baseline images: one window size at scale 1, in light and dark; standard and compact (density) variants are added later (Jeremy, 2026-12-02).
 - Test data has two sources (Jeremy, 2026-12-31): `npm run fixtures` generates every `.folio` file in the current format, and CSV files are written by hand, committed once in `tests/fixtures/csv/`, and reused by the integration, end-to-end and manual tests. A separate branch for them would be overkill: they are small, and should change in the same pull request as the tests that read them.
@@ -60,7 +60,8 @@ Other plans built part of this one. Checked on 2026-12-31:
 
 ### CI
 
-- `e2e.yml`: the smoke subset on every pull request on Windows and macOS; the full suite nightly and on demand. Actions are pinned to commit SHAs.
+- `ci.yml` runs the full suite on Windows for every code pull request, and `macos-daily.yml` runs it on macOS daily and on demand. Actions are pinned to commit SHAs.
+- The macOS run is scheduled for 00:23 UTC. Of 155 macOS jobs from 2026-11-16 to 2026-12-31, about one in five created between 00:00 and 12:00 UTC waited two minutes or more for a runner or never got one, against more than half between 12:00 and 18:00. GitHub started the old 05:23 schedule five to nine hours late in the last two weeks, inside the bad hours; the new time leaves room for that.
 - Dependabot: Electron updates arrive in their own group and run the full suite and the privacy capture before merge. The patch group keeps its auto-merge, which waits on the same required checks.
 - Flakiness policy: no retries that hide a failure; at most one automatic retry of the whole job, and a flaky scenario is fixed or removed, never skipped.
 
@@ -73,9 +74,9 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 ### 1. Harness and launch scenario
 
 - Does: the Playwright harness, app start and stop, and the first scenario (launch, main window renders, shell state is as expected).
-- Left to do: the harness and scenario exist. Choose the smoke subset, add `e2e.yml` to run it on Windows and macOS for each pull request, and measure it against the time below.
-- Acceptance criteria: runs locally and on Windows and macOS CI in under a stated time (proposed 90 seconds).
-- Verified by: a green `e2e.yml` run on a pull request.
+- Left to do: the harness and scenario exist. Measure the suite on both, and agree the time below for it.
+- Acceptance criteria: runs locally and on Windows and macOS CI in under a stated time.
+- Verified by: a green `ci.yml` run on a pull request and a green `macos-daily.yml` run.
 
 ### 2. Screenshot comparison and baselines
 
@@ -96,7 +97,7 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 - Does: scenarios that open dialogs and check keyboard focus, using real key events where the platform allows.
 - Left to do: the reset and import dialogs have focus checks. Cover the other dialogs, and add the deliberately broken one.
 - Acceptance criteria: the focus assertion fails against a deliberately broken dialog, to show it can catch a regression.
-- Verified by: the nightly result on both OSes.
+- Verified by: the pull request's Windows run and the daily macOS run.
 
 ### 5. Dependabot gating
 
@@ -143,5 +144,4 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 
 ## Open questions
 
-- Should each pull request run the smoke subset on macOS, or is the daily macOS run enough? [Jeremy, before milestone 1] Proposed: keep it daily, since a pull request already waits for the whole suite on Windows. Then there is no `e2e.yml`: milestone 1 is verified by `ci.yml` and `macos-daily.yml`, and only its time is left to measure.
 - Should the suite be a required check for all pull requests or only Dependabot's? [Jeremy, after milestone 5] Deferred by Jeremy, 2026-12-02, to after milestone 5.
