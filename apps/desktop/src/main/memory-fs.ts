@@ -19,6 +19,8 @@ import type { FsOps } from './fs-ops.js';
 export interface MemoryFs extends FsOps {
   /** The text of every file, by path. */
   readonly files: Map<string, Uint8Array>;
+  /** The permission bits of the files that have their own, by path. */
+  readonly modes: Map<string, number>;
   /** Make the next call of this operation throw once. */
   failNext(operation: keyof FsOps): void;
   /** Change a file as another program would, giving it a new time. */
@@ -32,6 +34,7 @@ export interface MemoryFs extends FsOps {
 export function createMemoryFs(): MemoryFs {
   const files = new Map<string, Uint8Array>();
   const times = new Map<string, number>();
+  const modes = new Map<string, number>();
   const failures = new Set<keyof FsOps>();
   let clock = 1000;
   const put = (path: string, bytes: Uint8Array): void => {
@@ -47,13 +50,16 @@ export function createMemoryFs(): MemoryFs {
   const encoder = new TextEncoder();
   return {
     files,
+    modes,
     failNext: (operation) => void failures.add(operation),
     touch: put,
     stat: (path) => {
       const bytes = files.get(path);
       const mtimeMs = times.get(path);
       return Promise.resolve(
-        bytes === undefined || mtimeMs === undefined ? null : { mtimeMs, size: bytes.byteLength },
+        bytes === undefined || mtimeMs === undefined
+          ? null
+          : { mtimeMs, size: bytes.byteLength, mode: modes.get(path) ?? null },
       );
     },
     readFile: (path) => {
@@ -66,9 +72,12 @@ export function createMemoryFs(): MemoryFs {
       const bytes = files.get(path);
       return Promise.resolve(bytes === undefined ? null : new TextDecoder().decode(bytes));
     },
-    writeFileSynced: (path, bytes) => {
+    writeFileSynced: (path, bytes, mode) => {
       maybeFail('writeFileSynced');
       put(path, bytes);
+      if (mode !== null) {
+        modes.set(path, mode);
+      }
       return Promise.resolve();
     },
     createExclusive: (path, text) => {
@@ -85,12 +94,19 @@ export function createMemoryFs(): MemoryFs {
       if (bytes === undefined) {
         return Promise.reject(new Error('missing'));
       }
+      const mode = modes.get(from);
       files.delete(from);
+      modes.delete(from);
+      modes.delete(to);
       put(to, bytes);
+      if (mode !== undefined) {
+        modes.set(to, mode);
+      }
       return Promise.resolve();
     },
     remove: (path) => {
       files.delete(path);
+      modes.delete(path);
       return Promise.resolve();
     },
     syncDirectory: () => Promise.resolve(),

@@ -15,17 +15,19 @@
 export interface FsStat {
   readonly mtimeMs: number;
   readonly size: number;
+  /** The POSIX permission bits, or null where the system has none, as on Windows. */
+  readonly mode: number | null;
 }
 
 /** The file-system calls the host needs, so the logic around them can be tested without a disk. */
 export interface FsOps {
-  /** The modification time and size, or null when the path does not exist. */
+  /** The time, size and permissions, or null when the path does not exist. */
   stat(path: string): Promise<FsStat | null>;
   readFile(path: string): Promise<Uint8Array>;
   /** The text of a file, or null when it does not exist. */
   readText(path: string): Promise<string | null>;
-  /** Create or truncate a file, write it, flush it to disk and close it. */
-  writeFileSynced(path: string, bytes: Uint8Array): Promise<void>;
+  /** Create or truncate a file, write it, flush it and close it. A null `mode` means the default. */
+  writeFileSynced(path: string, bytes: Uint8Array, mode: number | null): Promise<void>;
   /** Create a file only if it does not exist yet; false when it already does. */
   createExclusive(path: string, text: string): Promise<boolean>;
   /** Move a file over another, replacing it in one step. */

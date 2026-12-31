@@ -8,7 +8,7 @@
 
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -104,6 +104,18 @@ describe('atomicSave', () => {
         makeHost('a', crashing).writeFileAtomic(budget, text('new contents'), null),
       ).rejects.toThrow('the process died');
       expect(await readText(budget.path)).toBe('old contents');
+    });
+  });
+
+  // On Windows, which has no permission bits, the mode never changes and this passes trivially.
+  describe('aFileWithItsOwnPermissions', () => {
+    it.each([0o600, 0o660])('keepsThem', async (mode) => {
+      await writeFile(budget.path, 'old contents');
+      await chmod(budget.path, mode);
+      const before = await stat(budget.path);
+      await makeHost('a').writeFileAtomic(budget, text('new contents'), null);
+      expect(await readText(budget.path)).toBe('new contents');
+      expect((await stat(budget.path)).mode).toBe(before.mode);
     });
   });
 
