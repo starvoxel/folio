@@ -4,7 +4,6 @@ title: 'Building Block View'
 lifecycle: published
 tags: [structure, packages]
 key_files:
-  - package.json
   - .dependency-cruiser.cjs
 ---
 

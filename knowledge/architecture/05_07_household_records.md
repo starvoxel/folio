@@ -18,6 +18,12 @@ key_files:
   - packages/core/src/modules/household/rules/rule-commands.ts
   - packages/core/src/modules/household/recategorize.ts
   - packages/core/src/modules/household/classify.ts
+  - packages/core/src/modules/household/pending-transactions.ts
+  - packages/core/src/modules/household/line-commands.ts
+  - packages/core/src/modules/household/rules/rule-impact.ts
+  - packages/core/src/modules/household/rules/remove-rules.ts
+  - packages/core/src/modules/household/match-transfers.ts
+  - packages/core/src/modules/household/transfer-answers.ts
 ---
 
 > What the Household module does with its transactions, transfers, categories and rules. The records themselves are drawn in [09.03](09_03_shared_records_and_household.md#records).

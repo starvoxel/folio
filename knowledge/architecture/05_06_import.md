@@ -16,6 +16,13 @@ key_files:
   - packages/renderer/src/modules/household/import/import-flow.ts
   - packages/renderer/src/modules/household/import/import-dialog.tsx
   - packages/renderer/src/modules/household/import/import-queue.ts
+  - packages/core/src/modules/household/import/text-decoding.ts
+  - packages/core/src/modules/household/import/csv-reader.ts
+  - packages/core/src/modules/household/import/column-mapping.ts
+  - packages/core/src/modules/household/import/bundled-profiles.ts
+  - packages/core/src/modules/household/import/import-account.ts
+  - packages/renderer/src/modules/household/import/mapping-step.ts
+  - packages/renderer/src/modules/household/import/drop-outcome.ts
 ---
 
 > From CSV bytes to one command that adds a statement. Why it is a pipeline is [AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages).

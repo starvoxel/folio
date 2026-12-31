@@ -23,6 +23,7 @@ flowchart TD
   main --> host["module-host/"]
   app["app/<br/>shell and app state"] --> screens["screens/, accounts/,<br/>setup/, settings/"]
   app --> layout["layout/"]
+  app --> ui
   modules --> app
   modules --> ui["ui/fluent/"]
   screens --> ui
