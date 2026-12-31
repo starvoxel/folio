@@ -325,8 +325,7 @@ export function rowFate({
  */
 export function canReplace(row: DraftRow): boolean {
   return (
-    row.pendingMatch !== null &&
-    row.pendingMatch.lockedMonth === null &&
+    row.pendingMatch?.lockedMonth === null &&
     row.pendingMatch.pairLockedMonth === null &&
     !row.isInLockedMonth
   );
