@@ -37,12 +37,12 @@ export function inventedTransaction(
     accountId,
     date,
     description: `Invented shop ${String(index)}`,
+    merchantCategory: null,
     amount,
     source: {
       fileHash: INVENTED_FILE_HASH,
       line: index + 2,
       raw: `row ${String(index)}`,
-      cells: [],
     },
     lines: [lineByRule(amount, null)],
     suspicious: null,

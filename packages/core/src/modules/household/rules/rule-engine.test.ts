@@ -33,10 +33,9 @@ const onAccount = (n: number): RuleCondition => ({
   kind: CONDITION_KIND.account,
   accountId: id(`aaaaaaaa-0000-4000-8000-00000000000${String(n)}`),
 });
-const field = (column: string, value: string): RuleCondition => ({
-  kind: CONDITION_KIND.field,
-  column,
-  value,
+const bankCategory = (category: string): RuleCondition => ({
+  kind: CONDITION_KIND.merchantCategory,
+  category,
 });
 const fits = (condition: RuleCondition, line: Partial<RuleLine> = {}): boolean =>
   createRuleEngine([inventedRule(1, [condition])]).evaluate(inventedRuleLine(line)).match !== null;
@@ -53,8 +52,7 @@ describe('createRuleEngine', () => {
       ['aRangeWithNoLowerEnd', between(null, -4210), between(null, -4211)],
       ['aRangeWithNoUpperEnd', between(-4210, null), between(-4209, null)],
       ['account', onAccount(1), onAccount(2)],
-      ['aProviderField', field('Merchant  Code', '5411'), field('Merchant code', '5812')],
-      ['aFieldTheFileHas', field('merchant code', ' 5411 '), field('Branch', '5411')],
+      ['bankCategory', bankCategory(' home STORES'), bankCategory('home')],
     ])('fitsOrNot', (_, matching, other) => {
       expect([fits(matching), fits(other)]).toEqual([true, false]);
     });

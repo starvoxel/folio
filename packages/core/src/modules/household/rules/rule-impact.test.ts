@@ -32,12 +32,9 @@ const ROW: RuleRow = {
   description: 'MAPLE LANE GROCER',
   amount: money(-4_210),
   profileId: 'eq-bank',
-  cells: [
-    { column: 'Merchant Code', value: '5411' },
-    { column: 'merchant  code', value: '5812' },
-  ],
+  merchantCategory: 'Grocery',
 };
-const byCode = { kind: CONDITION_KIND.field, column: 'merchant code', value: '5411' };
+const byBankCategory = { kind: CONDITION_KIND.merchantCategory, category: 'grocery' };
 
 /**
  * @param rules - The budget's rules.
@@ -60,11 +57,11 @@ describe('runRules', () => {
     });
   });
 
-  describe('aRuleOnAColumnOfTheBank', () => {
-    it('readsTheCellAndOfTwoWithOneNameTheFirst', () => {
-      const rule = inventedRule(1, [byCode], { categoryId: groceries });
+  describe('aRuleOnTheBanksCategory', () => {
+    it('fitsOnlyRowsWithThatCategory', () => {
+      const rule = inventedRule(1, [byBankCategory], { categoryId: groceries });
       expect(winner([rule])).toBe(1);
-      expect(winner([rule], { ...ROW, cells: ROW.cells.slice(1) })).toBeNull();
+      expect(winner([rule], { ...ROW, merchantCategory: null })).toBeNull();
     });
   });
 
@@ -82,18 +79,16 @@ describe('runRules', () => {
 });
 
 describe('linesChangedByRules', () => {
-  const withCells = (model: BudgetModel): BudgetModel => ({
+  const withBankCategory = (model: BudgetModel): BudgetModel => ({
     ...model,
     transactions: model.transactions.map((row, index) =>
-      index === SHOP.cafeDecember
-        ? { ...row, source: { ...row.source, cells: [{ column: 'Merchant Code', value: '5411' }] } }
-        : row,
+      index === SHOP.cafeDecember ? { ...row, merchantCategory: 'Grocery' } : row,
     ),
   });
 
-  describe('aRuleOnAColumnOfTheBank', () => {
-    it('recategorizesPastTransactionsWithThatCell', () => {
-      const model = run(withCells(CATEGORIZED_BUDGET), addRule(1, dining, [byCode]));
+  describe('aRuleOnTheBanksCategory', () => {
+    it('recategorizesPastTransactionsWithIt', () => {
+      const model = run(withBankCategory(CATEGORIZED_BUDGET), addRule(1, dining, [byBankCategory]));
       expect(categoryOf(model, SHOP.cafeDecember)).toBe(dining);
       expect(categoryOf(model, SHOP.grocerDecember)).toBeNull();
     });

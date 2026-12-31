@@ -48,8 +48,8 @@ function conditionText(condition: RuleCondition, accounts: readonly Account[]): 
   if (condition.kind === CONDITION_KIND.amount) {
     return amountText(condition.min, condition.max);
   }
-  if (condition.kind === CONDITION_KIND.field) {
-    return `${condition.column}: ${condition.value}`;
+  if (condition.kind === CONDITION_KIND.merchantCategory) {
+    return `bank category “${condition.category}”`;
   }
   const account = accounts.find(({ id }) => id === condition.accountId);
   return account === undefined ? 'a deleted account' : `in ${account.name}`;

@@ -8,13 +8,17 @@
 
 import { describe, expect, it } from 'vitest';
 
+import ctfsCsv from '#tests/fixtures/csv/providers/ctfs.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
-import { inventedCategoryId, inventedRuleId } from '#tests/support/invented-rules.js';
+import { CATEGORIZED_BUDGET, CATEGORY } from '#tests/support/categorized-budget.js';
+import { inventedCategoryId, inventedRule, inventedRuleId } from '#tests/support/invented-rules.js';
 import { id } from '../../../domain/id.js';
 import { localDate, yearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
 import { unwrapResult } from '../../../support/result.js';
+import { runRules } from '../rules/rule-impact.js';
+import { CONDITION_KIND } from '../rules/rule.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { STAGING_FAILURE } from './import-failures.js';
@@ -92,7 +96,7 @@ function posted(date: string, description: string, cents: number): PostedRow {
     amount: money(cents),
     balance: null,
     currency: null,
-    cells: [],
+    merchantCategory: null,
   };
 }
 
@@ -106,6 +110,31 @@ const TRANSFER: TransferSuggestion = {
 };
 
 describe('stageImport', () => {
+  describe('aFileWithTheBanksCategories', () => {
+    it('keepsThemAndLetsRulesMatchThem', () => {
+      const profile = BUNDLED_PROFILES.find(({ id }) => id === 'ctfs') ?? SIGNED_PROFILE;
+      const rows = unwrapResult(readStatement(unwrapResult(readCsv(ctfsCsv)), profile));
+      const isFuel = { kind: CONDITION_KIND.merchantCategory, category: 'fuel' };
+      const rule = inventedRule(1, [isFuel], { categoryId: CATEGORY.travel });
+      const rules: ImportSeams['rules'] = {
+        suggestCategories: (each) =>
+          runRules({ ...CATEGORIZED_BUDGET, rules: [rule] }, each).matches,
+      };
+      const account = { id: ACCOUNT_ID, provider: profile.id, coveredThrough: null };
+      const seams = { ...NULL_SEAMS, rules };
+      const draft = unwrapResult(stageImport(input({ account, profile, rows, seams })));
+      expect(
+        draft.rows
+          .slice(0, 3)
+          .map((row) => [row.merchantCategory, row.suggestedCategory?.categoryId]),
+      ).toEqual([
+        ['Fuel', CATEGORY.travel],
+        ['Home stores', undefined],
+        ['Grocery', undefined],
+      ]);
+    });
+  });
+
   describe('twoMonthFile', () => {
     it('filesEachRowUnderItsOwnMonth', () => {
       const draft = unwrapResult(stageImport(input()));
