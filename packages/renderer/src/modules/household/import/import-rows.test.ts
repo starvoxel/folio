@@ -160,6 +160,19 @@ describe('rowMarks', () => {
     });
   });
 
+  describe('aPendingRowThatIsAddedAnyway', () => {
+    it('stillSaysItIsPending', () => {
+      const beside = { ...matched({ isSure: false }), isReplacing: false, isPending: true };
+      expect(rowMarks(beside)[0]?.tooltip).toContain(IMPORT_TEXT.stillPending);
+      const kept = firstRow(again, { isIncluded: true, isPending: true });
+      expect(rowMarks(kept)[0]).toEqual({
+        label: ROW_MARK_TEXT.duplicateKept,
+        tone: 'plain',
+        tooltip: IMPORT_TEXT.stillPending,
+      });
+    });
+  });
+
   describe('aRowAClosedMonthAlreadyCounts', () => {
     it('saysItIsSkippedAndCanBeKept', () => {
       const row = { ...matched({ lockedMonth: NOVEMBER }), isIncluded: false };

@@ -57,8 +57,11 @@ function outcomeMark(row: DraftRow): RowMark {
     return { label: ROW_MARK_TEXT.locked, tone: 'plain' };
   }
   if (isDuplicate) {
-    const label = isIncluded ? ROW_MARK_TEXT.duplicateKept : ROW_MARK_TEXT.duplicate;
-    return { label, tone: 'plain' };
+    if (!isIncluded) {
+      return { label: ROW_MARK_TEXT.duplicate, tone: 'plain' };
+    }
+    const kept: RowMark = { label: ROW_MARK_TEXT.duplicateKept, tone: 'plain' };
+    return isPending ? { ...kept, tooltip: IMPORT_TEXT.stillPending } : kept;
   }
   if (pendingMatch !== null) {
     return {
@@ -108,7 +111,7 @@ function matchTooltip(row: DraftRow, match: PendingMatch): string {
   return [
     name,
     ...(fate === ROW_FATE.add ? [IMPORT_TEXT.addedBeside] : []),
-    ...(fate === ROW_FATE.replace && row.isPending ? [IMPORT_TEXT.stillPending] : []),
+    ...(fate !== ROW_FATE.skip && row.isPending ? [IMPORT_TEXT.stillPending] : []),
     ...(fate === ROW_FATE.replace && match.changesSplit ? [IMPORT_TEXT.changesSplit] : []),
     ...(match.lockedMonth === null ? [] : [IMPORT_TEXT.matchMonthClosed]),
     ...(match.lockedMonth === null && match.pairLockedMonth !== null
