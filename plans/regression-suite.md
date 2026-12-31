@@ -110,8 +110,8 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
   - `tests/README.md`, the testing guide: what each `.folio` and CSV fixture holds and what must happen with it, how to run each kind of test, how to add a fixture or a scenario, and manual walkthroughs, each a table of steps and expected results. The README links to it.
   - New generated `.folio` files: a household with transactions in several months, categories and a transfer; and one with pending transactions, including an unresolved one.
   - New CSVs: one that partly repeats another file and continues it, and the five of the pending-transactions walkthrough (Jeremy, 2026-12-31).
-  - End-to-end cover of that walkthrough, from the same CSVs, extending the existing pending scenario rather than repeating it. CSV text written inside tests moves to a committed file unless its content depends on the run.
-- Acceptance criteria: a test fails when a fixture has no entry in the guide or the guide names one that does not exist; every generated file opens or fails as its definition says, which now includes how many transactions, pending ones and transfers it holds; an end-to-end test gives every result in the pending-transactions walkthrough; no test holds CSV text whose content does not depend on the run, except unit tests of the reader; the rule below is in `project-standards.md`; each committed CSV is read by at least one automated test; a person can follow each walkthrough with only the guide; all data is invented.
+  - End-to-end cover of that walkthrough, from the same CSVs, extending the existing pending scenario rather than repeating it. CSV text written inside integration and end-to-end tests moves to a committed file unless its content depends on the run; unit tests keep their short inline text.
+- Acceptance criteria: a test fails when a fixture has no entry in the guide or the guide names one that does not exist; every generated file opens or fails as its definition says, which now includes how many transactions, pending ones and transfers it holds; an end-to-end test gives every result in the pending-transactions walkthrough; no integration or end-to-end test holds CSV text whose content does not depend on the run; the rule below is in `project-standards.md`; each committed CSV is read by at least one automated test; a person can follow each walkthrough with only the guide; all data is invented.
 - Verified by: CI, and Jeremy following the pending-transactions walkthrough.
 - Needs: CSV import milestone 8 (pending transactions, pull request 238).
 
@@ -137,7 +137,7 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 
 ## Risks
 
-- The stored files are on another branch, so a force-push or a deleted branch would lose them. Mitigation: a ruleset on `folio-versions` that blocks both; Jeremy adds it when milestone 7 starts, because agents do not change repository settings.
+- The stored files are on another branch, so a force-push or a deleted branch would lose them. Mitigation: a ruleset on `folio-versions` that blocks both, and the branch listed in `CLEANUP_PROTECTED_BRANCHES`, so the scheduled branch cleanup leaves it alone. Jeremy sets both when milestone 7 starts, because agents do not change repository settings.
 - A required check that flakes blocks every Dependabot pull request. Mitigation: keep it out of the required set until it has run clean for two weeks.
 - macOS and Windows runners have no GPU and a small display, so baselines come from a configuration unlike a real desktop. Mitigation: treat screenshots as regression guards between runs on the same runner image, not as proof of how the app looks on a user's machine; a runner-image update may require a baseline refresh.
 
