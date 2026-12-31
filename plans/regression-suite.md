@@ -15,7 +15,7 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 - Purpose: dependency-update breakage first, UI regressions later.
 - Driver: Playwright, attached to the packaged release binary through Chromium's debugging pipe, with the `window.__folio` state hook and the debugging guard of [AD-16](../knowledge/architecture/09_09_stack_testing_packaging.md#ad-16-testing-and-drivability-without-a-network-port). Domain-level scenarios run as plain Node tests with no window.
 - Images: pixel comparison against baselines kept per operating system, because fonts and rendering differ by OS. Electron pins Chromium, so baselines move only when Electron is updated.
-- Platforms: Windows and macOS runners run the end-to-end suite; Linux runners run the fast kinds (lint, type check, architecture, unit, integration). Linux is not a v1 platform.
+- Platforms: Windows and macOS runners run every kind of check, end-to-end included. Linux runs only the privacy capture. Linux is not a v1 platform.
 - Cadence: the full suite on Windows for every code pull request, and on macOS once a day and on demand. macOS stays daily because its hosted runners are unreliable; it runs at the time of day they have been most reliable (Jeremy, 2026-12-31).
 - The repository is public, so hosted runners are free on all three OSes.
 - Baseline images: one window size at scale 1, in light and dark; standard and compact (density) variants are added later (Jeremy, 2026-12-02).
@@ -61,7 +61,7 @@ Other plans built part of this one. Checked on 2026-12-31:
 ### CI
 
 - `ci.yml` runs the full suite on Windows for every code pull request, and `macos-daily.yml` runs it on macOS daily and on demand. Actions are pinned to commit SHAs.
-- The macOS run is scheduled for 00:23 UTC. Of 155 macOS jobs from 2026-11-16 to 2026-12-31, about one in five created between 00:00 and 12:00 UTC waited two minutes or more for a runner or never got one, against more than half between 12:00 and 18:00. GitHub started the old 05:23 schedule five to nine hours late in the last two weeks, inside the bad hours; the new time leaves room for that.
+- The macOS run is scheduled for 00:23 UTC. Of 154 macOS jobs from 2026-11-16 to 2026-12-31, about one in five created between 00:00 and 12:00 UTC waited two minutes or more for a runner or never got one, against more than half between 12:00 and 18:00. GitHub started the old 05:23 schedule five to nine hours late in the last two weeks, mostly inside the bad hours; the new time leaves room for that. Few jobs ran between 03:00 and 12:00, so check the figures again after a few weeks.
 - Dependabot: Electron updates arrive in their own group and run the full suite and the privacy capture before merge. The patch group keeps its auto-merge, which waits on the same required checks.
 - Flakiness policy: no retries that hide a failure; at most one automatic retry of the whole job, and a flaky scenario is fixed or removed, never skipped.
 
@@ -75,7 +75,7 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 
 - Does: the Playwright harness, app start and stop, and the first scenario (launch, main window renders, shell state is as expected).
 - Left to do: the harness and scenario exist. Measure the suite on both, and agree the time below for it.
-- Acceptance criteria: runs locally and on Windows and macOS CI in under a stated time.
+- Acceptance criteria: runs locally and on Windows and macOS CI in under the time agreed for each (see Open questions).
 - Verified by: a green `ci.yml` run on a pull request and a green `macos-daily.yml` run.
 
 ### 2. Screenshot comparison and baselines
@@ -144,4 +144,5 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 
 ## Open questions
 
+- What time limit should the suite have on each OS? [Jeremy, in milestone 1, once it is measured] The first proposal, 90 seconds, was for a smoke subset that is no longer planned.
 - Should the suite be a required check for all pull requests or only Dependabot's? [Jeremy, after milestone 5] Deferred by Jeremy, 2026-12-02, to after milestone 5.
