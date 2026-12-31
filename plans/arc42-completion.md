@@ -25,10 +25,10 @@ Section 9 keeps every decision: AD numbers, file names and `## AD-n` headings st
 | Today                                     | Moves to            |
 | ----------------------------------------- | ------------------- |
 | 04 solution structure and package imports | 05 (04 links to it) |
-| 09.01 import pipeline, rules, classifier  | 05.06               |
+| 09.01 import pipeline, rules, classifier  | 05.06, 05.07        |
 | 09.01 money, dates, ids, lines            | 08.01               |
 | 09.02 command path, change sets           | 05.01, 08.02        |
-| 09.03 records and household               | 05.06, 08.01        |
+| 09.03 records and household               | 05.07, 08.01        |
 | 09.04 modules                             | 05.02, 08.03        |
 | 09.05 file contents and decoding          | 05.03               |
 | 09.06 saving, locks, backups              | 05.04, 06.02, 07    |
@@ -46,7 +46,7 @@ One pull request each, stacked in order, the first on the transfers plan close-o
 
 ### 1. Building blocks
 
-- Does: 05 (the packages and apps), 05.01 core and commands, 05.02 module host and modules, 05.03 budget file, 05.04 host (main process and preload), 05.05 renderer, 05.06 household module; the `project-standards.md` rule.
+- Does: 05 (the packages and apps), 05.01 core and commands, 05.02 module host and modules, 05.03 budget file, 05.04 host (main process and preload), 05.05 renderer, 05.06 statement import, 05.07 household records and rules; the `project-standards.md` rule.
 - Acceptance criteria: every directory under `apps/`, `packages/*/src/`, `tools/` and `scripts/` belongs to a block that 05 or a 05.NN names.
 
 ### 2. Runtime and deployment

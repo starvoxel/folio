@@ -50,28 +50,7 @@ sequenceDiagram
   document-->>caller: Result
 ```
 
-_Change sets._ Each part holds one record's value and list position before and after, so inverting a change set restores the model exactly. Commands carry their own ids and dates, so the same command on the same model always gives the same result.
-
-```mermaid
-classDiagram
-  direction LR
-  class Command {
-    kind
-    ids, dates and values
-  }
-  class ChangeSet {
-    touchedMonths
-  }
-  class ChangePart {
-    kind
-    scope: global or a month
-    otherMonth: a pair across two
-    before
-    after
-  }
-  Command ..> ChangeSet : planned into
-  ChangeSet *-- "0..*" ChangePart : parts
-```
+_Change sets._ A command is planned into a change set ([05.01](05_01_core.md#commands-and-change-sets)).
 
 _Changes across many months,_ such as saving a rule, leave out the locked months, which the planner is told, instead of being refused for them.
 

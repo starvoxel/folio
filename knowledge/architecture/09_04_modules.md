@@ -4,26 +4,13 @@ title: 'Modules and the registry'
 lifecycle: published
 tags: [decisions, file, modules]
 key_files:
-  - packages/core/src/startup.ts
-  - packages/core/src/module-host/module-host.ts
-  - packages/core/src/module-host/module-types.ts
-  - packages/renderer/src/ui-startup.ts
-  - packages/renderer/src/module-host/ui-module-host.ts
   - packages/core/src/file/modules.ts
   - packages/core/src/file/module-registry.ts
-  - packages/core/src/shared/module-contract.ts
   - packages/core/src/file/carried-references.ts
+  - packages/core/src/shared/module-contract.ts
   - packages/core/src/modules/household/enable-household.ts
   - packages/core/src/commands/module-commands.ts
-  - packages/core/src/modules/household/register.ts
-  - packages/core/src/modules/networth/register.ts
-  - packages/renderer/src/modules/household/register.ts
-  - packages/renderer/src/module-host/module-types.ts
   - packages/core/src/budget/create-budget.ts
-  - packages/renderer/src/modules/networth/register.ts
-  - packages/core/src/modules/household/parts.ts
-  - packages/core/src/modules/household/commands.ts
-  - packages/core/src/modules/networth/parts.ts
 ---
 
 > Decisions AD-2, AD-3 and AD-4 as they apply to modules (AD-3 and AD-4 state their own module rules in their sections). The container itself is in [09_05_budget_file.md](09_05_budget_file.md). The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
@@ -76,43 +63,7 @@ flowchart TD
 - A file lists at most 16 modules, counting the registered ones, which is also what the log accepts.
 - The log gets the modules and versions at Info and each carried module's name at Warn, from a closed event whose names are pattern-checked at the IPC boundary.
 
-## Modules register themselves
-
-This is the rule for everything a module adds, now and later. A module exports one object from its `register.ts` and adds itself to each place through a host. Both halves of the app work this way, at app start, whichever modules a file switches on:
-
-```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-229px, 21px); } .sectionTitle { transform: translate(-204px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-433px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-408px, -15px); } .messageText:nth-of-type(4) { transform: translate(84px, 0); } .messageText:nth-of-type(6) { transform: translate(96px, 0); } .messageText:nth-of-type(7) { transform: translate(43px, 0); }"}}%%
-sequenceDiagram
-    participant S as Startup list
-    participant T as startModules /<br/>startUiModules
-    participant M as Module's register.ts
-    participant H as ModuleHost /<br/>UiModuleHost
-    participant R as Registry
-    S->>T: the modules, in order
-    loop each module
-        T->>M: register(host)
-        M->>H: add to each place it needs
-        H-->>T: what the module added
-    end
-    T->>R: compose
-    alt clashing or malformed
-        R-->>S: throw, the app does not start
-    else all fit
-        R-->>S: the registry
-    end
-```
-
-| Half     | Startup list                 | A module can add                                                                                                                                                                                   |
-| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core     | `core/src/startup.ts`        | Parts, migrations, command planners, change kinds, its part in account changes, references, checks an opened file must pass, the month close, published functions, what switching on needs         |
-| Renderer | `renderer/src/ui-startup.ts` | Its label, setup screens, account form fields, account facts and cards, Settings sections, the screen of a page, dialogs and other layers drawn over every page, what it logs of a refused command |
-
-- A new place to add to is a new method on a host, never a list or an import of a module's name elsewhere. The rule `only-startup-imports-modules` fails any file but the two startup lists and the core's public `index.ts` that imports from a module's folder. It cannot see a shared file that uses a module's record through `@folio/core`; review checks that.
-- Registering a command, change kind, page, setup screen or Settings section twice throws while the module registers.
-- A module imports another only through its `published.ts`.
-- There is no global state in the core: the codec and the commands take a registry, and a test starts its own modules. A test-only fixture module shows that a new module needs no change to the shared core. In the renderer, shared screens import the one `UI_REGISTRY`.
-- What the core's types must know of a module (commands, failure codes, model fields, change kinds, account and audit fields) are empty interfaces in `module-host/module-types.ts`, which the module fills with `declare module`. What a module holds in the setup draft is its own entry of `ModuleDrafts` in the renderer.
-- A few lists stay closed on purpose. The app fixes the pages and their order (H1.4), and a page with no screen shows a placeholder. Accounts and Settings are the app's own screens: a module adds to them but cannot replace them. The menu commands are shared with the native menu, so whether the import dialog is open is app state. The log's events are one list in `host-api`, so a module's event is named there and is never free text. Test ids stay in `test-ids.ts`.
+Modules add themselves through a host ([05.02](05_02_modules.md)).
 
 ## Switching a module on and off
 
