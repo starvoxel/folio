@@ -49,6 +49,8 @@ export interface AccountFormProps {
   readonly onSubmit: (account: DraftAccount) => boolean;
   /** Shows a Cancel button beside Add or Save when given. */
   readonly onCancel?: () => void;
+  /** Outlines Add in blue, where the form is a subsection of a view with its own main action. */
+  readonly addNeedsAttention?: boolean;
   /** Put focus on the name field when the form appears. */
   readonly autoFocus?: boolean;
 }
@@ -139,7 +141,13 @@ export function AccountForm(props: AccountFormProps): ReactElement {
       {moduleFields('Choices')}
       <ButtonRow>
         {editing === undefined ? (
-          <ActionButton label={SETUP_TEXT.add} kind="add" testId={ids.add} onClick={submit} />
+          <ActionButton
+            label={SETUP_TEXT.add}
+            kind="add"
+            emphasis={props.addNeedsAttention === true ? 'attention' : undefined}
+            testId={ids.add}
+            onClick={submit}
+          />
         ) : (
           <ActionButton label={SETUP_TEXT.save} kind="save" testId={ids.save} onClick={submit} />
         )}
