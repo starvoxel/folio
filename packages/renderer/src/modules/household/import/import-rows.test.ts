@@ -245,15 +245,16 @@ describe('rowMarks', () => {
   });
 
   describe('aSuspiciousRow', () => {
-    it('saysWhyForEachCheckThatTripped', () => {
+    it('hasOneRedMarkThatSaysWhyForEachCheckThatTripped', () => {
       const marks = rowMarks(
         firstRow(fresh, {
           suspicious: [SUSPICIOUS_CODE.foreignCurrency, SUSPICIOUS_CODE.newMerchantLarge],
         }),
       );
-      expect(marks.slice(1).map((mark) => mark.detail)).toEqual([
-        SUSPICIOUS_MESSAGES.foreignCurrency,
-        SUSPICIOUS_MESSAGES.newMerchantLarge,
+      const { foreignCurrency, newMerchantLarge } = SUSPICIOUS_MESSAGES;
+      const tooltip = `${foreignCurrency}; ${newMerchantLarge}`;
+      expect(marks.slice(1)).toEqual([
+        { label: ROW_MARK_TEXT.suspicious, tone: 'danger', tooltip },
       ]);
     });
   });

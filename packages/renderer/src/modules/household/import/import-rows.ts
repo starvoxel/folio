@@ -31,21 +31,23 @@ import { IMPORT_TEXT, ROW_MARK_TEXT } from './import-messages.js';
 
 /**
  * Say what happens to a row in one mark, then whether it looks like a transfer, then any suspicious
- * flag with its reason (I1.8, I1.11, I1.20). What a pending match is about is in its tooltip, so the
- * row reads at a glance (I1.26).
+ * flag (I1.8, I1.11, I1.20). What a pending match is about, and why a row is suspicious, is in the
+ * mark's tooltip, so the row reads at a glance (I1.26).
  * @param row - The row.
  * @returns The marks, at least one.
  */
 export function rowMarks(row: DraftRow): readonly RowMark[] {
-  return [
-    outcomeMark(row),
-    ...transferMarks(row),
-    ...row.suspicious.map((code): RowMark => ({
-      label: ROW_MARK_TEXT.suspicious,
-      tone: 'warning',
-      detail: SUSPICIOUS_MESSAGES[code],
-    })),
-  ];
+  return [outcomeMark(row), ...transferMarks(row), ...suspiciousMarks(row)];
+}
+
+/**
+ * @param row - The row.
+ * @param row.suspicious - The checks it tripped.
+ * @returns One mark however many there are, with every reason in its tooltip; or none.
+ */
+function suspiciousMarks({ suspicious }: DraftRow): readonly RowMark[] {
+  const tooltip = suspicious.map((code) => SUSPICIOUS_MESSAGES[code]).join('; ');
+  return tooltip === '' ? [] : [{ label: ROW_MARK_TEXT.suspicious, tone: 'danger', tooltip }];
 }
 
 /**
