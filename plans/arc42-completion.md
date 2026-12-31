@@ -1,11 +1,11 @@
 # Plan: Complete the arc42 docs
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by | Pending    |
-| Created     | 2026-12-31 |
-| PR code     | P          |
+| Field       | Value              |
+| ----------- | ------------------ |
+| Status      | Approved           |
+| Approved by | Jeremy, 2026-12-31 |
+| Created     | 2026-12-31         |
+| PR code     | P                  |
 
 ## Goal
 
