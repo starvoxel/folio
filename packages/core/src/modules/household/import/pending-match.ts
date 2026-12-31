@@ -33,6 +33,8 @@ export interface HeldPending extends MatchCandidate {
   readonly lockedMonth: YearMonth | null;
   /** The locked month of a transfer's other side, which stops its amount from changing; or null. */
   readonly pairLockedMonth: YearMonth | null;
+  /** The locked month of the other side of any decided pair, which stops its removal; or null. */
+  readonly decisionLockedMonth: YearMonth | null;
 }
 
 /** A row of the file that may be a later version of a pending transaction. */
@@ -84,6 +86,21 @@ export function matchPending(
   windowDays: number,
 ): ReadonlyMap<number, PendingMatch> {
   return new Map(choosePairs(rows, held, windowDays).map((pair) => [pair.row.line, matchOf(pair)]));
+}
+
+/**
+ * Find every pending transaction that some row could be a later version of, chosen for it or not.
+ * @param rows - The rows whose purchase is not settled for sure.
+ * @param held - The account's pending transactions.
+ * @param windowDays - How many days apart the two dates may be.
+ * @returns The pending transactions.
+ */
+export function possiblyIn(
+  rows: readonly MatchableRow[],
+  held: readonly HeldPending[],
+  windowDays: number,
+): ReadonlySet<HeldPending> {
+  return new Set(pairsOf(rows, held, windowDays).map((pair) => pair.held));
 }
 
 /**

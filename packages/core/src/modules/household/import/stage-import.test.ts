@@ -358,6 +358,7 @@ const HELD: HeldPending = {
   seenOn: localDate('2026-12-31'),
   lockedMonth: null,
   pairLockedMonth: null,
+  decisionLockedMonth: null,
 };
 
 /**
@@ -411,6 +412,37 @@ describe('pendingTransactionsTheFileNoLongerHas', () => {
         twin.id,
       ]);
       expect([draft.relisted.length, draft.missing.length]).toEqual([1, 1]);
+    });
+  });
+
+  describe('severalThatOneRowMayBeALaterVersionOf', () => {
+    it('allStay', () => {
+      const smaller = { ...twin, amount: money(-200) };
+      expect(settle([old, smaller], [earlier, tipped, newer]).missing).toEqual([]);
+      const before = { ...old, date: localDate('2026-12-04') };
+      const after = { ...twin, date: localDate('2026-12-06') };
+      expect(settle([before, after], [earlier, later, newer]).missing).toEqual([]);
+    });
+  });
+
+  describe('theOtherOfTwoWhenOneSurelyPosted', () => {
+    it('isCleared', () => {
+      const other = { ...twin, amount: money(-900) };
+      const draft = settle([old, other], [earlier, later, newer]);
+      expect(draft.missing.map((held) => held.id)).toEqual([other.id]);
+    });
+  });
+
+  describe('oneBesideAnIdenticalPostedPurchase', () => {
+    it.each([
+      ['pendingFirst', true],
+      ['postedFirst', false],
+    ])('isStillListedInEitherOrder', (_name, isPendingFirst) => {
+      const row = posted('2026-12-03', 'Corner Cafe', -450);
+      const rows = isPendingFirst ? [pending(row), row] : [row, pending(row)];
+      const draft = settle([old], [earlier, ...rows, newer], { existing: asExisting([row]) });
+      expect(draft.relisted).toEqual([old.id]);
+      expect(draft.rows.slice(1, 3).map(rowFate)).toEqual([ROW_FATE.skip, ROW_FATE.skip]);
     });
   });
 

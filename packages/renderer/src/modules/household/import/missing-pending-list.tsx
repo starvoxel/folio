@@ -63,17 +63,18 @@ export function MissingPendingList(props: MissingPendingListProps): ReactElement
             return { id: String(index), cells: {} };
           }
           const date = formatDayLabel(held.date);
+          const amount = formatMoney(held.amount);
           return {
             id: held.id,
             muted: !held.isCleared,
             cells: {
               date,
               description: held.description,
-              amount: formatMoney(held.amount),
+              amount,
               seen: formatDayLabel(held.seenOn),
               clear: (
                 <RowCheckbox
-                  label={IMPORT_TEXT.clearRow(date, held.description)}
+                  label={IMPORT_TEXT.clearRow(date, held.description, amount)}
                   checked={held.isCleared}
                   onChange={(isCleared) => {
                     onChoose(held.id, isCleared);

@@ -30,6 +30,7 @@ import type { ProviderProfile } from './provider-profile.js';
 import {
   alreadyPosted,
   matchPending,
+  possiblyIn,
   type HeldPending,
   type PendingMatch,
 } from './pending-match.js';
@@ -168,7 +169,13 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
   const months = [...new Set(transactions.map((row) => yearMonthOf(row.date)))].sort();
   const locked = new Set(lockedAmong(months, lockedMonths));
   const settled = settle(transactions, posted, input);
-  const listed = new Set(settled.listed);
+  const undecided = settled.rows.filter(
+    (row) => !row.isDuplicate && row.pendingMatch?.isSure !== true,
+  );
+  const present = new Set([
+    ...settled.listed,
+    ...possiblyIn(undecided, input.held, input.pendingMatchDays),
+  ]);
   const checked = settled.rows.map((row) => {
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     const isSure = row.pendingMatch?.isSure === true;
@@ -212,7 +219,7 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     importedOn: input.importedOn,
     relisted: relistedPending(settled.listed, input.importedOn),
     missing: missingPending({
-      absent: unmatchedHeld.filter((held) => !listed.has(held)),
+      absent: unmatchedHeld.filter((held) => !present.has(held)),
       dates: transactions.map((row) => row.date),
       postedDates: postedRows.map((row) => row.date),
       pendingUnread,
@@ -246,7 +253,8 @@ interface SettledRow extends TransactionRow {
 
 /**
  * Tell which rows are already in the budget and which are later versions of a pending transaction.
- * Each transaction accounts for one row, so a second identical row can still settle a pending one.
+ * Each transaction accounts for one row, of its own kind first, so a second identical row can still
+ * settle a pending one.
  * @param rows - The file's transactions.
  * @param posted - The account's posted transactions.
  * @param input - The account's pending transactions and the matching window.
@@ -262,13 +270,12 @@ function settle(
   const isKnown = (row: TransactionRow): boolean =>
     postedKeys.has(duplicateKey(row)) ||
     (row.kind === STATEMENT_ROW_KIND.pending && pendingKeys.has(duplicateKey(row)));
-  const open = rows.filter((row) => {
-    const key = duplicateKey(row);
-    const same =
-      postedKeys.get(key)?.pop() ??
-      (row.kind === STATEMENT_ROW_KIND.pending ? pendingKeys.get(key)?.pop() : undefined);
-    return same === undefined;
-  });
+  const takes = (row: TransactionRow, keys: ReadonlyMap<string, unknown[]>): boolean =>
+    keys.get(duplicateKey(row))?.pop() !== undefined;
+  const isPending = (row: TransactionRow): boolean => row.kind === STATEMENT_ROW_KIND.pending;
+  const open = rows
+    .filter((row) => !takes(row, isPending(row) ? pendingKeys : postedKeys))
+    .filter((row) => !isPending(row) || !takes(row, postedKeys));
   const isLeft = new Set([...pendingKeys.values()].flat());
   const held = input.held.filter((row) => isLeft.has(row));
   const days = input.pendingMatchDays;

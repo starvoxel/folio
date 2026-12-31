@@ -88,7 +88,7 @@ describe('heldPending', () => {
 
 describe('heldPendingWithADismissedPair', () => {
   describe('itsOtherSideInALockedMonth', () => {
-    it('locksOnlyALineANewAmountMayRemove', () => {
+    it('locksItsRemovalAndTheAmountOfALineThatMayGo', () => {
       const lockOf = (line: number) => {
         const decision = {
           id: id<'TransferDecision'>('dddddddd-0000-4000-8000-0000000000d1'),
@@ -96,10 +96,11 @@ describe('heldPendingWithADismissedPair', () => {
           from: { transactionId: hold.id, line },
           to: { transactionId: other.id, line: 0 },
         };
-        return heldPending({ ...model, transfers: [decision] }, ACCOUNT, [DECEMBER])[0]
-          ?.pairLockedMonth;
+        const [held] = heldPending({ ...model, transfers: [decision] }, ACCOUNT, [DECEMBER]);
+        return [held?.pairLockedMonth, held?.decisionLockedMonth];
       };
-      expect([lockOf(0), lockOf(1)]).toEqual([null, DECEMBER]);
+      expect(lockOf(0)).toEqual([null, DECEMBER]);
+      expect(lockOf(1)).toEqual([DECEMBER, DECEMBER]);
     });
   });
 });

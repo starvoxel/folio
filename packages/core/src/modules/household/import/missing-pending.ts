@@ -49,7 +49,7 @@ export interface ClearingInput {
 /**
  * Find the pending transactions this import clears. One stays when its absence proves nothing: the
  * file does not reach its date, is older than the account's data, or has a pending row Folio could
- * not read. One a closed month holds stays too.
+ * not read. One that a closed month holds, itself or through a decided transfer, stays.
  * @param input - What the file shows, and the clearing time.
  * @returns Those last listed more than the clearing time ago, each to be cleared.
  */
@@ -65,7 +65,7 @@ export function missingPending(input: ClearingInput): readonly MissingPending[] 
     .filter(
       (held) =>
         held.lockedMonth === null &&
-        held.pairLockedMonth === null &&
+        held.decisionLockedMonth === null &&
         first <= held.date &&
         held.date <= last &&
         dayNumber(importedOn) - dayNumber(held.seenOn) > clearDays,

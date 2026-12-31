@@ -413,6 +413,7 @@ describe('ImportLauncher', () => {
     it('removesTheOnesALaterFileNoLongerHasUnlessKept', async () => {
       const opened = await previewPosted(localDate('2026-12-30'));
       const box = screen.getByTestId<HTMLInputElement>(ids.clear(0));
+      expect(box.getAttribute('aria-label')).toContain('Fuel Stop Hold, -$100.00');
       expect(screen.getByTestId(ids.missing).textContent).toContain('Fuel Stop Hold');
       expect(screen.getByTestId(ids.warning('missing')).textContent).toContain(
         IMPORT_TEXT.missingNote,

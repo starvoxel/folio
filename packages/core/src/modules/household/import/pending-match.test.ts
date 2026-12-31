@@ -33,6 +33,7 @@ function held(number: number, day: string, description: string, cents: number): 
     seenOn: localDate('2026-12-31'),
     lockedMonth: null,
     pairLockedMonth: null,
+    decisionLockedMonth: null,
   };
 }
 

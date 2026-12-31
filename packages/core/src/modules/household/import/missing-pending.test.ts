@@ -25,6 +25,7 @@ const HELD: HeldPending = {
   seenOn: localDate('2026-12-04'),
   lockedMonth: null,
   pairLockedMonth: null,
+  decisionLockedMonth: null,
 };
 
 const dates = ['2026-12-01', '2026-12-08'].map(localDate);
@@ -96,7 +97,7 @@ describe('missingPending', () => {
   describe('oneThatAClosedMonthHolds', () => {
     it('stays', () => {
       expect(clearedBy({ absent: [{ ...HELD, lockedMonth: DECEMBER }] })).toBe(0);
-      expect(clearedBy({ absent: [{ ...HELD, pairLockedMonth: DECEMBER }] })).toBe(0);
+      expect(clearedBy({ absent: [{ ...HELD, decisionLockedMonth: DECEMBER }] })).toBe(0);
     });
   });
 });

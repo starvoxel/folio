@@ -152,6 +152,7 @@ function largeInput(): StagingInput {
       seenOn: localDate('2026-12-01'),
       lockedMonth: null,
       pairLockedMonth: null,
+      decisionLockedMonth: null,
     }),
   );
   const reimported = earlier

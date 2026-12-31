@@ -173,7 +173,8 @@ export const IMPORT_TEXT = {
     'This file no longer has the pending transactions below. They were probably cancelled, so this import removes them. Untick one to keep it.',
   columnSeen: 'Last listed',
   columnClear: 'Remove',
-  clearRow: (date: string, description: string): string => `Remove: ${date}, ${description}`,
+  clearRow: (date: string, description: string, amount: string): string =>
+    `Remove: ${date}, ${description}, ${amount}`,
 } as const;
 
 /** The texts of the step for a file no format fits (I1.4). */

@@ -16,7 +16,7 @@ import type { Id } from '../../domain/id.js';
 import { dayNumber, yearMonthOf, type LocalDate, type YearMonth } from '../../domain/local-date.js';
 import { accountActivity, coveredThrough } from './account-balance.js';
 import type { HeldPending } from './import/pending-match.js';
-import { TRANSFER_DECISION } from './transfer-decision.js';
+import { TRANSFER_DECISION, type TransferDecision } from './transfer-decision.js';
 import type { Transaction } from './transaction.js';
 
 /** A pending transaction and whether it should have posted by now. */
@@ -81,7 +81,13 @@ export function heldPending(
   const pending = model.transactions.filter(
     (transaction) => transaction.pending && transaction.accountId === accountId,
   );
-  const pairLocks = pairLocksOf(model, lockedMonthOf);
+  // A new amount may remove a split's line, and a dismissed pair's decision with it.
+  const amountLocks = pairLocksOf(
+    model,
+    lockedMonthOf,
+    (kind, line) => kind === TRANSFER_DECISION.confirmed || line > 0,
+  );
+  const removalLocks = pairLocksOf(model, lockedMonthOf, () => true);
   return pending.map((transaction) => ({
     id: transaction.id,
     date: transaction.date,
@@ -90,32 +96,33 @@ export function heldPending(
     isSplit: transaction.lines.length > 1,
     seenOn: transaction.pendingSeenOn ?? transaction.date,
     lockedMonth: lockedMonthOf(transaction),
-    pairLockedMonth: pairLocks.get(transaction.id) ?? null,
+    pairLockedMonth: amountLocks.get(transaction.id) ?? null,
+    decisionLockedMonth: removalLocks.get(transaction.id) ?? null,
   }));
 }
 
 /**
  * @param model - The model.
  * @param lockedMonthOf - Gives the locked month a transaction is in, or null.
- * @returns For each side of a pair whose other side is locked, that side's month. A dismissed pair
- *   counts only on a line of a split, which a new amount may remove along with the decision.
+ * @param counts - Tells whether a pair of this kind counts for the side on this line.
+ * @returns For each side of a pair whose other side is locked, that other side's month.
  */
 function pairLocksOf(
   model: BudgetModel,
   lockedMonthOf: (transaction: Transaction | undefined) => YearMonth | null,
+  counts: (kind: TransferDecision['kind'], line: number) => boolean,
 ): ReadonlyMap<Id<'Transaction'>, YearMonth> {
   const byId = new Map(model.transactions.map((transaction) => [transaction.id, transaction]));
   const locks = new Map<Id<'Transaction'>, YearMonth>();
   for (const decision of model.transfers) {
     if (decision.kind !== TRANSFER_DECISION.markedOut) {
-      const isConfirmed = decision.kind === TRANSFER_DECISION.confirmed;
       const [from, to] = [decision.from.transactionId, decision.to.transactionId];
       const fromMonth = lockedMonthOf(byId.get(from));
       const toMonth = lockedMonthOf(byId.get(to));
-      if (toMonth !== null && (isConfirmed || decision.from.line > 0)) {
+      if (toMonth !== null && counts(decision.kind, decision.from.line)) {
         locks.set(from, toMonth);
       }
-      if (fromMonth !== null && (isConfirmed || decision.to.line > 0)) {
+      if (fromMonth !== null && counts(decision.kind, decision.to.line)) {
         locks.set(to, fromMonth);
       }
     }
