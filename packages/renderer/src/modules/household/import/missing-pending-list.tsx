@@ -54,7 +54,7 @@ export function MissingPendingList(props: MissingPendingListProps): ReactElement
       testId={testIds.importCsv.warning('missing')}
     >
       <VirtualTable
-        label={IMPORT_TEXT.missing}
+        label={IMPORT_TEXT.missingRows}
         columns={COLUMNS}
         rowCount={missing.length}
         rowAt={(index) => {

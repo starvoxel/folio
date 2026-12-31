@@ -200,7 +200,7 @@ function hasNoChange(draft: ImportDraft): boolean {
 /**
  * @param draft - The draft.
  * @param through - How far the account's data runs after the import, or null with none.
- * @returns The line under the summary: what importing it leads to.
+ * @returns What importing it leads to, or why Import is off.
  */
 function outcomeText(draft: ImportDraft, through: LocalDate | null): string {
   if (hasNoChange(draft)) {

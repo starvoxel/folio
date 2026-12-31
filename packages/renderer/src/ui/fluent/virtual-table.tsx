@@ -56,9 +56,9 @@ const useStyles = makeStyles({
   warningFrame: {
     border: 'none',
     borderRadius: 0,
-    // Inside the frame, which the panel clips.
+    // The panel shows the focus: it clips an outline here, and the header would cover an inset one.
     ':focus-visible': {
-      outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
+      outline: 'none',
     },
   },
   warningHeader: {

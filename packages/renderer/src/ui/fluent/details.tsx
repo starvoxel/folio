@@ -105,6 +105,10 @@ const useStyles = makeStyles({
     marginTop: tokens.spacingVerticalM,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusWarningBorder1}`,
     borderRadius: tokens.borderRadiusMedium,
+    // For a `VirtualTable` with the `warning` tone, which leaves its focus outline to the panel.
+    ':has(> [role="group"]:focus-visible)': {
+      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+    },
   },
   panelHeader: {
     display: 'flex',
@@ -265,13 +269,11 @@ export function WarningPanel(props: WarningPanelProps): ReactElement {
     <section className={styles.panel} aria-labelledby={titleId} data-testid={props.testId}>
       <div className={styles.panelHeader}>
         <Warning20Regular aria-hidden className={styles.errorIcon} />
-        <div>
+        <div role="status">
           <h3 id={titleId} className={mergeClasses(styles.dividedTitle, styles.prominentTitle)}>
             {props.title}
           </h3>
-          <p className={styles.panelText} role="status">
-            {props.message}
-          </p>
+          <p className={styles.panelText}>{props.message}</p>
         </div>
       </div>
       {props.children}

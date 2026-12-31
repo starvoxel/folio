@@ -175,6 +175,7 @@ export const IMPORT_TEXT = {
       ...(cleared === 0 ? [] : [`${pendingWere(cleared)} removed.`]),
     ].join(' '),
   missing: 'Pending transactions to remove',
+  missingRows: 'What this import removes',
   missingNote:
     'This file no longer has these, so they were probably cancelled. This import removes them. Untick one to keep it.',
   columnSeen: 'Last listed',
