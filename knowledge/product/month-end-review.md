@@ -2,6 +2,8 @@
 
 Source: product write-up of 2026-11-02 (Jeremy). Per-area requirements live in the linked docs; this file owns the shared context.
 
+This PRD is the list of what is left to build for v1. When an area ships, product docs replace its file ([product docs site plan](../../plans/product-docs-site.md), "From PRD to product docs").
+
 ## Problem
 
 Our household spreads money across credit cards, chequing, savings and investments. Reviewing a month means exporting each account, sorting transactions by hand, and guessing at totals that double-count transfers and card payments. Past months drift as data is re-sorted, so trends are untrustworthy.
@@ -22,17 +24,16 @@ One household, several members sharing one budget file. All members have equal a
 
 ## Constraints
 
-| Area           | v1 choice                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform       | Desktop app for Windows and macOS (Linux is not a v1 target, see [Later versions](#later-versions-and-out-of-scope))                                 |
-| Users          | One household sharing the file                                                                                                                       |
-| Storage        | Local budget file opened like a document, with the `.folio` extension; may sit in a shared folder                                                    |
-| Saving         | Autosave every X minutes (configurable) plus manual save; undo/redo for the session                                                                  |
-| Data sources   | CSV only                                                                                                                                             |
-| Privacy        | Data stays in the file on our computers; nothing leaves unless opted in; no bank connections. No telemetry is an assumption, implied by the write-up |
-| Online lookups | Off by default; opt-in; only services that neither keep nor sell data                                                                                |
-| Currency       | One currency, in dollars; all accounts are assumed to use the same currency                                                                          |
-| Concurrency    | Two simultaneous editors not handled                                                                                                                 |
+| Area         | v1 choice                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform     | Desktop app for Windows and macOS (Linux is not a v1 target, see [Later versions](#later-versions-and-out-of-scope))                                 |
+| Users        | One household sharing the file                                                                                                                       |
+| Storage      | Local budget file opened like a document, with the `.folio` extension; may sit in a shared folder                                                    |
+| Saving       | Autosave every X minutes (configurable) plus manual save; undo/redo for the session                                                                  |
+| Data sources | CSV only                                                                                                                                             |
+| Privacy      | Data stays in the file on our computers; nothing leaves unless opted in; no bank connections. No telemetry is an assumption, implied by the write-up |
+| Currency     | One currency, in dollars; all accounts are assumed to use the same currency                                                                          |
+| Concurrency  | Two simultaneous editors not handled                                                                                                                 |
 
 ## Success measures
 
@@ -78,7 +79,7 @@ Priority: areas S, I, C, T, M, A, H are the core month-end views and ship first;
 
 ## Requirement IDs
 
-An ID is permanent: plans, tests and architecture docs cite it, so it is never renumbered, reused or given a letter suffix.
+An ID keeps its meaning for as long as this PRD exists: plans, tests and architecture docs cite it, so it is never renumbered, reused or given a letter suffix. When an area's file is deleted, its IDs leave the code and docs with it.
 
 - A new requirement takes the next unused number in its area (H1.18 after H1.17), wherever it sits in the table. Table order is for reading only.
 - A requirement that refines or splits an existing one may take a child ID one level down (H1.6.1, H1.6.2). The parent keeps its meaning, and children do not nest further.
@@ -100,7 +101,7 @@ Months are calendar months; statements are not. Each transaction is filed under 
 | Bulk tagging across categories                                     | Later                                                   |
 | Optional file password and encryption                              | Later                                                   |
 | Printable month summary and CSV export                             | Later                                                   |
-| Opt-in online merchant lookup                                      | Research first, then decide                             |
+| Opt-in online merchant lookup                                      | Later; research first                                   |
 | Two people editing at once                                         | Not handled in v1                                       |
 | Direct bank connections                                            | Out of scope                                            |
 | More than one currency                                             | Out of scope                                            |
@@ -111,11 +112,7 @@ Months are calendar months; statements are not. Each transaction is filed under 
 
 ## Assumptions and open questions
 
-Open (decider in brackets):
-
-- Online merchant lookup: which service, if any. [Research during planning; Jeremy]
-
-Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md) (decided 2026-11-05).
+No open questions. Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md) (decided 2026-11-05).
 
 Assumptions made while detailing the areas (each is a stated default, change freely):
 

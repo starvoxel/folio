@@ -12,7 +12,7 @@ Every imported transaction arrives with a category where a rule knows it, and ev
 
 ## Scope
 
-- In: the rule model and the `rules` part schema (replacing the placeholder from the setup plan); the engine (conditions, computed precedence, safe patterns, dry-run impact); the commands for rules, categories (add, rename, merge, archive), manual category, split and note; the fill for the import plan's rules seam; provider rules travelling with their profile; Copy from an existing file gaining rules (S, decision 5); the Transactions page (search, filters, detail panel with "Why this category?", split editor); the Rules & categories page; the uncategorized list.
+- In: the rule model and the `rules` part schema (replacing the placeholder from the setup plan); the engine (conditions, computed precedence, safe patterns, dry-run impact); the commands for rules, categories (add, rename, merge, archive, unarchive), manual category, split and note; the fill for the import plan's rules seam; provider rules travelling with their profile; Copy from an existing file gaining rules (S, decision 5); the Transactions page (search, filters, detail panel with "Why this category?", split editor); the Rules & categories page; the uncategorized list.
 - Out: transfer pairing and the classifier (the [transfers plan](transfers-and-savings.md)); the review queue (M); chart drill-down into the Transactions page (A wires it, A1.6); online merchant lookup (Later); bulk tagging (Later).
 
 ## Approach
@@ -39,7 +39,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 
 ### 2. Rule, category and line commands
 
-- Does: commands for add, edit, reorder, disable, delete rule; add, rename, merge, archive category; set manual category; split; note; the impact (dry run) function; undo inverses and month tags.
+- Does: commands for add, edit, reorder, disable, delete rule; add, rename, merge, archive, unarchive category; set manual category; split; note; the impact (dry run) function; undo inverses and month tags.
 - Acceptance criteria: each command inverts exactly; a rule save never changes a locked-month line (a stub locked month); merging moves rules and open-month lines and leaves locked lines as they were; a split that does not sum is refused; deleting a rule leaves assigned categories (PRD assumption).
 - Verified by: unit tests and the property test that command then inverse restores the model.
 
@@ -58,7 +58,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 
 ### 5. Rules & categories page
 
-- Does: the rules list grouped by category and profile with search, match counts, last match, no-match-in-12-months and shadow flags (AD-9); the rule editor with provider picker and live impact preview; the category tree with add, rename, merge, archive and per-parent totals.
+- Does: the rules list grouped by category and profile with search, match counts, last match, no-match-in-12-months and shadow flags (AD-9); the rule editor with provider picker and live impact preview; the category tree with add, rename, merge, archive, unarchive and per-parent totals.
 - Acceptance criteria: the impact preview lists the exact lines a save would change; reorder, disable and delete work from the keyboard; archiving a category in use offers a target category for its open lines and, if none is chosen, makes them uncategorized.
 - Verified by: component tests and an end-to-end scenario.
 

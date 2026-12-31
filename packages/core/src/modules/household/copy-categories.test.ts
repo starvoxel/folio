@@ -97,6 +97,16 @@ describe('categoriesFromFile', () => {
       expect(text).not.toContain('archivePeriods');
     });
 
+    it('leavesArchivedOnesBehind', async () => {
+      const source = sourceModel();
+      const [income, ...others] = source.categories;
+      const archived = others.map((category) => ({ ...category, isArchived: true }));
+      const categories = income === undefined ? [] : [income, ...archived];
+      const bytes = await encodeFolio({ ...source, categories }, { digest });
+      const copied = await categoriesFromFile(bytes, { digest, ids: counter(5000) });
+      expect(copied.ok && copied.value).toEqual([income]);
+    });
+
     it('canBeAppliedToANewBudget', async () => {
       const bytes = await encodeFolio(sourceModel(), { digest });
       const copied = await categoriesFromFile(bytes, { digest, ids: counter(5000) });

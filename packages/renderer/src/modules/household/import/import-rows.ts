@@ -13,7 +13,6 @@ import {
   SUSPICIOUS_MESSAGES,
   type Category,
   type DraftRow,
-  type Id,
   type ImportDraft,
   type LocalDate,
   type MonthSummary,
@@ -89,13 +88,14 @@ export function rowTexts(
   row: DraftRow,
   categoryNames: ReadonlyMap<Category['id'], string>,
 ): Readonly<Record<'date' | 'description' | 'amount' | 'category', string>> {
-  const suggested: Id<'Category'> | null = row.suggestedCategory;
+  const suggested = row.suggestedCategory;
   return {
     date: formatDayLabel(row.date),
     description: row.description,
     amount: formatMoney(row.amount),
     category:
-      (suggested === null ? undefined : categoryNames.get(suggested)) ?? IMPORT_TEXT.uncategorized,
+      (suggested === null ? undefined : categoryNames.get(suggested.categoryId)) ??
+      IMPORT_TEXT.uncategorized,
   };
 }
 

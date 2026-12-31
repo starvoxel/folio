@@ -11,18 +11,22 @@
 import type { BudgetModel } from '../../budget/model.js';
 import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
-import type { Planned, Planners } from '../../commands/planner.js';
+import type { PlanContext, Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
 import { err, ok } from '../../support/result.js';
 import { INCOME_CATEGORY_ID, type Category } from './category.js';
 import { categoriesInUse } from './category-usage.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
+import { planWithLines, recategorizeOpenLines } from './recategorize.js';
+import { lineByHand } from './transaction.js';
 
 /** The kinds of the category commands. */
 export const CATEGORY_COMMAND = {
   addCategory: 'addCategory',
   renameCategory: 'renameCategory',
   removeCategory: 'removeCategory',
+  archiveCategory: 'archiveCategory',
+  unarchiveCategory: 'unarchiveCategory',
   applyTemplate: 'applyTemplate',
 } as const;
 
@@ -32,6 +36,9 @@ export const CATEGORY_FAILURE = {
   incomeProtected: 'incomeProtected',
   invalidParent: 'invalidParent',
   categoryInUse: 'categoryInUse',
+  categoryArchived: 'categoryArchived',
+  /** The category lines move to must be a current one that is not itself being archived. */
+  invalidTarget: 'invalidTarget',
 } as const;
 
 /** One of the values of `CATEGORY_FAILURE`. */
@@ -55,6 +62,14 @@ export type CategoryCommand =
     }
   | { readonly kind: typeof CATEGORY_COMMAND.removeCategory; readonly id: Id<'Category'> }
   | {
+      /** With a target, this is a merge (C1.2). */
+      readonly kind: typeof CATEGORY_COMMAND.archiveCategory;
+      readonly id: Id<'Category'>;
+      /** Where its rules and open-month lines go, or null to leave the lines uncategorized. */
+      readonly moveTo: Id<'Category'> | null;
+    }
+  | { readonly kind: typeof CATEGORY_COMMAND.unarchiveCategory; readonly id: Id<'Category'> }
+  | {
       readonly kind: typeof CATEGORY_COMMAND.applyTemplate;
       /** The whole category set, Income first or anywhere in it; it replaces the current one. */
       readonly categories: readonly Category[];
@@ -65,6 +80,8 @@ export const CATEGORY_PLANNERS: Planners<CategoryCommand, CategoryFailureCode> =
   [CATEGORY_COMMAND.addCategory]: planAddCategory,
   [CATEGORY_COMMAND.renameCategory]: planRenameCategory,
   [CATEGORY_COMMAND.removeCategory]: planRemoveCategory,
+  [CATEGORY_COMMAND.archiveCategory]: planArchiveCategory,
+  [CATEGORY_COMMAND.unarchiveCategory]: planUnarchiveCategory,
   [CATEGORY_COMMAND.applyTemplate]: planApplyTemplate,
 };
 
@@ -98,8 +115,16 @@ function planAddCategory(
     if (parent?.parentId !== null) {
       return err({ code: CATEGORY_FAILURE.invalidParent });
     }
+    if (parent.isArchived) {
+      return err({ code: CATEGORY_FAILURE.categoryArchived });
+    }
   }
-  const category: Category = { id: command.id, name, parentId: command.parentId };
+  const category: Category = {
+    id: command.id,
+    name,
+    parentId: command.parentId,
+    isArchived: false,
+  };
   return globalChange([
     {
       kind: HOUSEHOLD_CHANGE.category,
@@ -139,7 +164,8 @@ function planRenameCategory(
 }
 
 /**
- * Remove a category and, for a main one, its subcategories.
+ * Remove a category and, for a main one, its subcategories. One that a line or a rule uses is
+ * archived instead.
  * @param model - The model.
  * @param command - The remove command.
  * @returns The plan.
@@ -154,6 +180,10 @@ function planRemoveCategory(
   if (!model.categories.some((category) => category.id === command.id)) {
     return err({ code: CATEGORY_FAILURE.unknownCategory });
   }
+  const used = categoriesInUse(model);
+  if (withSubcategories(model, command.id).some((category) => used.has(category.id))) {
+    return err({ code: CATEGORY_FAILURE.categoryInUse });
+  }
   const parts: ChangePart[] = [];
   model.categories.forEach((category, index) => {
     if (category.id === command.id || category.parentId === command.id) {
@@ -167,6 +197,115 @@ function planRemoveCategory(
   });
   // Highest index first, so each recorded index is still right when its part is applied.
   return globalChange(parts.reverse());
+}
+
+/**
+ * @param model - The model.
+ * @param id - A category.
+ * @returns It and, for a main one, its subcategories.
+ */
+function withSubcategories(model: BudgetModel, id: Id<'Category'>): readonly Category[] {
+  return model.categories.filter((category) => category.id === id || category.parentId === id);
+}
+
+/**
+ * Archive a category and, for a main one, its subcategories. Its lines in open months and its rules
+ * move to the target. With no target the lines become uncategorized and the rules are switched off,
+ * since a rule may not give an archived category. Locked months keep it (C1.2).
+ * @param model - The model.
+ * @param command - The archive command.
+ * @param context - The locked months.
+ * @returns The plan.
+ */
+function planArchiveCategory(
+  model: BudgetModel,
+  command: Extract<CategoryCommand, { kind: typeof CATEGORY_COMMAND.archiveCategory }>,
+  context: PlanContext,
+): Planned<CategoryFailureCode> {
+  const { id, moveTo } = command;
+  if (id === INCOME_CATEGORY_ID) {
+    return err({ code: CATEGORY_FAILURE.incomeProtected });
+  }
+  const problem = liveCategoryProblem(model, id);
+  if (problem !== null) {
+    return err({ code: problem });
+  }
+  const archived = new Set(withSubcategories(model, id).map((category) => category.id));
+  if (moveTo !== null && (archived.has(moveTo) || liveCategoryProblem(model, moveTo) !== null)) {
+    return err({ code: CATEGORY_FAILURE.invalidTarget });
+  }
+  const categories = model.categories.flatMap((value, index): ChangePart[] =>
+    archived.has(value.id) && !value.isArchived
+      ? [categoryPart(value, index, { ...value, isArchived: true }, index)]
+      : [],
+  );
+  const rules = model.rules.flatMap((value, index): ChangePart[] => {
+    if (!archived.has(value.categoryId)) {
+      return [];
+    }
+    const after =
+      moveTo === null ? { ...value, isDisabled: true } : { ...value, categoryId: moveTo };
+    return [
+      {
+        kind: HOUSEHOLD_CHANGE.rule,
+        scope: GLOBAL_SCOPE,
+        before: { index, value },
+        after: { index, value: after },
+      },
+    ];
+  });
+  const lines = recategorizeOpenLines(model, context.lockedMonths, (line) => {
+    if (line.categoryId === null || !archived.has(line.categoryId)) {
+      return line;
+    }
+    return moveTo === null ? lineByHand(line.amount, null) : { ...line, categoryId: moveTo };
+  });
+  return planWithLines(model, [...categories, ...rules], lines);
+}
+
+/**
+ * Bring an archived category back, and the main one above it if that is archived too. A main one's
+ * subcategories stay archived, since some may have been archived before it. No line changes, and
+ * its rules stay off until someone switches them on.
+ * @param model - The model.
+ * @param command - The unarchive command.
+ * @returns The plan.
+ */
+function planUnarchiveCategory(
+  model: BudgetModel,
+  command: Extract<CategoryCommand, { kind: typeof CATEGORY_COMMAND.unarchiveCategory }>,
+): Planned<CategoryFailureCode> {
+  const category = model.categories.find((held) => held.id === command.id);
+  if (category === undefined) {
+    return err({ code: CATEGORY_FAILURE.unknownCategory });
+  }
+  if (!category.isArchived) {
+    return err({ code: FAILURE.notArchived });
+  }
+  return globalChange(
+    model.categories.flatMap((value, index): ChangePart[] =>
+      value.isArchived && (value.id === category.id || value.id === category.parentId)
+        ? [categoryPart(value, index, { ...value, isArchived: false }, index)]
+        : [],
+    ),
+  );
+}
+
+/**
+ * Check a category that a line or a rule is about to get.
+ * @param model - The model.
+ * @param id - The category.
+ * @returns The refusal code, or null when it is a current category.
+ */
+export function liveCategoryProblem(
+  model: BudgetModel,
+  id: Id<'Category'>,
+): CategoryFailureCode | null {
+  const category = model.categories.find((held) => held.id === id);
+  if (category === undefined) {
+    return CATEGORY_FAILURE.unknownCategory;
+  }
+  return category.isArchived ? CATEGORY_FAILURE.categoryArchived : null;
 }
 
 /**

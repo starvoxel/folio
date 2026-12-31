@@ -99,9 +99,9 @@ export function instantiateTemplate(template: TemplateId, ids: IdSource): readon
   const result: Category[] = [];
   for (const main of CATEGORY_TEMPLATES[template].categories) {
     const mainId = main.name === 'Income' ? INCOME_CATEGORY_ID : newId<'Category'>(ids);
-    result.push({ id: mainId, name: main.name, parentId: null });
+    result.push({ id: mainId, name: main.name, parentId: null, isArchived: false });
     for (const child of main.children) {
-      result.push({ id: newId<'Category'>(ids), name: child, parentId: mainId });
+      result.push({ id: newId<'Category'>(ids), name: child, parentId: mainId, isArchived: false });
     }
   }
   return result;

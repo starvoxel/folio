@@ -72,6 +72,18 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 ---
 
+## Architecture docs
+
+How to write the arc42 docs in `knowledge/architecture/`.
+
+- **Diagram first.** Show steps, interactions and relationships as a Mermaid diagram that answers one question in about 12 nodes or fewer, and do not repeat it in prose. A lookup table or a folder tree needs no diagram.
+- **The right kind of diagram.** Use the UML diagram that fits, where Mermaid supports it: sequence for calls between parts over time, state for a lifecycle, class for types and how they relate. Use an entity-relationship diagram for stored records, and a flowchart for decisions, pipelines and dependencies.
+- **Mark what is planned:** dashed lines in a flowchart, words in every other kind, where a dashed line already means something else. Planned means a milestone in a `plans/<name>.md` file. An idea under "Later" in PLANS.md has no timeline, so the docs do not mention it; it may appear only as a reason for a decision already made.
+- **Keep** decisions with their reasons, consequences, rejected alternatives and revisit triggers; traps and limits the code does not make obvious; security and privacy rules; requirement ids; and what is built and what is planned.
+- **Leave out** walk-throughs of functions, fields and constants (`key_files` leads to them), text another doc owns (link to it), the history of how something was tried, and who decided something or when (plans and git history have that).
+
+---
+
 ## UI design
 
 Rules for what screens under `packages/renderer/` show. The app components named here live in `packages/renderer/src/ui/fluent/`; why they exist, and how buttons and tables are built, is in [AD-15](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components).
@@ -89,19 +101,7 @@ Rules for what screens under `packages/renderer/` show. The app components named
 ## Workflow
 
 - The human's working agreement: one pull request per plan milestone, stacked on the one it depends on, and the independent review runs before the pull request is opened.
-- Pull request titles for plan work are `[<code>-M<n>] <imperative summary>`, for example `[S-M6] Build the fixture script and setup dialog`, so a milestone is easy to find and sort. Work with no plan milestone has no prefix. The codes, also shown in [PLANS.md](PLANS.md):
-
-  | Code | Plan                    | Code | Plan                   |
-  | ---- | ----------------------- | ---- | ---------------------- |
-  | E    | Electron foundations    | M    | Month-end review       |
-  | R    | UI regression suite     | A    | Reporting              |
-  | F    | Modular file foundation | H    | App shell and settings |
-  | S    | Setup and accounts      | N    | Net worth              |
-  | I    | CSV import              | L    | Diagnostic logging     |
-  | C    | Categorization          | T    | Transfers and savings  |
-  | D    | Product docs site       |      |                        |
-
-  A new plan takes the next free letter and records it in PLANS.md.
+- Pull request titles for plan work are `[<code>-M<n>] <imperative summary>`, for example `[S-M6] Build the fixture script and setup dialog`, so a milestone is easy to find and sort. Work with no plan milestone has no prefix. The codes are in [PLANS.md](PLANS.md); a new plan takes the next free letter and records it there.
 
 - **Screenshots of UI changes.** A pull request that changes what the user sees (anything rendered from `packages/renderer/`, or a menu, dialog or window from `apps/desktop/src/main/`) fills the template's Screenshots section: one labelled screenshot per state it touches (empty, loading, error, populated, and disabled, hover or focus where relevant), each in light and dark. A refactor with identical output writes "No UI change".
   - The repository is public: capture only fixture or sample data (`npm run fixtures`, `tests/fixtures/`), never real financial data, and no real file path or user name.

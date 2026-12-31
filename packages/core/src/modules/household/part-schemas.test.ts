@@ -9,10 +9,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { OWN_PROFILE, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
+import { inventedCategoryId, inventedRuleId } from '#tests/support/invented-rules.js';
+import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { id } from '../../domain/id.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
 import { DEFAULT_HOUSEHOLD_PREFERENCES } from './household-preferences.js';
-import { accountSettingsPartSchema, preferencesPartSchema } from './part-schemas.js';
+import {
+  accountSettingsPartSchema,
+  categoriesPartSchema,
+  preferencesPartSchema,
+  transactionLineSchema,
+} from './part-schemas.js';
+import { CATEGORY_SET_BY, lineByRule } from './transaction.js';
 
 describe('accountSettingsPartSchema', () => {
   describe('settingsWrittenBeforeImportsWereCounted', () => {
@@ -48,6 +56,44 @@ describe('preferencesPartSchema', () => {
       });
       expect(preferencesPartSchema.safeParse(withProfile(OWN_PROFILE)).success).toBe(true);
       expect(preferencesPartSchema.safeParse(withProfile(SIGNED_PROFILE)).success).toBe(false);
+    });
+  });
+});
+
+describe('categoriesPartSchema', () => {
+  describe('aCategoryWrittenBeforeArchiving', () => {
+    it('isNotArchived', () => {
+      const written = { id: inventedCategoryId(1), name: 'Food', parentId: null };
+      expect(categoriesPartSchema.parse([written])).toEqual([{ ...written, isArchived: false }]);
+    });
+  });
+});
+
+describe('transactionLineSchema', () => {
+  const account = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+  const transaction = inventedTransaction(0, account);
+  const [line] = transaction.lines;
+
+  describe('aTransactionWrittenBeforeRulesAndNotes', () => {
+    it('hasNeither', () => {
+      const { note: _note, ...written } = transaction;
+      const { ruleId: _ruleId, ...writtenLine } = { ...line };
+      expect(transactionLineSchema.parse({ ...written, lines: [writtenLine] })).toEqual(
+        transaction,
+      );
+    });
+  });
+
+  describe('aLineThatNamesARule', () => {
+    it('isReadOnlyWhenTheRuleSetIt', () => {
+      const match = { ruleId: inventedRuleId(1), categoryId: inventedCategoryId(1) };
+      const byRule = lineByRule(transaction.amount, match);
+      const isRead = (changes: object): boolean =>
+        transactionLineSchema.safeParse({ ...transaction, lines: [{ ...byRule, ...changes }] })
+          .success;
+      expect(isRead({})).toBe(true);
+      expect(isRead({ ruleId: null })).toBe(false);
+      expect(isRead({ setBy: CATEGORY_SET_BY.manual })).toBe(false);
     });
   });
 });
