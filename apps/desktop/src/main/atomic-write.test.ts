@@ -27,7 +27,10 @@ const bytes = (...values: number[]): Uint8Array => new Uint8Array(values);
 describe('stampOf', () => {
   describe('aFractionalTime', () => {
     it('cutsItToWholeMilliseconds', () => {
-      expect(stampOf({ mtimeMs: 1234.987, size: 5 })).toEqual({ modifiedMs: 1234, sizeBytes: 5 });
+      expect(stampOf({ mtimeMs: 1234.987, size: 5, mode: null })).toEqual({
+        modifiedMs: 1234,
+        sizeBytes: 5,
+      });
     });
   });
 });
@@ -89,6 +92,16 @@ describe('writeAtomically', () => {
       const result = await writeAtomically(fs, target, bytes(2, 2), stamp, 'a');
       expect(result).toMatchObject({ kind: 'saved', stamp: { sizeBytes: 2 } });
       expect(fs.files.get(target)).toEqual(bytes(2, 2));
+    });
+  });
+
+  describe('fileWithItsOwnPermissions', () => {
+    it('keepsThem', async () => {
+      const fs = createMemoryFs();
+      fs.touch(target, bytes(1));
+      fs.modes.set(target, 0o600);
+      await writeAtomically(fs, target, bytes(2), null, 'a');
+      expect((await fs.stat(target))?.mode).toBe(0o600);
     });
   });
 
