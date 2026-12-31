@@ -92,25 +92,26 @@ The top row is next once the high-priority work is done. Ready here means nothin
 
 No feature before N waits for these, so any that is ready can fill a gap.
 
-| #   | Milestone | What                                                                                  | Status                 | Needs                  | In parallel with                                |
-| --- | --------- | ------------------------------------------------------------------------------------- | ---------------------- | ---------------------- | ----------------------------------------------- |
-| 1   | E-M4      | Test layers: domain scenarios, screenshot baselines, the early-attach test            | **Ready**              | –                      | Anything except E-M5 and S-M8                   |
-| 2   | E-M6      | Household install experience                                                          | **Ready**              | –                      | Anything                                        |
-| 3   | R-M6      | Test data and testing guide                                                           | Waiting                | I-M8, plan approval    | Anything outside R                              |
-| 4   | R-M1      | Harness and launch scenario                                                           | Waiting                | R-M6                   | Anything outside R                              |
-| 5   | R-M2      | Screenshot comparison and baselines                                                   | Waiting                | R-M1                   | Anything outside R                              |
-| 6   | R-M3      | File and import scenarios                                                             | Waiting                | R-M2, H-M3             | Anything outside R                              |
-| 7   | R-M4      | Dialogs and focus                                                                     | Waiting                | R-M3                   | Anything outside R                              |
-| 8   | R-M5      | Dependabot gating                                                                     | Waiting                | R-M4                   | Anything outside R                              |
-| 9   | S-M8      | Records and documents                                                                 | Waiting                | E-M4                   | Anything except N                               |
-| 10  | I-M7      | Records and documents                                                                 | **Ready**              | –                      | Anything except N                               |
-| 11  | T-M6      | Records and documents                                                                 | **Ready**              | –                      | Anything except N                               |
-| 12  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3             | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
-| 13  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                      | Anything outside D                              |
-| 14  | D-M2      | Site and knowledge base scaffold                                                      | Waiting                | D-M1                   | Anything outside D                              |
-| 15  | D-M3      | Replace each finished v1 area's PRD with product docs                                 | Waiting                | D-M2, area plan `Done` | Anything outside D                              |
-| 16  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                      | Anything                                        |
-| 17  | O plan    | Write the plan for the design standard                                                | **Ready**              | –                      | Anything                                        |
+| #   | Milestone | What                                                                                  | Status                 | Needs                         | In parallel with                                |
+| --- | --------- | ------------------------------------------------------------------------------------- | ---------------------- | ----------------------------- | ----------------------------------------------- |
+| 1   | E-M4      | Test layers: domain scenarios, screenshot baselines, the early-attach test            | **Ready**              | –                             | Anything except E-M5 and S-M8                   |
+| 2   | E-M6      | Household install experience                                                          | **Ready**              | –                             | Anything                                        |
+| 3   | R-M6      | Test data and testing guide                                                           | Waiting                | I-M8, plan approval           | Anything outside R                              |
+| 4   | R-M1      | Harness and launch scenario                                                           | Waiting                | R-M6                          | Anything outside R                              |
+| 5   | R-M2      | Screenshot comparison and baselines                                                   | Waiting                | R-M1                          | Anything outside R                              |
+| 6   | R-M3      | File and import scenarios                                                             | Waiting                | R-M2, H-M3                    | Anything outside R                              |
+| 7   | R-M4      | Dialogs and focus                                                                     | Waiting                | R-M3                          | Anything outside R                              |
+| 8   | R-M5      | Dependabot gating                                                                     | Waiting                | R-M4                          | Anything outside R                              |
+| 9   | R-M7      | Versioned fixtures and migration chains                                               | Waiting                | R-M6, format version 1 frozen | Anything outside R                              |
+| 10  | S-M8      | Records and documents                                                                 | Waiting                | E-M4                          | Anything except N                               |
+| 11  | I-M7      | Records and documents                                                                 | **Ready**              | –                             | Anything except N                               |
+| 12  | T-M6      | Records and documents                                                                 | **Ready**              | –                             | Anything except N                               |
+| 13  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3                    | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
+| 14  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                             | Anything outside D                              |
+| 15  | D-M2      | Site and knowledge base scaffold                                                      | Waiting                | D-M1                          | Anything outside D                              |
+| 16  | D-M3      | Replace each finished v1 area's PRD with product docs                                 | Waiting                | D-M2, area plan `Done`        | Anything outside D                              |
+| 17  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                             | Anything                                        |
+| 18  | O plan    | Write the plan for the design standard                                                | **Ready**              | –                             | Anything                                        |
 
 The design standard (O) has two goals: one document with the rules for colours, icons, type, spacing and messages, to follow wherever possible, and a way to enforce it that costs agents little, such as lint rules and tests that name the fix. Its sources are the [design notes](knowledge/product/month-end-review-design.md), [AD-15](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components) and "UI design" in [project-standards.md](project-standards.md#ui-design). The last area of D-M3 waits for it, because that deletes the design notes.
 

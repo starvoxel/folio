@@ -19,7 +19,8 @@ A small, fast regression suite that runs the real Folio app and checks it still 
 - Cadence: a short smoke subset on every pull request, the full suite nightly and on demand.
 - The repository is public, so hosted runners are free on all three OSes.
 - Baseline images: one window size at scale 1, in light and dark; standard and compact (density) variants are added later (Jeremy, 2026-12-02).
-- Test data has two sources (Jeremy, 2026-12-31): `npm run fixtures` generates every `.folio` file, and CSV files are written by hand, committed once in `tests/fixtures/csv/`, and reused by the integration, end-to-end and manual tests. A separate branch for them would be overkill: they are small, and should change in the same pull request as the tests that read them.
+- Test data has two sources (Jeremy, 2026-12-31): `npm run fixtures` generates every `.folio` file in the current format, and CSV files are written by hand, committed once in `tests/fixtures/csv/`, and reused by the integration, end-to-end and manual tests. A separate branch for them would be overkill: they are small, and should change in the same pull request as the tests that read them.
+- The one exception is a file per released format version, committed and never regenerated, so every migration chain is tested from what that release really wrote (Jeremy, 2026-12-31). It extends the golden files of the [setup and accounts plan](setup-and-accounts.md), decision 6. There are none until version 1 is frozen.
 - First scenarios: launch and main window; open or create a `.folio` file; import a provider CSV; dialogs and focus.
 
 ## What is already built
@@ -114,7 +115,17 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 - Verified by: CI, and Jeremy following the pending-transactions walkthrough.
 - Needs: CSV import milestone 8 (pending transactions).
 
-From then on, a pull request that adds something a person can try adds its fixtures and its walkthrough to the guide. This milestone puts that rule in `project-standards.md`.
+From milestone 6 on, a pull request that adds something a person can try adds its fixtures and its walkthrough to the guide. Milestone 6 puts that rule in `project-standards.md`.
+
+### 7. Versioned fixtures and migration chains (later)
+
+- Does:
+  - A script that saves the release's files as fixtures when a format version is released: one with data in every part, and one for each set of modules that can be on. Each has a description of what it holds, written with it and committed beside it.
+  - A test that opens every committed file with the current app and compares it with its description, so each chain runs from its oldest version to the newest. The container and each module have their own version and chain (AD-2), so the files cover each chain and versions that differ between modules.
+  - The guide lists each file and the versions in it.
+- Acceptance criteria: raising the container's or a module's version without a committed file of the version before fails CI, and so does changing a committed file; every file opens with nothing lost, and saving and reopening it gives the same budget; a step that is made to fail gives `migrationFailed` and leaves the file as it was; the committed files are invented data.
+- Verified by: CI. Until a real version 2 exists, by a test-only version with two steps.
+- Needs: format version 1 frozen, after the core views ship (setup and accounts plan, decision 6).
 
 ## Requirements
 
