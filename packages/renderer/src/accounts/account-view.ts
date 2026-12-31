@@ -169,7 +169,7 @@ export function accountView(
     actions,
     canEnterBalance: editable && summary.detail.balance.kind === BALANCE_KIND.unknown,
     correctableStartingBalance:
-      editable && starting !== null && starting.on === null
+      editable && starting?.on === null
         ? moneyToDecimalString(enteredBalance(account.type, starting.amount))
         : null,
   };

@@ -57,13 +57,13 @@ _Consequences._ No database session has to stay consistent with the UI, and Disc
 
 _Decision._
 
-| Value       | Type                              | Rule                                                                                                                                                                        |
-| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Money`     | Branded `number`, whole cents     | Helpers throw when a result is not a safe integer (about ±$90 trillion). No floating-point arithmetic, by lint rule and review; decimal text becomes cents without a float. |
-| `LocalDate` | Branded string, `YYYY-MM-DD`      | The domain never uses JavaScript's `Date`, because of its time-zone and daylight-saving pitfalls.                                                                           |
-| `YearMonth` | Branded string, `YYYY-MM`         | As above.                                                                                                                                                                   |
-| Ids         | Branded UUID, `crypto.randomUUID` | Copying from another file and merging never collide.                                                                                                                        |
-| Now         | An injected `Clock`               | Coverage and "current month" logic can be tested.                                                                                                                           |
+| Value       | Type                              | Rule                                                                                                                                                                                                |
+| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Money`     | Branded `number`, whole cents     | Helpers throw when a result is not a safe integer (about ±$90 trillion). Decimal text becomes cents without a float: lint bans `parseFloat` in the core, and review catches other float arithmetic. |
+| `LocalDate` | Branded string, `YYYY-MM-DD`      | The domain never uses JavaScript's `Date`, because of its time-zone and daylight-saving pitfalls.                                                                                                   |
+| `YearMonth` | Branded string, `YYYY-MM`         | As above.                                                                                                                                                                                           |
+| Ids         | Branded UUID, `crypto.randomUUID` | Copying from another file and merging never collide.                                                                                                                                                |
+| Now         | An injected `Clock`               | Coverage and "current month" logic can be tested.                                                                                                                                                   |
 
 A brand is a label only the compiler sees: `type Cents = number & { readonly __brand: 'Cents' }`. The value stays a plain number at runtime, but the compiler refuses a bare `number` in its place, and the only way to make one is a function that checks its input. The nearest idea in C# is a small `readonly struct`, without the runtime cost.
 
@@ -135,6 +135,7 @@ _Accounts._ The dialog suggests the account last imported into with the file's p
 _Confirming._
 
 ```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-361px, 21px); } .sectionTitle { transform: translate(-336px, -15px); } .messageText:nth-of-type(9) { transform: translate(-51px, 0); } .messageText:nth-of-type(10) { transform: translate(-52px, 0); } .messageText:nth-of-type(11) { transform: translate(-15px, 0); } .messageText:nth-of-type(12) { transform: translate(50px, 0); }"}}%%
 sequenceDiagram
   actor person as Person
   participant dialog as Import dialog
@@ -169,26 +170,41 @@ The one command makes these changes:
 
 Transactions and balances are tagged with their months, so undo can leave out a closed one (AD-5).
 
-_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). Files wait in a queue and are checked one at a time. The current step stays in the dialog, never in the app state, because the rows are household data; closing it before Import changes nothing. While files are dragged over the window, an overlay says whether a drop will import them.
+_The dialog._ Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). One file goes through it like this:
 
 ```mermaid
-stateDiagram-v2
-  [*] --> Choosing
-  [*] --> Reading: opened with files
-  Choosing --> Reading: file chosen, or next file
-  Reading --> Choosing: could not be read
-  Reading --> Preview: read
-  Reading --> Matching: no profile fits
-  Matching --> Preview: matched
-  Preview --> Matching: back
-  Preview --> Choosing: back, if not matched
-  Matching --> Choosing: back
-  Preview --> Done: imported
-  Done --> Reading: next file
-  Done --> [*]
+flowchart TD
+  open(["Dialog opens"]) --> with{"Opened with<br/>files?"}
+  with -->|no| choose["Choose a file"]
+  with -->|yes| read["Read the file"]
+  choose --> read
+  read --> could{"Could it<br/>be read?"}
+  could -->|"no, says why"| choose
+  could -->|yes| fits{"Does a profile<br/>fit?"}
+  fits -->|no| match["Match the columns"]
+  fits -->|yes| preview["Check the preview,<br/>press Import"]
+  match --> preview
+  preview --> accepted{"Import<br/>accepted?"}
+  accepted -->|"no, says why"| preview
+  accepted -->|yes| done(["Done"])
 ```
 
-A wrong answer or an unreadable row stays on Matching. A refused import, or a change of account or rows, stays on Preview.
+- Back returns from the preview to the matched columns, or to choosing when a profile fitted, and from the columns to choosing.
+- A wrong answer or an unreadable row stays on the columns. A change of account or rows stays on the preview.
+- Closing before Import changes nothing. The current step stays in the dialog, never in the app state, because the rows are household data.
+
+With several files, that flow runs once per file:
+
+```mermaid
+flowchart LR
+  files["Files chosen<br/>or dropped"] --> queue["Queue"]
+  queue --> one["One file,<br/>as above"]
+  one --> more{"More files<br/>waiting?"}
+  more -->|"yes, Next file"| one
+  more -->|no| close(["Close"])
+```
+
+Next file is also offered when a file could not be read, which skips it. Files added while one is being checked join the end of the queue. While files are dragged over the window, an overlay says whether a drop will import them.
 
 _Consequences._ Each stage is testable with CSV fixtures.
 
@@ -205,7 +221,7 @@ flowchart LR
   next -->|none fits| none["No category"]
 ```
 
-_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24), because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused.
+_Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript, because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
 
 Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 

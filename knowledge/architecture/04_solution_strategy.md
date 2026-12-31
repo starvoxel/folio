@@ -61,12 +61,20 @@ folio/
     └── e2e/                   Playwright against the packaged app
 ```
 
-- `renderer` and `desktop` import `host-api` and `core`, `host-api` imports `core`, and nothing imports the other way. `desktop` ships the built `renderer` but never imports it. The [dependency rules](../../.dependency-cruiser.cjs) fail anything else.
-- Unit tests sit next to the code they test, as `*.test.ts`.
+Unit tests sit next to the code they test, as `*.test.ts`.
+
+Which package imports which (an arrow means "imports"):
+
+```
+renderer ──┬──> host-api
+desktop  ──┴──> core
+```
+
+`core` and `host-api` import no other workspace package today; `host-api` may import `core`. `desktop` ships the built `renderer` but never imports it. The [dependency rules](../../.dependency-cruiser.cjs) fail an import the other way.
 
 ## Technology choices at a glance
 
-[02_01_stack.md](02_01_stack.md) lists every library and what it is used for. The decisions below say why.
+[02_01_stack.md](02_01_stack.md) lists the main libraries and what each is for. The decisions below say why.
 
 | Concern       | Choice                                                                         | Decision     |
 | ------------- | ------------------------------------------------------------------------------ | ------------ |
