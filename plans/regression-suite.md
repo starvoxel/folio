@@ -17,7 +17,7 @@ A small, fast suite that runs the real Folio app and checks it still works: firs
 - **Cadence:** the full suite on Windows for every code pull request, and on macOS once a day and on demand.
 - **Images:** compared pixel by pixel with baselines kept per operating system, at one window size and scale 1, in light and dark. Compact density comes later.
 - **Test data:** `npm run fixtures` generates every `.folio` file in the current format. CSV files are written by hand, committed in `tests/fixtures/csv/`, and shared by the integration, end-to-end and manual tests. A test writes its own CSV only when the content depends on the run, such as today's date.
-- **Old format versions:** files a release wrote are kept on the `folio-versions` branch and never regenerated. There are none until format version 1 is frozen.
+- **Old format versions:** files a release wrote are kept on the `folio-versions` branch and never regenerated. There are none until format version 1 is frozen. Saving them will be automated by the milestone that first needs it, which is not planned yet.
 - **Flaky tests:** at most one automatic retry of the whole job. A flaky scenario is fixed or removed, never skipped.
 
 ## Scope
@@ -77,7 +77,7 @@ In build order. The harness, the scenarios in `tests/e2e/` and both CI runs exis
 ### 7. Versioned fixtures and migration chains
 
 - Does:
-  - A script that saves a release's files for `folio-versions` when a format version is released: one with data in every part, and one for each set of modules that can be on, each with a description of what it holds.
+  - A script, run by hand until that automation exists, that saves a release's files for `folio-versions`: one with data in every part, and one for each set of modules that can be on, each with a description of what it holds.
   - A file on `main` that pins the branch's exact commit, and one command that fetches the files, locally and in CI.
   - A test that opens every stored file with the current app and compares it with its description. The container and each module have their own version and chain (AD-2), so the files cover each chain, and versions that differ between modules.
   - A fix: decoding asks for every part of a module before it migrates, so an older file would be refused with `partMissing` once a later version adds a part. Check parts after the migration, or against the file's own version.
