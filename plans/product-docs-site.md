@@ -1,10 +1,10 @@
 # Plan: Product docs site
 
-| Field       | Value                                                            |
-| ----------- | ---------------------------------------------------------------- |
-| Status      | Approved                                                         |
-| Approved by | Jeremy, 2026-12-18; PRD change (Decisions, 1) Jeremy, 2026-12-30 |
-| Created     | 2026-12-18                                                       |
+| Field       | Value                                                          |
+| ----------- | -------------------------------------------------------------- |
+| Status      | Approved                                                       |
+| Approved by | Jeremy, 2026-12-18; PRD life (Decisions, 1) Jeremy, 2026-12-30 |
+| Created     | 2026-12-18                                                     |
 
 ## Goal
 
@@ -13,7 +13,7 @@ Give Folio's developers (Jeremy and agents) two things, in this order (Jeremy, 2
 1. Screenshots in pull requests: an easy, repeatable way for an agent to capture the UI states a PR touches from fixture data and show them directly in the PR body.
 2. A place to read how the product works: a product page per area, and a knowledge base (KB: FAQs, how-tos, what a feature should look like), written from a usability standpoint, kept off `main` on the orphan `docs` branch, and published as a GitHub Pages site with a sidebar and search.
 
-The PRDs planned the first version and are not kept long term. As each area ships, its product docs replace its PRD (Decisions, 1).
+A PRD plans a new feature, and stays only until that feature is done. Product docs then replace it (Decisions, 1). Large new features, such as Investments or Retirement, start with a PRD again.
 
 ## Scope
 
@@ -30,7 +30,7 @@ PR 183 sets the rule (`project-standards.md`, Workflow): which PRs need screensh
 
 - A capture command, `npm run screens`, with its own Playwright config (`playwright.screens.config.ts`) and scenes in `tests/screens/`. A scene opens a fixture, reaches one state, waits for `window.__folio.settled()`, and captures light and dark at one fixed size and scale 1 (the regression suite's settings). Agents add a scene for a state their PR touches; scenes stay as the catalog a later CI job reuses.
 - Where it runs: agents work in Linux cloud containers. The first step of milestone 1 checks whether the packaged app runs there under `xvfb` (the privacy capture already does this in CI, `.github/workflows/privacy-capture.yml`). If not, scenes drive the renderer in a browser with the mock host, as `tests/integration/support/mock-app/` does; menus and native dialogs then can't be captured that way, which the rule's fallback (dragging images into the PR) covers.
-- A small script commits the PNGs to `screenshots/<pr-branch>/` on `docs` with `ai-git` and pushes them straight to `docs`, with no pull request (Jeremy, 2026-12-18; only PRD and KB changes go through PRs against `docs`; since 2026-12-30, product pages and KB articles), then prints the Markdown to paste into the PR's Screenshots section. Pure parts (paths, Markdown) stay apart from the git calls.
+- A small script commits the PNGs to `screenshots/<pr-branch>/` on `docs` with `ai-git` and pushes them straight to `docs`, with no pull request (Jeremy, 2026-12-18; product pages and KB articles go through PRs against `docs`), then prints the Markdown to paste into the PR's Screenshots section. Pure parts (paths, Markdown) stay apart from the git calls.
 - Dark mode over the harness connection is unconfirmed (PR 183); milestone 1 confirms `data-theme` reads `dark`.
 
 ### The `docs` branch
@@ -47,9 +47,9 @@ Orphan, kept for ever by branch cleanup (`CLEANUP_PROTECTED_BRANCHES`, [02_02](.
 
 ### From PRD to product docs
 
-PRDs stay in `knowledge/product/` on `main`, where `paths.product` and `skill/prd` expect them, as the list of what is left to build. Nothing moves to `docs`. A PRD written for later work has the same life.
+Every PRD, for v1 or a later feature, has the same life. It is written before the feature is planned, in `knowledge/product/` on `main`, where `paths.product` and `skill/prd` expect it. While the feature is being built it is the list of what is left, and once the feature is done it is replaced.
 
-An area has shipped when its plan is `Done`. Two pull requests then retire its PRD, in this order:
+An area is a feature with its own PRD file, and has shipped when its plan is `Done`. Two pull requests then retire its PRD, in this order:
 
 1. _Against `docs`:_ the area's product page, its KB articles and its how-tos, checked against the app rather than copied from the PRD.
 2. _Against `main`:_ delete the area's PRD file and everything that points to it.
@@ -98,9 +98,9 @@ GitHub Pages serves the `docs` branch directly ("Deploy from a branch", root), b
 - Acceptance criteria: the site shows a sidebar with Product and KB sections and working search; internal links work; `screenshots/` is not served.
 - Verified by: the deployed site and a link check.
 
-### 3. Replace the PRDs, area by area
+### 3. Replace the v1 PRDs, area by area
 
-- Does: for each v1 area, once its plan is `Done`, the two pull requests under "From PRD to product docs". This milestone is one pair per area, not one pull request. The areas do not wait for one another.
+- Does: for each v1 area, once its plan is `Done`, the two pull requests under "From PRD to product docs". This milestone is one pair per area, not one pull request. The areas do not wait for one another. PRDs for later features are replaced the same way, as the last step of their own plans.
 - Acceptance criteria, per area: every requirement in the PRD is listed in the `main` pull request with where it went; the site has the area's product page and at least one how-to; the area's PRD file is gone, and no link to it or id of its requirements is left outside finished plans, `knowledge/research/`, `.claude/` and, until the last area, the shared files.
 - Acceptance criteria, at the end: `knowledge/product/` holds no v1 PRD, nothing outside finished plans and `knowledge/research/` cites one, by name or as "the PRD", and `aif index architecture --check` passes.
 - Verified by: a search for the area's ids and file name, a link check, `npm run check` and the test suites, and a read of the new pages against the running app.
@@ -112,9 +112,8 @@ GitHub Pages serves the `docs` branch directly ("Deploy from a branch", root), b
 
 ## Decisions
 
-1. The PRDs are not kept long term. They stay until v1 ships as the list of what is left to build, and each area's PRD is replaced by a product page, KB articles and how-tos when the area ships (Jeremy, 2026-12-30). This replaces moving them to the `docs` branch, and with it the question of whether `paths.product` may point outside the repository.
-
-Details proposed with the change, for Jeremy to confirm in review: an area has shipped when its plan is `Done`; PRDs for later work are retired the same way; finished plans and research keep their ids.
+1. New features are planned with a PRD, which a product page, KB articles and how-tos replace once the feature is done (Jeremy, 2026-12-30 and 2026-12-31). A PRD plans work and is not worth maintaining after it.
+2. Finished plans and research keep the requirement ids they cite, as history. Proposed; Jeremy to confirm in review.
 
 ## Open questions
 

@@ -18,7 +18,7 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 | A    | [Reporting](plans/reporting.md)                                       | Reporting and chart models, month breakdown, trends, drill-down                                             | Not started                         |
 | H    | [App shell and settings](plans/app-shell-and-settings.md)             | Undo, save state, start screen, Settings page, backups                                                      | Milestone 2 of 6 built              |
 | N    | [Net worth](plans/net-worth.md)                                       | Balances, free-form entries, setup step, close integration, Net worth page                                  | Not started                         |
-| D    | [Product docs site](plans/product-docs-site.md)                       | Screenshots in PRs, a docs site with product pages and how-tos, which replace the PRDs                      | Milestone 1 partly built            |
+| D    | [Product docs site](plans/product-docs-site.md)                       | Screenshots in PRs, a docs site with product pages and how-tos for finished features                        | Milestone 1 partly built            |
 | G    | [Architecture docs refresh](plans/architecture-docs-refresh.md)       | Diagrams and shorter text in every arc42 doc                                                                | Milestones 1 to 4 in review         |
 | J    | [Module boundaries](plans/module-boundaries.md)                       | Protect files, add what a module brings only while it is on, read-only APIs as the only way between modules | High priority, not started          |
 | L    | [Diagnostic logging](plans/logging.md)                                | Safe stack traces, log file, uncaught errors, private fields, unredacted switch, diagnostic details         | Milestones 1 to 6 of 7 done         |
@@ -106,7 +106,7 @@ No feature before N waits for these, so any that is ready can fill a gap.
 | 11  | E-M5      | Read-only web check of the Transactions and Reporting pages                           | Waiting                | E-M4, A-M3             | C-M5, C-M6, M-M7, A-M4 to A-M6, H, N, side work |
 | 12  | D-M1      | Screenshots in PRs: `npm run screens` is built, the script that publishes them is not | **Ready**              | –                      | Anything outside D                              |
 | 13  | D-M2      | Site and knowledge base scaffold                                                      | Waiting                | D-M1                   | Anything outside D                              |
-| 14  | D-M3      | Replace each area's PRD with product docs                                             | Waiting                | D-M2, area plan `Done` | Anything outside D                              |
+| 14  | D-M3      | Replace each finished v1 area's PRD with product docs                                 | Waiting                | D-M2, area plan `Done` | Anything outside D                              |
 | 15  | G-M4      | UI, testing, privacy and logging docs                                                 | In review              | –                      | Anything                                        |
 | 16  | L-M7      | Save diagnostic details                                                               | Parked until asked for | –                      | Anything                                        |
 

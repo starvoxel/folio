@@ -2,7 +2,7 @@
 
 Source: product write-up of 2026-11-02 (Jeremy). Per-area requirements live in the linked docs; this file owns the shared context.
 
-This PRD is the list of what is left to build for v1. It is not kept long term: when an area ships, product docs replace its file ([product docs site plan](../../plans/product-docs-site.md), "From PRD to product docs").
+This PRD is the list of what is left to build for v1. When an area ships, product docs replace its file ([product docs site plan](../../plans/product-docs-site.md), "From PRD to product docs").
 
 ## Problem
 
