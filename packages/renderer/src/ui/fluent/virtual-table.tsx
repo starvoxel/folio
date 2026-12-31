@@ -103,6 +103,15 @@ const useStyles = makeStyles({
   badge: {
     whiteSpace: 'nowrap',
   },
+  hint: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalXS,
+    borderRadius: tokens.borderRadiusMedium,
+    ':focus-visible': {
+      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+    },
+  },
   detail: {
     display: 'block',
     color: tokens.colorNeutralForeground2,
@@ -242,6 +251,25 @@ export function CellText(props: { readonly text: string; readonly detail: string
       {props.text}
       <span className={styles.detail}>{props.detail}</span>
     </>
+  );
+}
+
+/**
+ * A cell's text with more about it on hover and on keyboard focus, such as a category and the rule
+ * that chose it. Like a mark with a tooltip, it has an info icon and takes focus.
+ * @param props - The texts.
+ * @param props.text - The main text.
+ * @param props.tooltip - More about it.
+ * @returns The cell's content.
+ */
+export function CellHint(props: { readonly text: string; readonly tooltip: string }): ReactElement {
+  return (
+    <Tooltip content={props.tooltip} relationship="description" withArrow>
+      <span className={useStyles().hint} role="note" tabIndex={0}>
+        {props.text}
+        <Info12Regular aria-hidden />
+      </span>
+    </Tooltip>
   );
 }
 

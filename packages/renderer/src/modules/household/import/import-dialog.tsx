@@ -35,7 +35,7 @@ import {
   ErrorBanner,
   FieldGrid,
   RowCheckbox,
-  CellText,
+  CellHint,
   RowMarks,
   SecondaryText,
   SelectField,
@@ -330,7 +330,7 @@ function DraftPreview(props: {
                   rule === undefined ? (
                     texts.category
                   ) : (
-                    <CellText text={texts.category} detail={rule} />
+                    <CellHint text={texts.category} tooltip={IMPORT_TEXT.chosenByRule(rule)} />
                   ),
                 status: <RowMarks marks={rowMarks(row)} />,
                 keep: canChoose(row) ? keepBox(row, texts.date) : null,
