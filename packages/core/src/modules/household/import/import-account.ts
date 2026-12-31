@@ -41,6 +41,8 @@ export interface ImportAccount {
 
 /** What staging needs besides the file and the account. */
 export interface StagingSettings {
+  /** The day of the import, from the clock. */
+  readonly importedOn: LocalDate;
   readonly lockedMonths: readonly YearMonth[];
   readonly thresholds: SuspiciousThresholds;
   readonly seams: ImportSeams;
@@ -143,7 +145,7 @@ export function suggestAccount(
  * @param model - The model.
  * @param file - The file that was read.
  * @param into - The chosen account.
- * @param settings - The locked months, the thresholds and the seams.
+ * @param settings - The day, the locked months, the thresholds and the seams.
  * @returns The draft, or why the file is refused for this account.
  */
 export function stageForAccount(
@@ -165,5 +167,6 @@ export function stageForAccount(
     existing: model.transactions,
     held: heldPending(model, into.account.id, settings.lockedMonths),
     pendingMatchDays: model.householdPreferences.pendingMatchDays,
+    pendingClearDays: model.householdPreferences.pendingClearDays,
   });
 }

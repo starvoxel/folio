@@ -17,7 +17,10 @@ import { money, moneyToDecimalString } from '../../packages/core/src/domain/mone
 import { unwrapResult } from '../../packages/core/src/support/result.js';
 import { readCsv } from '../../packages/core/src/modules/household/import/csv-reader.js';
 import { NULL_SEAMS } from '../../packages/core/src/modules/household/import/import-seams.js';
-import { DEFAULT_PENDING_DAYS } from '../../packages/core/src/modules/household/household-preferences.js';
+import {
+  DEFAULT_PENDING_CLEAR_DAYS,
+  DEFAULT_PENDING_DAYS,
+} from '../../packages/core/src/modules/household/household-preferences.js';
 import type { HeldPending } from '../../packages/core/src/modules/household/import/pending-match.js';
 import { readStatement } from '../../packages/core/src/modules/household/import/read-statement.js';
 import {
@@ -146,6 +149,7 @@ function largeInput(): StagingInput {
       description,
       amount: money(cents),
       isSplit: false,
+      seenOn: localDate('2026-12-01'),
       lockedMonth: null,
       pairLockedMonth: null,
     }),
@@ -166,6 +170,8 @@ function largeInput(): StagingInput {
     existing,
     held,
     pendingMatchDays: DEFAULT_PENDING_DAYS,
+    pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+    importedOn: localDate('2026-12-31'),
     lockedMonths: [yearMonth('2026-11')],
     thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
     seams: NULL_SEAMS,

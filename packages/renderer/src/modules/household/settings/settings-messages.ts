@@ -53,9 +53,11 @@ export const TRANSFER_WINDOW_TEXT = {
 /** The texts of the pending settings (I1.24). */
 export const PENDING_DAYS_TEXT = {
   title: 'Pending transactions',
-  note: 'A pending transaction can still change or never happen. Folio replaces it when a later file has the posted one, and marks it when it does not post. A change affects the next import and the marks, never a stored transaction.',
+  note: 'A pending transaction can still change or never happen. Folio replaces it when a later file has the posted one, removes it when a later file no longer has it, and marks it when it does not post. A change affects the next import and the marks, never a stored transaction.',
   match: 'Days between it and the posted one, at most',
   wait: 'Days to wait before marking one that has not posted',
+  clearing: 'Remove pending transactions that a later file no longer has',
+  clear: 'Only when no import has listed it for more than this many days',
   save: 'Save',
   reset: 'Reset to defaults',
   saved: 'Saved. The next import uses these.',

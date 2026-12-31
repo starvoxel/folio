@@ -405,9 +405,9 @@ export function parseFileEvent(value: unknown): FileEvent | null {
       return reason === undefined ? null : { kind: FILE_EVENT_KIND.transferRefused, reason };
     }
     case FILE_EVENT_KIND.pendingImported: {
-      const { added, replaced, leftOut } = value;
-      return isCount(added) && isCount(replaced) && isCount(leftOut)
-        ? { kind: FILE_EVENT_KIND.pendingImported, added, replaced, leftOut }
+      const { added, replaced, cleared, leftOut } = value;
+      return isCount(added) && isCount(replaced) && isCount(cleared) && isCount(leftOut)
+        ? { kind: FILE_EVENT_KIND.pendingImported, added, replaced, cleared, leftOut }
         : null;
     }
     case FILE_EVENT_KIND.pendingSettled: {

@@ -465,6 +465,7 @@ describe('decodeFolio', () => {
         transferWindowDays: 9,
         pendingMatchDays: 21,
         pendingWaitDays: 30,
+        pendingClearDays: 7,
         suspiciousThresholds: { ...DEFAULT_SUSPICIOUS_THRESHOLDS, repeatCount: 5 },
         providerProfiles: [OWN_PROFILE],
       };

@@ -164,6 +164,8 @@ export interface PendingImportLog {
   readonly added: number;
   /** Pending transactions a row of the file took the place of. */
   readonly replaced: number;
+  /** Pending transactions removed because the file no longer had them. */
+  readonly cleared: number;
   /** Pending rows that could not be read or that the person skipped. */
   readonly leftOut: number;
 }

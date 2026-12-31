@@ -21,6 +21,7 @@ import {
   type Id,
   type ImportAccount,
   type ImportDraft,
+  type LocalDate,
 } from '@folio/core';
 
 import { formatDayLabel } from '../../../app/month-label.js';
@@ -42,12 +43,14 @@ import {
 } from '../../../ui/fluent/index.js';
 import {
   addedCount,
+  clearedCount,
   draftOf,
   IMPORT_FLOW_KIND,
   replacedCount,
   type ImportFlow,
   type PreviewStep,
 } from './import-flow.js';
+import { MissingPendingList, type MissingPendingListProps } from './missing-pending-list.js';
 import { IMPORT_TEXT, MAPPING_TEXT, refusalText, unreadFileText } from './import-messages.js';
 import {
   canChoose,
@@ -78,6 +81,8 @@ export interface ImportDialogProps {
   readonly onChooseRow: (line: number, isIncluded: boolean) => void;
   /** Lets a row replace the pending transaction it matches, or not. */
   readonly onChooseReplacing: (line: number, isReplacing: boolean) => void;
+  /** Removes a pending transaction the file no longer has, or keeps it. */
+  readonly onChooseClearing: MissingPendingListProps['onChoose'];
   readonly onBack: () => void;
   /** Leaves this file and reads the next one. */
   readonly onNextFile: () => void;
@@ -185,10 +190,25 @@ function AccountField(props: {
 
 /**
  * @param draft - The draft.
- * @returns True when importing it would change nothing.
+ * @returns True when importing it would add, replace or remove no transaction.
  */
-function hasNothing(draft: ImportDraft): boolean {
-  return addedCount(draft) + replacedCount(draft) === 0;
+function hasNoChange(draft: ImportDraft): boolean {
+  return addedCount(draft) + replacedCount(draft) + clearedCount(draft) === 0;
+}
+
+/**
+ * @param draft - The draft.
+ * @param through - How far the account's data runs after the import, or null with none.
+ * @returns The line under the preview: what importing it leads to.
+ */
+function outcomeText(draft: ImportDraft, through: LocalDate | null): string {
+  if (hasNoChange(draft)) {
+    const { length } = draft.relisted;
+    return length === 0 ? IMPORT_TEXT.nothingToAdd : IMPORT_TEXT.onlyRelisted(length);
+  }
+  return through === null
+    ? IMPORT_TEXT.onlyPending
+    : IMPORT_TEXT.dataThrough(formatDayLabel(through));
 }
 
 /**
@@ -252,6 +272,7 @@ function DraftPreview(props: {
           testId={testIds.importCsv.warning(warning.id)}
         />
       ))}
+      <MissingPendingList missing={draft.missing} onChoose={dialog.onChooseClearing} />
       <VirtualTable
         label={IMPORT_TEXT.months}
         columns={shown(MONTH_COLUMNS)}
@@ -289,13 +310,7 @@ function DraftPreview(props: {
         }}
         testId={testIds.importCsv.rows}
       />
-      <SecondaryText>
-        {hasNothing(draft) && IMPORT_TEXT.nothingToAdd}
-        {!hasNothing(draft) &&
-          (through === null
-            ? IMPORT_TEXT.onlyPending
-            : IMPORT_TEXT.dataThrough(formatDayLabel(through)))}
-      </SecondaryText>
+      <SecondaryText>{outcomeText(draft, through)}</SecondaryText>
     </>
   );
 }
@@ -350,7 +365,7 @@ function nextButton(
     const draft = draftOf(flow);
     return {
       nextLabel: IMPORT_TEXT.import,
-      nextDisabled: draft === null || hasNothing(draft),
+      nextDisabled: draft === null || (hasNoChange(draft) && draft.relisted.length === 0),
       lastStep: true,
       onNext: props.onImport,
     };
@@ -417,7 +432,7 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
         <div role="status" data-testid={testIds.importCsv.added}>
-          {IMPORT_TEXT.added(flow.added, flow.replaced)}
+          {IMPORT_TEXT.added(flow.added, flow.replaced, flow.cleared)}
         </div>
       )}
       {choosing && <ChooseStep {...props} />}

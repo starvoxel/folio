@@ -8,7 +8,8 @@
 
 /**
  * The commands that settle a pending transaction that never posted (I1.27), and the changes an
- * import makes when it replaces a pending transaction with its later version (I1.26).
+ * import makes when it replaces pending transactions with their later version (I1.26), records that
+ * the bank still lists them, or clears them (I1.28).
  */
 
 import type { BudgetModel } from '../../budget/model.js';
@@ -70,6 +71,18 @@ export interface PendingReplacement {
   readonly suspicious: readonly SuspiciousCode[];
 }
 
+/** What an import does with the account's pending transactions. */
+export interface PendingSettlement {
+  /** The day of the import. */
+  readonly importedOn: LocalDate;
+  /** The rows that take the place of pending transactions (I1.26). */
+  readonly replacements: readonly PendingReplacement[];
+  /** Those the file still lists unchanged. */
+  readonly relisted: readonly Id<'Transaction'>[];
+  /** Those the file no longer has, removed with every transfer decision that names them (I1.28). */
+  readonly cleared: readonly Id<'Transaction'>[];
+}
+
 /** The function that plans each pending command. */
 export const PENDING_PLANNERS: Planners<PendingCommand, PendingFailureCode> = {
   [PENDING_COMMAND.removePending]: planRemovePending,
@@ -124,43 +137,65 @@ function planKeepPending(model: BudgetModel, command: PendingCommand): Planned<P
   }
   const { accountId, date } = before.value;
   const parts = [
-    transactionPart(before, { ...before.value, pending: false }),
+    transactionPart(before, { ...before.value, pending: false, pendingSeenOn: null }),
     ...startingBalanceParts(model, accountId, [date]),
   ];
   return ok({ parts, touchedMonths: monthsTouched(parts) });
 }
 
 /**
- * Work out what replacing pending transactions changes: each one, and every transfer decision its
- * new amount no longer fits.
+ * Work out what an import changes on the account's pending transactions: each one, and every
+ * transfer decision that no longer fits. Removals come last and from the end, so undo puts each back
+ * at its own place.
  * @param model - The model.
  * @param accountId - The account of the import.
- * @param replacements - The rows that replace them.
+ * @param settlement - What the import does with them.
  * @returns The changes, or the refusal when one is not a pending transaction of the account or is
- *   replaced twice.
+ *   named twice.
  */
-export function replacementParts(
+export function settlingParts(
   model: BudgetModel,
   accountId: Id<'Account'>,
-  replacements: readonly PendingReplacement[],
+  settlement: PendingSettlement,
 ): Result<readonly ChangePart[], { readonly code: PendingFailureCode }> {
-  const changed = new Map<Id<'Transaction'>, Transaction>();
-  const parts: ChangePart[] = [];
-  for (const replacement of replacements) {
-    const before = findPending(model, replacement.id);
-    if (before?.value.accountId !== accountId || changed.has(replacement.id)) {
+  const { importedOn, replacements, relisted, cleared } = settlement;
+  const steps = [
+    ...replacements.map((row) => ({
+      id: row.id,
+      settle: (held: Transaction): Transaction | null => laterVersion(held, row, importedOn),
+    })),
+    ...relisted.map((id) => ({
+      id,
+      settle: (held: Transaction): Transaction | null => ({ ...held, pendingSeenOn: importedOn }),
+    })),
+    ...cleared.map((id) => ({ id, settle: (): Transaction | null => null })),
+  ];
+  const settled = new Map<Id<'Transaction'>, Transaction | null>();
+  const parts: PartOf<typeof HOUSEHOLD_CHANGE.transaction>[] = [];
+  for (const { id, settle } of steps) {
+    const before = findPending(model, id);
+    if (before?.value.accountId !== accountId || settled.has(id)) {
       return err({ code: PENDING_FAILURE.notPending });
     }
-    const after = laterVersion(before.value, replacement);
-    changed.set(after.id, after);
+    const after = settle(before.value);
+    settled.set(id, after);
     parts.push(transactionPart(before, after));
   }
-  const all = new Map(model.transactions.map((held) => [held.id, changed.get(held.id) ?? held]));
+  const all = new Map(
+    model.transactions.map((held) => {
+      const after = settled.get(held.id);
+      return [held.id, after === undefined ? held : after];
+    }),
+  );
   const touches = (decision: TransferDecision): boolean =>
-    refsOf(decision).some(({ transactionId }) => changed.has(transactionId));
+    refsOf(decision).some(({ transactionId }) => settled.has(transactionId));
+  const removed = parts
+    .filter((part) => part.after === null)
+    .sort((a, b) => (b.before?.index ?? 0) - (a.before?.index ?? 0));
   return ok([
     ...removals(model, (decision) => touches(decision) && !stillFits(decision, all)),
-    ...parts,
+    ...parts.filter((part) => part.after !== null),
+    ...removed,
   ]);
 }
 
@@ -169,9 +204,14 @@ export function replacementParts(
  * decided before.
  * @param before - The pending transaction.
  * @param row - The row that replaces it.
+ * @param importedOn - The day of the import.
  * @returns The transaction, with the same id.
  */
-function laterVersion(before: Transaction, row: PendingReplacement): Transaction {
+function laterVersion(
+  before: Transaction,
+  row: PendingReplacement,
+  importedOn: LocalDate,
+): Transaction {
   const { date, description, amount, source, pending } = row;
   const isSame = amount === before.amount && description === before.description;
   return {
@@ -181,6 +221,7 @@ function laterVersion(before: Transaction, row: PendingReplacement): Transaction
     amount,
     source,
     pending,
+    pendingSeenOn: pending ? importedOn : null,
     lines: linesFor(before, amount),
     suspicious: isSame ? before.suspicious : flagFor(before.suspicious, row.suspicious),
   };
@@ -233,12 +274,12 @@ function refsOf(decision: TransferDecision): readonly LineRef[] {
 
 /**
  * @param decision - A decision about a transfer.
- * @param transactions - The transactions as they will be, by id.
+ * @param transactions - The transactions as they will be, by id; null for one that is removed.
  * @returns True when its lines exist and, for a confirmed pair, still cancel out.
  */
 function stillFits(
   decision: TransferDecision,
-  transactions: ReadonlyMap<Id<'Transaction'>, Transaction>,
+  transactions: ReadonlyMap<Id<'Transaction'>, Transaction | null>,
 ): boolean {
   const lines = refsOf(decision).map((ref) => transactions.get(ref.transactionId)?.lines[ref.line]);
   return (

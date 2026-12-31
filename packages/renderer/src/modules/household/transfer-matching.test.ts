@@ -159,6 +159,7 @@ describe('importSeamsOf', () => {
 
       const draft = unwrapResult(
         stageForAccount(model, CHOSEN_FILE.contents, into, {
+          importedOn: moved.date,
           lockedMonths: document.lockedMonths(),
           thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
           seams: importSeamsOf(document),

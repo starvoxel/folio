@@ -16,6 +16,7 @@ import {
   stageForAccount,
   err,
   ok,
+  localDate,
 } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
@@ -40,6 +41,7 @@ const model = importBudget();
 const [matching, other] = importAccounts(model, BUNDLED_PROFILES);
 const stage: StageFile = (file, into) =>
   stageForAccount(model, file.contents, into, {
+    importedOn: localDate('2026-12-31'),
     lockedMonths: [],
     thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
     seams: NULL_SEAMS,
@@ -140,6 +142,7 @@ describe('settleImport', () => {
         accountId: matching.account.id,
         added: draft === null ? 0 : addedCount(draft),
         replaced: 0,
+        cleared: 0,
       });
     });
   });
@@ -174,6 +177,7 @@ describe('pendingLogOf', () => {
       expect(draft && pendingLogOf({ ...draft, rows, pendingUnread: 4 })).toEqual({
         added: 1,
         replaced: 0,
+        cleared: 0,
         leftOut: 5,
       });
     });

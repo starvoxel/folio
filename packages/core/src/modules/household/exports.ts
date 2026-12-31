@@ -43,6 +43,7 @@ export {
 } from './preference-commands.js';
 export {
   DEFAULT_HOUSEHOLD_PREFERENCES,
+  DEFAULT_PENDING_CLEAR_DAYS,
   DEFAULT_PENDING_DAYS,
   isPendingDays,
   isTransferWindow,
@@ -183,6 +184,7 @@ export {
 export {
   COVERAGE_KIND,
   canReplace,
+  clearMissing,
   includeRow,
   replaceWithRow,
   ROW_FATE,
@@ -193,6 +195,7 @@ export {
   type MonthSummary,
   type RowFate,
 } from './import/stage-import.js';
+export type { MissingPending } from './import/missing-pending.js';
 export type { PendingMatch } from './import/pending-match.js';
 export { PENDING_COMMAND, PENDING_FAILURE, type PendingCommand } from './pending-commands.js';
 export {

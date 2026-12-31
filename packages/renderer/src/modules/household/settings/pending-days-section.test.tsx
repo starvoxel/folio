@@ -7,7 +7,11 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { DEFAULT_HOUSEHOLD_PREFERENCES, MAX_PENDING_DAYS } from '@folio/core';
+import {
+  DEFAULT_HOUSEHOLD_PREFERENCES,
+  DEFAULT_PENDING_CLEAR_DAYS,
+  MAX_PENDING_DAYS,
+} from '@folio/core';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -22,18 +26,38 @@ const ids = testIds.settings.pending;
 afterEach(cleanup);
 
 describe('PendingDaysSection', () => {
-  describe('twoNumbersInRange', () => {
+  describe('numbersInRange', () => {
     it('areSavedApartAndResetTogether', () => {
       const model = showSection(PendingDaysSection, importBudget(), () => 'unused');
       type(ids.match, '3');
       type(ids.wait, '30');
+      type(ids.clear, '7');
       click(ids.save);
       expect(model().householdPreferences).toMatchObject({
         pendingMatchDays: 3,
         pendingWaitDays: 30,
+        pendingClearDays: 7,
       });
       expect(screen.getByTestId(ids.saved).textContent).toBe(PENDING_DAYS_TEXT.saved);
       click(ids.reset);
+      expect(model().householdPreferences).toEqual(DEFAULT_HOUSEHOLD_PREFERENCES);
+    });
+  });
+
+  describe('clearingSwitchedOff', () => {
+    it('isSavedHidesItsDaysAndStartsAgainFromTheDefault', () => {
+      const model = showSection(PendingDaysSection, importBudget(), () => 'unused');
+      type(ids.clear, 'x');
+      click(ids.clearing);
+      expect(screen.queryByTestId(ids.clear)).toBeNull();
+      click(ids.save);
+      expect(model().householdPreferences.pendingClearDays).toBeNull();
+      expect(screen.getByTestId(ids.saved).textContent).toBe(PENDING_DAYS_TEXT.saved);
+      click(ids.clearing);
+      expect(screen.getByTestId<HTMLInputElement>(ids.clear).value).toBe(
+        String(DEFAULT_PENDING_CLEAR_DAYS),
+      );
+      click(ids.save);
       expect(model().householdPreferences).toEqual(DEFAULT_HOUSEHOLD_PREFERENCES);
     });
   });

@@ -21,7 +21,7 @@ import { money } from '../../domain/money.js';
 import { NULL_SEAMS, type SeamRow } from './import/import-seams.js';
 import { STATEMENT_ROW_KIND, type TransactionRow } from './import/read-statement.js';
 import { includeRow, stageImport, type DraftRow } from './import/stage-import.js';
-import { DEFAULT_PENDING_DAYS } from './household-preferences.js';
+import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from './household-preferences.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { findTransfers, openLines, pairCandidates, transfersSeam } from './match-transfers.js';
 import type { Transaction } from './transaction.js';
@@ -175,6 +175,8 @@ function keepDuplicate(lockedMonths: readonly YearMonth[], ...others: readonly T
       existing: budget.transactions,
       held: [],
       pendingMatchDays: DEFAULT_PENDING_DAYS,
+      pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+      importedOn: localDate('2026-12-31'),
       lockedMonths,
       thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
       seams: { ...NULL_SEAMS, transfers },

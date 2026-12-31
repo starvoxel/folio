@@ -25,6 +25,7 @@ import type { RuleMatch } from '../transaction.js';
 import { STAGING_FAILURE, type StagingFailure } from './import-failures.js';
 import type { ImportSeams, SeamRow, TransfersSeam, TransferSuggestion } from './import-seams.js';
 import { merchantKey } from './merchant-key.js';
+import { missingPending, relistedPending, type MissingPending } from './missing-pending.js';
 import type { ProviderProfile } from './provider-profile.js';
 import {
   alreadyPosted,
@@ -72,6 +73,10 @@ export interface StagingInput {
   readonly held: readonly HeldPending[];
   /** How many days apart a row and the pending transaction it settles may be. */
   readonly pendingMatchDays: number;
+  /** Days after which a pending transaction the file no longer has is cleared; null for never. */
+  readonly pendingClearDays: number | null;
+  /** The day of the import, from the clock. */
+  readonly importedOn: LocalDate;
   readonly lockedMonths: readonly YearMonth[];
   readonly thresholds: SuspiciousThresholds;
   readonly seams: ImportSeams;
@@ -137,6 +142,12 @@ export interface ImportDraft {
   readonly rows: readonly DraftRow[];
   /** Pending rows left out because their date or amount could not be read. */
   readonly pendingUnread: number;
+  /** The day of the import. */
+  readonly importedOn: LocalDate;
+  /** Pending transactions the file still lists, whose last-listed date confirming moves on. */
+  readonly relisted: readonly Id<'Transaction'>[];
+  /** Pending transactions the file no longer has, which confirming clears (I1.28). */
+  readonly missing: readonly MissingPending[];
   readonly coverage: Coverage;
   /** One entry per month the file touches, earliest first. */
   readonly months: readonly MonthSummary[];
@@ -156,7 +167,9 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
   const posted = existing.filter((row) => row.accountId === account.id && !row.pending);
   const months = [...new Set(transactions.map((row) => yearMonthOf(row.date)))].sort();
   const locked = new Set(lockedAmong(months, lockedMonths));
-  const checked = settle(transactions, posted, input).map((row) => {
+  const settled = settle(transactions, posted, input);
+  const listed = new Set(settled.listed);
+  const checked = settled.rows.map((row) => {
     const isInLockedMonth = locked.has(yearMonthOf(row.date));
     const isSure = row.pendingMatch?.isSure === true;
     const isMatchLocked = row.pendingMatch !== null && row.pendingMatch.lockedMonth !== null;
@@ -170,7 +183,8 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
   });
   // A row and the pending transaction it matches are likely one purchase, so the checks see one.
   const matched = new Set(checked.map((row) => row.pendingMatch?.transactionId));
-  const earlier = [...posted, ...input.held.filter(({ id }) => !matched.has(id))];
+  const unmatchedHeld = input.held.filter(({ id }) => !matched.has(id));
+  const earlier = [...posted, ...unmatchedHeld];
   const flags = flagSuspicious(
     checked,
     earlier.map((row) => ({ ...row, currency: null })),
@@ -188,15 +202,25 @@ export function stageImport(input: StagingInput): Result<ImportDraft, StagingFai
     };
   });
   const rows = withTransfers(unmatched, account.id, seams.transfers);
+  const pendingUnread = input.rows.length - transactions.length;
+  const postedRows = transactions.filter((row) => row.kind === STATEMENT_ROW_KIND.posted);
   return ok({
     accountId: account.id,
     providerId: profile.id,
     rows,
-    pendingUnread: input.rows.length - transactions.length,
-    coverage: coverageOf(
-      transactions.filter((row) => row.kind === STATEMENT_ROW_KIND.posted),
-      account.coveredThrough,
-    ),
+    pendingUnread,
+    importedOn: input.importedOn,
+    relisted: relistedPending(settled.listed, input.importedOn),
+    missing: missingPending({
+      absent: unmatchedHeld.filter((held) => !listed.has(held)),
+      dates: transactions.map((row) => row.date),
+      postedDates: postedRows.map((row) => row.date),
+      pendingUnread,
+      coveredThrough: account.coveredThrough,
+      importedOn: input.importedOn,
+      clearDays: input.pendingClearDays,
+    }),
+    coverage: coverageOf(postedRows, account.coveredThrough),
     months: months.map((month) => summarise(month, rows)),
   });
 }
@@ -226,13 +250,13 @@ interface SettledRow extends TransactionRow {
  * @param rows - The file's transactions.
  * @param posted - The account's posted transactions.
  * @param input - The account's pending transactions and the matching window.
- * @returns The rows, in order.
+ * @returns The rows, in order, and the pending transactions the file still lists unchanged.
  */
 function settle(
   rows: readonly TransactionRow[],
   posted: readonly ExistingTransaction[],
   input: Pick<StagingInput, 'held' | 'pendingMatchDays'>,
-): readonly SettledRow[] {
+): { readonly rows: readonly SettledRow[]; readonly listed: readonly HeldPending[] } {
   const postedKeys = listByKey(posted);
   const pendingKeys = listByKey(input.held);
   const isKnown = (row: TransactionRow): boolean =>
@@ -261,11 +285,12 @@ function settle(
           held,
           days,
         );
-  return rows.map((row) => {
+  const settled = rows.map((row) => {
     const pendingMatch = matches.get(row.line) ?? null;
     const isDuplicate = pendingMatch === null && (isKnown(row) || old.has(row.line));
     return { ...row, pendingMatch, isDuplicate };
   });
+  return { rows: settled, listed: input.held.filter((row) => !isLeft.has(row)) };
 }
 
 /**
@@ -371,6 +396,22 @@ export function replaceWithRow(
   return row === undefined || !canReplace(row) || row.isReplacing === isReplacing
     ? draft
     : withRow(draft, { ...row, isReplacing }, transfers);
+}
+
+/**
+ * Clear a pending transaction the file no longer has (I1.28), or keep it.
+ * @param draft - The draft.
+ * @param id - The pending transaction.
+ * @param isCleared - True to remove it when the import is confirmed.
+ * @returns The new draft.
+ */
+export function clearMissing(
+  draft: ImportDraft,
+  id: Id<'Transaction'>,
+  isCleared: boolean,
+): ImportDraft {
+  const missing = draft.missing.map((held) => (held.id === id ? { ...held, isCleared } : held));
+  return { ...draft, missing };
 }
 
 /**

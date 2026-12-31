@@ -40,6 +40,7 @@ export function inventedTransaction(
     amount,
     source: { fileHash: INVENTED_FILE_HASH, line: index + 2, raw: `row ${String(index)}` },
     pending: false,
+    pendingSeenOn: null,
     lines: [lineByRule(amount, null)],
     suspicious: null,
     fraud: null,

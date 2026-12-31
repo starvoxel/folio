@@ -18,6 +18,7 @@ import {
   type CommandOutcome,
 } from '../../packages/core/src/commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../packages/core/src/commands/change-set.js';
+import { localDate } from '../../packages/core/src/domain/local-date.js';
 import { decodeFolio, encodeFolio } from '../../packages/core/src/file/codec.js';
 import { testDigest } from '../../packages/core/src/file/test-digest.js';
 import {
@@ -65,9 +66,14 @@ afterEach(async () => {
  * Import a file as the dialog does, keeping every choice it starts with.
  * @param model - The budget.
  * @param file - The file.
+ * @param on - The day of the import.
  * @returns What the import changed.
  */
-async function importFile(model: BudgetModel, file: URL): Promise<CommandOutcome> {
+async function importFile(
+  model: BudgetModel,
+  file: URL | string,
+  on = '2026-12-21',
+): Promise<CommandOutcome> {
   const bytes = new Uint8Array(await readFile(file));
   const profiles = profilesOf(model.householdPreferences);
   const into = importAccounts(model, profiles).find(({ account }) => account.id === ACCOUNT_ID);
@@ -76,6 +82,7 @@ async function importFile(model: BudgetModel, file: URL): Promise<CommandOutcome
   }
   const draft = unwrapResult(
     stageForAccount(model, unwrapResult(readImportFile(bytes, profiles)), into, {
+      importedOn: localDate(on),
       lockedMonths: [],
       thresholds: model.householdPreferences.suspiciousThresholds,
       seams: NULL_SEAMS,
@@ -173,6 +180,53 @@ describe('importingPendingRowsThenThePostedOnes', () => {
       const { model } = await importFile(start, FIRST);
       const { model: after, changeSet } = await importFile(model, POSTED);
       expect(applyChangeSet(after, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(model);
+    });
+  });
+});
+
+describe('importingAFileThatNoLongerHasAPendingRow', () => {
+  const grocer = '2026-12-01,Invented Grocer,,-45.10,Posted';
+  const cafe = '2026-12-01,Corner Cafe,,-4.50,Pending';
+  const hold = '2026-12-01,Fuel Stop Hold,,-100.00,Pending';
+
+  /**
+   * @param rows - The rows of a file.
+   * @returns Where it was written.
+   */
+  async function bankFile(...rows: readonly string[]): Promise<string> {
+    const path = join(root, 'bank.csv');
+    await writeFile(path, ['Posted Date,Payee,Memo,Amount,Status', ...rows].join('\n'));
+    return path;
+  }
+
+  /** @returns The budget after the imports of the 1st and the 2nd, both listing two pending rows. */
+  async function listedTwice(): Promise<BudgetModel> {
+    const first = await importFile(start, await bankFile(grocer, cafe, hold), '2026-12-01');
+    const second = await importFile(first.model, await bankFile(grocer, cafe, hold), '2026-12-02');
+    return reopen(second.model);
+  }
+
+  const namesOf = (model: BudgetModel): readonly (readonly [string, boolean])[] =>
+    model.transactions.map((row) => [row.description, row.pending]);
+
+  describe('moreThanFiveDaysAfterTheLastThatDid', () => {
+    it('settlesTheOneThatPostedClearsTheOtherAndUndoRestoresBoth', async () => {
+      const model = await listedTwice();
+      const file = await bankFile(grocer, '2026-12-04,Corner Cafe,,-4.50,Posted');
+      const { model: after, changeSet } = await importFile(model, file, '2026-12-10');
+      expect(namesOf(after)).toEqual([
+        ['Invented Grocer', false],
+        ['Corner Cafe', false],
+      ]);
+      expect(applyChangeSet(after, invertChangeSet(changeSet), SHIPPED_REGISTRY)).toEqual(model);
+    });
+  });
+
+  describe('fiveDaysAfterTheLastThatDid', () => {
+    it('clearsNothing', async () => {
+      const file = await bankFile(grocer, '2026-12-04,Corner Cafe,,-4.50,Posted');
+      const { model } = await importFile(await listedTwice(), file, '2026-12-07');
+      expect(namesOf(model)).toContainEqual(['Fuel Stop Hold', true]);
     });
   });
 });

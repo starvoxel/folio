@@ -40,6 +40,7 @@ import { importSeamsOf } from '../transfer-matching.js';
 import { ImportDialog } from './import-dialog.js';
 import {
   chooseAccount,
+  chooseClearing,
   chooseReplacing,
   chooseRow,
   draftOf,
@@ -91,7 +92,7 @@ function OpenImport(props: {
   readonly open: OpenBudget;
   readonly request: ImportRequest;
 }): ReactElement {
-  const { host, store, ids, documents } = useAppServices();
+  const { host, store, ids, clock, documents } = useAppServices();
   const { document, state } = props.open;
   const [queue, setQueue] = useState(() => startQueue(props.request.files));
   const { flow } = queue;
@@ -111,6 +112,7 @@ function OpenImport(props: {
 
   const stage: StageFile = (file, into) =>
     stageForAccount(state.model, file.contents, into, {
+      importedOn: clock.today(),
       lockedMonths: document.lockedMonths(),
       thresholds: preferences.suspiciousThresholds,
       seams: importSeamsOf(document),
@@ -243,6 +245,9 @@ function OpenImport(props: {
         move((before) =>
           chooseReplacing(before, line, isReplacing, importSeamsOf(document).transfers),
         );
+      }}
+      onChooseClearing={(id, isCleared) => {
+        move((before) => chooseClearing(before, id, isCleared));
       }}
       onBack={() => {
         move(goBack);

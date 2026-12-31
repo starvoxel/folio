@@ -64,6 +64,8 @@ export type PreferenceCommand =
       /** Whole numbers of days, 0 to `MAX_PENDING_DAYS`. */
       readonly matchDays: number;
       readonly waitDays: number;
+      /** Null turns clearing off. */
+      readonly clearDays: number | null;
     }
   | {
       readonly kind: typeof PREFERENCE_COMMAND.setSuspiciousThresholds;
@@ -135,8 +137,8 @@ function planSetTransferWindow(
 }
 
 /**
- * Change how pending transactions are matched and flagged (I1.24). Both are read when needed, so no
- * stored transaction changes.
+ * Change how pending transactions are matched, flagged and cleared (I1.24). All are read when needed,
+ * so no stored transaction changes.
  * @param model - The model.
  * @param command - The command.
  * @returns The plan.
@@ -145,9 +147,14 @@ function planSetPendingDays(
   model: BudgetModel,
   command: PreferenceCommandOf<typeof PREFERENCE_COMMAND.setPendingDays>,
 ): Planned<PreferenceFailureCode> {
-  const { matchDays, waitDays } = command;
-  return isPendingDays(matchDays) && isPendingDays(waitDays)
-    ? change(model, { pendingMatchDays: matchDays, pendingWaitDays: waitDays })
+  const { matchDays, waitDays, clearDays } = command;
+  const isInRange = [matchDays, waitDays, clearDays ?? 0].every(isPendingDays);
+  return isInRange
+    ? change(model, {
+        pendingMatchDays: matchDays,
+        pendingWaitDays: waitDays,
+        pendingClearDays: clearDays,
+      })
     : err({ code: PREFERENCE_FAILURE.pendingDaysOutOfRange });
 }
 

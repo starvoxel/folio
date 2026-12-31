@@ -22,6 +22,7 @@ key_files:
   - packages/core/src/modules/household/pending-commands.ts
   - packages/core/src/modules/household/pending-transactions.ts
   - packages/core/src/modules/household/starting-balance.ts
+  - packages/renderer/src/modules/household/import/missing-pending-list.tsx
   - packages/renderer/src/modules/household/import/pending-list.tsx
   - packages/core/src/modules/household/category-commands.ts
   - packages/core/src/modules/household/line-commands.ts
@@ -109,12 +110,14 @@ stateDiagram-v2
   Pending --> Posted: a later file has the posted row (I1.26)
   Pending --> Posted: keepPending
   Pending --> [*]: removePending
+  Pending --> [*]: a later file no longer has it (I1.28)
 ```
 
 - **Counts** in spending and income like any other. It is left out of the account's balance and covered-through date, because the bank's balance leaves it out and it can still change.
 - **Replacing** keeps the id, categories, note, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
+- **Clearing** (I1.28): each pending transaction keeps the day of the import that last listed it. [Staging](09_01_household_import_and_classification.md) says when a file that no longer has it removes it; no time limit does without an import. An import that finds nothing new can still be confirmed, to move that day on.
 - **Unresolved** (I1.27) is worked out, never stored: the account's data runs more than the waiting time (10 days by default) past the transaction's date. The account's page lists the pending ones and offers both commands.
-- **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. The same holds for a split's line in a dismissed pair, because the new amount may remove that line and the decision with it. Removing one also removes the transfer decisions that name it, so it touches their months.
+- **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. The same holds for a split's line in a dismissed pair, because the new amount may remove that line and the decision with it. Removing one, by hand or by an import, also removes the transfer decisions that name it, so it touches their months.
 
 ## Transfers
 

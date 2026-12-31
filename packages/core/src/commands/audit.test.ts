@@ -67,6 +67,9 @@ const confirm: Command = {
   accountId: ACCOUNT_ID,
   providerId: PROVIDER_ID,
   transactions: [transaction],
+  importedOn: localDate('2026-12-31'),
+  relisted: [],
+  cleared: [],
   replacements: [],
   knownBalances: [balance],
 };
@@ -129,6 +132,9 @@ describe('auditEntryFor', () => {
         inventedTransaction(2, ACCOUNT_ID, localDate('2026-11-04')),
         inventedTransaction(3, ACCOUNT_ID, localDate('2026-11-05')),
       ],
+      importedOn: localDate('2026-12-31'),
+      relisted: [],
+      cleared: [],
       replacements: [],
       knownBalances: [],
     };

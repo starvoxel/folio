@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
 import {
+  DEFAULT_PENDING_CLEAR_DAYS,
   DEFAULT_PENDING_DAYS,
   isPendingDays,
   isTransferWindow,
@@ -81,6 +82,7 @@ export const preferencesPartSchema: z.ZodType<HouseholdPreferences> = z.object({
   // A file from before these settings has none of them.
   pendingMatchDays: pendingDaysSchema.default(DEFAULT_PENDING_DAYS),
   pendingWaitDays: pendingDaysSchema.default(DEFAULT_PENDING_DAYS),
+  pendingClearDays: pendingDaysSchema.nullable().default(DEFAULT_PENDING_CLEAR_DAYS),
   suspiciousThresholds: thresholdsSchema.default(DEFAULT_SUSPICIOUS_THRESHOLDS),
   providerProfiles: z.array(ownProfileSchema).default([]),
 });
@@ -129,6 +131,7 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
     }),
     // A file from before pending rows were imported has only posted ones.
     pending: z.boolean().default(false),
+    pendingSeenOn: localDateSchema.nullable().default(null),
     lines: z.array(lineSchema).min(1),
     suspicious: z
       .object({ codes: z.array(z.enum(suspiciousCodes)).min(1), dismissed: z.boolean() })

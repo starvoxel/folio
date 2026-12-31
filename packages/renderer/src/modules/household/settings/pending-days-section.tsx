@@ -6,11 +6,19 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** The two pending settings: how far apart to match, and how long to wait for one to post (I1.24). */
+/**
+ * The pending settings: how far apart to match, how long to wait for one to post, and whether and
+ * when an import removes one its file no longer has (I1.24).
+ */
 
 import { useState, type ReactElement } from 'react';
 
-import { DEFAULT_PENDING_DAYS, isPendingDays, PREFERENCE_COMMAND } from '@folio/core';
+import {
+  DEFAULT_PENDING_CLEAR_DAYS,
+  DEFAULT_PENDING_DAYS,
+  isPendingDays,
+  PREFERENCE_COMMAND,
+} from '@folio/core';
 
 import { testIds } from '../../../app/test-ids.js';
 import type { BudgetSectionProps } from '../../../settings/settings-section.js';
@@ -21,17 +29,26 @@ import {
   ErrorBanner,
   FieldGrid,
   SecondaryText,
+  SwitchField,
   TextField,
 } from '../../../ui/fluent/index.js';
 import { PENDING_DAYS_TEXT, settingsRefusalText } from './settings-messages.js';
 
-/** The two fields, by the setting each one changes. */
+/** The fields, by the setting each one changes. */
 const FIELDS = [
   { name: 'matchDays', label: PENDING_DAYS_TEXT.match, testId: testIds.settings.pending.match },
   { name: 'waitDays', label: PENDING_DAYS_TEXT.wait, testId: testIds.settings.pending.wait },
+  { name: 'clearDays', label: PENDING_DAYS_TEXT.clear, testId: testIds.settings.pending.clear },
 ] as const;
 
-type Days = Readonly<Record<(typeof FIELDS)[number]['name'], number>>;
+type FieldName = (typeof FIELDS)[number]['name'];
+
+/** What the form saves. Clearing that is off has no days. */
+interface Days {
+  readonly matchDays: number;
+  readonly waitDays: number;
+  readonly clearDays: number | null;
+}
 
 /**
  * @param text - What was typed.
@@ -42,28 +59,33 @@ function readDays(text: string): number {
 }
 
 /**
- * The form of the two settings. Only what was typed is kept here, so a change made elsewhere shows.
+ * The form of the settings. Only what was typed is kept here, so a change made elsewhere shows.
  * @param props - The open budget and its command handler.
  * @returns The card element.
  */
 export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
   const ids = testIds.settings.pending;
   const { householdPreferences: preferences } = props.model;
-  const [typed, setTyped] = useState<Partial<Record<keyof Days, string>>>({});
+  const [typed, setTyped] = useState<Partial<Record<FieldName, string>>>({});
+  const [chosen, setChosen] = useState<boolean | null>(null);
   const [isChecked, setIsChecked] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState<Days | null>(null);
   const stored: Days = {
     matchDays: preferences.pendingMatchDays,
     waitDays: preferences.pendingWaitDays,
+    clearDays: preferences.pendingClearDays,
   };
-  const textOf = (name: keyof Days): string => typed[name] ?? String(stored[name]);
+  const isClearing = chosen ?? stored.clearDays !== null;
+  const textOf = (name: FieldName): string =>
+    typed[name] ?? String(stored[name] ?? DEFAULT_PENDING_CLEAR_DAYS);
   const apply = (days: Days): void => {
     const refused = props.onCommand({ kind: PREFERENCE_COMMAND.setPendingDays, ...days });
     setFailure(refused === null ? null : settingsRefusalText(refused));
     setSaved(refused === null ? days : null);
     if (refused === null) {
       setTyped({});
+      setChosen(null);
       setIsChecked(false);
     }
   };
@@ -71,8 +93,9 @@ export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
     const days: Days = {
       matchDays: readDays(textOf('matchDays')),
       waitDays: readDays(textOf('waitDays')),
+      clearDays: isClearing ? readDays(textOf('clearDays')) : null,
     };
-    if (isPendingDays(days.matchDays) && isPendingDays(days.waitDays)) {
+    if ([days.matchDays, days.waitDays, days.clearDays ?? 0].every(isPendingDays)) {
       apply(days);
     } else {
       setIsChecked(true);
@@ -83,27 +106,38 @@ export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
     <Card title={PENDING_DAYS_TEXT.title}>
       <SecondaryText>{PENDING_DAYS_TEXT.note}</SecondaryText>
       {failure !== null && <ErrorBanner message={failure} testId={ids.error} />}
+      <SwitchField
+        label={PENDING_DAYS_TEXT.clearing}
+        checked={isClearing}
+        onChange={(checked) => {
+          setChosen(checked);
+          setSaved(null);
+        }}
+        testId={ids.clearing}
+      />
       <FieldGrid>
-        {FIELDS.map(({ name, label, testId }) => (
-          <TextField
-            key={name}
-            label={label}
-            value={textOf(name)}
-            inputMode="decimal"
-            width="short"
-            onChange={(text) => {
-              setTyped((before) => ({ ...before, [name]: text }));
-              setSaved(null);
-            }}
-            onEnter={save}
-            error={
-              isChecked && !isPendingDays(readDays(textOf(name)))
-                ? PENDING_DAYS_TEXT.problem
-                : undefined
-            }
-            testId={testId}
-          />
-        ))}
+        {FIELDS.filter(({ name }) => name !== 'clearDays' || isClearing).map(
+          ({ name, label, testId }) => (
+            <TextField
+              key={name}
+              label={label}
+              value={textOf(name)}
+              inputMode="decimal"
+              width="short"
+              onChange={(text) => {
+                setTyped((before) => ({ ...before, [name]: text }));
+                setSaved(null);
+              }}
+              onEnter={save}
+              error={
+                isChecked && !isPendingDays(readDays(textOf(name)))
+                  ? PENDING_DAYS_TEXT.problem
+                  : undefined
+              }
+              testId={testId}
+            />
+          ),
+        )}
       </FieldGrid>
       <ButtonRow>
         <ActionButton label={PENDING_DAYS_TEXT.save} kind="save" onClick={save} testId={ids.save} />
@@ -111,16 +145,22 @@ export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
           label={PENDING_DAYS_TEXT.reset}
           icon="reset"
           onClick={() => {
-            apply({ matchDays: DEFAULT_PENDING_DAYS, waitDays: DEFAULT_PENDING_DAYS });
+            apply({
+              matchDays: DEFAULT_PENDING_DAYS,
+              waitDays: DEFAULT_PENDING_DAYS,
+              clearDays: DEFAULT_PENDING_CLEAR_DAYS,
+            });
           }}
           testId={ids.reset}
         />
       </ButtonRow>
       {/* Always there, so a screen reader announces the text. An undo makes it untrue. */}
       <div role="status" data-testid={ids.saved}>
-        {saved?.matchDays === stored.matchDays && saved.waitDays === stored.waitDays && (
-          <SecondaryText>{PENDING_DAYS_TEXT.saved}</SecondaryText>
-        )}
+        {saved?.matchDays === stored.matchDays &&
+          saved.waitDays === stored.waitDays &&
+          saved.clearDays === stored.clearDays && (
+            <SecondaryText>{PENDING_DAYS_TEXT.saved}</SecondaryText>
+          )}
       </div>
     </Card>
   );

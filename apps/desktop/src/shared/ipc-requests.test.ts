@@ -319,10 +319,12 @@ describe('parseFileEvent', () => {
         kind: FILE_EVENT_KIND.pendingImported,
         added: 2,
         replaced: 1,
+        cleared: 3,
         leftOut: 0,
       };
       expect(parseFileEvent({ ...imported, note: 'my secret note' })).toEqual(imported);
       expect(parseFileEvent({ ...imported, leftOut: '$20.00' })).toBeNull();
+      expect(parseFileEvent({ ...imported, cleared: 'my secret note' })).toBeNull();
       const settled = { kind: FILE_EVENT_KIND.pendingSettled, outcome: PENDING_OUTCOME.removed };
       expect(parseFileEvent(settled)).toEqual(settled);
       expect(parseFileEvent({ ...settled, outcome: 'my secret note' })).toBeNull();

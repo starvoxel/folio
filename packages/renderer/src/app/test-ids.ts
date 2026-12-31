@@ -111,6 +111,8 @@ export const testIds = {
     pending: {
       match: 'settings-pending-match',
       wait: 'settings-pending-wait',
+      clearing: 'settings-pending-clearing',
+      clear: 'settings-pending-clear',
       save: 'settings-pending-save',
       reset: 'settings-pending-reset',
       saved: 'settings-pending-saved',
@@ -175,6 +177,8 @@ export const testIds = {
     row: (line: number): string => `import-row-${String(line)}`,
     keep: (line: number): string => `import-keep-${String(line)}`,
     replace: (line: number): string => `import-replace-${String(line)}`,
+    missing: 'import-missing',
+    clear: (index: number): string => `import-clear-${String(index)}`,
     added: 'import-added',
     waiting: 'import-waiting',
   },

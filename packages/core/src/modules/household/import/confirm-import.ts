@@ -58,6 +58,9 @@ export function confirmImportCommand(
     replacements: draft.rows
       .filter((row) => rowFate(row) === ROW_FATE.replace)
       .flatMap((row) => replacementOf(row, fileHash)),
+    importedOn: draft.importedOn,
+    relisted: draft.relisted,
+    cleared: draft.missing.filter((held) => held.isCleared).map((held) => held.id),
     knownBalances: knownBalancesOf(draft).map((row) => ({
       id: newId<'Observation'>(ids),
       subject: draft.accountId,
@@ -111,6 +114,7 @@ function transactionOf(
     amount: row.amount,
     source: { fileHash, line: row.line, raw: row.raw },
     pending: row.isPending,
+    pendingSeenOn: row.isPending ? draft.importedOn : null,
     lines: [lineByRule(row.amount, row.suggestedCategory)],
     suspicious: row.suspicious.length === 0 ? null : { codes: row.suspicious, dismissed: false },
     fraud: null,

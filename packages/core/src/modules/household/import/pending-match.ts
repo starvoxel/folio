@@ -27,6 +27,8 @@ export interface MatchCandidate {
 export interface HeldPending extends MatchCandidate {
   readonly id: Id<'Transaction'>;
   readonly isSplit: boolean;
+  /** The day of the import that last listed it. */
+  readonly seenOn: LocalDate;
   /** The locked month it is in, so it cannot change; null when open. */
   readonly lockedMonth: YearMonth | null;
   /** The locked month of a transfer's other side, which stops its amount from changing; or null. */

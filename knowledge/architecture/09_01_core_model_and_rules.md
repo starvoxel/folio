@@ -20,6 +20,7 @@ key_files:
   - packages/core/src/modules/household/import/profile-table.ts
   - packages/core/src/modules/household/import/profile-files.ts
   - packages/core/src/modules/household/import/stage-import.ts
+  - packages/core/src/modules/household/import/missing-pending.ts
   - packages/core/src/modules/household/import/pending-match.ts
   - packages/core/src/modules/household/import/import-file.ts
   - packages/core/src/modules/household/import/import-account.ts
@@ -128,6 +129,7 @@ _Staging._
 
   When only the other side of the pending transaction's transfer is in a locked month, a row with a new amount is added beside it, with a warning, because the pair cannot change.
 
+- **Missing:** a pending transaction of the account that no row lists or matches. Confirming removes it unless the person unticks it (I1.28), when the last import that listed it was more than the clearing time ago (5 days by default; it can be turned off). It stays when its absence proves nothing: the file does not reach its date, has a pending row that could not be read, or ends before the account's posted data does. One that a closed month holds, itself or through its transfer, stays too. Staging takes today's date as input, so it stays pure.
 - **Locked month:** the row is listed and can never be included (I1.11).
 - **Coverage gap:** the file's posted rows start more than a day after the account's last posted transaction.
 - **Suspicious:** a new merchant with a large charge, repeated charges, a charge far above the merchant's median, or a foreign currency. The first and third compare with history, so they stay silent until there is some.
@@ -167,6 +169,7 @@ A profile made by matching columns is saved by a command of its own just before,
 The one command makes these changes:
 
 - a later version of each pending transaction that a row replaces ([Pending transactions](09_03_shared_records_and_household.md#pending-transactions));
+- the removal of each missing pending transaction, and today as the last-listed date of those the file still has;
 - a transaction for each other included row, uncategorized until rules are connected, with its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
 - one known balance per open month from the file's balance column (I1.17): the closing one of the latest day that has any. A day whose closing row cannot be told gives none;
 - the account's provider and, when its starting balance has no date, that date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)).

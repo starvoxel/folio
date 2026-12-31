@@ -100,7 +100,7 @@ describe('logFileEvent', () => {
 
   describe('pendingTransactions', () => {
     it('logOnlyCountsAndCodesAtInfo', () => {
-      const counts = { added: 2, replaced: 1, leftOut: 3 };
+      const counts = { added: 2, replaced: 1, cleared: 4, leftOut: 3 };
       const outcome = PENDING_OUTCOME.kept;
       const reason = PENDING_REFUSAL_REASON.monthLocked;
       expect([

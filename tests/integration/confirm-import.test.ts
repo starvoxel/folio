@@ -105,6 +105,8 @@ async function stageFixture(
       existing: model.transactions,
       held: [],
       pendingMatchDays: model.householdPreferences.pendingMatchDays,
+      pendingClearDays: model.householdPreferences.pendingClearDays,
+      importedOn: localDate('2026-12-31'),
       lockedMonths: [],
       thresholds: model.householdPreferences.suspiciousThresholds,
       seams: NULL_SEAMS,

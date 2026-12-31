@@ -15,7 +15,7 @@ import { id } from '../../../domain/id.js';
 import { localDate, yearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
 import { unwrapResult } from '../../../support/result.js';
-import { DEFAULT_PENDING_DAYS } from '../household-preferences.js';
+import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from '../household-preferences.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { STAGING_FAILURE } from './import-failures.js';
@@ -29,6 +29,7 @@ import {
 } from './read-statement.js';
 import {
   COVERAGE_KIND,
+  clearMissing,
   includeRow,
   stageImport,
   replaceWithRow,
@@ -61,6 +62,8 @@ function input(overrides: Partial<StagingInput> = {}): StagingInput {
     existing: [],
     held: [],
     pendingMatchDays: DEFAULT_PENDING_DAYS,
+    pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+    importedOn: localDate('2026-12-31'),
     lockedMonths: [],
     thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
     seams: NULL_SEAMS,
@@ -303,6 +306,9 @@ describe('stageImport', () => {
         providerId: EQ_PROFILE.id,
         rows: [],
         pendingUnread: 0,
+        importedOn: '2026-12-31',
+        relisted: [],
+        missing: [],
         coverage: { kind: COVERAGE_KIND.firstImport },
         months: [],
       });
@@ -349,6 +355,7 @@ const HELD: HeldPending = {
   description: 'Corner Cafe',
   amount: money(-450),
   isSplit: false,
+  seenOn: localDate('2026-12-31'),
   lockedMonth: null,
   pairLockedMonth: null,
 };
@@ -379,6 +386,42 @@ const tipped = posted('2026-12-03', 'Corner Cafe', -550);
 function pending(row: TransactionRow): TransactionRow {
   return { ...row, kind: STATEMENT_ROW_KIND.pending };
 }
+
+describe('pendingTransactionsTheFileNoLongerHas', () => {
+  const old = { ...HELD, seenOn: localDate('2026-12-04') };
+  const twin = { ...old, id: id<'Transaction'>('00000000-0000-4000-8000-0000000000a2') };
+  const newer = posted('2026-12-08', 'Invented Employer', 100_000);
+  const earlier = posted('2026-12-01', 'Invented Grocer', -2_000);
+
+  describe('oneInNoRow', () => {
+    it('isClearedUntilThePersonKeepsIt', () => {
+      const draft = settle([old], [earlier, newer]);
+      expect(draft.missing.map((held) => [held.id, held.isCleared])).toEqual([[old.id, true]]);
+      const [kept] = clearMissing(draft, old.id, false).missing;
+      expect(kept?.isCleared).toBe(false);
+    });
+  });
+
+  describe('oneOfTwoIdenticalOnesStillListed', () => {
+    it('clearsOnlyTheOther', () => {
+      const same = pending(posted('2026-12-03', 'Corner Cafe', -450));
+      const draft = settle([old, twin], [earlier, same, newer]);
+      expect([...draft.relisted, ...draft.missing.map((held) => held.id)].toSorted()).toEqual([
+        old.id,
+        twin.id,
+      ]);
+      expect([draft.relisted.length, draft.missing.length]).toEqual([1, 1]);
+    });
+  });
+
+  describe('oneThatARowMayBeALaterVersionOf', () => {
+    it('staysWhateverThePersonDecides', () => {
+      const draft = settle([old], [earlier, tipped, newer]);
+      expect(draft.missing).toEqual([]);
+      expect(includeRow(draft, 3, false, NULL_SEAMS.transfers).missing).toEqual([]);
+    });
+  });
+});
 
 describe('settlingPendingTransactions', () => {
   describe('aRowThatIsSurelyThePostedVersion', () => {

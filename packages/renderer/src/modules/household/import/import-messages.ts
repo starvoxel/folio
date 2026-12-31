@@ -29,6 +29,14 @@ function pendingOnes(count: number): string {
   return count === 1 ? '1 pending transaction is' : `${String(count)} pending transactions are`;
 }
 
+/**
+ * @param count - How many pending transactions.
+ * @returns Such as "1 pending transaction was" or "3 pending transactions were".
+ */
+function pendingWere(count: number): string {
+  return count === 1 ? '1 pending transaction was' : `${String(count)} pending transactions were`;
+}
+
 /** The texts of the setup dialog's import screen and of an account's Transactions card. */
 export const IMPORT_ENTRY_TEXT = {
   setupTitle: 'Import transactions',
@@ -124,6 +132,8 @@ export const IMPORT_TEXT = {
     `To pair ${count === 1 ? '1 likely transfer' : `${String(count)} likely transfers`}, reopen ${months} first.`,
   signHint: 'Purchases and withdrawals should be negative. If they are not, do not import.',
   nothingToAdd: 'This file has no transaction to add.',
+  onlyRelisted: (count: number): string =>
+    `This file has no transaction to add. Importing it records that ${pendingOnes(count)} still pending.`,
   dataThrough: (date: string): string => `After this import the account has data through ${date}.`,
   months: 'What each month gets',
   columnMonth: 'Month',
@@ -152,10 +162,18 @@ export const IMPORT_TEXT = {
   replaceRow: (date: string, description: string): string =>
     `Replace the pending transaction with ${date}, ${description}`,
   onlyPending: 'Pending transactions do not change how far the account’s data runs.',
-  added: (count: number, replaced: number): string =>
-    replaced === 0
-      ? `${transactions(count)} added.`
-      : `${transactions(count)} added. ${replaced === 1 ? '1 pending transaction was' : `${String(replaced)} pending transactions were`} replaced.`,
+  added: (count: number, replaced: number, cleared: number): string =>
+    [
+      `${transactions(count)} added.`,
+      ...(replaced === 0 ? [] : [`${pendingWere(replaced)} replaced.`]),
+      ...(cleared === 0 ? [] : [`${pendingWere(cleared)} removed.`]),
+    ].join(' '),
+  missing: 'Pending transactions to remove',
+  missingNote:
+    'This file no longer has the pending transactions below. They were probably cancelled, so this import removes them. Untick one to keep it.',
+  columnSeen: 'Last listed',
+  columnClear: 'Remove',
+  clearRow: (date: string, description: string): string => `Remove: ${date}, ${description}`,
 } as const;
 
 /** The texts of the step for a file no format fits (I1.4). */

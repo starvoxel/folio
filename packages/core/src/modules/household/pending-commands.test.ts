@@ -17,16 +17,22 @@ import { applyChangeSet, invertChangeSet, monthsStoppingUndo } from '../../comma
 import type { Command } from '../../commands/command.js';
 import { FAILURE } from '../../commands/failure.js';
 import { id } from '../../domain/id.js';
-import { addMonths, firstDayOf, yearMonthOf } from '../../domain/local-date.js';
+import { addMonths, firstDayOf, localDate, yearMonthOf } from '../../domain/local-date.js';
 import { money, sumMoney } from '../../domain/money.js';
 import { SHIPPED_REGISTRY } from '../../startup.js';
 import { unwrapResult } from '../../support/result.js';
-import { PENDING_COMMAND, PENDING_FAILURE, type PendingReplacement } from './pending-commands.js';
+import {
+  PENDING_COMMAND,
+  PENDING_FAILURE,
+  type PendingReplacement,
+  type PendingSettlement,
+} from './pending-commands.js';
 import { lineByHand, type Transaction } from './transaction.js';
 import { TRANSACTION_COMMAND } from './transaction-commands.js';
 import { TRANSFER_COMMAND } from './transfer-commands.js';
 import { TRANSFER_DECISION } from './transfer-decision.js';
 
+const IMPORTED_ON = localDate('2026-12-31');
 const CATEGORY = id<'Category'>('cccccccc-0000-4000-8000-0000000000c1');
 const DECISION = id<'TransferDecision'>('dddddddd-0000-4000-8000-0000000000d1');
 
@@ -92,6 +98,9 @@ function replace(changes: Partial<PendingReplacement> = {}, accountId = sent.acc
     accountId,
     providerId: 'td',
     transactions: [],
+    importedOn: IMPORTED_ON,
+    relisted: [],
+    cleared: [],
     replacements: [
       {
         id: sent.id,
@@ -236,6 +245,84 @@ describe('replacingAPendingTransaction', () => {
           expect(undone(model, replace({ amount }))).toEqual(model);
         }),
       );
+    });
+  });
+});
+
+describe('anImportThatStillListsOrClearsPendingOnes', () => {
+  const others = base.transactions.filter(
+    (held) => held.accountId === sent.accountId && held.id !== sent.id,
+  );
+  const [second, third] = others;
+  if (second === undefined || third === undefined) {
+    throw new Error('The budget has too few transactions');
+  }
+  const targets = [sent.id, second.id, third.id];
+  const model = {
+    ...paired,
+    transactions: paired.transactions.map((held) =>
+      targets.includes(held.id) ? { ...held, pending: true } : held,
+    ),
+  };
+  const importWith = (
+    changes: Partial<Pick<PendingSettlement, 'relisted' | 'cleared' | 'replacements'>>,
+  ): Command => ({
+    kind: TRANSACTION_COMMAND.confirmImport,
+    accountId: sent.accountId,
+    providerId: 'td',
+    transactions: [],
+    importedOn: IMPORTED_ON,
+    replacements: [],
+    relisted: [],
+    cleared: [],
+    knownBalances: [],
+    ...changes,
+  });
+
+  describe('severalCleared', () => {
+    const clear = importWith({ cleared: [second.id, sent.id, third.id] });
+
+    it('goWithTheTransfersThatNameThem', () => {
+      const cleared = after(model, clear).model;
+      expect(cleared.transactions.filter((held) => targets.includes(held.id))).toEqual([]);
+      expect(cleared.transfers).toEqual([]);
+    });
+
+    it('comeBackInTheirPlacesOnUndo', () => {
+      expect(undone(model, clear)).toEqual(model);
+    });
+
+    it('areRefusedWhenOneIsInALockedMonth', () => {
+      expect(applyCommand(model, clear, contextWith([yearMonthOf(third.date)]))).toMatchObject({
+        ok: false,
+        error: { code: FAILURE.monthLocked },
+      });
+    });
+  });
+
+  describe('oneStillListed', () => {
+    it('onlyMovesItsDateOn', () => {
+      const { settled, model: moved } = after(model, importWith({ relisted: [sent.id] }));
+      expect(settled).toEqual({ ...sent, pending: true, pendingSeenOn: IMPORTED_ON });
+      expect(moved.transfers).toEqual(model.transfers);
+    });
+  });
+
+  describe('oneNamedTwice', () => {
+    it('isRefused', () => {
+      expect(
+        applyCommand(model, importWith({ relisted: [sent.id], cleared: [sent.id] }), contextWith()),
+      ).toMatchObject({ ok: false, error: { code: PENDING_FAILURE.notPending } });
+    });
+  });
+});
+
+describe('replacingWithARowThatIsStillPending', () => {
+  describe('theLaterVersion', () => {
+    it('wasLastListedByThisImport', () => {
+      const { settled } = after(withPending(), replace({ pending: true }));
+      expect(settled?.pendingSeenOn).toBe(IMPORTED_ON);
+      expect(after(withPending(), replace()).settled?.pendingSeenOn).toBeNull();
     });
   });
 });

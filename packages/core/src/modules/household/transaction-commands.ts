@@ -23,9 +23,9 @@ import { err, ok, type Result } from '../../support/result.js';
 import type { Transaction } from './transaction.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
 import {
-  replacementParts,
+  settlingParts,
   type PendingFailureCode,
-  type PendingReplacement,
+  type PendingSettlement,
 } from './pending-commands.js';
 import { startingBalanceParts } from './starting-balance.js';
 import { monthsTouched } from './transfer-commands.js';
@@ -50,18 +50,16 @@ export type TransactionFailureCode = (typeof TRANSACTION_FAILURE)[keyof typeof T
 
 /** The commands on transactions. */
 export type TransactionCommand =
-  | {
+  | ({
       /** Built from an `ImportDraft` by `confirmImportCommand`, so it adds what the preview showed. */
       readonly kind: typeof TRANSACTION_COMMAND.confirmImport;
       readonly accountId: Id<'Account'>;
       /** The provider profile that read the file; the account keeps it (I1.6). */
       readonly providerId: string;
       readonly transactions: readonly Transaction[];
-      /** The rows that take the place of pending transactions (I1.26). */
-      readonly replacements: readonly PendingReplacement[];
       /** The file's balance column as imported observations of the account (I1.17). */
       readonly knownBalances: readonly Observation[];
-    }
+    } & PendingSettlement)
   | { readonly kind: typeof TRANSACTION_COMMAND.dismissSuspicious; readonly id: Id<'Transaction'> }
   | {
       readonly kind: typeof TRANSACTION_COMMAND.confirmFraud;
@@ -81,7 +79,7 @@ export const TRANSACTION_PLANNERS: Planners<
 };
 
 /**
- * Add an import's transactions and known balances and replace the pending ones it settles, each
+ * Add an import's transactions and known balances and settle the pending ones it can, each
  * part tagged with its month (AD-5), so undo after a month closes removes only the open months'
  * records (I1.15). A known balance is not added twice. The account keeps the file's provider.
  * @param model - The model.
@@ -113,12 +111,12 @@ function planConfirmImport(
   if (new Set(newIds).size !== newIds.length || newIds.some((id) => takenIds.has(id))) {
     return err({ code: FAILURE.duplicateId });
   }
-  const replaced = replacementParts(model, account.id, command.replacements);
-  if (!replaced.ok) {
-    return replaced;
+  const settled = settlingParts(model, account.id, command);
+  if (!settled.ok) {
+    return settled;
   }
   const parts: ChangePart[] = [
-    ...replaced.value,
+    ...settled.value,
     ...command.transactions.map((value, offset): ChangePart => ({
       kind: HOUSEHOLD_CHANGE.transaction,
       scope: yearMonthOf(value.date),

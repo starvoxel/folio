@@ -13,6 +13,7 @@ import {
   PENDING_FAILURE,
   TRANSACTION_COMMAND,
   yearMonth,
+  localDate,
 } from '@folio/core';
 import { FILE_EVENT_KIND, PENDING_REFUSAL_REASON } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
@@ -27,6 +28,9 @@ const importing = {
   accountId: id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
   providerId: 'td',
   transactions: [],
+  importedOn: localDate('2026-12-31'),
+  relisted: [],
+  cleared: [],
   replacements: [],
   knownBalances: [],
 } as const;

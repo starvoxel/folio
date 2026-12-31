@@ -39,7 +39,7 @@ import { SHIPPED_REGISTRY } from '../../../startup.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
 import { unwrapResult } from '../../../support/result.js';
 import { accountActivity, coveredThrough } from '../account-balance.js';
-import { DEFAULT_PENDING_DAYS } from '../household-preferences.js';
+import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from '../household-preferences.js';
 import { CATEGORY_SET_BY } from '../transaction.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { confirmImportCommand, knownBalancesOf } from './confirm-import.js';
@@ -111,6 +111,8 @@ function stage(overrides: Partial<StagingInput> = {}): ImportDraft {
       existing: [],
       held: [],
       pendingMatchDays: DEFAULT_PENDING_DAYS,
+      pendingClearDays: DEFAULT_PENDING_CLEAR_DAYS,
+      importedOn: localDate('2026-12-31'),
       lockedMonths: [],
       thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
       seams: NULL_SEAMS,

@@ -63,6 +63,7 @@ function stage(model: BudgetModel, lockedMonths: readonly YearMonth[] = []): Imp
     throw new Error('No account');
   }
   const staged = stageForAccount(model, CHOSEN_FILE.contents, into, {
+    importedOn: localDate('2026-12-31'),
     lockedMonths,
     thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
     seams: NULL_SEAMS,

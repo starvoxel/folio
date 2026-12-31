@@ -282,11 +282,14 @@ export function unresolvedAfter(
 ): number {
   const through = dataThroughAfter(draft, before);
   const used = draft.rows.filter((row) => row.isIncluded);
-  const replaced = new Set(
-    used.flatMap((row) => (row.isReplacing ? [row.pendingMatch?.transactionId] : [])),
-  );
+  const gone = new Set([
+    ...used.flatMap((row) =>
+      row.isReplacing && row.pendingMatch !== null ? [row.pendingMatch.transactionId] : [],
+    ),
+    ...draft.missing.flatMap((missing) => (missing.isCleared ? [missing.id] : [])),
+  ]);
   const held = model.transactions.filter(
-    ({ id, pending, accountId }) => pending && accountId === draft.accountId && !replaced.has(id),
+    ({ id, pending, accountId }) => pending && accountId === draft.accountId && !gone.has(id),
   );
   const { pendingWaitDays } = model.householdPreferences;
   return [...held, ...used.filter((row) => row.isPending)].filter((row) =>

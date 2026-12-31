@@ -88,6 +88,7 @@ export function heldPending(
     description: transaction.description,
     amount: transaction.amount,
     isSplit: transaction.lines.length > 1,
+    seenOn: transaction.pendingSeenOn ?? transaction.date,
     lockedMonth: lockedMonthOf(transaction),
     pairLockedMonth: pairLocks.get(transaction.id) ?? null,
   }));

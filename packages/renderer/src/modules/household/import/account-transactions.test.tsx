@@ -70,6 +70,9 @@ async function showCard(isArchived = false): Promise<Shown> {
     accountId: ACCOUNT.id,
     providerId: 'eq-bank',
     transactions: [recent, overdue, posted],
+    importedOn: localDate('2026-12-31'),
+    relisted: [],
+    cleared: [],
     replacements: [],
     knownBalances: [],
   });

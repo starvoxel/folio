@@ -95,6 +95,7 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     fields: (event) => ({
       added: event.added,
       replaced: event.replaced,
+      cleared: event.cleared,
       leftOut: event.leftOut,
     }),
   },
