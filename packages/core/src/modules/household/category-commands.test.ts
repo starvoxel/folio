@@ -20,6 +20,7 @@ import {
 } from '#tests/support/categorized-budget.js';
 import { describedAs, inventedCategoryId } from '#tests/support/invented-rules.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
+import type { BudgetModel } from '../../budget/model.js';
 import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
@@ -49,6 +50,22 @@ const { food, groceries, dining, travel } = CATEGORY;
  */
 function archive(id: Id<'Category'>, moveTo: Id<'Category'> | null = null): Command {
   return { kind: CATEGORY_COMMAND.archiveCategory, id, moveTo };
+}
+
+/**
+ * @param id - The category.
+ * @returns The command that brings it back.
+ */
+function unarchive(id: Id<'Category'>): Command {
+  return { kind: CATEGORY_COMMAND.unarchiveCategory, id };
+}
+
+/**
+ * @param model - The model.
+ * @returns Its archived categories.
+ */
+function archivedIn(model: BudgetModel): readonly Id<'Category'>[] {
+  return model.categories.filter((category) => category.isArchived).map((each) => each.id);
 }
 
 const COMMANDS: readonly Command[] = [
@@ -356,9 +373,7 @@ describe('archiveCategory', () => {
   describe('aMainCategory', () => {
     it('takesItsSubcategoriesWithIt', () => {
       const merged = run(used, archive(food, travel));
-      expect(
-        merged.categories.filter((category) => category.isArchived).map((each) => each.id),
-      ).toEqual([food, groceries, dining]);
+      expect(archivedIn(merged)).toEqual([food, groceries, dining]);
       expect(categoryOf(merged, SHOP.cafeDecember)).toBe(travel);
     });
   });
@@ -373,6 +388,46 @@ describe('archiveCategory', () => {
       expect(why(archive(dining, travel))).toBe(CATEGORY_FAILURE.invalidTarget);
       expect(why(archive(dining, dining))).toBe(CATEGORY_FAILURE.invalidTarget);
       expect(why(archive(food, groceries))).toBe(CATEGORY_FAILURE.invalidTarget);
+    });
+  });
+});
+
+describe('unarchiveCategory', () => {
+  describe('anArchivedCategory', () => {
+    it('canBeUsedAgainWithItsRulesStillOffAndLinesUnchanged', () => {
+      const archived = run(used, archive(groceries));
+      const back = run(archived, unarchive(groceries));
+      expect(archivedIn(back)).toEqual([]);
+      expect(back.rules).toEqual(archived.rules);
+      expect(back.transactions).toEqual(archived.transactions);
+      const chosen = run(back, {
+        kind: LINE_COMMAND.setLineCategory,
+        line: lineOf(SHOP.grocerDecember),
+        categoryId: groceries,
+      });
+      expect(categoryOf(chosen, SHOP.grocerDecember)).toBe(groceries);
+    });
+  });
+
+  describe('aSubcategoryOfAnArchivedMainOne', () => {
+    it('bringsTheMainOneBackToo', () => {
+      expect(archivedIn(run(run(used, archive(food)), unarchive(dining)))).toEqual([groceries]);
+    });
+  });
+
+  describe('aMainCategory', () => {
+    it('leavesItsSubcategoriesArchived', () => {
+      const back = run(run(used, archive(food)), unarchive(food));
+      expect(archivedIn(back)).toEqual([groceries, dining]);
+    });
+  });
+
+  describe('aCategoryThatIsCurrentOrUnknown', () => {
+    it('isRefusedWithTheReason', () => {
+      expect(refusal(used, unarchive(dining))).toEqual({ code: FAILURE.notArchived });
+      expect(refusal(used, unarchive(inventedCategoryId(99)))).toEqual({
+        code: CATEGORY_FAILURE.unknownCategory,
+      });
     });
   });
 });
