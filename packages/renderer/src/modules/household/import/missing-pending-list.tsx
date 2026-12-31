@@ -18,7 +18,7 @@ import { testIds } from '../../../app/test-ids.js';
 import {
   RowCheckbox,
   VirtualTable,
-  WarningBanner,
+  WarningPanel,
   type VirtualColumn,
 } from '../../../ui/fluent/index.js';
 import { IMPORT_TEXT } from './import-messages.js';
@@ -48,11 +48,11 @@ export function MissingPendingList(props: MissingPendingListProps): ReactElement
     return null;
   }
   return (
-    <>
-      <WarningBanner
-        message={IMPORT_TEXT.missingNote}
-        testId={testIds.importCsv.warning('missing')}
-      />
+    <WarningPanel
+      title={IMPORT_TEXT.missing}
+      message={IMPORT_TEXT.missingNote}
+      testId={testIds.importCsv.warning('missing')}
+    >
       <VirtualTable
         label={IMPORT_TEXT.missing}
         columns={COLUMNS}
@@ -86,7 +86,8 @@ export function MissingPendingList(props: MissingPendingListProps): ReactElement
           };
         }}
         testId={testIds.importCsv.missing}
+        tone="warning"
       />
-    </>
+    </WarningPanel>
   );
 }

@@ -52,6 +52,22 @@ const useStyles = makeStyles({
     top: 0,
     zIndex: 1,
   },
+  // Inside a `WarningPanel`, whose border the table fills.
+  warningFrame: {
+    border: 'none',
+    borderRadius: 0,
+    // Inside the frame, which the panel clips.
+    ':focus-visible': {
+      outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
+    },
+  },
+  warningHeader: {
+    backgroundColor: tokens.colorStatusWarningBackground2,
+  },
+  warningHeaderCell: {
+    color: tokens.colorNeutralForeground1,
+    borderBottomColor: tokens.colorStatusWarningBorder1,
+  },
   cell: {
     paddingTop: tokens.spacingVerticalXS,
     paddingBottom: tokens.spacingVerticalXS,
@@ -124,6 +140,8 @@ export interface VirtualTableProps {
   /** Builds a row when it comes into view, so thousands are never built at once. */
   readonly rowAt: (index: number) => VirtualRow;
   readonly testId: string;
+  /** `warning` for the table of a `WarningPanel`; `plain` when omitted. */
+  readonly tone?: MarkTone;
 }
 
 /**
@@ -135,6 +153,7 @@ export interface VirtualTableProps {
 export function VirtualTable(props: VirtualTableProps): ReactElement {
   const styles = useStyles();
   const table = useTableStyles();
+  const isWarning = props.tone === 'warning';
   const frame = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: props.rowCount,
@@ -155,19 +174,21 @@ export function VirtualTable(props: VirtualTableProps): ReactElement {
   return (
     <div
       ref={frame}
-      className={styles.frame}
+      className={mergeClasses(styles.frame, isWarning && styles.warningFrame)}
       tabIndex={0}
       role="group"
       aria-label={props.label}
       data-testid={props.testId}
     >
       <Table size="small" aria-label={props.label} aria-rowcount={props.rowCount + 1}>
-        <TableHeader className={mergeClasses(table.header, styles.header)}>
+        <TableHeader
+          className={mergeClasses(table.header, styles.header, isWarning && styles.warningHeader)}
+        >
           <TableRow aria-rowindex={1}>
             {props.columns.map((column) => (
               <TableHeaderCell
                 key={column.key}
-                className={table.headerCell}
+                className={mergeClasses(table.headerCell, isWarning && styles.warningHeaderCell)}
                 style={{ width: `${String(((column.share ?? 1) / shares) * 100)}%` }}
                 button={{ className: column.align === 'end' ? styles.endHeader : undefined }}
               >

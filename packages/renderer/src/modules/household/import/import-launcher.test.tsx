@@ -315,6 +315,20 @@ describe('ImportLauncher', () => {
     });
   });
 
+  describe('thePreview', () => {
+    it('hasATitledSummaryThatClosesAndATitledListThatDoesNot', async () => {
+      await chooseFile(await openDialog(), eqBankCsv);
+      const summary = screen.getByRole('button', { name: IMPORT_TEXT.summary });
+      expect(summary.getAttribute('aria-expanded')).toBe('true');
+      expect(within(screen.getByTestId(ids.summary)).getByTestId(ids.months)).toBeDefined();
+      fireEvent.click(summary);
+      expect(screen.queryByTestId(ids.months)).toBeNull();
+      const list = screen.getByRole('region', { name: IMPORT_TEXT.transactions });
+      expect(within(list).getByTestId(ids.rows)).toBeDefined();
+      expect(within(list).queryByRole('button', { name: IMPORT_TEXT.transactions })).toBeNull();
+    });
+  });
+
   describe('theSameFileAgain', () => {
     it('skipsEveryRowUntilOneIsKept', async () => {
       const opened = await openDialog();
@@ -328,6 +342,8 @@ describe('ImportLauncher', () => {
       });
       await chooseFile(opened, eqBankCsv);
       expect(importButton().disabled).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: IMPORT_TEXT.summary }));
+      expect(screen.queryByTestId(ids.months)).toBeNull();
       expect(screen.getByText(IMPORT_TEXT.nothingToAdd)).toBeDefined();
       const [box] = within(screen.getByTestId(ids.rows)).getAllByRole('checkbox');
       expect(box?.getAttribute('aria-label')).toContain(formatDayLabel(localDate('2026-12-23')));
@@ -415,9 +431,10 @@ describe('ImportLauncher', () => {
       const box = screen.getByTestId<HTMLInputElement>(ids.clear(0));
       expect(box.getAttribute('aria-label')).toContain('Fuel Stop Hold, -$100.00');
       expect(screen.getByTestId(ids.missing).textContent).toContain('Fuel Stop Hold');
-      expect(screen.getByTestId(ids.warning('missing')).textContent).toContain(
-        IMPORT_TEXT.missingNote,
-      );
+      const warning = screen.getByRole('region', { name: IMPORT_TEXT.missing });
+      expect(warning.textContent).toContain(IMPORT_TEXT.missingNote);
+      expect(within(warning).getByTestId(ids.missing)).toBeDefined();
+      expect(within(warning).queryByTestId(ids.months)).toBeNull();
       const overdue = (): string | null =>
         screen.getByTestId(ids.warning('unresolved')).textContent;
       expect(overdue()).toContain(IMPORT_TEXT.unresolved(1));

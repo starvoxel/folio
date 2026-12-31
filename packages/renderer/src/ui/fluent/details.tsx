@@ -7,11 +7,11 @@
 // ------------------------------
 
 /**
- * App-owned pieces for detail views: a list of labelled values, a section that starts collapsed,
- * and the error and warning banners.
+ * App-owned pieces for detail views: a list of labelled values, sections, some of which collapse,
+ * the error and warning banners, and a warning with the content it is about.
  */
 
-import type { ReactElement, ReactNode } from 'react';
+import { useId, type ReactElement, type ReactNode } from 'react';
 
 import {
   Accordion,
@@ -80,6 +80,41 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase400,
     lineHeight: tokens.lineHeightBase400,
     fontWeight: tokens.fontWeightSemibold,
+  },
+  // A line and a wide gap, so one part of a long view does not run into the next.
+  divided: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    rowGap: tokens.spacingVerticalS,
+    marginTop: tokens.spacingVerticalM,
+    paddingTop: tokens.spacingVerticalL,
+    borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  // Its header button is taller than a title and brings its own space.
+  dividedCollapsible: {
+    paddingTop: tokens.spacingVerticalS,
+  },
+  dividedTitle: {
+    margin: 0,
+  },
+  // The warning's border goes round its content too, so the two read as one thing.
+  panel: {
+    flexShrink: 0,
+    overflow: 'hidden',
+    marginTop: tokens.spacingVerticalM,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusWarningBorder1}`,
+    borderRadius: tokens.borderRadiusMedium,
+  },
+  panelHeader: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    columnGap: tokens.spacingHorizontalS,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalS}`,
+    backgroundColor: tokens.colorStatusWarningBackground1,
+  },
+  panelText: {
+    margin: 0,
   },
   actions: {
     display: 'flex',
@@ -172,6 +207,75 @@ export function CollapsedSection(props: CollapsedSectionProps): ReactElement {
         <AccordionPanel className={styles.sectionPanel}>{props.children}</AccordionPanel>
       </AccordionItem>
     </Accordion>
+  );
+}
+
+/** Properties of `DividedSection`. */
+export interface DividedSectionProps {
+  readonly title: string;
+  readonly testId: string;
+  readonly children: ReactNode;
+  /** Let the person close it; it starts open. Only for content nobody must act on. */
+  readonly collapsible?: boolean;
+}
+
+/**
+ * One titled part of a long view, set apart from what is above it by a line and space.
+ * @param props - The title, the test id and the content.
+ * @returns The section element.
+ */
+export function DividedSection(props: DividedSectionProps): ReactElement {
+  const styles = useStyles();
+  const { title, testId, children } = props;
+  if (props.collapsible === true) {
+    return (
+      <div className={mergeClasses(styles.divided, styles.dividedCollapsible)}>
+        <CollapsedSection title={title} testId={testId} headingLevel="h3" defaultOpen prominent>
+          {children}
+        </CollapsedSection>
+      </div>
+    );
+  }
+  return (
+    <section className={styles.divided} aria-label={title} data-testid={testId}>
+      <h3 className={mergeClasses(styles.dividedTitle, styles.prominentTitle)}>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Properties of `WarningPanel`. */
+export interface WarningPanelProps {
+  readonly title: string;
+  readonly message: string;
+  readonly testId: string;
+  /** What the warning is about, such as a `VirtualTable` with the `warning` tone. */
+  readonly children: ReactNode;
+}
+
+/**
+ * A warning and what it is about in one frame. `WarningBanner` is for a warning that stands alone.
+ * @param props - The title, the message and the content.
+ * @returns The panel element.
+ */
+export function WarningPanel(props: WarningPanelProps): ReactElement {
+  const styles = useStyles();
+  const titleId = useId();
+  return (
+    <section className={styles.panel} aria-labelledby={titleId} data-testid={props.testId}>
+      <div className={styles.panelHeader}>
+        <Warning20Regular aria-hidden className={styles.errorIcon} />
+        <div>
+          <h3 id={titleId} className={mergeClasses(styles.dividedTitle, styles.prominentTitle)}>
+            {props.title}
+          </h3>
+          <p className={styles.panelText} role="status">
+            {props.message}
+          </p>
+        </div>
+      </div>
+      {props.children}
+    </section>
   );
 }
 

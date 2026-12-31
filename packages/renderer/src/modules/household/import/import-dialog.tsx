@@ -29,6 +29,7 @@ import { testIds } from '../../../app/test-ids.js';
 import {
   ActionButton,
   DetailList,
+  DividedSection,
   ErrorBanner,
   FieldGrid,
   RowCheckbox,
@@ -199,7 +200,7 @@ function hasNoChange(draft: ImportDraft): boolean {
 /**
  * @param draft - The draft.
  * @param through - How far the account's data runs after the import, or null with none.
- * @returns The line under the preview: what importing it leads to.
+ * @returns The line under the summary: what importing it leads to.
  */
 function outcomeText(draft: ImportDraft, through: LocalDate | null): string {
   if (hasNoChange(draft)) {
@@ -240,6 +241,9 @@ function DraftPreview(props: {
   const names = new Map(dialog.categories.map((category) => [category.id, category.name]));
   const account = dialog.accounts.find((candidate) => candidate.account.id === draft.accountId);
   const through = dataThroughAfter(draft, account?.coveredThrough ?? null);
+  // It says why Import is off, so then it stays outside the part that can be closed.
+  const isUnchanged = hasNoChange(draft);
+  const outcome = <SecondaryText>{outcomeText(draft, through)}</SecondaryText>;
   const hasMatches = draft.rows.some((row) => row.pendingMatch !== null);
   const shown = (columns: readonly VirtualColumn[]): readonly VirtualColumn[] =>
     hasMatches ? columns : columns.filter(({ key }) => !REPLACING_COLUMNS.has(key));
@@ -273,44 +277,49 @@ function DraftPreview(props: {
         />
       ))}
       <MissingPendingList missing={draft.missing} onChoose={dialog.onChooseClearing} />
-      <VirtualTable
-        label={IMPORT_TEXT.months}
-        columns={shown(MONTH_COLUMNS)}
-        rowCount={draft.months.length}
-        rowAt={(index) => {
-          const month = draft.months[index];
-          return { id: String(index), cells: month === undefined ? {} : monthTexts(month) };
-        }}
-        testId={testIds.importCsv.months}
-      />
-      <SecondaryText>
-        {newProfileOf(dialog.flow) === null ? IMPORT_TEXT.signHint : MAPPING_TEXT.signHint}
-      </SecondaryText>
-      <VirtualTable
-        label={IMPORT_TEXT.rows}
-        columns={shown(ROW_COLUMNS)}
-        rowCount={draft.rows.length}
-        rowAt={(index) => {
-          const row = draft.rows[index];
-          if (row === undefined) {
-            return { id: String(index), cells: {} };
-          }
-          const texts = rowTexts(row, names);
-          return {
-            id: String(row.line),
-            testId: testIds.importCsv.row(row.line),
-            muted: !row.isIncluded,
-            cells: {
-              ...texts,
-              status: <RowMarks marks={rowMarks(row)} />,
-              keep: canChoose(row) ? keepBox(row, texts.date) : null,
-              replace: row.isIncluded && canReplace(row) ? replaceBox(row, texts.date) : null,
-            },
-          };
-        }}
-        testId={testIds.importCsv.rows}
-      />
-      <SecondaryText>{outcomeText(draft, through)}</SecondaryText>
+      <DividedSection title={IMPORT_TEXT.summary} testId={testIds.importCsv.summary} collapsible>
+        <VirtualTable
+          label={IMPORT_TEXT.months}
+          columns={shown(MONTH_COLUMNS)}
+          rowCount={draft.months.length}
+          rowAt={(index) => {
+            const month = draft.months[index];
+            return { id: String(index), cells: month === undefined ? {} : monthTexts(month) };
+          }}
+          testId={testIds.importCsv.months}
+        />
+        {!isUnchanged && outcome}
+      </DividedSection>
+      <DividedSection title={IMPORT_TEXT.transactions} testId={testIds.importCsv.transactions}>
+        <SecondaryText>
+          {newProfileOf(dialog.flow) === null ? IMPORT_TEXT.signHint : MAPPING_TEXT.signHint}
+        </SecondaryText>
+        <VirtualTable
+          label={IMPORT_TEXT.rows}
+          columns={shown(ROW_COLUMNS)}
+          rowCount={draft.rows.length}
+          rowAt={(index) => {
+            const row = draft.rows[index];
+            if (row === undefined) {
+              return { id: String(index), cells: {} };
+            }
+            const texts = rowTexts(row, names);
+            return {
+              id: String(row.line),
+              testId: testIds.importCsv.row(row.line),
+              muted: !row.isIncluded,
+              cells: {
+                ...texts,
+                status: <RowMarks marks={rowMarks(row)} />,
+                keep: canChoose(row) ? keepBox(row, texts.date) : null,
+                replace: row.isIncluded && canReplace(row) ? replaceBox(row, texts.date) : null,
+              },
+            };
+          }}
+          testId={testIds.importCsv.rows}
+        />
+      </DividedSection>
+      {isUnchanged && outcome}
     </>
   );
 }

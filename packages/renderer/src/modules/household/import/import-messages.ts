@@ -139,6 +139,7 @@ export const IMPORT_TEXT = {
   onlyRelisted: (count: number): string =>
     `This file has no transaction to add. Importing it records that ${pendingOnes(count)} still pending.`,
   dataThrough: (date: string): string => `After this import the account has data through ${date}.`,
+  summary: 'Summary',
   months: 'What each month gets',
   columnMonth: 'Month',
   columnAdded: 'To add',
@@ -147,6 +148,7 @@ export const IMPORT_TEXT = {
   columnMoneyOut: 'Money out',
   columnDuplicates: 'Duplicates',
   columnSkipped: 'In a closed month',
+  transactions: 'Transactions in this file',
   rows: 'Rows of the file',
   columnDate: 'Date',
   columnDescription: 'Description',
@@ -174,7 +176,7 @@ export const IMPORT_TEXT = {
     ].join(' '),
   missing: 'Pending transactions to remove',
   missingNote:
-    'This file no longer has the pending transactions below. They were probably cancelled, so this import removes them. Untick one to keep it.',
+    'This file no longer has these, so they were probably cancelled. This import removes them. Untick one to keep it.',
   columnSeen: 'Last listed',
   columnClear: 'Remove',
   clearRow: (date: string, description: string, amount: string): string =>

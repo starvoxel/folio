@@ -172,6 +172,8 @@ export const testIds = {
     noAccounts: 'import-no-accounts',
     refused: 'import-refused',
     warning: (warning: string): string => `import-warning-${warning}`,
+    summary: 'import-summary',
+    transactions: 'import-transactions',
     months: 'import-months',
     rows: 'import-rows',
     row: (line: number): string => `import-row-${String(line)}`,
