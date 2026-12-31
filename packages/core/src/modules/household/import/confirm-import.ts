@@ -85,10 +85,12 @@ function replacementOf(row: DraftRow, fileHash: string): readonly PendingReplace
           id: pendingMatch.transactionId,
           date,
           description,
+          merchantCategory: row.merchantCategory,
           amount,
           source: { fileHash, line, raw },
           pending: isPending,
           suspicious,
+          category: row.suggestedCategory,
         },
       ];
 }
@@ -111,6 +113,7 @@ function transactionOf(
     accountId: draft.accountId,
     date: row.date,
     description: row.description,
+    merchantCategory: row.merchantCategory,
     amount: row.amount,
     source: { fileHash, line: row.line, raw: row.raw },
     pending: row.isPending,

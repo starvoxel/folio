@@ -34,8 +34,7 @@ export interface RuleLine {
   readonly profileId: string | null;
   readonly description: string;
   readonly amount: Money;
-  /** The cells of the provider's row by column name folded with `foldHeader`; empty when unknown. */
-  readonly fields: ReadonlyMap<string, string>;
+  readonly merchantCategory: string | null;
   readonly setBy: CategorySetBy;
 }
 
@@ -177,9 +176,9 @@ const CONDITION_TESTS: {
   [CONDITION_KIND.amount]: ({ min, max }) =>
     ok(({ amount }) => (min === null || amount >= min) && (max === null || amount <= max)),
   [CONDITION_KIND.account]: (condition) => ok((line) => line.accountId === condition.accountId),
-  [CONDITION_KIND.field]: (condition) => {
-    const [column, value] = [foldHeader(condition.column), foldHeader(condition.value)];
-    return ok(({ fields }) => foldHeader(fields.get(column) ?? '') === value);
+  [CONDITION_KIND.merchantCategory]: ({ category }) => {
+    const wanted = foldHeader(category);
+    return ok(({ merchantCategory }) => foldHeader(merchantCategory ?? '') === wanted);
   },
 };
 

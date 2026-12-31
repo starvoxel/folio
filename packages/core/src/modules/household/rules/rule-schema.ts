@@ -47,9 +47,8 @@ const conditionSchema: z.ZodType<RuleCondition> = z.discriminatedUnion('kind', [
     accountId: idSchema<'Account'>(),
   }),
   z.object({
-    kind: z.literal(CONDITION_KIND.field),
-    column: conditionText,
-    value: conditionText,
+    kind: z.literal(CONDITION_KIND.merchantCategory),
+    category: conditionText,
   }),
 ]);
 
@@ -87,9 +86,8 @@ function areDistinct(conditions: readonly RuleCondition[]): boolean {
  * @returns It with its text as the engine compares it, so two that differ only in case are one.
  */
 function asCompared(condition: RuleCondition): RuleCondition {
-  if (condition.kind === CONDITION_KIND.field) {
-    const { column, value } = condition;
-    return { ...condition, column: foldHeader(column), value: foldHeader(value) };
+  if (condition.kind === CONDITION_KIND.merchantCategory) {
+    return { ...condition, category: foldHeader(condition.category) };
   }
   return condition.kind === CONDITION_KIND.description && condition.match !== TEXT_MATCH.pattern
     ? { ...condition, text: foldHeader(condition.text) }

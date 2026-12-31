@@ -10,7 +10,7 @@
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RowMarks, VirtualTable } from './virtual-table.js';
+import { CellHint, RowMarks, VirtualTable } from './virtual-table.js';
 
 const ROW_COUNT = 10_000;
 const TABLE = 'rows';
@@ -63,6 +63,20 @@ describe('VirtualTable', () => {
       );
       screen.getByTestId(TABLE).focus();
       expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Rows' }));
+    });
+  });
+});
+
+describe('CellHint', () => {
+  describe('theTextOfACell', () => {
+    it('takesFocusAndIsDescribedByTheTooltip', async () => {
+      render(<CellHint text="Travel" tooltip="Rule: fuel" />);
+      const hint = screen.getByText('Travel');
+      expect(hint.tabIndex).toBe(0);
+      fireEvent.pointerEnter(hint);
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip.textContent).toBe('Rule: fuel');
+      expect(hint.getAttribute('aria-describedby')).toBe(tooltip.id);
     });
   });
 });

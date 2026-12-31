@@ -7,16 +7,16 @@
 // ------------------------------
 
 /**
- * Reads another budget file for its categories, without locking or changing it (S1.6), and reports
- * why it could not.
+ * Reads another budget file for its categories and rules, without locking or changing it (S1.6),
+ * and reports why it could not.
  */
 
 import {
-  categoriesFromFile,
+  setupFromFile,
   DECODE_FAILURE_CODE,
   err,
   ok,
-  type Category,
+  type CopiedSetup,
   type CopyOptions,
   type DecodeFailure,
   type Result,
@@ -30,25 +30,25 @@ export const COPY_FAILURE_KIND = {
   invalidFile: 'invalidFile',
 } as const;
 
-/** Why the categories of another file could not be copied. Nothing is changed in any case. */
+/** Why another file could not be copied from. Nothing is changed in any case. */
 export type CopyFailure =
   | { readonly kind: typeof COPY_FAILURE_KIND.notFound }
   | { readonly kind: typeof COPY_FAILURE_KIND.unreadable }
   | { readonly kind: typeof COPY_FAILURE_KIND.invalidFile; readonly failure: DecodeFailure };
 
 /**
- * Read another budget file and take its categories (S1.6). The file is only read: it is not locked
- * and not backed up, and nothing but its categories is kept.
+ * Read another budget file and take its categories and rules (S1.6). The file is only read: it is
+ * not locked and not backed up, and nothing else of it is kept.
  * @param store - Where files are read from.
  * @param file - The other file, chosen by the person.
  * @param options - The digest and the source of new ids.
- * @returns The categories with fresh ids, or why they could not be read.
+ * @returns What to copy, or why the file could not be read.
  */
-export async function copyCategoriesFromFile(
+export async function copySetupFromFile(
   store: Pick<FileStore, 'open'>,
   file: FileRef,
   options: CopyOptions,
-): Promise<Result<readonly Category[], CopyFailure>> {
+): Promise<Result<CopiedSetup, CopyFailure>> {
   let bytes: Uint8Array;
   try {
     bytes = (await store.open(file)).bytes;
@@ -60,7 +60,7 @@ export async function copyCategoriesFromFile(
           : COPY_FAILURE_KIND.unreadable,
     });
   }
-  const copied = await categoriesFromFile(bytes, options);
+  const copied = await setupFromFile(bytes, options);
   return copied.ok
     ? ok(copied.value)
     : err({ kind: COPY_FAILURE_KIND.invalidFile, failure: copied.error });
@@ -73,7 +73,7 @@ export interface CopyFailureMessage {
 }
 
 /**
- * Say why categories could not be copied. No message repeats anything from the file.
+ * Say why nothing could be copied. No message repeats anything from the file.
  * @param failure - The failure.
  * @returns The text.
  */
@@ -94,7 +94,7 @@ export function describeCopyFailure(failure: CopyFailure): CopyFailureMessage {
           }
         : {
             title: 'This file is damaged',
-            message: 'Folio cannot read it, so no categories were copied and nothing was changed.',
+            message: 'Folio cannot read it, so nothing was copied or changed.',
           };
     default:
       return assertNever(failure);

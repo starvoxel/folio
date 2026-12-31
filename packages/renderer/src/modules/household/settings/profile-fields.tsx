@@ -278,6 +278,12 @@ export function OtherFields(props: FieldsProps): ReactElement {
         />
         <ColumnSelect
           {...props}
+          field="merchantCategoryColumn"
+          label={PROFILE_TEXT.merchantCategoryColumn}
+          optional
+        />
+        <ColumnSelect
+          {...props}
           field="pendingColumn"
           label={PROFILE_TEXT.pendingColumn}
           optional

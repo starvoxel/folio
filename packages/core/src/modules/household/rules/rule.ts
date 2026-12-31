@@ -19,8 +19,8 @@ export const CONDITION_KIND = {
   description: 'description',
   amount: 'amount',
   account: 'account',
-  /** A column of the provider's file, such as a merchant category code. */
-  field: 'field',
+  /** The category the bank gives the merchant, as text or a code. */
+  merchantCategory: 'merchantCategory',
 } as const;
 
 /**
@@ -53,11 +53,7 @@ export type RuleCondition =
       readonly max: Money | null;
     }
   | { readonly kind: typeof CONDITION_KIND.account; readonly accountId: Id<'Account'> }
-  | {
-      readonly kind: typeof CONDITION_KIND.field;
-      readonly column: string;
-      readonly value: string;
-    };
+  | { readonly kind: typeof CONDITION_KIND.merchantCategory; readonly category: string };
 
 /** One of the values of `CONDITION_KIND`. */
 export type ConditionKind = RuleCondition['kind'];

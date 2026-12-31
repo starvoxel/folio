@@ -8,14 +8,23 @@
 
 import { describe, expect, it } from 'vitest';
 
+import ctfsCsv from '#tests/fixtures/csv/providers/ctfs.csv?raw';
 import eqBankCsv from '#tests/fixtures/csv/providers/eq-bank.csv?raw';
 import { SIGNED_CSV, SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
-import { inventedCategoryId, inventedRuleId } from '#tests/support/invented-rules.js';
+import { CATEGORIZED_BUDGET, CATEGORY } from '#tests/support/categorized-budget.js';
+import {
+  describedAs,
+  inventedCategoryId,
+  inventedRule,
+  inventedRuleId,
+} from '#tests/support/invented-rules.js';
 import { id } from '../../../domain/id.js';
 import { localDate, yearMonth } from '../../../domain/local-date.js';
 import { money } from '../../../domain/money.js';
 import { unwrapResult } from '../../../support/result.js';
 import { DEFAULT_PENDING_CLEAR_DAYS, DEFAULT_PENDING_DAYS } from '../household-preferences.js';
+import { runRules } from '../rules/rule-impact.js';
+import { CONDITION_KIND } from '../rules/rule.js';
 import { BUNDLED_PROFILES } from './bundled-profiles.js';
 import { readCsv } from './csv-reader.js';
 import { STAGING_FAILURE } from './import-failures.js';
@@ -109,6 +118,7 @@ function posted(date: string, description: string, cents: number): TransactionRo
     amount: money(cents),
     balance: null,
     currency: null,
+    merchantCategory: null,
   };
 }
 
@@ -122,6 +132,31 @@ const TRANSFER: TransferSuggestion = {
 };
 
 describe('stageImport', () => {
+  describe('aFileWithTheBanksCategories', () => {
+    it('keepsThemAndLetsRulesMatchThem', () => {
+      const profile = BUNDLED_PROFILES.find(({ id }) => id === 'ctfs') ?? SIGNED_PROFILE;
+      const rows = unwrapResult(readStatement(unwrapResult(readCsv(ctfsCsv)), profile));
+      const isFuel = { kind: CONDITION_KIND.merchantCategory, category: 'fuel' };
+      const rule = inventedRule(1, [isFuel], { categoryId: CATEGORY.travel });
+      const rules: ImportSeams['rules'] = {
+        suggestCategories: (each) =>
+          runRules({ ...CATEGORIZED_BUDGET, rules: [rule] }, each).matches,
+      };
+      const account = { id: ACCOUNT_ID, provider: profile.id, coveredThrough: null };
+      const seams = { ...NULL_SEAMS, rules };
+      const draft = unwrapResult(stageImport(input({ account, profile, rows, seams })));
+      expect(
+        draft.rows
+          .slice(0, 3)
+          .map((row) => [row.merchantCategory, row.suggestedCategory?.categoryId]),
+      ).toEqual([
+        ['Fuel', CATEGORY.travel],
+        ['Home stores', undefined],
+        ['Grocery', undefined],
+      ]);
+    });
+  });
+
   describe('twoMonthFile', () => {
     it('filesEachRowUnderItsOwnMonth', () => {
       const draft = unwrapResult(stageImport(input()));
@@ -275,7 +310,7 @@ describe('stageImport', () => {
   describe('seams', () => {
     it('carriesTheirSuggestions', () => {
       const seams: ImportSeams = {
-        rules: { suggestCategory: () => MATCH },
+        rules: { suggestCategories: (rows) => rows.map(() => MATCH) },
         transfers: { suggestTransfers: (rows) => rows.map(() => TRANSFER) },
       };
       const [row] = unwrapResult(stageImport(input({ seams }))).rows;
@@ -355,6 +390,7 @@ const HELD: HeldPending = {
   description: 'Corner Cafe',
   amount: money(-450),
   isSplit: false,
+  isUncategorized: false,
   seenOn: localDate('2026-12-31'),
   lockedMonth: null,
   pairLockedMonth: null,
@@ -451,6 +487,21 @@ describe('pendingTransactionsTheFileNoLongerHas', () => {
       const draft = settle([old], [earlier, tipped, newer]);
       expect(draft.missing).toEqual([]);
       expect(includeRow(draft, 3, false, NULL_SEAMS.transfers).missing).toEqual([]);
+    });
+  });
+});
+
+describe('rulesAndPendingRows', () => {
+  describe('aPendingRow', () => {
+    it('isGivenACategoryLikeAPostedOne', () => {
+      const rule = inventedRule(1, [describedAs('cafe')], { categoryId: CATEGORY.travel });
+      const rules: ImportSeams['rules'] = {
+        suggestCategories: (rows) =>
+          runRules({ ...CATEGORIZED_BUDGET, rules: [rule] }, rows).matches,
+      };
+      const draft = settle([], [pending(later)], { seams: { ...NULL_SEAMS, rules } });
+      const match = { ruleId: rule.id, categoryId: CATEGORY.travel };
+      expect(draft.rows.map((row) => row.suggestedCategory)).toEqual([match]);
     });
   });
 });

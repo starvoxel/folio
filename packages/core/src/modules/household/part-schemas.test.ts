@@ -74,9 +74,9 @@ describe('transactionLineSchema', () => {
   const transaction = inventedTransaction(0, account);
   const [line] = transaction.lines;
 
-  describe('aTransactionWrittenBeforeRulesAndNotes', () => {
-    it('hasNeither', () => {
-      const { note: _note, ...written } = transaction;
+  describe('aTransactionWrittenBeforeRulesNotesAndBankCategories', () => {
+    it('hasNoneOfThem', () => {
+      const { note: _note, merchantCategory: _merchantCategory, ...written } = transaction;
       const { ruleId: _ruleId, ...writtenLine } = { ...line };
       expect(transactionLineSchema.parse({ ...written, lines: [writtenLine] })).toEqual(
         transaction,

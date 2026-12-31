@@ -16,7 +16,7 @@ key_files:
   - packages/core/src/modules/household/category.ts
   - packages/core/src/modules/household/category-templates.ts
   - packages/core/src/modules/household/category-usage.ts
-  - packages/core/src/modules/household/copy-categories.ts
+  - packages/core/src/modules/household/copy-setup.ts
   - packages/core/src/modules/household/transaction.ts
   - packages/core/src/modules/household/transaction-commands.ts
   - packages/core/src/modules/household/pending-commands.ts
@@ -79,7 +79,7 @@ An `Observation` is a dated value of an account or a net worth entry, true at th
 
 ## Transactions
 
-A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
+A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). When its bank gives the merchant a category or code, it keeps that text for rules to match (C1.4). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
 
 ```mermaid
 stateDiagram-v2
@@ -114,7 +114,7 @@ stateDiagram-v2
 ```
 
 - **Counts** in spending and income like any other. It is left out of the account's balance and covered-through date, because the bank's balance leaves it out and it can still change.
-- **Replacing** keeps the id, categories, note, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
+- **Replacing** keeps the id, categories (one with none takes the category of the rule that fits the row), note, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description, the bank's own category and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
 - **Clearing** (I1.28): each pending transaction keeps the day of the import that last listed it. [Staging](09_01_core_model_and_rules.md) says when a file that no longer has it removes it; no time limit does without an import. An import that finds nothing new can still be confirmed, to move that day on.
 - **Unresolved** (I1.27) is worked out, never stored: the account's data runs more than the waiting time (10 days by default) past the transaction's date. The account's page lists the pending ones and offers both commands.
 - **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. The same holds for a split's line in a dismissed pair, because the new amount may remove that line and the decision with it. Removing one, by hand or by an import, also removes the transfer decisions that name it, so it touches their months.
@@ -191,4 +191,4 @@ Unarchiving brings back the one category, and the main category above it if that
 
 - The two starter sets, Simple and Detailed household, are bundled data that get fresh ids; Income keeps its fixed one.
 - Applying a set replaces every category, so it is refused once a line or a rule uses one. Setup lets the person switch categories off or edit them first.
-- Copying from another file takes only its categories that are not archived, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).
+- Copying from another file takes its categories that are not archived, its rules and its own provider profiles; categories and rules get fresh ids. A rule that names an account stays behind, and so does any rule or profile the new budget would refuse, such as a profile with a built-in one's name. Accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else.

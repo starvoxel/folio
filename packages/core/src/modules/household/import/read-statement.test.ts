@@ -33,6 +33,22 @@ function readSigned(rows: readonly string[], profile: ProviderProfile = SIGNED_P
 }
 
 describe('readStatement', () => {
+  describe('aBankCategoryColumn', () => {
+    it('isReadAndIsNullWhenEmpty', () => {
+      const columns = { ...SIGNED_PROFILE.columns, merchantCategory: 'Category' };
+      const lines = [
+        `${HEADER},Category`,
+        '2026-01-02,Corner Cafe,Card 1,-4.50,Posted, Fast  food ',
+        '2026-01-03,Corner Cafe,Card 1,-4.50,Posted,',
+      ];
+      const table = unwrapResult(readCsv(lines.join('\n')));
+      expect(unwrapResult(readStatement(table, { ...SIGNED_PROFILE, columns }))).toMatchObject([
+        { merchantCategory: 'Fast  food' },
+        { merchantCategory: null },
+      ]);
+    });
+  });
+
   describe('signedFile', () => {
     it('readsPostedRowsWithMoneyInPositive', () => {
       const result = readStatement(unwrapResult(readCsv(SIGNED_CSV)), SIGNED_PROFILE);
@@ -46,6 +62,7 @@ describe('readStatement', () => {
           amount: -450,
           balance: null,
           currency: null,
+          merchantCategory: null,
         },
         {
           kind: STATEMENT_ROW_KIND.posted,
@@ -56,6 +73,7 @@ describe('readStatement', () => {
           amount: 120000,
           balance: null,
           currency: null,
+          merchantCategory: null,
         },
       ]);
     });
@@ -68,6 +86,7 @@ describe('readStatement', () => {
         raw: '2026-01-04,Bookshop,,-12.00,Pending',
         date: '2026-01-04',
         description: 'Bookshop',
+        merchantCategory: null,
         amount: -1200,
         balance: null,
         currency: null,

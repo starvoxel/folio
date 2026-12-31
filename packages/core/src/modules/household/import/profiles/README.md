@@ -4,6 +4,8 @@ A provider profile tells Folio how to read one bank's CSV export: how to recogni
 
 The schema that checks every profile is `providerProfileSchema` in [`provider-profile.ts`](../provider-profile.ts). If this page and the schema disagree, the schema is right.
 
+When a file has something useful that no field below covers, such as a merchant's city, don't join it into the description. Consider a new field on the transaction, which every bank's profile can then use and rules can match. That does need code: `Transaction`, the profile's `columns` and a rule condition; `merchantCategory` shows each place.
+
 ## Template
 
 Copy this, then change each value. Remove the optional fields you don't need.
@@ -15,7 +17,7 @@ Copy this, then change each value. Remove the optional fields you don't need.
   "name": "My Bank",
   "layout": {
     "kind": "header",
-    "headers": ["Date", "Description", "Amount", "Balance", "Status"],
+    "headers": ["Date", "Description", "Amount", "Balance", "Currency", "Category", "Status"],
     "firstLineMarker": "Account activity"
   },
   "columns": {
@@ -23,7 +25,8 @@ Copy this, then change each value. Remove the optional fields you don't need.
     "description": ["Description"],
     "amount": { "kind": "signed", "column": "Amount", "moneyOut": "negative" },
     "balance": "Balance",
-    "currency": "Currency"
+    "currency": "Currency",
+    "merchantCategory": "Category"
   },
   "pending": { "column": "Status", "values": ["Pending"] }
 }
@@ -55,13 +58,14 @@ Column names are matched ignoring case and extra spaces everywhere in a profile.
 
 ### Columns
 
-| Field         | Required | Meaning                                                                                                                                                                           |
-| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `date`        | Yes      | Either one column and its format, `{ "column": "Date", "format": "MM/DD/YYYY" }`, or a column each for the parts, `{ "year": "Year", "month": "Month", "day": "Day" }`.           |
-| `description` | Yes      | A list of one or more columns. Their non-empty values are joined with a space.                                                                                                    |
-| `amount`      | Yes      | Either `{ "kind": "signed", "column": "Amount", "moneyOut": "negative" }`, or `{ "kind": "debitCredit", "debit": "Withdrawals", "credit": "Deposits" }`. See [Amounts](#amounts). |
-| `balance`     | No       | The column with the running balance after each row.                                                                                                                               |
-| `currency`    | No       | The column with each row's currency code.                                                                                                                                         |
+| Field              | Required | Meaning                                                                                                                                                                           |
+| ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`             | Yes      | Either one column and its format, `{ "column": "Date", "format": "MM/DD/YYYY" }`, or a column each for the parts, `{ "year": "Year", "month": "Month", "day": "Day" }`.           |
+| `description`      | Yes      | A list of one or more columns. Their non-empty values are joined with a space.                                                                                                    |
+| `amount`           | Yes      | Either `{ "kind": "signed", "column": "Amount", "moneyOut": "negative" }`, or `{ "kind": "debitCredit", "debit": "Withdrawals", "credit": "Deposits" }`. See [Amounts](#amounts). |
+| `balance`          | No       | The column with the running balance after each row.                                                                                                                               |
+| `currency`         | No       | The column with each row's currency code.                                                                                                                                         |
+| `merchantCategory` | No       | The column with the category or code the bank gives the merchant. Rules can match it.                                                                                             |
 
 ### Date formats
 

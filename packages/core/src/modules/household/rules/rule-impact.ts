@@ -7,8 +7,8 @@
 // ------------------------------
 
 /**
- * Which past lines a change of the rules recategorizes (C1.8, C1.9). The command and its preview
- * both use it, so they cannot disagree.
+ * Runs a budget's rules: on the rows of an import (I1.14), and on past lines when the rules change
+ * (C1.8, C1.9). The command and its preview use the same function, so they cannot disagree.
  */
 
 import type { BudgetModel } from '../../../budget/model.js';
@@ -17,6 +17,7 @@ import type { YearMonth } from '../../../domain/local-date.js';
 import type { Category } from '../category.js';
 import { profilesOf } from '../import/bundled-profiles.js';
 import { profileOfProvider } from '../import/import-account.js';
+import type { RuleRow } from '../import/import-seams.js';
 import { recategorizeOpenLines, type RecategorizedLine } from '../recategorize.js';
 import {
   CATEGORY_SET_BY,
@@ -38,6 +39,44 @@ import type { Rule } from './rule.js';
 export function engineFor(rules: readonly Rule[], categories: readonly Category[]): RuleEngine {
   const usable = new Set(categories.filter((each) => !each.isArchived).map((each) => each.id));
   return createRuleEngine(rules.filter((rule) => usable.has(rule.categoryId)));
+}
+
+/** What the rules say about the rows of an import. */
+export interface RulesRun {
+  /** The rule that fits each row, in their order; null where none does. */
+  readonly matches: readonly (RuleMatch | null)[];
+  /** Rules with a pattern that some description was too long for, for the log. */
+  readonly limited: readonly Id<'Rule'>[];
+  /** Rules whose pattern cannot be used, which only a file from elsewhere can hold, for the log. */
+  readonly unusable: readonly Id<'Rule'>[];
+}
+
+/**
+ * Suggest a category for each row of an import (C1.5, I1.14).
+ * @param model - The budget.
+ * @param rows - The rows.
+ * @returns The rule that fits each, and what the log needs.
+ */
+export function runRules(
+  model: Pick<BudgetModel, 'rules' | 'categories'>,
+  rows: readonly RuleRow[],
+): RulesRun {
+  const engine = engineFor(model.rules, model.categories);
+  const outcomes = rows.map(({ accountId, profileId, description, amount, merchantCategory }) =>
+    engine.evaluate({
+      accountId,
+      profileId,
+      description,
+      amount,
+      merchantCategory,
+      setBy: CATEGORY_SET_BY.none,
+    }),
+  );
+  return {
+    matches: outcomes.map((outcome) => outcome.match),
+    limited: [...new Set(outcomes.flatMap((outcome) => outcome.limited))],
+    unusable: engine.unusable.map((rule) => rule.ruleId),
+  };
 }
 
 /** What a change of the rules does to past lines. */
@@ -120,9 +159,9 @@ function ruleLineOf(
   transaction: Transaction,
   profileId: string | null,
 ): RuleLine {
-  const { accountId, description } = transaction;
+  const { accountId, description, merchantCategory } = transaction;
   const { amount, setBy } = line;
-  return { accountId, profileId, description, amount, fields: new Map(), setBy };
+  return { accountId, profileId, description, amount, merchantCategory, setBy };
 }
 
 /**

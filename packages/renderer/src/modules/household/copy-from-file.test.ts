@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { createBudget, encodeFolio, fixedClock, localDate } from '@folio/core';
 import { createHostFileStore, createMockHost, type FileRef } from '@folio/host-api';
 
-import { copyCategoriesFromFile, describeCopyFailure } from './copy-from-file.js';
+import { copySetupFromFile, describeCopyFailure } from './copy-from-file.js';
 import { webDigest } from '../../session/web-digest.js';
 import { DECODE_FAILURE_CODE } from '@folio/core';
 import { COPY_FAILURE_KIND } from './copy-from-file.js';
@@ -26,18 +26,20 @@ function counter(): () => string {
   return () => `dddddddd-0000-4000-8000-${String((n += 1)).padStart(12, '0')}`;
 }
 
-describe('copyCategoriesFromFile', () => {
+describe('copySetupFromFile', () => {
   describe('aValidFile', () => {
     it('givesItsCategoriesAndLocksNothing', async () => {
       const bytes = await encodeFolio(createBudget('Source', fixedClock(localDate('2026-01-01'))), {
         digest: webDigest,
       });
       const host = createMockHost({ files: { [source.path]: bytes } });
-      const copied = await copyCategoriesFromFile(createHostFileStore(host), source, {
+      const copied = await copySetupFromFile(createHostFileStore(host), source, {
         digest: webDigest,
         ids: counter(),
       });
-      expect(copied.ok && copied.value.map((category) => category.name)).toEqual(['Income']);
+      expect(copied.ok && copied.value.categories.map((category) => category.name)).toEqual([
+        'Income',
+      ]);
       expect(host.controls.heldLocks).toEqual([]);
       expect(host.controls.backups).toEqual([]);
     });
@@ -45,7 +47,7 @@ describe('copyCategoriesFromFile', () => {
 
   describe('aMissingFile', () => {
     it('failsWithNotFound', async () => {
-      const copied = await copyCategoriesFromFile(createHostFileStore(createMockHost()), source, {
+      const copied = await copySetupFromFile(createHostFileStore(createMockHost()), source, {
         digest: webDigest,
         ids: counter(),
       });
@@ -56,7 +58,7 @@ describe('copyCategoriesFromFile', () => {
   describe('aDamagedFile', () => {
     it('failsWithInvalidFile', async () => {
       const host = createMockHost({ files: { [source.path]: new Uint8Array([1, 2, 3]) } });
-      const copied = await copyCategoriesFromFile(createHostFileStore(host), source, {
+      const copied = await copySetupFromFile(createHostFileStore(host), source, {
         digest: webDigest,
         ids: counter(),
       });

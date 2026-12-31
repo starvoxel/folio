@@ -51,6 +51,8 @@ export interface TransactionRow {
   /** Null for a pending row: the bank's balance leaves it out. */
   readonly balance: Money | null;
   readonly currency: string | null;
+  /** The bank's own category for the merchant, as written in the file. */
+  readonly merchantCategory: string | null;
 }
 
 /** A pending row whose date or amount cannot be read, which banks often leave out until it posts. */
@@ -149,7 +151,8 @@ function readRow(
     .map((name) => cell(name).trim())
     .filter((text) => text !== '')
     .join(' ');
-  const currency = columns.currency === undefined ? '' : cell(columns.currency).trim();
+  const optionalText = (name: string | undefined): string | null =>
+    (name === undefined ? '' : cell(name).trim()) || null;
   return ok({
     kind: isPending ? STATEMENT_ROW_KIND.pending : STATEMENT_ROW_KIND.posted,
     line,
@@ -158,7 +161,8 @@ function readRow(
     description,
     amount: amount.value,
     balance: balance.value,
-    currency: currency === '' ? null : currency,
+    currency: optionalText(columns.currency),
+    merchantCategory: optionalText(columns.merchantCategory),
   });
 }
 

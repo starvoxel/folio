@@ -13,9 +13,11 @@ import {
   fixedClock,
   localDate,
   PREFERENCE_COMMAND,
+  RULE_COMMAND,
   STAGING_FAILURE_MESSAGES,
   type BudgetModel,
   type Clock,
+  type Command,
   type Id,
   HOUSEHOLD_MODULE,
 } from '@folio/core';
@@ -43,6 +45,8 @@ import {
   IMPORT_ACCOUNT,
   IMPORT_ACCOUNT_COMMANDS,
 } from '#tests/support/import-budget.js';
+import { describedAs, inventedCategoryId, inventedRuleId } from '#tests/support/invented-rules.js';
+import { rulesCommands } from '#tests/support/rules-budget.js';
 import { AppServicesProvider } from '../../../app/app-services.js';
 import {
   closeImport,
@@ -116,20 +120,17 @@ function handTimer(): { readonly timing: SaveTimingDeps; readonly pass: (ms: num
 }
 
 /**
- * Show the launcher over a budget with the three accounts of the import budget.
+ * Show the launcher over a budget, by default with the three accounts of the import budget.
+ * @param commands - What fills the budget.
  * @returns The host, the app state and the open budget, with the dialog closed.
  */
-async function openBudget(): Promise<Opened> {
+async function openBudget(commands = IMPORT_ACCOUNT_COMMANDS): Promise<Opened> {
   const host = createMockHost();
   const store = createAppStore(clock);
   const timer = handTimer();
   const documents = createDocumentController(createHostSession(host), [], timer.timing);
   host.controls.queueSaveDialog(BUDGET_FILE);
-  const made = await documents.createBudget(
-    'Household 2027',
-    [HOUSEHOLD_MODULE],
-    IMPORT_ACCOUNT_COMMANDS,
-  );
+  const made = await documents.createBudget('Household 2027', [HOUSEHOLD_MODULE], commands);
   expect(made.ok).toBe(true);
   store.setState((state) => showOpenFile(state, BUDGET_FILE.name));
   // Strict, as the app mounts it, so an updater that is not pure runs twice.
@@ -302,6 +303,20 @@ describe('ImportLauncher', () => {
     });
   });
 
+  describe('aBudgetWithRules', () => {
+    it('showsEachSuggestedCategoryWithTheRuleBehindIt', async () => {
+      drop(await openBudget(rulesCommands()), [[BANK_FILE, eqBankCsv]]);
+      const rows = within(await screen.findByTestId(ids.rows)).getAllByRole('row');
+      const rowOf = (description: string): HTMLElement | undefined =>
+        rows.find((row) => row.textContent.includes(description));
+      expect(rowOf('Example Broker')?.textContent).toContain(IMPORT_TEXT.uncategorized);
+      const pay = within(rowOf('Direct deposit') ?? document.body).getByText('Pay');
+      fireEvent.pointerEnter(pay);
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip.textContent).toBe(IMPORT_TEXT.chosenByRule('“direct deposit”'));
+    });
+  });
+
   describe('importing', () => {
     it('addsTheRowsAndSaysHowMany', async () => {
       const opened = await openDialog();
@@ -411,6 +426,32 @@ describe('ImportLauncher', () => {
         [-10_000, true],
         [120_000, false],
       ]);
+    });
+
+    it('namesARuleOnlyForARowThatTakesItsCategory', async () => {
+      const opened = await previewPosted();
+      const rule: Command = {
+        kind: RULE_COMMAND.addRule,
+        id: inventedRuleId(90),
+        profileId: null,
+        conditions: [describedAs('corner cafe')],
+        categoryId: inventedCategoryId(1),
+      };
+      act(() => {
+        [...rulesCommands().slice(1), rule].forEach((command) => {
+          expect(opened.documents.current?.dispatch(command).ok).toBe(true);
+        });
+      });
+      fireEvent.click(screen.getByTestId(`${ids.dialog}-back`));
+      await chooseFile(opened, postedCsv);
+      const categoryCell = (): HTMLElement =>
+        within(screen.getByTestId(ids.row(3))).getAllByRole('cell')[3] ?? document.body;
+      expect(categoryCell().textContent).toBe(IMPORT_TEXT.keepsCategory);
+      expect(within(categoryCell()).queryByRole('note')).toBeNull();
+      fireEvent.click(screen.getByTestId(ids.replace(3)));
+      fireEvent.pointerEnter(within(categoryCell()).getByRole('note'));
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip.textContent).toBe(IMPORT_TEXT.chosenByRule('“corner cafe”'));
     });
 
     it('logsOnlyCounts', async () => {
