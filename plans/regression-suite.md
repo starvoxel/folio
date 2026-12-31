@@ -137,7 +137,7 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 
 ## Risks
 
-- The stored files are on another branch, so a force-push or a deleted branch would lose them. Mitigation: a ruleset on `folio-versions` that blocks both, and the branch listed in `CLEANUP_PROTECTED_BRANCHES`, so the scheduled branch cleanup leaves it alone. Jeremy sets both when milestone 7 starts, because agents do not change repository settings.
+- The stored files are on another branch, so a force-push or a deleted branch would lose them. Mitigation: a ruleset on `folio-versions` that blocks both, and the branch added to `CLEANUP_PROTECTED_BRANCHES`, beside `docs`, so the scheduled branch cleanup leaves it alone. Jeremy sets both when milestone 7 starts, because agents do not change repository settings.
 - A required check that flakes blocks every Dependabot pull request. Mitigation: keep it out of the required set until it has run clean for two weeks.
 - macOS and Windows runners have no GPU and a small display, so baselines come from a configuration unlike a real desktop. Mitigation: treat screenshots as regression guards between runs on the same runner image, not as proof of how the app looks on a user's machine; a runner-image update may require a baseline refresh.
 
