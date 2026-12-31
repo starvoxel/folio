@@ -24,6 +24,8 @@ import {
   type HouseholdAccount,
   type TransferTreatment,
 } from './household-account.js';
+import { removeRules } from './rules/remove-rules.js';
+import { CONDITION_KIND } from './rules/rule.js';
 import { hasTransactions } from './transaction.js';
 
 /** Why the module refuses an account command. */
@@ -52,8 +54,11 @@ export const HOUSEHOLD_ACCOUNTS: AccountParticipant = {
   edit: (model, account, { household }) => planEdit(model, account, household),
   remove: (model, id) => {
     const held = settingsOf(model, id);
+    const rules = removeRules(model, ({ conditions }) =>
+      conditions.some((each) => each.kind === CONDITION_KIND.account && each.accountId === id),
+    );
     return held === null
-      ? []
+      ? rules
       : [
           {
             kind: HOUSEHOLD_CHANGE.householdAccount,
@@ -61,6 +66,7 @@ export const HOUSEHOLD_ACCOUNTS: AccountParticipant = {
             before: held,
             after: null,
           },
+          ...rules,
         ];
   },
 };

@@ -21,6 +21,7 @@ import {
 import { ZERO_MONEY, addMoney, type Money } from '../../../domain/money.js';
 import { lockedAmong } from '../../../commands/lock-guard.js';
 import { err, ok, type Result } from '../../../support/result.js';
+import type { RuleMatch } from '../transaction.js';
 import { STAGING_FAILURE, type StagingFailure } from './import-failures.js';
 import type { ImportSeams, SeamRow, TransfersSeam, TransferSuggestion } from './import-seams.js';
 import { merchantKey } from './merchant-key.js';
@@ -86,7 +87,7 @@ export interface DraftRow extends Omit<PostedRow, 'kind'> {
   /** Whether confirming adds the row: not a duplicate and not locked, until the person changes it. */
   readonly isIncluded: boolean;
   readonly suspicious: readonly SuspiciousCode[];
-  readonly suggestedCategory: Id<'Category'> | null;
+  readonly suggestedCategory: RuleMatch | null;
   readonly transferSuggestion: TransferSuggestion | null;
 }
 
