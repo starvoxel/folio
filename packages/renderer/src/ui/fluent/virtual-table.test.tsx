@@ -7,7 +7,7 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RowMarks, VirtualTable } from './virtual-table.js';
@@ -73,6 +73,19 @@ describe('RowMarks', () => {
       render(<RowMarks marks={[{ label: 'Check this', tone: 'warning', detail: 'Unusual' }]} />);
       expect(screen.getByText('Check this')).toBeDefined();
       expect(screen.getByText('Unusual')).toBeDefined();
+    });
+  });
+
+  describe('aMarkWithATooltip', () => {
+    it('takesFocusAndIsDescribedByIt', async () => {
+      render(<RowMarks marks={[{ label: 'Replaces', tone: 'plain', tooltip: 'The old one' }]} />);
+      const mark = screen.getByRole('note');
+      expect(mark.tabIndex).toBe(0);
+      // Fluent shows it on focus only after a key press, which the end-to-end test covers.
+      fireEvent.pointerEnter(mark);
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip.textContent).toBe('The old one');
+      expect(mark.getAttribute('aria-describedby')).toBe(tooltip.id);
     });
   });
 });

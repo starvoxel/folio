@@ -70,6 +70,8 @@ export interface TextFieldProps {
   readonly width?: 'full' | 'short';
   /** Put focus in the box when it appears, as when a button opened the form it belongs to. */
   readonly autoFocus?: boolean;
+  /** Grey it out, when another choice on the form makes it do nothing. */
+  readonly disabled?: boolean;
 }
 
 /** The line under a field, as Fluent's `Field` takes it. */
@@ -111,6 +113,7 @@ export function TextField(props: TextFieldProps): ReactElement {
       <Input
         value={props.value}
         inputMode={props.inputMode ?? 'text'}
+        disabled={props.disabled ?? false}
         autoFocus={props.autoFocus ?? false}
         onChange={(_event, data) => {
           props.onChange(data.value);

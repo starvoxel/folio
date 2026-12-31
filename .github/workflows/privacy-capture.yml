@@ -9,6 +9,9 @@ on:
   pull_request:
     paths:
       - apps/desktop/package.json
+      - apps/desktop/scripts/package.mjs
+      - apps/desktop/src/main/app-origin.ts
+      - apps/desktop/src/main/csp.ts
       - apps/desktop/src/main/hardening.ts
       - apps/desktop/src/main/window.ts
       - apps/desktop/src/main/protocol.ts

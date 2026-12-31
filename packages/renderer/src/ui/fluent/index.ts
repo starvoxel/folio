@@ -31,7 +31,11 @@ export {
   CollapsedSection,
   DetailList,
   ErrorBanner,
+  DividedSection,
   WarningBanner,
+  WarningPanel,
+  type DividedSectionProps,
+  type WarningPanelProps,
   type CollapsedSectionProps,
   type DetailItem,
 } from './details.js';

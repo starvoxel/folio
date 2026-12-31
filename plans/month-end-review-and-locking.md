@@ -40,7 +40,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ### 2. The checklist
 
-- Does: the pure checklist with every item of M1.5, the coverage tolerance of M1.15 (warn within N days, block beyond), earlier months closed (M1.17), and archived-account handling (S1.14).
+- Does: the pure checklist with every item of M1.5, the coverage tolerance of M1.15 (warn within N days, block beyond), earlier months closed (M1.17), and archived-account handling (S1.14). Once [CSV import](csv-import.md) milestone 8 is built, also a warn-and-confirm item for the month's pending transactions, with their count.
 - Acceptance criteria: each item has a met, a warn (where it exists) and a blocked case; an account archived during the month is excluded for that month; closing out of order is blocked and says why; net worth items appear only when the net worth module is on, and are absent otherwise.
 - Verified by: unit tests on fixtures.
 
@@ -58,7 +58,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ### 5. The review queue
 
-- Does: the queue with its five groups and thresholds (the defaults in Decisions, adjustable in Settings), item actions, dismissing a suspicious flag or marking its transaction as fraud with a note (I1.22, with the commands import built), the full pass (M1.2), "Mark all as checked", and continue to close.
+- Does: the queue with its five groups and thresholds (the defaults in Decisions, adjustable in Settings), item actions, dismissing a suspicious flag or marking its transaction as fraud with a note (I1.22, with the commands import built), the full pass (M1.2), "Mark all as checked", and continue to close. A sixth group holds unresolved pending transactions, whose actions are the remove and keep commands of [CSV import](csv-import.md) milestone 8.
 - Acceptance criteria: each group has a tripping and a non-tripping case; resolving removes an item and sending it back returns it when fixed; changing a threshold changes the next queue and no closed month; a dismissed flag leaves the queue; fraud cannot be marked without a note, and a marked transaction leaves the queue and the month's totals; the queue is operable by keyboard with accessible names.
 - Verified by: unit tests, component tests, an end-to-end scenario.
 

@@ -13,7 +13,11 @@
  */
 
 import {
+  clearMissing,
   includeRow,
+  replaceWithRow,
+  ROW_FATE,
+  rowFate,
   type CommandFailure,
   type CsvTable,
   type Id,
@@ -25,7 +29,7 @@ import {
   type StagingFailure,
   type TransfersSeam,
 } from '@folio/core';
-import type { FileRef } from '@folio/host-api';
+import type { FileRef, PendingImportLog } from '@folio/host-api';
 
 import type { ProfileForm, ProfileProblems } from '../settings/profile-form.js';
 
@@ -111,6 +115,10 @@ export type ImportFlow =
       readonly kind: typeof IMPORT_FLOW_KIND.done;
       readonly accountId: Id<'Account'>;
       readonly added: number;
+      /** Pending transactions the import replaced with their later version. */
+      readonly replaced: number;
+      /** Pending transactions the import removed, since the file no longer had them. */
+      readonly cleared: number;
     };
 
 /** The step the dialog opens on. */
@@ -189,6 +197,47 @@ export function chooseRow(
 }
 
 /**
+ * Let one row take the place of the pending transaction it matches, or be added beside it (I1.26).
+ * @param flow - The current step.
+ * @param line - The row's line in the file.
+ * @param isReplacing - True to replace.
+ * @param transfers - Suggests transfers for the rows as now chosen.
+ * @returns The preview with the choice; the same step when there is no draft.
+ */
+export function chooseReplacing(
+  flow: ImportFlow,
+  line: number,
+  isReplacing: boolean,
+  transfers: TransfersSeam,
+): ImportFlow {
+  const draft = draftOf(flow);
+  return flow.kind !== IMPORT_FLOW_KIND.preview || draft === null
+    ? flow
+    : {
+        ...flow,
+        staged: { ok: true, value: replaceWithRow(draft, line, isReplacing, transfers) },
+      };
+}
+
+/**
+ * Clear a pending transaction the file no longer has, or keep it (I1.28).
+ * @param flow - The current step.
+ * @param id - The pending transaction.
+ * @param isCleared - True to remove it with the import.
+ * @returns The preview with the choice; the same step when there is no draft.
+ */
+export function chooseClearing(
+  flow: ImportFlow,
+  id: Id<'Transaction'>,
+  isCleared: boolean,
+): ImportFlow {
+  const draft = draftOf(flow);
+  return flow.kind !== IMPORT_FLOW_KIND.preview || draft === null
+    ? flow
+    : { ...flow, staged: { ok: true, value: clearMissing(draft, id, isCleared) } };
+}
+
+/**
  * Show what became of the import: the last step, or the preview again with the refusal.
  * @param flow - The current step.
  * @param refused - Why the import was refused, or null when it was made.
@@ -200,7 +249,13 @@ export function settleImport(flow: ImportFlow, refused: CommandFailure | null): 
     return flow;
   }
   return refused === null
-    ? { kind: IMPORT_FLOW_KIND.done, accountId: draft.accountId, added: addedCount(draft) }
+    ? {
+        kind: IMPORT_FLOW_KIND.done,
+        accountId: draft.accountId,
+        added: addedCount(draft),
+        replaced: replacedCount(draft),
+        cleared: clearedCount(draft),
+      }
     : { ...flow, refused };
 }
 
@@ -220,6 +275,39 @@ export function draftOf(flow: ImportFlow): ImportDraft | null {
  */
 export function addedCount(draft: ImportDraft): number {
   return draft.months.reduce((sum, month) => sum + month.added, 0);
+}
+
+/**
+ * @param draft - A draft.
+ * @returns How many pending transactions confirming it replaces.
+ */
+export function replacedCount(draft: ImportDraft): number {
+  return draft.months.reduce((sum, month) => sum + month.replaced, 0);
+}
+
+/**
+ * @param draft - A draft.
+ * @returns How many pending transactions confirming it clears.
+ */
+export function clearedCount(draft: ImportDraft): number {
+  return draft.missing.filter((held) => held.isCleared).length;
+}
+
+/**
+ * @param draft - A draft that was imported.
+ * @returns What the log says of its pending transactions, or null when it had none.
+ */
+export function pendingLogOf(draft: ImportDraft): PendingImportLog | null {
+  const pending = draft.rows.filter((row) => row.isPending);
+  const added = pending.filter((row) => rowFate(row) === ROW_FATE.add).length;
+  const skipped = pending.filter((row) => rowFate(row) === ROW_FATE.skip && !row.isDuplicate);
+  const log = {
+    added,
+    replaced: replacedCount(draft),
+    cleared: clearedCount(draft),
+    leftOut: draft.pendingUnread + skipped.length,
+  };
+  return Object.values(log).some((count) => count > 0) ? log : null;
 }
 
 /**

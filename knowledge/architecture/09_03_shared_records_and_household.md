@@ -19,6 +19,11 @@ key_files:
   - packages/core/src/modules/household/copy-setup.ts
   - packages/core/src/modules/household/transaction.ts
   - packages/core/src/modules/household/transaction-commands.ts
+  - packages/core/src/modules/household/pending-commands.ts
+  - packages/core/src/modules/household/pending-transactions.ts
+  - packages/core/src/modules/household/starting-balance.ts
+  - packages/renderer/src/modules/household/import/missing-pending-list.tsx
+  - packages/renderer/src/modules/household/import/pending-list.tsx
   - packages/core/src/modules/household/category-commands.ts
   - packages/core/src/modules/household/line-commands.ts
   - packages/core/src/modules/household/recategorize.ts
@@ -95,6 +100,25 @@ An account with transactions cannot be deleted or change type.
 
 A person can set a line's category, split a transaction and write a note on it (C1.11, C1.13, C1.16). A split replaces all the lines, which must add up to the amount, and one line undoes it. A line that names a rule since deleted keeps its category.
 
+## Pending transactions
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Pending: imported
+  Pending --> Pending: a newer file still has it
+  Pending --> Posted: a later file has the posted row (I1.26)
+  Pending --> Posted: keepPending
+  Pending --> [*]: removePending
+  Pending --> [*]: a later file no longer has it (I1.28)
+```
+
+- **Counts** in spending and income like any other. It is left out of the account's balance and covered-through date, because the bank's balance leaves it out and it can still change.
+- **Replacing** keeps the id, categories, note, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description, the bank's own category and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
+- **Clearing** (I1.28): each pending transaction keeps the day of the import that last listed it. [Staging](09_01_core_model_and_rules.md) says when a file that no longer has it removes it; no time limit does without an import. An import that finds nothing new can still be confirmed, to move that day on.
+- **Unresolved** (I1.27) is worked out, never stored: the account's data runs more than the waiting time (10 days by default) past the transaction's date. The account's page lists the pending ones and offers both commands.
+- **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. The same holds for a split's line in a dismissed pair, because the new amount may remove that line and the decision with it. Removing one, by hand or by an import, also removes the transfer decisions that name it, so it touches their months.
+
 ## Transfers
 
 Only decisions are stored. Suggestions are worked out each time, so a new window or another import needs no migration.
@@ -143,9 +167,9 @@ flowchart TD
 
 On one date the person's word beats a file, which beats the starting balance.
 
-The starting balance (S1.5) has no date until the first import is confirmed, which sets it to the day before the earliest imported row. Until then it can be entered, changed or skipped. A credit card is entered as an amount owed, typed positive, and stored negative.
+The starting balance (S1.5) has no date until the first import is confirmed, which sets it to the day before the earliest posted row. Keeping a pending transaction as posted does the same. Until then it can be entered, changed or skipped. A credit card is entered as an amount owed, typed positive, and stored negative.
 
-The covered-through date (I1.12) is the account's latest transaction, so an import or its undo moves it with nothing stored. When closing is built, a month will freeze a copy of every account's analysis settings, out of reach of later edits.
+The covered-through date (I1.12) is the account's latest posted transaction, so an import or its undo moves it with nothing stored. When closing is built, a month will freeze a copy of every account's analysis settings, out of reach of later edits.
 
 ## Categories
 

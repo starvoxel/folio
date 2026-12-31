@@ -108,6 +108,26 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     message: 'skipped a categorization rule',
     fields: (event) => ({ rule: event.id, reason: event.reason }),
   },
+  [FILE_EVENT_KIND.pendingImported]: {
+    level: 'info',
+    message: 'imported pending transactions',
+    fields: (event) => ({
+      added: event.added,
+      replaced: event.replaced,
+      cleared: event.cleared,
+      leftOut: event.leftOut,
+    }),
+  },
+  [FILE_EVENT_KIND.pendingSettled]: {
+    level: 'info',
+    message: 'settled a pending transaction',
+    fields: (event) => ({ outcome: event.outcome }),
+  },
+  [FILE_EVENT_KIND.pendingRefused]: {
+    level: 'info',
+    message: 'refused a change to a pending transaction',
+    fields: (event) => ({ reason: event.reason }),
+  },
 };
 
 /**

@@ -40,7 +40,7 @@ import {
 import { describedAs, inventedRule } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { contextWith } from '#tests/support/run-command.js';
-import { STATEMENT_ROW_KIND } from '../../../../core/src/modules/household/import/read-statement.js';
+import { isTransactionRow } from '../../../../core/src/modules/household/import/read-statement.js';
 import { unwrapResult } from '../../../../core/src/support/result.js';
 import { createBudgetDocument, type BudgetDocument } from '../../session/budget-document.js';
 import { createFileSession } from '../../session/file-session.js';
@@ -156,6 +156,7 @@ describe('importSeamsOf', () => {
       const document = await openDocument(model);
       const draft = unwrapResult(
         stageForAccount(model, CHOSEN_FILE.contents, into, {
+          importedOn: localDate('2026-12-24'),
           lockedMonths: [],
           thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
           seams: importSeamsOf(document),
@@ -172,7 +173,7 @@ describe('importSeamsOf', () => {
   describe('importingTheOtherSideOfATransfer', () => {
     it('suggestsThePairInThePreviewAndStoresNothingAboutIt', async () => {
       const before = importBudget();
-      const moved = CHOSEN_FILE.contents.rows.find((row) => row.kind === STATEMENT_ROW_KIND.posted);
+      const moved = CHOSEN_FILE.contents.rows.find(isTransactionRow);
       const [into] = importAccounts(before, BUNDLED_PROFILES);
       if (moved === undefined || into === undefined) {
         throw new Error('The test budget and file are not empty');
@@ -185,6 +186,7 @@ describe('importSeamsOf', () => {
 
       const draft = unwrapResult(
         stageForAccount(model, CHOSEN_FILE.contents, into, {
+          importedOn: moved.date,
           lockedMonths: document.lockedMonths(),
           thresholds: DEFAULT_SUSPICIOUS_THRESHOLDS,
           seams: importSeamsOf(document),

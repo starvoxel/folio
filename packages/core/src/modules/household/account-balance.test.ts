@@ -167,11 +167,15 @@ describe('accountActivity', () => {
   const base = createBudget('Household 2027', fixedClock(day('2026-11-01')));
 
   describe('aModelWithTransactionsAndBalances', () => {
-    it('readsOnlyTheAccountsOwnWithEachSourceAsABalanceSource', () => {
+    it('readsOnlyTheAccountsOwnPostedOnesWithEachSourceAsABalanceSource', () => {
       const mine = inventedTransaction(0, accountId, day('2026-11-04'));
       const model: BudgetModel = {
         ...base,
-        transactions: [mine, inventedTransaction(1, otherId)],
+        transactions: [
+          mine,
+          inventedTransaction(1, otherId),
+          { ...inventedTransaction(2, accountId, day('2026-11-09')), pending: true },
+        ],
         observations: [
           {
             id: id<'Observation'>('bbbbbbbb-0000-4000-8000-000000000001'),

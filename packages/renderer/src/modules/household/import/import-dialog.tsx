@@ -14,6 +14,9 @@
 import type { ReactElement } from 'react';
 
 import {
+  canReplace,
+  ROW_FATE,
+  rowFate,
   STAGING_FAILURE_MESSAGES,
   type Category,
   type DraftRow,
@@ -21,6 +24,7 @@ import {
   type Rule,
   type ImportAccount,
   type ImportDraft,
+  type LocalDate,
 } from '@folio/core';
 
 import { formatDayLabel } from '../../../app/month-label.js';
@@ -28,6 +32,7 @@ import { testIds } from '../../../app/test-ids.js';
 import {
   ActionButton,
   DetailList,
+  DividedSection,
   ErrorBanner,
   FieldGrid,
   RowCheckbox,
@@ -43,11 +48,14 @@ import {
 } from '../../../ui/fluent/index.js';
 import {
   addedCount,
+  clearedCount,
   draftOf,
   IMPORT_FLOW_KIND,
+  replacedCount,
   type ImportFlow,
   type PreviewStep,
 } from './import-flow.js';
+import { MissingPendingList, type MissingPendingListProps } from './missing-pending-list.js';
 import { IMPORT_TEXT, MAPPING_TEXT, refusalText, unreadFileText } from './import-messages.js';
 import {
   canChoose,
@@ -70,12 +78,18 @@ export interface ImportDialogProps {
   readonly accounts: readonly ImportAccount[];
   readonly categories: readonly Category[];
   readonly rules: readonly Rule[];
+  /** How many pending transactions will be overdue to post after the import. */
+  readonly unresolved: number;
   readonly onChooseFile: () => void;
   readonly onChangeMapping: MappingContentProps['onChange'];
   /** Reads the file with the columns the person matched. */
   readonly onFinishMapping: () => void;
   readonly onChooseAccount: (accountId: Id<'Account'>) => void;
   readonly onChooseRow: (line: number, isIncluded: boolean) => void;
+  /** Lets a row replace the pending transaction it matches, or not. */
+  readonly onChooseReplacing: (line: number, isReplacing: boolean) => void;
+  /** Removes a pending transaction the file no longer has, or keeps it. */
+  readonly onChooseClearing: MissingPendingListProps['onChoose'];
   readonly onBack: () => void;
   /** Leaves this file and reads the next one. */
   readonly onNextFile: () => void;
@@ -86,6 +100,7 @@ export interface ImportDialogProps {
 const MONTH_COLUMNS: readonly VirtualColumn[] = [
   { key: 'month', title: IMPORT_TEXT.columnMonth, share: 2 },
   { key: 'added', title: IMPORT_TEXT.columnAdded, align: 'end' },
+  { key: 'replaced', title: IMPORT_TEXT.columnReplaced, align: 'end', share: 1.2 },
   { key: 'moneyIn', title: IMPORT_TEXT.columnMoneyIn, align: 'end', share: 1.5 },
   { key: 'moneyOut', title: IMPORT_TEXT.columnMoneyOut, align: 'end', share: 1.5 },
   { key: 'duplicates', title: IMPORT_TEXT.columnDuplicates, align: 'end' },
@@ -99,7 +114,11 @@ const ROW_COLUMNS: readonly VirtualColumn[] = [
   { key: 'category', title: IMPORT_TEXT.columnCategory, share: 1.3 },
   { key: 'status', title: IMPORT_TEXT.columnStatus, share: 2.4 },
   { key: 'keep', title: IMPORT_TEXT.columnKeep, share: 0.6 },
+  { key: 'replace', title: IMPORT_TEXT.columnReplace, share: 1 },
 ];
+
+/** The columns about replacing pending transactions, shown only when a row matches one. */
+const REPLACING_COLUMNS: ReadonlySet<string> = new Set(['replaced', 'replace']);
 
 /** Where the dialog is, as the line under its title says it. */
 const PROGRESS: Readonly<Record<ImportFlow['kind'], string>> = {
@@ -177,6 +196,43 @@ function AccountField(props: {
 }
 
 /**
+ * @param draft - The draft.
+ * @returns True when importing it would add, replace or remove no transaction.
+ */
+function hasNoChange(draft: ImportDraft): boolean {
+  return addedCount(draft) + replacedCount(draft) + clearedCount(draft) === 0;
+}
+
+/**
+ * @param draft - The draft.
+ * @param through - How far the account's data runs after the import, or null with none.
+ * @returns What importing it leads to, or why Import is off.
+ */
+function outcomeText(draft: ImportDraft, through: LocalDate | null): string {
+  if (hasNoChange(draft)) {
+    const { length } = draft.relisted;
+    return length === 0 ? IMPORT_TEXT.nothingToAdd : IMPORT_TEXT.onlyRelisted(length);
+  }
+  return through === null
+    ? IMPORT_TEXT.onlyPending
+    : IMPORT_TEXT.dataThrough(formatDayLabel(through));
+}
+
+/**
+ * @param row - A row with a Keep checkbox.
+ * @param date - Its date, as shown.
+ * @returns The checkbox's name, which says why there is a choice.
+ */
+function keepLabel(row: DraftRow, date: string): string {
+  if (row.isDuplicate) {
+    return IMPORT_TEXT.keepRow(date, row.description);
+  }
+  return row.isPending
+    ? IMPORT_TEXT.usePending(date, row.description)
+    : IMPORT_TEXT.keepCounted(date, row.description);
+}
+
+/**
  * What the import will do: the warnings, what each month gets, and every row (I1.7).
  * @param props - The draft and what it is shown with.
  * @param props.dialog - The categories, the accounts and the handlers.
@@ -200,9 +256,15 @@ function DraftPreview(props: {
   );
   const account = dialog.accounts.find((candidate) => candidate.account.id === draft.accountId);
   const through = dataThroughAfter(draft, account?.coveredThrough ?? null);
+  // It says why Import is off, so then it stays outside the part that can be closed.
+  const isUnchanged = hasNoChange(draft);
+  const outcome = <SecondaryText>{outcomeText(draft, through)}</SecondaryText>;
+  const hasMatches = draft.rows.some((row) => row.pendingMatch !== null);
+  const shown = (columns: readonly VirtualColumn[]): readonly VirtualColumn[] =>
+    hasMatches ? columns : columns.filter(({ key }) => !REPLACING_COLUMNS.has(key));
   const keepBox = (row: DraftRow, date: string): ReactElement => (
     <RowCheckbox
-      label={IMPORT_TEXT.keepRow(date, row.description)}
+      label={keepLabel(row, date)}
       checked={row.isIncluded}
       onChange={(isIncluded) => {
         dialog.onChooseRow(row.line, isIncluded);
@@ -210,64 +272,77 @@ function DraftPreview(props: {
       testId={testIds.importCsv.keep(row.line)}
     />
   );
+  const replaceBox = (row: DraftRow, date: string): ReactElement => (
+    <RowCheckbox
+      label={IMPORT_TEXT.replaceRow(date, row.description)}
+      checked={row.isReplacing}
+      onChange={(isReplacing) => {
+        dialog.onChooseReplacing(row.line, isReplacing);
+      }}
+      testId={testIds.importCsv.replace(row.line)}
+    />
+  );
   return (
     <>
-      {warningsOf(draft).map((warning) => (
+      {warningsOf(draft, dialog.unresolved).map((warning) => (
         <WarningBanner
           key={warning.id}
           message={warning.text}
           testId={testIds.importCsv.warning(warning.id)}
         />
       ))}
-      <VirtualTable
-        label={IMPORT_TEXT.months}
-        columns={MONTH_COLUMNS}
-        rowCount={draft.months.length}
-        rowAt={(index) => {
-          const month = draft.months[index];
-          return { id: String(index), cells: month === undefined ? {} : monthTexts(month) };
-        }}
-        testId={testIds.importCsv.months}
-      />
-      <SecondaryText>
-        {newProfileOf(dialog.flow) === null ? IMPORT_TEXT.signHint : MAPPING_TEXT.signHint}
-      </SecondaryText>
-      <VirtualTable
-        label={IMPORT_TEXT.rows}
-        columns={ROW_COLUMNS}
-        rowCount={draft.rows.length}
-        rowAt={(index) => {
-          const row = draft.rows[index];
-          if (row === undefined) {
-            return { id: String(index), cells: {} };
-          }
-          const texts = rowTexts(row, names);
-          const match = row.suggestedCategory;
-          const rule = match === null ? undefined : ruleTexts.get(match.ruleId);
-          return {
-            id: String(row.line),
-            testId: testIds.importCsv.row(row.line),
-            muted: !row.isIncluded,
-            cells: {
-              ...texts,
-              category:
-                rule === undefined ? (
-                  texts.category
-                ) : (
-                  <CellText text={texts.category} detail={rule} />
-                ),
-              status: <RowMarks marks={rowMarks(row)} />,
-              keep: canChoose(row) ? keepBox(row, texts.date) : null,
-            },
-          };
-        }}
-        testId={testIds.importCsv.rows}
-      />
-      <SecondaryText>
-        {addedCount(draft) === 0 || through === null
-          ? IMPORT_TEXT.nothingToAdd
-          : IMPORT_TEXT.dataThrough(formatDayLabel(through))}
-      </SecondaryText>
+      <MissingPendingList missing={draft.missing} onChoose={dialog.onChooseClearing} />
+      <DividedSection title={IMPORT_TEXT.summary} testId={testIds.importCsv.summary} collapsible>
+        <VirtualTable
+          label={IMPORT_TEXT.months}
+          columns={shown(MONTH_COLUMNS)}
+          rowCount={draft.months.length}
+          rowAt={(index) => {
+            const month = draft.months[index];
+            return { id: String(index), cells: month === undefined ? {} : monthTexts(month) };
+          }}
+          testId={testIds.importCsv.months}
+        />
+        {!isUnchanged && outcome}
+      </DividedSection>
+      <DividedSection title={IMPORT_TEXT.transactions} testId={testIds.importCsv.transactions}>
+        <SecondaryText>
+          {newProfileOf(dialog.flow) === null ? IMPORT_TEXT.signHint : MAPPING_TEXT.signHint}
+        </SecondaryText>
+        <VirtualTable
+          label={IMPORT_TEXT.rows}
+          columns={shown(ROW_COLUMNS)}
+          rowCount={draft.rows.length}
+          rowAt={(index) => {
+            const row = draft.rows[index];
+            if (row === undefined) {
+              return { id: String(index), cells: {} };
+            }
+            const texts = rowTexts(row, names);
+            const match = rowFate(row) === ROW_FATE.replace ? null : row.suggestedCategory;
+            const rule = match === null ? undefined : ruleTexts.get(match.ruleId);
+            return {
+              id: String(row.line),
+              testId: testIds.importCsv.row(row.line),
+              muted: !row.isIncluded,
+              cells: {
+                ...texts,
+                category:
+                  rule === undefined ? (
+                    texts.category
+                  ) : (
+                    <CellText text={texts.category} detail={rule} />
+                  ),
+                status: <RowMarks marks={rowMarks(row)} />,
+                keep: canChoose(row) ? keepBox(row, texts.date) : null,
+                replace: row.isIncluded && canReplace(row) ? replaceBox(row, texts.date) : null,
+              },
+            };
+          }}
+          testId={testIds.importCsv.rows}
+        />
+      </DividedSection>
+      {isUnchanged && outcome}
     </>
   );
 }
@@ -322,7 +397,7 @@ function nextButton(
     const draft = draftOf(flow);
     return {
       nextLabel: IMPORT_TEXT.import,
-      nextDisabled: draft === null || addedCount(draft) === 0,
+      nextDisabled: draft === null || (hasNoChange(draft) && draft.relisted.length === 0),
       lastStep: true,
       onNext: props.onImport,
     };
@@ -389,7 +464,7 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
         <div role="status" data-testid={testIds.importCsv.added}>
-          {IMPORT_TEXT.added(flow.added)}
+          {IMPORT_TEXT.added(flow.added, flow.replaced, flow.cleared)}
         </div>
       )}
       {choosing && <ChooseStep {...props} />}
