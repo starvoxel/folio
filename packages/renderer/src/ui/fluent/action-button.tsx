@@ -10,7 +10,7 @@
 
 import type { ReactElement } from 'react';
 
-import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-components';
 
 import { AppIcon, type AppIconName } from './icons.js';
 
@@ -32,12 +32,28 @@ const useStyles = makeStyles({
       backgroundColor: tokens.colorStatusDangerBackground1,
     },
   },
+  // Every state sets its own border and text, or Fluent's grey ones come back on hover and press.
+  attention: {
+    color: tokens.colorBrandForeground1,
+    ...shorthands.borderColor(tokens.colorBrandStroke1),
+    ':hover': {
+      color: tokens.colorBrandForeground2Hover,
+      backgroundColor: tokens.colorBrandBackground2,
+      ...shorthands.borderColor(tokens.colorBrandStroke1),
+    },
+    ':hover:active,:active:focus-visible': {
+      color: tokens.colorBrandForeground2Pressed,
+      backgroundColor: tokens.colorBrandBackground2Pressed,
+      ...shorthands.borderColor(tokens.colorBrandStroke1),
+    },
+  },
 });
 
 const APPEARANCE = {
   primary: 'primary',
   secondary: 'secondary',
   danger: 'secondary',
+  attention: 'secondary',
   subtle: 'subtle',
 } as const;
 
@@ -69,7 +85,7 @@ interface Look {
 }
 
 // Only Next and Finish are filled: a view has at most one filled button, and in a dialog it
-// moves the flow on (AD-15). Add and Save are outlined; their icon marks them.
+// moves the flow on (AD-15). Add and Save are outlined, in grey unless a call asks for attention.
 const KIND_LOOK: Readonly<Record<ActionKind, Look>> = {
   add: { emphasis: 'secondary', icon: 'add' },
   save: { emphasis: 'secondary', icon: 'save' },
@@ -103,14 +119,19 @@ export type ActionButtonProps = ActionButtonBase &
     | {
         /** A button with a shared job takes that job's look from `kind`. */
         readonly kind: ActionKind;
-        readonly emphasis?: never;
+        /**
+         * Outlines the button in blue, for one inside a subsection that needs minor attention
+         * (AD-15). Never on Next or Finish, which are filled, or Delete, which is red.
+         */
+        readonly emphasis?: 'attention' | undefined;
         readonly icon?: never;
       }
     | {
         readonly kind?: never;
         /**
          * The primary action of a page or dialog uses `primary`; an action that hides or removes
-         * data, such as archive, uses `danger`; a way back uses `subtle`; else `secondary`.
+         * data, such as archive, uses `danger`; one in a subsection that needs minor attention uses
+         * `attention`; a way back uses `subtle`; else `secondary`.
          */
         readonly emphasis?: Emphasis;
         /** The icon before the label. Every button carries one, so it reads like the others. */
@@ -128,7 +149,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
   const look: Look =
     props.kind === undefined
       ? { emphasis: props.emphasis ?? 'secondary', icon: props.icon }
-      : KIND_LOOK[props.kind];
+      : { ...KIND_LOOK[props.kind], ...(props.emphasis && { emphasis: props.emphasis }) };
   return (
     <Button
       appearance={APPEARANCE[look.emphasis]}
@@ -136,6 +157,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
       iconPosition={look.iconAfter === true ? 'after' : 'before'}
       className={mergeClasses(
         look.emphasis === 'danger' && styles.danger,
+        look.emphasis === 'attention' && props.disabled !== true && styles.attention,
         props.disabled === true && styles.disabled,
       )}
       onClick={props.onClick}

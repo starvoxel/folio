@@ -103,7 +103,7 @@ _Component mapping,_ from the prototype to Fluent UI React v9:
 | Tables                                                  | Fluent `Table` markup; see below                    |
 | Charts                                                  | ECharts behind chart models (AD-13)                 |
 
-_Buttons._ Buttons with the same job look the same everywhere: `ActionButton` takes a `kind` that fixes its appearance and icon, and a button with no shared job must name an icon. When to use which button is in [project-standards.md](../../project-standards.md#ui-design).
+_Buttons._ Buttons with the same job look the same everywhere: `ActionButton` takes a `kind` that fixes its appearance and icon, and a button with no shared job must name an icon. Filled blue is reserved for the view's main action, at most one per view. A button inside a subsection that needs minor attention may opt in to a blue outline, unfilled (`emphasis="attention"`), a sibling of the red outline for risky actions. When to use which button is in [project-standards.md](../../project-standards.md#ui-design).
 
 _Tables._ Fluent supplies the markup. TanStack Virtual (MIT, founder-led) draws only the rows in view where there can be thousands.
 

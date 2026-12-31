@@ -132,6 +132,17 @@ describe('SetupDialog', () => {
     });
   });
 
+  describe('theAccountsScreen', () => {
+    it('drawsMildAttentionToAddAlone', () => {
+      renderDialog();
+      press('dialog-setup-next');
+      const marked = [...document.querySelectorAll('[data-emphasis="attention"]')];
+      expect(marked.map((button) => button.getAttribute('data-testid'))).toEqual([
+        'setup-account-add',
+      ]);
+    });
+  });
+
   describe('theCategoriesScreen', () => {
     it('fillsOnlyNext', () => {
       renderDialog();
