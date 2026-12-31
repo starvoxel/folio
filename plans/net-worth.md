@@ -27,11 +27,11 @@ Decisions are AD-3 (stored results at close), AD-6 and AD-7 (cents, lines), AD-1
 
 ## Milestones
 
-Depends on: the [modular file foundation](modular-file-foundation.md) (observations and the module layout); [month-end review](month-end-review-and-locking.md) milestones 2 to 4 (checklist, close, re-confirmation seam) and 6 (Close page); [CSV import](csv-import.md) milestone 3 (known balances); [reporting](reporting.md) milestone 2 (chart models). The plan ships after sections S, I, C, T, M, A and H of the [build order](../PLANS.md).
+Depends on: the [modular file foundation](modular-file-foundation.md) (observations and the module layout); [module boundaries](module-boundaries.md) milestones 7 to 9 (shared balance, private module data, module APIs); [month-end review](month-end-review-and-locking.md) milestones 2 to 4 (checklist, close, re-confirmation seam) and 6 (Close page); [CSV import](csv-import.md) milestone 3 (known balances); [reporting](reporting.md) milestone 2 (chart models). The plan ships after sections S, I, C, T, M, A and H of the [build order](../PLANS.md).
 
 ### 1. Balance calculation
 
-- Does: the pure balance function, the net worth total with assets and liabilities, and the archive rule.
+- Does: the month-end balance from the shared balance function ([module boundaries](module-boundaries.md) milestone 7), not one of its own, the net worth total with assets and liabilities, and the archive rule.
 - Acceptance criteria: a CSV balance and later transactions give the right balance; a confirmed figure replaces a CSV balance as the nearest known one; an account archived in a month is ignored in that month; a mortgage subtracts; excluded accounts count; with the household module off, the latest entered observation on or before the month end is the balance.
 - Verified by: unit and property tests.
 
