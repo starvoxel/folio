@@ -122,16 +122,15 @@ export function replaceIn<T extends { readonly id: string }>(
   list: readonly T[],
   change: EntityChange<T>,
 ): readonly T[] {
-  const without =
-    change.before === null ? list : list.filter((item) => item.id !== change.before?.value.id);
-  if (change.after === null) {
-    return without;
+  const { before, after } = change;
+  // An edit that stays in place, the case a rule change repeats for thousands of lines.
+  if (after !== null && before?.index === after.index && list[after.index]?.id === after.value.id) {
+    return list.with(after.index, after.value);
   }
-  return [
-    ...without.slice(0, change.after.index),
-    change.after.value,
-    ...without.slice(change.after.index),
-  ];
+  const without = before === null ? list : list.filter((item) => item.id !== before.value.id);
+  return after === null
+    ? without
+    : [...without.slice(0, after.index), after.value, ...without.slice(after.index)];
 }
 
 /** How each of the shared core's kinds of part changes the model. */

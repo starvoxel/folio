@@ -20,7 +20,7 @@ import {
 } from '../../../domain/local-date.js';
 import { subtractMoney } from '../../../domain/money.js';
 import { OBSERVATION_SOURCE } from '../../../shared/observation.js';
-import { CATEGORY_SET_BY, type Transaction } from '../transaction.js';
+import { lineByRule, type Transaction } from '../transaction.js';
 import type { PendingReplacement } from '../pending-commands.js';
 import { ROW_FATE, rowFate, type DraftRow, type ImportDraft } from './stage-import.js';
 import type { Command } from '../../../commands/command.js';
@@ -103,7 +103,6 @@ function transactionOf(
   fileHash: string,
   id: Transaction['id'],
 ): Transaction {
-  const category = row.suggestedCategory;
   return {
     id,
     accountId: draft.accountId,
@@ -112,15 +111,10 @@ function transactionOf(
     amount: row.amount,
     source: { fileHash, line: row.line, raw: row.raw },
     pending: row.isPending,
-    lines: [
-      {
-        amount: row.amount,
-        categoryId: category,
-        setBy: category === null ? CATEGORY_SET_BY.none : CATEGORY_SET_BY.rule,
-      },
-    ],
+    lines: [lineByRule(row.amount, row.suggestedCategory)],
     suspicious: row.suspicious.length === 0 ? null : { codes: row.suspicious, dismissed: false },
     fraud: null,
+    note: null,
   };
 }
 

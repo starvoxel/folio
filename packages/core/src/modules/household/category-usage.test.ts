@@ -13,7 +13,7 @@ import { localDate } from '../../domain/local-date.js';
 import { categoriesInUse } from './category-usage.js';
 import { createBudget } from '../../budget/create-budget.js';
 import { id } from '../../domain/id.js';
-import { CATEGORY_SET_BY } from './transaction.js';
+import { lineByHand } from './transaction.js';
 import { describedAs, inventedCategoryId, inventedRule } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 
@@ -42,7 +42,7 @@ describe('categoriesInUse', () => {
       const plain = inventedTransaction(0, account);
       const categorized = {
         ...plain,
-        lines: [{ amount: plain.amount, categoryId: category, setBy: CATEGORY_SET_BY.manual }],
+        lines: [lineByHand(plain.amount, category)],
       };
       const model = {
         ...createBudget('x', fixedClock(localDate('2026-11-29'))),

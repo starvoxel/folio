@@ -24,6 +24,8 @@ key_files:
   - packages/core/src/modules/household/starting-balance.ts
   - packages/renderer/src/modules/household/import/pending-list.tsx
   - packages/core/src/modules/household/category-commands.ts
+  - packages/core/src/modules/household/line-commands.ts
+  - packages/core/src/modules/household/recategorize.ts
   - packages/core/src/modules/household/household-preferences.ts
   - packages/core/src/modules/household/preference-commands.ts
   - packages/core/src/modules/household/suggest-pairs.ts
@@ -49,6 +51,7 @@ erDiagram
   TRANSACTION ||--|{ LINE : "sums to"
   CATEGORY |o--o{ LINE : "categorizes"
   CATEGORY ||--o{ RULE : "is set by"
+  RULE |o--o{ LINE : "categorized"
   LINE }|--o{ TRANSFER-DECISION : "is decided by"
   CATEGORY {
     Id parentId "the category above it, if any"
@@ -59,7 +62,7 @@ Accounts and observations belong to the shared core; the rest belong to the hous
 
 ## Accounts and their household settings
 
-An `Account` needs no module: its household settings are a separate record under the same id, so an account can exist and be archived with none. Editing the household fields of such an account is refused, and deleting an account removes its settings and observations in the same change set.
+An `Account` needs no module: its household settings are a separate record under the same id, so an account can exist and be archived with none. Editing the household fields of such an account is refused, and deleting an account removes its settings, its observations and the rules that name it in the same change set.
 
 - `owners` lists people's ids: none is the household, two make a joint account. No people record exists yet, so an unknown id is kept.
 - Investments, mortgages and other loans are net worth entries, never account types.
@@ -94,6 +97,8 @@ Fraud leaves every total (AD-3). The commands are built; the review queue that w
 
 An account with transactions cannot be deleted or change type.
 
+A person can set a line's category, split a transaction and write a note on it (C1.11, C1.13, C1.16). A split replaces all the lines, which must add up to the amount, and one line undoes it. A line that names a rule since deleted keeps its category.
+
 ## Pending transactions
 
 ```mermaid
@@ -107,7 +112,7 @@ stateDiagram-v2
 ```
 
 - **Counts** in spending and income like any other. It is left out of the account's balance and covered-through date, because the bank's balance leaves it out and it can still change.
-- **Replacing** keeps the id, categories, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
+- **Replacing** keeps the id, categories, note, fraud mark and, where the reasons are the same, a dismissed flag. The date, amount, description and fingerprint become the row's. A new amount goes on the largest line of a split; when that would empty the line or turn its sign, one line stays. A transfer that no longer cancels out is unpaired in the same change set.
 - **Unresolved** (I1.27) is worked out, never stored: the account's data runs more than the waiting time (10 days by default) past the transaction's date. The account's page lists the pending ones and offers both commands.
 - **Locks:** a pending transaction in a locked month never changes, nor does the amount of one paired with a line in a locked month. The same holds for a split's line in a dismissed pair, because the new amount may remove that line and the decision with it. Removing one also removes the transfer decisions that name it, so it touches their months.
 
@@ -138,7 +143,7 @@ stateDiagram-v2
 - **Marking out** is for money whose destination is not tracked: it names savings, spending or an investment. The investment's id is not checked, because another module owns it. No investment can be chosen yet, since the budget has no net worth entries.
 - **Locks:** a decision touches the month of every line it names, so a pair with a locked side is refused, naming the month (T1.11).
 
-A decision names a line by transaction and position. Splitting a transaction, when it is built, has to keep those positions true. When a damaged file has lost one side of a pair, the decision is ignored and the other line is undecided again.
+A decision names a line by transaction and position. A split is therefore refused when it moves or changes a line in a confirmed or marked transfer. When a damaged file has lost one side of a pair, the decision is ignored and the other line is undecided again.
 
 The Transfers view is on the Transactions page and searches again after every change. The review queue is to reuse its list ([transfers plan](../../plans/transfers-and-savings.md), decision 2).
 
@@ -163,8 +168,24 @@ The starting balance (S1.5) has no date until the first import is confirmed, whi
 
 The covered-through date (I1.12) is the account's latest posted transaction, so an import or its undo moves it with nothing stored. When closing is built, a month will freeze a copy of every account's analysis settings, out of reach of later edits.
 
+## Categories
+
+Archiving is how a used category goes away (C1.2). It takes a main category's subcategories with it, and Income cannot be archived. Merging is archiving with a target.
+
+```mermaid
+flowchart TD
+  archive["Archive a category"] --> locked["Lines in locked<br/>months keep it"]
+  archive --> target{"Target chosen?"}
+  target -->|"yes, a merge"| move["Open lines and rules<br/>move to the target"]
+  target -->|no| none["Open lines become uncategorized,<br/>its rules are switched off"]
+```
+
+An archived category stays in the file for the locked months and is refused for a line, a rule or a new subcategory. Only an unused one can be removed.
+
+Unarchiving brings back the one category, and the main category above it if that is archived too. It changes no line, and its rules stay off until someone switches them on.
+
 ## Category templates and copying
 
 - The two starter sets, Simple and Detailed household, are bundled data that get fresh ids; Income keeps its fixed one.
 - Applying a set replaces every category, so it is refused once a line or a rule uses one. Setup lets the person switch categories off or edit them first.
-- Copying from another file takes only its categories, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).
+- Copying from another file takes only its categories that are not archived, with fresh ids: its accounts, transactions and months never come across, and a damaged or newer file fails as it does everywhere else. Copying rules is milestone 3 of the [categorization plan](../../plans/categorization.md).

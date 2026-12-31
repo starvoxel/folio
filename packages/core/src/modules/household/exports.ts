@@ -81,11 +81,19 @@ export {
   createRuleEngine,
   type RuleEngine,
   type RuleLine,
-  type RuleMatch,
   type RuleOutcome,
   type UnusableRule,
 } from './rules/rule-engine.js';
 export { orderRules, shadowedRules } from './rules/rule-order.js';
+export {
+  previewRules,
+  RULE_COMMAND,
+  RULE_FAILURE,
+  type RuleCommand,
+} from './rules/rule-commands.js';
+export type { RuleImpact } from './rules/rule-impact.js';
+export type { RecategorizedLine } from './recategorize.js';
+export { LINE_COMMAND, LINE_FAILURE, type LineCommand, type SplitLine } from './line-commands.js';
 export { lineKey } from './transaction.js';
 export { transferAnswers, type TransferAnswers } from './transfer-answers.js';
 export {
@@ -110,7 +118,7 @@ export {
   type ExcludedReason,
   type Treatment,
 } from './classify.js';
-export type { LineRef, Transaction } from './transaction.js';
+export type { LineRef, RuleMatch, Transaction, TransactionLine } from './transaction.js';
 export { BUNDLED_PROFILES, profilesOf } from './import/bundled-profiles.js';
 export { confirmImportCommand } from './import/confirm-import.js';
 export {

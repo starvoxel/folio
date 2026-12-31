@@ -13,7 +13,6 @@
 
 import { z } from 'zod';
 
-import { sumMoney } from '../../domain/money.js';
 import { idSchema, localDateSchema, moneySchema } from '../../support/schema.js';
 import { TRANSFER_TREATMENT } from './household-account.js';
 import {
@@ -36,9 +35,9 @@ import {
 } from './transfer-decision.js';
 import {
   CATEGORY_SET_BY,
+  sumOfLines,
   type CategorySetBy,
   type Transaction,
-  type TransactionLine,
 } from './transaction.js';
 
 const accountId = idSchema<'Account'>();
@@ -88,13 +87,28 @@ export const preferencesPartSchema: z.ZodType<HouseholdPreferences> = z.object({
 
 /** The `categories` part: a flat list, each with its parent or null. */
 export const categoriesPartSchema = z.array(
-  z.object({ id: categoryId, name: z.string(), parentId: categoryId.nullable() }),
+  z.object({
+    id: categoryId,
+    name: z.string(),
+    parentId: categoryId.nullable(),
+    // A file from before categories could be archived has none.
+    isArchived: z.boolean().default(false),
+  }),
 );
 
 const lineSchema = z
-  .object({ amount: moneySchema, categoryId: categoryId.nullable(), setBy: z.enum(setByValues) })
+  .object({
+    amount: moneySchema,
+    categoryId: categoryId.nullable(),
+    setBy: z.enum(setByValues),
+    // A file from before rules ran has none.
+    ruleId: idSchema<'Rule'>().nullable().default(null),
+  })
   .refine((line) => (line.setBy === CATEGORY_SET_BY.none) === (line.categoryId === null), {
     error: 'A line has a category exactly when it was set',
+  })
+  .refine((line) => (line.setBy === CATEGORY_SET_BY.rule) === (line.ruleId !== null), {
+    error: 'A line names a rule exactly when one set it',
   });
 
 /**
@@ -120,6 +134,8 @@ export const transactionLineSchema: z.ZodType<Transaction> = z
       .object({ codes: z.array(z.enum(suspiciousCodes)).min(1), dismissed: z.boolean() })
       .nullable(),
     fraud: z.object({ note: z.string().min(1) }).nullable(),
+    // A file from before notes has none.
+    note: z.string().min(1).nullable().default(null),
   })
   .refine((transaction) => sumOfLines(transaction.lines) === transaction.amount, {
     error: 'Lines do not sum to the amount',
@@ -152,15 +168,3 @@ export const transferLineSchema: z.ZodType<TransferDecision> = z.discriminatedUn
     ]),
   }),
 ]);
-
-/**
- * @param lines - A transaction's lines, already valid amounts.
- * @returns Their total, or null when it is not a safe amount.
- */
-function sumOfLines(lines: readonly TransactionLine[]): number | null {
-  try {
-    return sumMoney(lines.map((line) => line.amount));
-  } catch {
-    return null;
-  }
-}

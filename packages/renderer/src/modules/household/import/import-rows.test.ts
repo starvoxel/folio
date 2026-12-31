@@ -30,6 +30,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { CHOSEN_FILE, countingIds, importBudget } from '#tests/support/import-budget.js';
+import { inventedRuleId } from '#tests/support/invented-rules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { run } from '#tests/support/run-command.js';
 import { formatMoney } from '../../../app/money-label.js';
@@ -241,9 +242,11 @@ describe('rowTexts', () => {
       const names = new Map(importBudget().categories.map((entry) => [entry.id, entry.name]));
       const [income] = names.keys();
       expect(rowTexts(firstRow(fresh), names).category).toBe(IMPORT_TEXT.uncategorized);
-      expect(rowTexts(firstRow(fresh, { suggestedCategory: income ?? null }), names).category).toBe(
-        income === undefined ? null : names.get(income),
-      );
+      if (income === undefined) {
+        throw new Error('The budget has no category');
+      }
+      const suggestedCategory = { ruleId: inventedRuleId(1), categoryId: income };
+      expect(rowTexts(firstRow(fresh, { suggestedCategory }), names).category).toBe('Income');
     });
   });
 

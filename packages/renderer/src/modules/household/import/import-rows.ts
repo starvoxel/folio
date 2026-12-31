@@ -17,7 +17,6 @@ import {
   type BudgetModel,
   type Category,
   type DraftRow,
-  type Id,
   type ImportDraft,
   type PendingMatch,
   type LocalDate,
@@ -138,7 +137,7 @@ export function rowTexts(
   row: DraftRow,
   categoryNames: ReadonlyMap<Category['id'], string>,
 ): Readonly<Record<'date' | 'description' | 'amount' | 'category', string>> {
-  const suggested: Id<'Category'> | null = row.suggestedCategory;
+  const suggested = row.suggestedCategory;
   return {
     date: formatDayLabel(row.date),
     description: row.description,
@@ -146,7 +145,7 @@ export function rowTexts(
     category:
       rowFate(row) === ROW_FATE.replace
         ? IMPORT_TEXT.keepsCategory
-        : ((suggested === null ? undefined : categoryNames.get(suggested)) ??
+        : ((suggested === null ? undefined : categoryNames.get(suggested.categoryId)) ??
           IMPORT_TEXT.uncategorized),
   };
 }

@@ -22,7 +22,7 @@ import { money, sumMoney } from '../../domain/money.js';
 import { SHIPPED_REGISTRY } from '../../startup.js';
 import { unwrapResult } from '../../support/result.js';
 import { PENDING_COMMAND, PENDING_FAILURE, type PendingReplacement } from './pending-commands.js';
-import { CATEGORY_SET_BY, type Transaction } from './transaction.js';
+import { lineByHand, type Transaction } from './transaction.js';
 import { TRANSACTION_COMMAND } from './transaction-commands.js';
 import { TRANSFER_COMMAND } from './transfer-commands.js';
 import { TRANSFER_DECISION } from './transfer-decision.js';
@@ -132,13 +132,14 @@ function undone(model: BudgetModel, command: Command): BudgetModel {
 describe('replacingAPendingTransaction', () => {
   describe('aRowWithTheSameAmount', () => {
     it('keepsWhatThePersonDecidedAndTakesWhatTheBankSays', () => {
-      const lines = [{ amount: sent.amount, categoryId: CATEGORY, setBy: CATEGORY_SET_BY.manual }];
+      const lines = [lineByHand(sent.amount, CATEGORY)];
       const fraud = { note: 'Not mine' };
+      const note = 'Ask about this';
       const { settled, model } = after(
-        withPending({ lines, fraud }),
+        withPending({ lines, fraud, note }),
         replace({ description: 'Posted' }),
       );
-      expect(settled).toMatchObject({ pending: false, description: 'Posted', lines, fraud });
+      expect(settled).toMatchObject({ pending: false, description: 'Posted', lines, fraud, note });
       expect(model.transactions).toHaveLength(base.transactions.length);
     });
 
@@ -156,7 +157,7 @@ describe('replacingAPendingTransaction', () => {
     });
 
     it('keepsASplitWithTheDifferenceOnItsLargestLine', () => {
-      const small = { amount: money(-1), categoryId: null, setBy: CATEGORY_SET_BY.none };
+      const small = lineByHand(money(-1), null);
       const large = { ...small, amount: money(sent.amount + 1) };
       const { settled } = after(withPending({ lines: [small, large] }), replace({ amount }));
       expect(settled?.lines).toEqual([small, { ...large, amount: money(large.amount - 500) }]);
@@ -164,7 +165,7 @@ describe('replacingAPendingTransaction', () => {
 
     it('becomesOneLineWhenTheSplitNoLongerFits', () => {
       const half = Math.trunc(sent.amount / 2);
-      const line = { amount: money(half), categoryId: null, setBy: CATEGORY_SET_BY.none };
+      const line = lineByHand(money(half), null);
       const lines = [line, { ...line, amount: money(sent.amount - half) }];
       const { settled } = after(withPending({ lines }), replace({ amount: money(-1) }));
       expect(settled?.lines.map((held) => held.amount)).toEqual([-1]);
@@ -224,11 +225,7 @@ describe('replacingAPendingTransaction', () => {
       const cents = fc.integer({ min: 1, max: 1_000_000 }).map((value) => money(-value));
       fc.assert(
         fc.property(fc.array(cents, { minLength: 1, maxLength: 5 }), cents, (split, amount) => {
-          const lines = split.map((part) => ({
-            amount: part,
-            categoryId: null,
-            setBy: CATEGORY_SET_BY.none,
-          }));
+          const lines = split.map((part) => lineByHand(part, null));
           const model = {
             ...withPending({ lines, amount: sumMoney(split) }),
             transfers: paired.transfers,

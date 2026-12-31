@@ -188,7 +188,7 @@ function planDismissSuspicious(
   model: BudgetModel,
   command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.dismissSuspicious }>,
 ): Planned<TransactionFailureCode> {
-  return editTransaction(model, command.id, (before) =>
+  return editTransaction<TransactionFailureCode>(model, command.id, (before) =>
     before.suspicious === null || before.suspicious.dismissed
       ? err({ code: TRANSACTION_FAILURE.notSuspicious })
       : ok({ ...before, suspicious: { ...before.suspicious, dismissed: true } }),
@@ -207,7 +207,7 @@ function planConfirmFraud(
   command: Extract<TransactionCommand, { kind: typeof TRANSACTION_COMMAND.confirmFraud }>,
 ): Planned<TransactionFailureCode> {
   const note = command.note.trim();
-  return editTransaction(model, command.id, (before) => {
+  return editTransaction<TransactionFailureCode>(model, command.id, (before) => {
     if (before.fraud !== null) {
       return err({ code: TRANSACTION_FAILURE.alreadyFraud });
     }
@@ -218,19 +218,19 @@ function planConfirmFraud(
 }
 
 /**
- * Plan an edit to one transaction, in its month.
+ * Plan an edit to one transaction, in its month. The household's other transaction commands use it.
  * @param model - The model.
  * @param id - The transaction.
  * @param edit - Gives the edited transaction, or a refusal.
  * @returns The plan.
  */
-function editTransaction(
+export function editTransaction<Code extends string = never>(
   model: BudgetModel,
   id: Transaction['id'],
   edit: (
     before: Transaction,
-  ) => Result<Transaction, { readonly code: PlainFailureCode | TransactionFailureCode }>,
-): Planned<TransactionFailureCode> {
+  ) => Result<Transaction, { readonly code: PlainFailureCode } | { readonly code: Code }>,
+): Planned<TransactionFailureCode | Code> {
   const index = model.transactions.findIndex((transaction) => transaction.id === id);
   const before = model.transactions[index];
   if (before === undefined) {

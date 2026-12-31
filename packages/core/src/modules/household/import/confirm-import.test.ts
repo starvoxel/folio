@@ -25,6 +25,7 @@ import type { Command, CommandContext } from '../../../commands/command.js';
 import { FAILURE } from '../../../commands/failure.js';
 import { checkLocks } from '../../../commands/lock-guard.js';
 import { fixedClock } from '../../../domain/clock.js';
+import { inventedCategoryId, inventedRuleId } from '#tests/support/invented-rules.js';
 import { id, type IdSource } from '../../../domain/id.js';
 import {
   dayBefore,
@@ -213,15 +214,13 @@ describe('confirmImportCommand', () => {
 
   describe('aRuleSuggestion', () => {
     it('setsTheLineCategoryAsSetByARule', () => {
-      const category = id<'Category'>('00000000-0000-4000-8000-0000000000c1');
+      const match = { ruleId: inventedRuleId(1), categoryId: inventedCategoryId(1) };
       const suggested = stage({
-        seams: { ...NULL_SEAMS, rules: { suggestCategory: () => category } },
+        seams: { ...NULL_SEAMS, rules: { suggestCategory: () => match } },
       });
       expect(
         confirmImportCommand(suggested, FILE_HASH, countingIds()).transactions[0]?.lines,
-      ).toEqual([
-        { amount: suggested.rows[0]?.amount, categoryId: category, setBy: CATEGORY_SET_BY.rule },
-      ]);
+      ).toEqual([{ amount: suggested.rows[0]?.amount, ...match, setBy: CATEGORY_SET_BY.rule }]);
     });
   });
 

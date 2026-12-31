@@ -21,6 +21,7 @@ import type { Money } from '../../domain/money.js';
 import type { Category } from './category.js';
 import type { HouseholdAccount, TransferTreatment } from './household-account.js';
 import type { HouseholdPreferences } from './household-preferences.js';
+import type { Rule } from './rules/rule.js';
 import type { Transaction } from './transaction.js';
 import {
   TRANSFER_DECISION,
@@ -33,6 +34,7 @@ export const HOUSEHOLD_CHANGE = {
   householdAccount: 'householdAccount',
   householdPreferences: 'householdPreferences',
   category: 'category',
+  rule: 'rule',
   transaction: 'transaction',
   transferDecision: 'transferDecision',
 } as const;
@@ -48,6 +50,7 @@ export interface HouseholdChanges {
     readonly after: HouseholdPreferences;
   };
   readonly category: { readonly scope: typeof GLOBAL_SCOPE } & EntityChange<Category>;
+  readonly rule: { readonly scope: typeof GLOBAL_SCOPE } & EntityChange<Rule>;
   readonly transaction: {
     readonly scope: YearMonth;
     /** The month a pending transaction's date moves to, which undo cannot split (AD-5). */
@@ -91,6 +94,11 @@ export const HOUSEHOLD_CHANGES: Pick<ModuleChangeHandlers, keyof HouseholdChange
   },
   [HOUSEHOLD_CHANGE.category]: {
     apply: (model, part) => ({ ...model, categories: replaceIn(model.categories, part) }),
+    audit: (part) => recorded(part, () => null),
+  },
+  [HOUSEHOLD_CHANGE.rule]: {
+    apply: (model, part) => ({ ...model, rules: replaceIn(model.rules, part) }),
+    // Its conditions can name a merchant, so the log keeps only which rule changed.
     audit: (part) => recorded(part, () => null),
   },
   [HOUSEHOLD_CHANGE.transaction]: {
