@@ -58,7 +58,7 @@ sequenceDiagram
     end
 ```
 
-3. _A real window on each OS._ On Windows and macOS runners, end-to-end tests visit every page, read its state and take screenshots. Comparing them with baselines is planned ([Electron foundations](../../plans/electron-foundations.md), milestone 4), one set per OS because fonts and rendering differ.
+3. _A real window on each OS._ On Windows and macOS runners, end-to-end tests visit every page, read its state and take screenshots. Comparing them with baselines is planned ([Regression suite](../../plans/regression-suite.md), milestone 2), one set per OS because fonts and rendering differ.
 
 _The guard_ refuses `--remote-debugging-*`, `--remote-allow-origins` and `--inspect*`. No fuse turns Chromium's own switches off, so the app checks for them itself; the Node inspect fuse is off in release builds as well.
 

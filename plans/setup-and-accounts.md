@@ -118,7 +118,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 
 ## What the regression suite gets
 
-[Regression suite](regression-suite.md) milestone 3 (file and import scenarios) says it "needs the file format (AD-2) and the CSV fixtures". Neither exists yet. This plan supplies the following, with items 2 and 3 built in milestone 6 here, and the milestone cannot start its file scenarios before milestones 2, 3 and 6 here, nor its import scenario before the CSV import plan's fixture milestone.
+[Regression suite](regression-suite.md) milestone 3 (file and import scenarios) needs the file format (AD-2) and the CSV fixtures. Neither existed when this plan was written. This plan supplies the following, with items 2 and 3 built in milestone 6 here, and the milestone cannot start its file scenarios before milestones 2, 3 and 6 here, nor its import scenario before the CSV import plan's fixture milestone.
 
 File-format pieces, from this plan:
 

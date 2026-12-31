@@ -73,13 +73,13 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 ### 1. Harness and launch scenario
 
 - Does: the Playwright harness, app start and stop, and the first scenario (launch, main window renders, shell state is as expected).
-- Left to do: the harness and scenario exist. Choose the smoke subset, run it on macOS for each pull request too, and measure it against the time below.
+- Left to do: the harness and scenario exist. Choose the smoke subset, add `e2e.yml` to run it on Windows and macOS for each pull request, and measure it against the time below.
 - Acceptance criteria: runs locally and on Windows and macOS CI in under a stated time (proposed 90 seconds).
 - Verified by: a green `e2e.yml` run on a pull request.
 
 ### 2. Screenshot comparison and baselines
 
-- Left to do: all of it. Reuse the captures of `npm run screens`. The [Electron foundations plan](electron-foundations.md), milestone 4, also lists screenshot baselines; they are built here, once.
+- Left to do: all of it. Reuse the captures of `npm run screens`. The baselines of the [Electron foundations plan](electron-foundations.md), milestone 4, moved here.
 - Does: fixed capture settings, the comparer, artifacts on failure, the baseline-update workflow, and baselines for the launch scenario in light and dark on each OS.
 - Acceptance criteria: two consecutive runs produce no pixel failures on each OS; a deliberate change fails with a diff artifact.
 - Verified by: those two runs and one intentional failure shown in the pull request.
@@ -87,7 +87,7 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 ### 3. File and import scenarios
 
 - Does: open or create a `.folio` file, and import a provider CSV, with assertions on state and key screenshots.
-- Left to do: creating a file and importing are covered. Opening each generated `.folio`, damaged ones included, waits for the app to open files. Then scenarios start from a generated file instead of repeating setup.
+- Left to do: creating a file and importing are covered. Add the key screenshots. Opening each generated `.folio`, damaged ones included, waits for the app to open files and is added by that milestone (app shell, milestone 3), so it does not hold up milestones 4 and 5. Scenarios then start from a generated file instead of repeating setup.
 - Acceptance criteria: each scenario passes on both OSes; adding a scenario takes a single file.
 - Verified by: green CI.
 
@@ -108,12 +108,12 @@ Milestone 6 is built first. It was added last, so the other numbers, which pull 
 
 - Does:
   - `tests/README.md`, the testing guide: what each `.folio` and CSV fixture holds and what must happen with it, how to run each kind of test, how to add a fixture or a scenario, and manual walkthroughs, each a table of steps and expected results. The README links to it.
-  - New generated `.folio` files: a household with transactions in several months, categories and a transfer; and one with pending transactions, including one overdue.
-  - New CSVs: a file whose rows fall in two months, one that partly repeats another file and continues it, and the five of the pending-transactions walkthrough (Jeremy, 2026-12-31).
+  - New generated `.folio` files: a household with transactions in several months, categories and a transfer; and one with pending transactions, including an unresolved one.
+  - New CSVs: one that partly repeats another file and continues it, and the five of the pending-transactions walkthrough (Jeremy, 2026-12-31).
   - End-to-end cover of that walkthrough, from the same CSVs, extending the existing pending scenario rather than repeating it. CSV text written inside tests moves to a committed file unless its content depends on the run.
-- Acceptance criteria: a test fails when a fixture has no entry in the guide or the guide names one that does not exist; every generated file opens or fails as its definition says; each committed CSV is read by at least one automated test; a person can follow each walkthrough with only the guide; all data is invented.
+- Acceptance criteria: a test fails when a fixture has no entry in the guide or the guide names one that does not exist; every generated file opens or fails as its definition says, which now includes how many transactions, pending ones and transfers it holds; an end-to-end test gives every result in the pending-transactions walkthrough; no test holds CSV text whose content does not depend on the run, except unit tests of the reader; the rule below is in `project-standards.md`; each committed CSV is read by at least one automated test; a person can follow each walkthrough with only the guide; all data is invented.
 - Verified by: CI, and Jeremy following the pending-transactions walkthrough.
-- Needs: CSV import milestone 8 (pending transactions).
+- Needs: CSV import milestone 8 (pending transactions, pull request 238).
 
 From milestone 6 on, a pull request that adds something a person can try adds its fixtures and its walkthrough to the guide. Milestone 6 puts that rule in `project-standards.md`.
 
@@ -140,5 +140,5 @@ From milestone 6 on, a pull request that adds something a person can try adds it
 
 ## Open questions
 
-- Should each pull request run the smoke subset on macOS, or is the daily macOS run enough? [Jeremy, before milestone 1] Proposed: keep it daily, since a pull request already waits for the whole suite on Windows. Milestone 1 would then only need its time measured.
+- Should each pull request run the smoke subset on macOS, or is the daily macOS run enough? [Jeremy, before milestone 1] Proposed: keep it daily, since a pull request already waits for the whole suite on Windows. Then there is no `e2e.yml`: milestone 1 is verified by `ci.yml` and `macos-daily.yml`, and only its time is left to measure.
 - Should the suite be a required check for all pull requests or only Dependabot's? [Jeremy, after milestone 5] Deferred by Jeremy, 2026-12-02, to after milestone 5.
