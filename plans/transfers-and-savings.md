@@ -81,7 +81,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-28:
+Answered by Jeremy:
 
 1. Changing an excluded account's savings-or-spending setting recalculates open months only; locked months keep their frozen results (AD-3).
 2. Suggestions show in this plan's Transfers view until the review queue exists; the queue then reuses its list item component.

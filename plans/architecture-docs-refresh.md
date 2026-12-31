@@ -115,11 +115,11 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 
 ## Decisions
 
-- Based on #219, the tip of the stack, not #220: the pull requests between them edit the same docs, and each would have had conflicts to resolve (Jeremy, 2026-12-24). If the stack grows before milestone 1 starts, ask again.
-- The rule in `project-standards.md` is in scope (Jeremy, 2026-12-24).
-- Use any UML diagram Mermaid supports where it fits, such as sequence diagrams (Jeremy, 2026-12-24). The milestone tables name the subject; the kind follows this rule.
-- AD-4's second check stays planned; it is described in the [month-end plan](month-end-review-and-locking.md), milestone 1 (Jeremy, 2026-12-24).
-- Docs describe as planned only what a milestone in a `plans/` file covers. Ideas under "Later" in `PLANS.md` come out, unless they are a reason for a decision already made. This holds for every milestone here (Jeremy, 2026-12-29).
+- Based on #219, the tip of the stack, not #220: the pull requests between them edit the same docs, and each would have had conflicts to resolve. If the stack grows before milestone 1 starts, ask again.
+- The rule in `project-standards.md` is in scope.
+- Use any UML diagram Mermaid supports where it fits, such as sequence diagrams. The milestone tables name the subject; the kind follows this rule.
+- AD-4's second check stays planned; it is described in the [month-end plan](month-end-review-and-locking.md), milestone 1.
+- Docs describe as planned only what a milestone in a `plans/` file covers. Ideas under "Later" in `PLANS.md` come out, unless they are a reason for a decision already made. This holds for every milestone here.
 
 ## Outcome
 

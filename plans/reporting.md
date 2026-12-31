@@ -79,7 +79,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the house
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-28:
+Answered by Jeremy:
 
-1. Category colours come from a fixed ordered palette by category id, with a negative and a positive family for every directional pair: debit and credit, liability and asset (approach item 5, Jeremy, 2026-12-01); extras repeat with a pattern so colour is never the only cue. User-chosen colours are a later idea.
+1. Category colours come from a fixed ordered palette by category id, with a negative and a positive family for every directional pair: debit and credit, liability and asset (approach item 5); extras repeat with a pattern so colour is never the only cue. User-chosen colours are a later idea.
 2. The month picker defaults to the oldest open month.
