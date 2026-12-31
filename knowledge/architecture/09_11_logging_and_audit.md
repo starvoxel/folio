@@ -19,12 +19,61 @@ key_files:
 
 ## AD-10. An audit log, not event sourcing
 
-_Context._ Event sourcing stores every change as a permanent event and rebuilds state by replaying them. It costs permanent event-format compatibility, a file that only grows, replay code whose fixes can change rebuilt history (which threatens locked months), and much harder reasoning.
+_Context._ Event sourcing stores every change as a permanent event and rebuilds state by replaying them. It costs permanent compatibility with old event formats, a file that only grows, replay code whose fixes can change rebuilt history (which threatens locked months), and much harder reasoning.
 
-_Decision._ Store current state. Keep a permanent, append-only audit log in the file, written from each command's change set: when, which computer, the command and a summary, the months and entities touched, and before/after values for money-relevant fields (amount, category, treatment, balance). It is never replayed. Month history (M1.13) is a filtered view of it. Undo change sets stay in memory only.
+_Decision._ Store current state, and keep a permanent, append-only audit log in the file. It is never replayed. Month history (M1.13) is a filtered view of it. Undo change sets stay in memory only.
 
-_Built so far._ `auditEntryFor` in `packages/core/src/commands/audit.ts` builds one entry from a command's kind and the change set that was applied, asking the handler each module registered for its own kinds of change (the inverse for an undo, marked `undo`): the clock's instant, the months touched, and each entity with its id, whether it was added, removed or changed, and its money-relevant fields before and after (a transaction's amount, line categories and fraud flag; an observation's value; an account's starting balance; an account's household analysis flag and transfer treatment; what was decided about a transfer; other kinds by kind and id only), plus a summary that counts the entities by kind, month (or `global`) and change, such as the rows an import added to each month. It never records a description, a note or a row's raw text. Entries are written as lines of the shared `audit` part, which the codec still carries as generic records; the computer that made the change, which the Decision lists, is not recorded yet because the app has no machine id, pending Jeremy's decision on adding one. Nothing calls `auditEntryFor` outside tests yet.
+```mermaid
+flowchart LR
+  cmd["Command"] --> set["Change set<br/>(its inverse for an undo)"]
+  set --> entry["auditEntryFor"]
+  handlers["Each module's rules<br/>for its own changes"] --> entry
+  entry -.-> part["audit part<br/>of the budget file"]
+```
 
-_Open, settled at implementation:_ retention or compaction rules; exactly which fields are recorded. The audit log never feeds diagnostic logging, which must stay free of financial data.
+_What an entry holds:_ when; the command, and whether it was an undo; the months touched; each entity by kind and id, and whether it was added, removed or changed; and a summary that counts entities by kind, month and change.
 
-_Diagnostic logging._ The main process writes one JSON line per message to standard error and to `logs/folio.log` in the app's user-data folder in packaged builds (`logs-dev` in unpackaged runs; 1 MB, two rotated copies), which is never uploaded. Logged errors carry their class name, a system code such as `ENOENT` and their stack frames, never the message, because a message can quote data. Paths in frames keep their folders only below the app folder; every other path is cut to its file name, which removes the user's home folder and any folder a person named. The message of an error the app raises itself (`FolioError`, in `packages/core`) is written as it is, so it follows a message standard: fixed text plus ids, counts, dates, positions (row, column, offset) and hashes, never a value taken from a file, a field or a setting. Code that catches a third-party error wraps it in a `FolioError` and keeps the original as the cause. The message of any other error is masked before it is written, as `maskedMessage`: quoted text and any word outside a short reviewed list of error words become `<?>`, and a number survives only after a word such as `position` or `line`, so what the message can reveal is limited to that list. A log field marked `privateField` is written as `[private]`. Thrown values that are not errors are logged by type only. Uncaught exceptions and unhandled rejections are logged the same way, shown once in a fixed-text error box, and the app keeps running. Every log line carries an `id` made of a per-launch session id and a counter (such as `k7q2m9-0042`). A development-only switch (`FOLIO_LOG_UNREDACTED=1`, ignored in packaged builds) writes a second line with the same `id` for a message that has an error or a private field, holding only the raw message, raw stack, hidden words and private values. An unpackaged run shows it in the terminal and writes it to its own rotating file, `logs-dev/folio-unredacted.log`, on the developer's machine; the normal lines stay scrubbed and masked everywhere.
+_Money-relevant fields_ are kept before and after; every other kind is recorded by kind and id only:
+
+| Entity                       | Fields                              |
+| ---------------------------- | ----------------------------------- |
+| Transaction                  | Amount, line categories, fraud flag |
+| Observation                  | Value                               |
+| Account                      | Starting balance                    |
+| Household's account settings | Analysis flag, transfer treatment   |
+| Transfer decision            | What was decided                    |
+
+- An entry never holds a description, a note or a row's raw text.
+- The audit log never feeds diagnostic logging, which stays free of financial data.
+
+_Not built yet._ Nothing in the app calls `auditEntryFor`; closing a month writes the first entries ([month-end plan](../../plans/month-end-review-and-locking.md), milestone 3). Until then the file carries the part unread.
+
+_Open._ Which computer made the change is part of the decision, but the app has no machine id, and adding one is not decided yet. Retention or compaction is settled when the log is built (R15).
+
+## Diagnostic logging
+
+The main process writes one JSON line per message to standard error and to `logs/folio.log` in the app's user-data folder. The file is never uploaded. A log line must never hold financial or personal data, so an error is described like this:
+
+```mermaid
+flowchart TD
+  thrown["Something is thrown"] --> isErr{"An error?"}
+  isErr -- no --> type["Its type only"]
+  isErr -- yes --> safe["Class name, system code,<br/>scrubbed stack, and each<br/>cause the same way"]
+  safe --> ours{"FolioError?"}
+  ours -- yes --> message["message:<br/>as written"]
+  ours -- no --> masked["maskedMessage:<br/>unknown words hidden"]
+  type --> line["Log line with an id"]
+  message --> line
+  masked --> line
+  line -->|"development only"| raw["Second line, same id,<br/>with what was hidden"]
+```
+
+- _FolioError_ (in `packages/core`) is any error the app raises itself. Its message is fixed text plus ids, counts, dates, positions (row, column, offset) and hashes, never a value from a file, a field or a setting. Code that catches a third-party error wraps it in one and keeps the original as the cause.
+- _Masking._ In any other message, quoted text and every word outside a short reviewed list become `<?>`. A number survives only after a word such as `position` or `line`.
+- _Stack paths_ keep their folders only below the app folder. Any other path is cut to its file name, which removes the home folder and any folder a person named.
+- _Private fields._ A field marked `privateField` is written as `[private]`.
+- _Uncaught exceptions and unhandled rejections_ are logged the same way and shown once, in a box with fixed text. The app keeps running.
+- _Ids._ Every line carries a per-launch session id and a counter, such as `k7q2m9-0042`.
+- _Files._ 1 MB, with two rotated copies. Unpackaged runs use `logs-dev`.
+- _The unredacted line_ is written only for a line with an error or a private field. It holds the raw message, raw stack, hidden words and private values. It needs `FOLIO_LOG_UNREDACTED=1` and is ignored in packaged builds. It goes to the terminal and to its own rotating file, `logs-dev/folio-unredacted.log`; the normal lines stay scrubbed.
+- _Planned:_ a person can save raw details from memory to a file they choose, for errors a scrubbed line cannot explain ([logging plan](../../plans/logging.md), milestone 7).
