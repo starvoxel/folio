@@ -226,7 +226,7 @@ flowchart TD
 
 Switching a rule off or deleting it changes no line. The preview of a change (C1.8, C1.9) is the function that makes it, so the two cannot disagree; it also names the changed rules passed over at the limit below, for the caller to log. A rule is refused when its category is archived, or when it names an account or provider profile the budget does not have, and deleting an account or a profile deletes the rules that name it.
 
-Rules read the transaction, never the statement's columns. What a bank gives beyond date, description and amount becomes a field of the transaction that profiles map a column to; the merchant category (C1.4) is the first. It is the bank's own text, so a rule on one bank's word does not fit another bank's word for the same thing.
+Rules read the transaction, never the statement's columns. Something else a bank gives that rules should match becomes a field of the transaction, and profiles name its column; the merchant category (C1.4) is the first. It is the bank's own text, so a rule on one bank's word does not fit another bank's word for the same thing.
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript, because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
 
