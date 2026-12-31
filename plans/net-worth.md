@@ -79,13 +79,13 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (observati
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-28:
+Answered by Jeremy:
 
 1. Switching a free-form entry between asset and debt changes locked months' net worth as the PRD writes it; it never changes a spending total. This exception to "locked months never change" is accepted.
 2. The chart starts at the first locked month; earlier months are not charted.
-3. Investments (RRSP, TFSA, RESP and other) are free-form net worth entries of an investment kind, not accounts (Jeremy, 2026-12-01). The setup plan's account types and the PRD's S1.3 and S1.4 were changed to match. When Investments arrives the entry kind is promoted to a shared record ([foundation](modular-file-foundation.md) decision 9).
-4. A transfer's destination is referenced by id everywhere, and an investment entry is a valid destination; a transfer into an investment always counts as savings, with no setting. Where an investment is chosen by hand the UI shows the whole list of investments (Jeremy, 2026-12-02). PRD T1.6 and the [transfers plan](transfers-and-savings.md) were changed to match.
-5. Setup has a Net worth step for free-form entries when the module is on (milestone 3); it lives in this plan, not the setup plan, so it ships with the records it writes (Jeremy, 2026-12-17, in review of PR #144). PRD S1.10 was changed to match.
+3. Investments (RRSP, TFSA, RESP and other) are free-form net worth entries of an investment kind, not accounts. The setup plan's account types and the PRD's S1.3 and S1.4 were changed to match. When Investments arrives the entry kind is promoted to a shared record ([foundation](modular-file-foundation.md) decision 9).
+4. A transfer's destination is referenced by id everywhere, and an investment entry is a valid destination; a transfer into an investment always counts as savings, with no setting. Where an investment is chosen by hand the UI shows the whole list of investments. PRD T1.6 and the [transfers plan](transfers-and-savings.md) were changed to match.
+5. Setup has a Net worth step for free-form entries when the module is on (milestone 3); it lives in this plan, not the setup plan, so it ships with the records it writes. PRD S1.10 was changed to match.
 
 ## Open questions
 

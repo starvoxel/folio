@@ -8,7 +8,7 @@
 
 ## Goal
 
-Give Folio's developers (Jeremy and agents) two things, in this order (Jeremy, 2026-12-18):
+Give Folio's developers (Jeremy and agents) two things, in this order:
 
 1. Screenshots in pull requests: an easy, repeatable way for an agent to capture the UI states a PR touches from fixture data and show them directly in the PR body.
 2. A place to read how the product works: a product page per area, and a knowledge base (KB: FAQs, how-tos, what a feature should look like), written from a usability standpoint, kept off `main` on the orphan `docs` branch, and published as a GitHub Pages site with a sidebar and search.
@@ -20,7 +20,7 @@ A PRD plans a new feature, and stays only until that feature is done. Product do
 - In: a capture command for PR screenshots; creating the `docs` branch; `product/` and `kb/` sections with page templates; the Pages site; replacing each area's PRD with product docs once the area ships.
 - Out: automatic screenshot capture in CI (a follow-up once the [UI regression suite](regression-suite.md) has its screenshot comparison, which does the hard part); per-PR site previews (doc PRs are reviewed as rendered Markdown on GitHub, and UI review uses PR images); work tracking.
 
-Decided with Jeremy, 2026-12-18: readers are the team, and the site being public with the repository is fine; PR images and doc images are kept separate; agents capture PR images by hand for now; doc PRs target `docs` and get his review like code; the site exists before the doc-writing branches start.
+Decided with Jeremy: readers are the team, and the site being public with the repository is fine; PR images and doc images are kept separate; agents capture PR images by hand for now; doc PRs target `docs` and get his review like code; the site exists before the doc-writing branches start.
 
 ## Approach
 
@@ -30,7 +30,7 @@ PR 183 sets the rule (`project-standards.md`, Workflow): which PRs need screensh
 
 - A capture command, `npm run screens`, with its own Playwright config (`playwright.screens.config.ts`) and scenes in `tests/screens/`. A scene opens a fixture, reaches one state, waits for `window.__folio.settled()`, and captures light and dark at one fixed size and scale 1 (the regression suite's settings). Agents add a scene for a state their PR touches; scenes stay as the catalog a later CI job reuses.
 - Where it runs: agents work in Linux cloud containers. The first step of milestone 1 checks whether the packaged app runs there under `xvfb` (the privacy capture already does this in CI, `.github/workflows/privacy-capture.yml`). If not, scenes drive the renderer in a browser with the mock host, as `tests/integration/support/mock-app/` does; menus and native dialogs then can't be captured that way, which the rule's fallback (dragging images into the PR) covers.
-- A small script commits the PNGs to `screenshots/<pr-branch>/` on `docs` with `ai-git` and pushes them straight to `docs`, with no pull request (Jeremy, 2026-12-18; product pages and KB articles go through PRs against `docs`), then prints the Markdown to paste into the PR's Screenshots section. Pure parts (paths, Markdown) stay apart from the git calls.
+- A small script commits the PNGs to `screenshots/<pr-branch>/` on `docs` with `ai-git` and pushes them straight to `docs`, with no pull request (product pages and KB articles go through PRs against `docs`), then prints the Markdown to paste into the PR's Screenshots section. Pure parts (paths, Markdown) stay apart from the git calls.
 - Dark mode over the harness connection is unconfirmed (PR 183); milestone 1 confirms `data-theme` reads `dark`.
 
 ### The `docs` branch
@@ -112,6 +112,6 @@ GitHub Pages serves the `docs` branch directly ("Deploy from a branch", root), b
 
 ## Decisions
 
-1. New features are planned with a PRD, which a product page, KB articles and how-tos replace once the feature is done (Jeremy, 2026-12-30 and 2026-12-31). A PRD plans work and is not worth maintaining after it.
-2. Finished plans and research keep the requirement ids they cite, as history (Jeremy, 2026-12-31).
-3. The design notes and the prototype are planning material too, so they go with the last v1 area. A design standard replaces the rules in them (Jeremy, 2026-12-31).
+1. New features are planned with a PRD, which a product page, KB articles and how-tos replace once the feature is done. A PRD plans work and is not worth maintaining after it.
+2. Finished plans and research keep the requirement ids they cite, as history.
+3. The design notes and the prototype are planning material too, so they go with the last v1 area. A design standard replaces the rules in them.

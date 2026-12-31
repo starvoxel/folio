@@ -63,13 +63,13 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 ### 5. Entry points and the setup step
 
 - Depends on: setup and accounts milestone 3 (real save and open); Electron foundations milestone 3 for drops.
-- Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, the save after a confirmed import (H1.6.4), the account detail's Import button (S1.21), the last setup step of S1.8 using the same dialog, and a full-window overlay while files are dragged over the app that says whether a drop will import them (Jeremy, 2026-12-26).
-- Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import once the save runs (at once if the last save is older than the minimum gap, otherwise when the gap ends; tested with a fixed clock and the mock host), and two imports inside the gap produce one save; setup's last step imports through the same code path as the normal dialog (no copy). Saving a 30,000-transaction household keeps every task on the page's thread under 50 ms, extending the long-task check in `tests/integration/saving.test.ts` with a transaction fixture (moved from [app shell](app-shell-and-settings.md) milestone 2, Jeremy, 2026-12-18; milestone 5 rather than 3, since milestone 3 was under way, Jeremy, 2026-12-19).
-- Verified by: the end-to-end scenarios in the regression suite, milestone 3.
+- Does: the file dialog and the native drop route into the dialog (I1.1), several files in one go, the save after a confirmed import (H1.6.4), the account detail's Import button (S1.21), the last setup step of S1.8 using the same dialog, and a full-window overlay while files are dragged over the app that says whether a drop will import them.
+- Acceptance criteria: dropping two CSVs opens one dialog with both; the file on disk contains the import once the save runs (at once if the last save is older than the minimum gap, otherwise when the gap ends; tested with a fixed clock and the mock host), and two imports inside the gap produce one save; setup's last step imports through the same code path as the normal dialog (no copy). Saving a 30,000-transaction household keeps every task on the page's thread under 50 ms, extending the long-task check in `tests/integration/saving.test.ts` with a transaction fixture (moved from [app shell](app-shell-and-settings.md) milestone 2; milestone 5 rather than 3, since milestone 3 was under way).
+- Verified by: the end-to-end scenarios in the regression suite, milestone 4.
 
 ### 6. Provider profiles in Settings
 
-- Does: the import dialog's step that asks what the columns of an unknown file are and keeps the answers as a new profile (I1.4, using milestone 1's mapping; no milestone had its screen, so it was added here, Jeremy, 2026-12-26); a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
+- Does: the import dialog's step that asks what the columns of an unknown file are and keeps the answers as a new profile (I1.4, using milestone 1's mapping; no milestone had its screen, so it was added here); a minimal Settings page and section registry (the first section; the [app shell plan](app-shell-and-settings.md) milestone 4 adopts them), then the list of profiles with view, edit and delete (I1.18) and the suspicious-check thresholds with defaults and reset (I1.24).
 - Acceptance criteria: an unknown file, with or without a line of column names, can be matched, checked and imported, and the next one like it is recognised; nothing is saved before Import; going back keeps the answers; a built-in profile can be viewed and copied but not deleted; a user profile that existing accounts use asks before deleting and leaves their transactions alone; a changed threshold changes the next preview and no earlier one.
 - Verified by: component tests, an integration test and an end-to-end scenario.
 
@@ -118,7 +118,7 @@ Depends on the [setup and accounts plan](setup-and-accounts.md), milestones 1 an
 
 ## Fixtures
 
-All data is invented; nothing from a household statement enters the repository. The fixtures live in `tests/fixtures/csv/` and are read by the unit, integration and end-to-end kinds, and by the performance initiative's import benchmark ([the research brief](../knowledge/research/performance-and-e2e-testing.md), item 5). The list is the one the [setup and accounts plan](setup-and-accounts.md) and [regression suite](regression-suite.md) milestone 3 depend on: each bundled provider in its real layout with 10 to 20 rows; a two-month file; a file with pending rows; a file with a balance column; a file that starts after an account's covered-through date; an unmatched layout; a malformed file; a file whose rows duplicate another; plus a generated large file (5,000 rows) made by the seeded household generator and not committed.
+All data is invented; nothing from a household statement enters the repository. The fixtures live in `tests/fixtures/csv/` and are read by the unit, integration and end-to-end kinds, and by the performance initiative's import benchmark ([the research brief](../knowledge/research/performance-and-e2e-testing.md), item 5). The list is the one the [setup and accounts plan](setup-and-accounts.md) and [regression suite](regression-suite.md) milestone 4 depend on: each bundled provider in its real layout with 10 to 20 rows; a two-month file; a file with pending rows; a file with a balance column; a file that starts after an account's covered-through date; an unmatched layout; a malformed file; a file whose rows duplicate another; plus a generated large file (5,000 rows) made by the seeded household generator and not committed.
 
 Milestone 8 added `pending-first.csv` and `pending-then-posted.csv`: one account before and after its bank posts, with two identical purchases, a tip, a hold that never posts and an unreadable pending row.
 
@@ -144,35 +144,29 @@ Milestone 3 needed no new fixture files either. Its unit tests and its integrati
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-22:
+Answered by Jeremy:
 
 1. An amount with more than two decimals rejects the file and names the row; nothing is rounded.
 2. The suspicious checks use the proposed defaults, all changeable in Settings (I1.24): large means at least $500 and at least three times the account's median row; repeated means three charges with the same normalised description within 3 days; far above the norm means over three times that merchant's median with at least four earlier rows; foreign markers come from the provider's own currency or country columns where present. The first month is a calibration.
 3. A profile made by mapping columns applies to later files with the same layout through normal detection; the preview still shows the provider and account before anything is added.
 4. A CSV is limited to 20 MB and 50,000 rows, with a clear message.
-5. The encodings and delimiters that must work on day one are those of the provider templates Jeremy supplies at the start of the importer; the encoding details of each provider are not yet known, so milestone 1 reads them from those samples and adds others as a profile field when a real sample needs it (Jeremy, 2026-12-02).
-6. Import ships with null seams: rows arrive uncategorized and the categorization plan fills the stage (Jeremy, 2026-12-02).
+5. The encodings and delimiters that must work on day one are those of the provider templates Jeremy supplies at the start of the importer; the encoding details of each provider are not yet known, so milestone 1 reads them from those samples and adds others as a profile field when a real sample needs it.
+6. Import ships with null seams: rows arrive uncategorized and the categorization plan fills the stage.
 
-Answered by Jeremy, 2026-12-18, from his sample exports:
+Answered by Jeremy, from his sample exports:
 
 7. Milestone 1 bundles RBC (banking), TD (one profile for banking and credit card, which share a layout), CTFS and EQ Bank. Questrade is dropped; Tangerine waits for a sample with rows; RBC credit card is added later. Each is a data file, so a later provider needs no code.
 8. TD files have no header row and write the date as three columns (month, day, year), so a profile can name the columns of a headerless file and read a date from separate parts. RBC dates are month-first.
 9. The profile format is versioned (`version: 1`) and documented in a README with a template next to the bundled files, so a person can write one by hand or through the in-app editor.
 
-Answered by Jeremy, 2026-12-28:
+Answered by Jeremy:
 
 10. Pending rows are imported, marked, and replaced by their posted version, instead of being skipped (milestone 8). This reverses the first version of I1.9.
-
-Answered by Jeremy, 2026-12-29:
-
 11. A pending transaction does not stop a month from closing; it is a warning to confirm. The closed month keeps the pending amount unless it is reopened.
 12. The matching window and the waiting time are both 10 days by default and both can be changed in Settings.
-
-Answered by Jeremy, 2026-12-31:
-
 13. A pending transaction that an import more than 5 days after the last one to list it no longer has is cleared. It waits for such an import, and it is part of milestone 8, which does not merge without it.
 
 ## Open questions
 
 1. AD-10 says an audit entry records which computer made the change, but the app has no machine id, so milestone 3's entries leave it out. Adding a machine id is outside milestone 3; Jeremy decides whether and where it is added.
-2. Which banks' exports include pending rows, and how are they marked? An invented row under the real header is enough. If the marker is an empty cell (for example no posted date), the profile format needs a small addition, since `pending.values` cannot name an empty value today. Jeremy will get back to this (2026-12-29). Milestone 8 is built without the answer, on the invented profile.
+2. Which banks' exports include pending rows, and how are they marked? An invented row under the real header is enough. If the marker is an empty cell (for example no posted date), the profile format needs a small addition, since `pending.values` cannot name an empty value today. Jeremy will get back to this. Milestone 8 is built without the answer, on the invented profile.

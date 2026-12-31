@@ -112,7 +112,7 @@ Months are calendar months; statements are not. Each transaction is filed under 
 
 ## Assumptions and open questions
 
-No open questions. Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md) (decided 2026-11-05).
+No open questions. Resolved: the budget file format is defined in the [architecture decisions](../architecture/09_architecture_decisions.md).
 
 Assumptions made while detailing the areas (each is a stated default, change freely):
 
@@ -120,4 +120,4 @@ Assumptions made while detailing the areas (each is a stated default, change fre
 2. All accounts use the same currency. Amounts are stored and compared in exact cents of that currency; no floating point.
 3. A "month" is the calendar month of the transaction's posted date.
 4. Autosave never changes a locked month; the only path to change one is reopen.
-5. v1 targets Windows and macOS only. Linux was de-prioritized by Jeremy on 2026-11-12 because supporting it adds cost; it is a later, best-effort platform. A server-backed data store instead of a local file is wanted in a later version and is not part of v1; keeping the data layer from assuming a local file where that costs nothing is a design preference, not a requirement.
+5. v1 targets Windows and macOS only. Linux was de-prioritized because supporting it adds cost; it is a later, best-effort platform. A server-backed data store instead of a local file is wanted in a later version and is not part of v1; keeping the data layer from assuming a local file where that costs nothing is a design preference, not a requirement.
