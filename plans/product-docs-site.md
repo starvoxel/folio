@@ -113,7 +113,7 @@ GitHub Pages serves the `docs` branch directly ("Deploy from a branch", root), b
 ## Decisions
 
 1. New features are planned with a PRD, which a product page, KB articles and how-tos replace once the feature is done (Jeremy, 2026-12-30 and 2026-12-31). A PRD plans work and is not worth maintaining after it.
-2. Finished plans and research keep the requirement ids they cite, as history. Proposed; Jeremy to confirm in review.
+2. Finished plans and research keep the requirement ids they cite, as history (Jeremy, 2026-12-31).
 
 ## Open questions
 
