@@ -27,6 +27,7 @@ export interface MatchCandidate {
 export interface HeldPending extends MatchCandidate {
   readonly id: Id<'Transaction'>;
   readonly isSplit: boolean;
+  readonly isUncategorized: boolean;
   /** The day of the import that last listed it. */
   readonly seenOn: LocalDate;
   /** The locked month it is in, so it cannot change; null when open. */
@@ -56,6 +57,8 @@ export interface PendingMatch {
   readonly pairLockedMonth: YearMonth | null;
   /** True when the pending transaction is split and the new amount changes the split. */
   readonly changesSplit: boolean;
+  /** True when it has no category to keep, so the row's rule sets one (I1.14). */
+  readonly isUncategorized: boolean;
 }
 
 /** One row beside one transaction it could be. */
@@ -219,6 +222,7 @@ function matchOf(pair: ChosenPair<HeldPending>): PendingMatch {
     lockedMonth: held.lockedMonth,
     pairLockedMonth: changesAmount ? held.pairLockedMonth : null,
     changesSplit: changesAmount && held.isSplit,
+    isUncategorized: held.isUncategorized,
   };
 }
 
