@@ -104,6 +104,15 @@ export interface Transaction {
   readonly note: string | null;
 }
 
+/**
+ * @param transaction - A transaction.
+ * @param transaction.lines - Its lines.
+ * @returns True when neither a rule nor the person has categorized or split it.
+ */
+export function isUncategorized({ lines }: Pick<Transaction, 'lines'>): boolean {
+  return lines.length === 1 && lines[0]?.setBy === CATEGORY_SET_BY.none;
+}
+
 /** Names one line of a transaction, since a line has no id of its own. */
 export interface LineRef {
   readonly transactionId: Id<'Transaction'>;

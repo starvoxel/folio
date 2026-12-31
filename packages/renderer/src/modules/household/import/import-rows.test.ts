@@ -122,6 +122,7 @@ function matched(match: Partial<PendingMatch> = {}): DraftRow {
       lockedMonth: null,
       pairLockedMonth: null,
       changesSplit: false,
+      isUncategorized: false,
       ...match,
     },
   });
@@ -285,6 +286,8 @@ describe('rowTexts', () => {
   describe('aRowThatReplacesAPendingTransaction', () => {
     it('leavesTheCategory', () => {
       expect(rowTexts(matched(), new Map()).category).toBe(IMPORT_TEXT.keepsCategory);
+      const text = rowTexts(matched({ isUncategorized: true }), new Map()).category;
+      expect(text).toBe(IMPORT_TEXT.uncategorized);
     });
   });
 

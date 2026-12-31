@@ -21,12 +21,15 @@ import { addMoney, subtractMoney, type Money } from '../../domain/money.js';
 import { err, ok, type Result } from '../../support/result.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
 import type { SuspiciousCode } from './import/suspicious-checks.js';
-import type {
-  LineRef,
-  SourceFingerprint,
-  SuspiciousFlag,
-  Transaction,
-  TransactionLine,
+import {
+  isUncategorized,
+  lineByRule,
+  type LineRef,
+  type RuleMatch,
+  type SourceFingerprint,
+  type SuspiciousFlag,
+  type Transaction,
+  type TransactionLine,
 } from './transaction.js';
 import { startingBalanceParts } from './starting-balance.js';
 import { monthsTouched, removalOf } from './transfer-commands.js';
@@ -70,6 +73,8 @@ export interface PendingReplacement {
   readonly pending: boolean;
   /** The checks the row tripped; read only when the amount or merchant changed. */
   readonly suspicious: readonly SuspiciousCode[];
+  /** The rule that fits the row; used only when the pending transaction has no category. */
+  readonly category: RuleMatch | null;
 }
 
 /** What an import does with the account's pending transactions. */
@@ -224,7 +229,7 @@ function laterVersion(
     source,
     pending,
     pendingSeenOn: pending ? importedOn : null,
-    lines: linesFor(before, amount),
+    lines: isUncategorized(before) ? [lineByRule(amount, row.category)] : linesFor(before, amount),
     suspicious: isSame ? before.suspicious : flagFor(before.suspicious, row.suspicious),
   };
 }

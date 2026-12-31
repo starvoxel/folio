@@ -90,6 +90,7 @@ function replacementOf(row: DraftRow, fileHash: string): readonly PendingReplace
           source: { fileHash, line, raw },
           pending: isPending,
           suspicious,
+          category: row.suggestedCategory,
         },
       ];
 }
