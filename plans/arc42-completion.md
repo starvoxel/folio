@@ -69,7 +69,7 @@ One pull request each, stacked in order, the first on the transfers plan close-o
 - Security: no rule is lost in a move (milestone 3).
 - Logging: no runtime change; the logging rules survive.
 
-## Open questions
+## Decisions
 
-- #259 edits 09.09 and 11 and is on `main` but not yet on the stack. It must be on the base before milestones 2 to 4; if the stack has not taken it by then, may this branch merge `main` (Jeremy)?
-- Milestones 2 to 4 need their own branches, `claude/eager-goldberg-0e1pqh-m2` to `-m4`. Is that all right (Jeremy)?
+- Milestones 2 to 4 use `claude/eager-goldberg-0e1pqh-m2` to `-m4` (Jeremy, 2026-12-31).
+- The stack takes `main`, with #259's edits to 09.09 and 11, through a conflict fix already in progress (Jeremy, 2026-12-31). This branch takes it from the stack before milestone 2.
