@@ -123,7 +123,7 @@ One pull request each, stacked in order, the first on #219. For every milestone:
 
 ## Outcome
 
-All four milestones merged (#222, #223, #232, #240). The 19 docs went from no Mermaid diagrams to 35, and from about 21,400 words to 17,900, of which 2,700 are inside diagrams. That is well above the guides, which add up to about 11,700, because decisions, limits and security rules stayed.
+All four milestones merged (#222, #223, #232, #240). The 19 docs went from no Mermaid diagrams to 35, and from about 21,400 words to 17,900, of which 2,600 are inside diagrams. That is well above the guides, which add up to about 11,700, because decisions, limits and security rules stayed.
 
-- Text in the sequence diagrams is moved beside the lines it would cross by a style line at the top of each, with fixed offsets worked out for Mermaid 12.4.1, the version GitHub used. Changing such a diagram's text or parts means working them out again.
+- Text in the sequence diagrams is moved beside the lines it would cross by a style line at the top of each that needs one, with fixed offsets worked out for Mermaid 12.4.1, the version GitHub used. Changing such a diagram's text or parts means working them out again.
 - The review of milestone 3 found that saving dropped a budget file's permissions, a code change and so outside this plan: #250.
