@@ -43,7 +43,7 @@ This plan follows the [app scaffold plan](app-scaffold.md), which provides the w
 
 - Does: the domain scenario tests (import, query, close, reopen) on fixtures and temporary folders, run in plain Node; the Playwright harness growing from the smoke test: structured state reads, role and test-ID locators; real key events for Tab order and dialog focus where the platform allows; and a test for the debugging guard's early-attach window (R5).
 - Acceptance criteria: the guard test shows what an attach before the guard runs can and cannot do; the domain scenarios run with no display.
-- Moved: the per-OS screenshot baselines and their update workflow are built once, by the [regression suite](regression-suite.md), milestone 2.
+- Moved: the per-OS screenshot baselines and their update workflow are built once, by the [regression suite](regression-suite.md), milestone 3.
 - Verified by: CI runs and the guard test result.
 
 ### 5. The read-only web check
@@ -65,9 +65,9 @@ This plan follows the [app scaffold plan](app-scaffold.md), which provides the w
 
 ## Decisions
 
-- Windows and macOS captures stay on standard runners until a capture is unreliable, then a larger or self-hosted runner is revisited (Jeremy, 2026-12-02).
-- Unsigned-install instructions live in the README (Jeremy, 2026-12-02).
+- Windows and macOS captures stay on standard runners until a capture is unreliable, then a larger or self-hosted runner is revisited.
+- Unsigned-install instructions live in the README.
 
 ## Open questions
 
-- Whether `apps/web` is kept as a real app or discarded after the check. [Jeremy, at milestone 5] Deferred by Jeremy, 2026-12-02, to milestone 5.
+- Whether `apps/web` is kept as a real app or discarded after the check. [Jeremy, at milestone 5] Deferred to milestone 5.

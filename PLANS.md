@@ -33,7 +33,7 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 
 ## Milestones, in build order
 
-Unfinished milestones only. **Ready** can start now; **Waiting** needs the milestones under "Needs" first. Milestones of one section run in order, except E-M6, which waits for nothing, and R-M6, which comes before R-M1.
+Unfinished milestones only. **Ready** can start now; **Waiting** needs the milestones under "Needs" first. Milestones of one section run in order, except E-M6, which waits for nothing.
 
 ### High priority
 
@@ -96,13 +96,13 @@ No feature before N waits for these, so any that is ready can fill a gap.
 | --- | --------- | ------------------------------------------------------------------------------------- | ---------------------- | ----------------------------- | ----------------------------------------------- |
 | 1   | E-M4      | Test layers: domain scenarios, the early-attach test                                  | **Ready**              | –                             | Anything except E-M5 and S-M8                   |
 | 2   | E-M6      | Household install experience                                                          | **Ready**              | –                             | Anything                                        |
-| 3   | R-M6      | Test data and testing guide                                                           | Waiting                | I-M8 (PR 238), plan approval  | Anything outside R                              |
-| 4   | R-M1      | Harness and launch scenario                                                           | Waiting                | R-M6                          | Anything outside R                              |
-| 5   | R-M2      | Screenshot comparison and baselines                                                   | Waiting                | R-M1                          | Anything outside R                              |
-| 6   | R-M3      | File and import scenarios                                                             | Waiting                | R-M2                          | Anything outside R                              |
-| 7   | R-M4      | Dialogs and focus                                                                     | Waiting                | R-M3                          | Anything outside R                              |
-| 8   | R-M5      | Dependabot gating                                                                     | Waiting                | R-M4                          | Anything outside R                              |
-| 9   | R-M7      | Versioned fixtures and migration chains                                               | Waiting                | R-M6, format version 1 frozen | Anything outside R                              |
+| 3   | R-M1      | Test data and testing guide                                                           | Waiting                | I-M8 (PR 238), plan approval  | Anything outside R                              |
+| 4   | R-M2      | Suite time and its limit                                                              | Waiting                | R-M1                          | Anything outside R                              |
+| 5   | R-M3      | Screenshot comparison and baselines                                                   | Waiting                | R-M2                          | Anything outside R                              |
+| 6   | R-M4      | File and import scenarios                                                             | Waiting                | R-M3                          | Anything outside R                              |
+| 7   | R-M5      | Dialogs and focus                                                                     | Waiting                | R-M4                          | Anything outside R                              |
+| 8   | R-M6      | Dependabot gating                                                                     | Waiting                | R-M5                          | Anything outside R                              |
+| 9   | R-M7      | Versioned fixtures and migration chains                                               | Waiting                | R-M1, format version 1 frozen | Anything outside R                              |
 | 10  | S-M8      | Records and documents                                                                 | Waiting                | E-M4                          | Anything except N                               |
 | 11  | I-M7      | Records and documents                                                                 | **Ready**              | –                             | Anything except N                               |
 | 12  | T-M6      | Records and documents                                                                 | **Ready**              | –                             | Anything except N                               |

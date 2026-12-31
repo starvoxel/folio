@@ -7,7 +7,7 @@ name: macOS daily
 on:
   schedule:
     # Early UTC, when macOS runners are most reliable; GitHub often starts it hours late, so the
-    # time leaves room before the bad hours (12:00 to 18:00). See plans/regression-suite.md.
+    # time leaves room before the bad hours (12:00 to 18:00).
     - cron: '23 0 * * *'
   workflow_dispatch:
 
