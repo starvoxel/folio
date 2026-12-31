@@ -12,7 +12,7 @@
  */
 
 import type { BudgetModel } from '../../budget/model.js';
-import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
+import { GLOBAL_SCOPE, partMonths, type ChangePart } from '../../commands/change-set.js';
 import { FAILURE, type PlainFailureCode } from '../../commands/failure.js';
 import type { Planned, Planners } from '../../commands/planner.js';
 import type { Id } from '../../domain/id.js';
@@ -291,7 +291,7 @@ function additionOf(model: BudgetModel, value: TransferDecision, removed = 0): D
  * @param value - A decision it holds.
  * @returns The part that removes it.
  */
-function removalOf(model: BudgetModel, value: TransferDecision): DecisionPart {
+export function removalOf(model: BudgetModel, value: TransferDecision): DecisionPart {
   return {
     kind: HOUSEHOLD_CHANGE.transferDecision,
     ...monthsOf(model, value),
@@ -324,8 +324,16 @@ function monthsOf(
  * @returns The plan, touching every month they belong to.
  */
 function planned(parts: readonly DecisionPart[]): Planned<TransferFailureCode> {
+  return ok({ parts, touchedMonths: monthsTouched(parts) });
+}
+
+/**
+ * @param parts - Changes of any kind.
+ * @returns Every month they belong to, in order, for the lock guard.
+ */
+export function monthsTouched(parts: readonly ChangePart[]): readonly YearMonth[] {
   const months = parts
-    .flatMap(({ scope, otherMonth }) => [scope, otherMonth])
-    .filter((month): month is YearMonth => month !== null && month !== GLOBAL_SCOPE);
-  return ok({ parts, touchedMonths: [...new Set(months)].sort() });
+    .flatMap(partMonths)
+    .filter((month): month is YearMonth => month !== GLOBAL_SCOPE);
+  return [...new Set(months)].sort();
 }

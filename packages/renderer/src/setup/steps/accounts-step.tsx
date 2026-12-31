@@ -116,6 +116,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
           ids={props.ids}
           testIds={testIds.setup.accountForm}
           {...(editing === undefined ? {} : { editing, onCancel: stopEditing })}
+          addNeedsAttention
           autoFocus={focusForm}
           onSubmit={(account) => {
             if (editing === undefined) {

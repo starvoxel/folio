@@ -102,6 +102,9 @@ export const FILE_EVENT_KIND = {
   rulesRun: 'rulesRun',
   rulesRunFailed: 'rulesRunFailed',
   ruleSkipped: 'ruleSkipped',
+  pendingImported: 'pendingImported',
+  pendingSettled: 'pendingSettled',
+  pendingRefused: 'pendingRefused',
 } as const;
 
 /** What started a save, as the log may say it (H1.6 to H1.6.4). */
@@ -142,6 +145,33 @@ export const TRANSFER_REFUSAL_REASON = { monthLocked: 'monthLocked' } as const;
 /** Why a decision about a transfer was refused. */
 export type TransferRefusalReason =
   (typeof TRANSFER_REFUSAL_REASON)[keyof typeof TRANSFER_REFUSAL_REASON];
+
+/** What became of a pending transaction the person settled, as the log may say it. */
+export const PENDING_OUTCOME = { removed: 'removed', kept: 'kept' } as const;
+
+/** What became of a pending transaction the person settled. */
+export type PendingOutcome = (typeof PENDING_OUTCOME)[keyof typeof PENDING_OUTCOME];
+
+/** Why a change to a pending transaction was refused, as the log may say it. */
+export const PENDING_REFUSAL_REASON = {
+  monthLocked: 'monthLocked',
+  notPending: 'notPending',
+} as const;
+
+/** Why a change to a pending transaction was refused. */
+export type PendingRefusalReason =
+  (typeof PENDING_REFUSAL_REASON)[keyof typeof PENDING_REFUSAL_REASON];
+
+/** What an import did with pending transactions, as the log may say it. */
+export interface PendingImportLog {
+  readonly added: number;
+  /** Pending transactions a row of the file took the place of. */
+  readonly replaced: number;
+  /** Pending transactions removed because the file no longer had them. */
+  readonly cleared: number;
+  /** Pending rows that could not be read or that the person skipped. */
+  readonly leftOut: number;
+}
 
 /** What one search for transfers found and how long it took, as the log may say it. */
 export interface TransferMatchLog {
@@ -209,6 +239,12 @@ export type FileEvent =
       readonly kind: typeof FILE_EVENT_KIND.ruleSkipped;
       readonly id: string;
       readonly reason: RuleSkipReason;
+    }
+  | ({ readonly kind: typeof FILE_EVENT_KIND.pendingImported } & PendingImportLog)
+  | { readonly kind: typeof FILE_EVENT_KIND.pendingSettled; readonly outcome: PendingOutcome }
+  | {
+      readonly kind: typeof FILE_EVENT_KIND.pendingRefused;
+      readonly reason: PendingRefusalReason;
     };
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */

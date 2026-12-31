@@ -15,6 +15,8 @@ import {
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
   SAVE_TRIGGER,
+  PENDING_OUTCOME,
+  PENDING_REFUSAL_REASON,
   RULE_SKIP_REASON,
   TRANSFER_REFUSAL_REASON,
   type FileEvent,
@@ -114,6 +116,23 @@ describe('logFileEvent', () => {
       const reason = TRANSFER_REFUSAL_REASON.monthLocked;
       expect(linesFor({ kind: FILE_EVENT_KIND.transferRefused, reason })).toEqual([
         `info ${message} ${JSON.stringify({ reason })}`,
+      ]);
+    });
+  });
+
+  describe('pendingTransactions', () => {
+    it('logOnlyCountsAndCodesAtInfo', () => {
+      const counts = { added: 2, replaced: 1, cleared: 4, leftOut: 3 };
+      const outcome = PENDING_OUTCOME.kept;
+      const reason = PENDING_REFUSAL_REASON.monthLocked;
+      expect([
+        ...linesFor({ kind: FILE_EVENT_KIND.pendingImported, ...counts }),
+        ...linesFor({ kind: FILE_EVENT_KIND.pendingSettled, outcome }),
+        ...linesFor({ kind: FILE_EVENT_KIND.pendingRefused, reason }),
+      ]).toEqual([
+        `info ${FILE_EVENT_LOG.pendingImported.message} ${JSON.stringify(counts)}`,
+        `info ${FILE_EVENT_LOG.pendingSettled.message} ${JSON.stringify({ outcome })}`,
+        `info ${FILE_EVENT_LOG.pendingRefused.message} ${JSON.stringify({ reason })}`,
       ]);
     });
   });
