@@ -14,7 +14,7 @@
 import type { Id } from '../../../domain/id.js';
 import type { Money } from '../../../domain/money.js';
 import { ok, type Result } from '../../../support/result.js';
-import { CATEGORY_SET_BY, type CategorySetBy } from '../transaction.js';
+import { CATEGORY_SET_BY, type CategorySetBy, type RuleMatch } from '../transaction.js';
 import { foldHeader } from '../import/header-matching.js';
 import { compilePattern, type PatternFailure } from './pattern.js';
 import {
@@ -37,12 +37,6 @@ export interface RuleLine {
   /** The cells of the provider's row by column name folded with `foldHeader`; empty when unknown. */
   readonly fields: ReadonlyMap<string, string>;
   readonly setBy: CategorySetBy;
-}
-
-/** The rule that won, and its category. */
-export interface RuleMatch {
-  readonly ruleId: Id<'Rule'>;
-  readonly categoryId: Id<'Category'>;
 }
 
 /** What the rules say about one line. */

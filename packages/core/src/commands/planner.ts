@@ -9,6 +9,7 @@
 /** The shape of the functions that plan commands, for a module to type its own by (AD-4). */
 
 import type { BudgetModel } from '../budget/model.js';
+import type { YearMonth } from '../domain/local-date.js';
 import type { Result } from '../support/result.js';
 import type { ChangeSet } from './change-set.js';
 import type { SharedFailure } from './failure.js';
@@ -19,10 +20,20 @@ export type Planned<Code extends string = never> = Result<
   SharedFailure | { readonly code: Code }
 >;
 
+/** What a planner may read besides the model. */
+export interface PlanContext {
+  /**
+   * For a command that changes many months and leaves the locked ones out, such as saving a rule
+   * (C1.12). The lock guard still checks every plan.
+   */
+  readonly lockedMonths: readonly YearMonth[];
+}
+
 /** One planning function for every kind in a union of commands, so none can be left out. */
 export type Planners<C extends { readonly kind: string }, Code extends string = never> = {
   readonly [K in C['kind']]: (
     model: BudgetModel,
     command: Extract<C, { readonly kind: K }>,
+    context: PlanContext,
   ) => Planned<Code>;
 };

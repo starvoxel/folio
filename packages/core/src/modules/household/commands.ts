@@ -15,11 +15,13 @@ import {
   type CategoryCommand,
   type CategoryFailureCode,
 } from './category-commands.js';
+import { LINE_PLANNERS, type LineCommand, type LineFailureCode } from './line-commands.js';
 import {
   PREFERENCE_PLANNERS,
   type PreferenceCommand,
   type PreferenceFailureCode,
 } from './preference-commands.js';
+import { RULE_PLANNERS, type RuleCommand, type RuleFailureCode } from './rules/rule-commands.js';
 import {
   TRANSACTION_PLANNERS,
   type TransactionCommand,
@@ -33,20 +35,29 @@ import {
 
 /** Every household command. */
 export type HouseholdCommand =
-  CategoryCommand | PreferenceCommand | TransactionCommand | TransferCommand;
+  | CategoryCommand
+  | LineCommand
+  | PreferenceCommand
+  | RuleCommand
+  | TransactionCommand
+  | TransferCommand;
 
 /** Every refusal code only the household module gives. */
 export type HouseholdFailureCode =
   | AccountSettingsFailureCode
   | CategoryFailureCode
+  | LineFailureCode
   | PreferenceFailureCode
+  | RuleFailureCode
   | TransactionFailureCode
   | TransferFailureCode;
 
 /** The planning functions the module registers. */
 export const HOUSEHOLD_PLANNERS: Planners<HouseholdCommand, HouseholdFailureCode> = {
   ...CATEGORY_PLANNERS,
+  ...LINE_PLANNERS,
   ...PREFERENCE_PLANNERS,
+  ...RULE_PLANNERS,
   ...TRANSACTION_PLANNERS,
   ...TRANSFER_PLANNERS,
 };
