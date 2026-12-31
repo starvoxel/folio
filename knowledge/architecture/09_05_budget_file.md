@@ -18,34 +18,67 @@ key_files:
 
 _Context._ With AD-1, a database's strengths (querying while working, incremental writes, many writers) go unused. What matters is atomic saves, corruption detection, schema evolution, later encryption and attachments, and a format the household can inspect.
 
-_Decision._ A budget file uses the `.folio` extension and is a zip container, like `.docx`:
+_Decision._ A budget file uses the `.folio` extension and is a zip container, like `.docx`. Small structured parts are JSON. Long lists of independent records are JSONL, one record per line: it can be streamed and gives readable diffs, and a damaged line loses one record, not the whole part.
 
-- `manifest.json`: file-format version, app version, a checksum per part, and whether each part is JSON or JSONL.
-- One part per area (accounts, transactions, rules, months, net worth, settings, audit log). Parts that are long lists of independent records, such as transactions and the audit log, may be JSONL (one record per line). JSONL allows streaming and readable diffs, and a damaged line loses one record, not the whole part. Small structured parts stay JSON.
-- `summary.json`: what the start screen shows (H1.1) without loading the rest.
+The zip holds these files:
 
-Save writes a complete new file beside the original, flushes it, then atomically replaces the original. Save goes through the host (AD-19), which owns file-system access. Format upgrades are one migration step per format version on the way in. Parts are read and written with `JSON.parse` and `JSON.stringify` (JSONL line by line) and zipped with fflate. Every part is validated against a schema (for example with zod) on the way in, because parsed JSON is untrusted input.
+| Where                   | Files                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Top level               | `manifest.json`: the versions of the container, the app and each module, and the checksum and kind of each part       |
+|                         | `summary.json`: what the start screen shows                                                                           |
+| `shared/`               | `settings.json`, `accounts.json`, `observations.jsonl`, `months.json`\*, `audit.jsonl`\*                              |
+| `household/`            | `account-settings.json`, `preferences.json`, `categories.json`, `rules.json`, `transactions.jsonl`, `transfers.jsonl` |
+| `networth/`             | `networth.json`\*                                                                                                     |
+| Another module's folder | Files of a module this app does not know, kept as exact bytes                                                         |
 
-_Version 1 (in `packages/core/src/file/`)._ The container is pure bytes in, bytes out; `encodeFolio` and `decodeFolio` do no file I/O and return typed failures, never throw on input.
+\* This version does not use the file yet. It checks only that it holds a list (or, in a `.jsonl` file, one object per line) and writes the contents back on save, so nothing a later version stored is lost.
 
-- _Parts._ The shared parts are declared in `file/parts.ts`; each module declares its own in `modules/<module>/parts.ts`, with its schemas beside it (shared: `settings`, `accounts`, `observations` (JSONL), `months`, `audit`; household: `account-settings` (its settings for each account, keyed by account id), `preferences` (its household-level settings, AD-11), `categories`, `transactions`, `transfers` (JSONL, what was decided about transfers), `rules`; net worth: `networth`), registered with the module host and composed on demand by `partsOf` into one list that encode, decode and the manifest walk. A part's file is `<module>/<part>.json` or `.jsonl`; the derived `summary.json` and `manifest.json` stay at the root. Which modules exist and how an unknown one is kept are in [09_04_modules.md](09_04_modules.md). A part whose plan has not landed is _carried_: validated as any list or object, kept unread and written back as it was, so a file saved by this version loses nothing a later one wrote. The household `transactions` part names the model field it is read into (`field` in its declaration), the typed `transactions`: each line is a `Transaction` (AD-6) checked by `transactionLineSchema`, which also drops a line whose lines do not sum to its amount, and the module's model check refuses a repeated id, a transaction whose account is missing or a line in two transfers. The household `rules` part is read into the typed `rules` field and checked by `rulesPartSchema` (AD-9); a repeated id is refused.
-- _Checksums._ SHA-256 per part, in the manifest, through an injected `Digest`. `core` has no `crypto` typings and must stay free of Node and the DOM, so the host passes `crypto.subtle` and tests pass the same call. A mismatch refuses the whole file (`checksumMismatch`, naming the part), which is the corruption check and the trigger for the backup offer (H1.11).
-- _Damaged lines._ In a file whose checksums match, a JSONL line that does not parse or fit its schema is dropped and reported by line number; the rest opens.
-- _Determinism._ Entries are written in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time. The same model gives the same bytes on every machine.
-- _Failures._ `notAZip` (also for a zip that claims more than 64 MiB for an entry, 256 MiB in all, or more than 64 entries, checked before anything is inflated), `manifestMissing`, `manifestInvalid`, `newerFormat`, `partMissing`, `checksumMismatch`, `schemaInvalid` (part and path, no value) and `migrationFailed` (module and version). The migration chains are empty while version 1 is a draft.
+Each module declares its own files and schemas. Which modules a budget holds, and how an unknown one is kept, are in [09_04_modules.md](09_04_modules.md).
 
-Filtering stays in memory: array methods over the model plus a few lookup indexes (by month, by account) that change sets keep up to date. An in-memory database was rejected because it would be a second copy of the data to keep in sync with every command, undo and redo.
+_Opening._ Parsed JSON is untrusted input, so every part is checked against a schema on the way in. `encodeFolio` and `decodeFolio` are bytes in, bytes out, with no file I/O. Decoding returns a typed failure instead of throwing, and a failure names a part, a path or a version, never a value:
 
-_Consequences._ There is no native dependency. Encryption, when it comes, is AES-GCM over the file's bytes, and attachments (PDF import) become zip entries. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
+```mermaid
+flowchart TD
+    A[Bytes] --> B{Zip within<br/>the limits?}
+    B -- yes --> C{Manifest there,<br/>and JSON?}
+    C -- yes --> D{Container version<br/>known?}
+    D -- yes --> V{Rest of the<br/>manifest valid?}
+    V -- yes --> E{Every part there,<br/>checksum right?}
+    E -- yes --> F{Older versions<br/>migrated?}
+    F -- yes --> G{Parts fit their schemas<br/>and the model checks?}
+    G -- yes --> H[Opened, with the damaged<br/>JSONL lines listed]
+    B -- notAZip --> X[Refused]
+    C -- manifestMissing,<br/>manifestInvalid --> X
+    D -- newerFormat --> X
+    V -- manifestInvalid --> X
+    E -- manifestInvalid,<br/>partMissing,<br/>checksumMismatch --> X
+    F -- migrationFailed --> X
+    G -- schemaInvalid --> X
+```
+
+- _Limits._ A zip that claims more than 64 MiB for an entry, 256 MiB in all, or more than 64 entries is `notAZip`, checked before anything is inflated.
+- _Newer container._ Its version is read before the rest of the manifest is checked, so a newer file is reported as newer, not as damaged.
+- _Checksums._ SHA-256 per part, in the manifest. A mismatch refuses the whole file, which is the corruption check and the trigger for the backup offer (H1.11). `core` stays free of Node and the DOM, so the host passes in the digest (`crypto.subtle`).
+- _Damaged lines._ In a file whose checksums match, a JSONL line that does not parse or fit its schema is dropped and reported by part and line number; the rest opens. A transaction whose lines do not sum to its amount is dropped this way.
+- _Model checks._ What a schema cannot say refuses the file. Household checks for repeated ids, a missing Income category, records of an account that is not there, and a line in two transfers.
+- _Text that is not JSON_ fails before the migrations, also as `schemaInvalid`.
+- _Migrations._ One step per version on the way in, a chain for the container and one for each module. The chains are empty while version 1 is a draft.
+
+_Saving._ A save writes a complete new file (AD-12). The same model gives the same bytes on every machine: entries go in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time.
+
+_Rejected._ An in-memory database, because it would be a second copy of the data to keep in sync with every command, undo and redo. Filtering is array methods over the model.
+
+_Consequences._ There is no native dependency. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
 
 ## AD-11. Settings split between file and machine
 
-_Decision._
+_Decision._ What belongs to the household is in the budget file; what belongs to the person is on the machine.
 
-| Stored in the budget file (household)                                                                                                                       | Stored on the machine (person)                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Provider profiles, transfer matching window, rolling average length, coverage tolerance, review and suspicious-transaction thresholds, online-lookup opt-in | Theme, autosave interval, auto-open last file, recent files, backup location |
+|         | In the budget file (household)                                                                | On the machine (person)                             |
+| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Built   | Modules switched on, provider profiles, transfer matching window, suspicious-check thresholds | Theme, autosave interval, minimum gap between saves |
+| Planned | Rolling average length, coverage tolerance, review thresholds                                 | Auto-open last file, recent files, backup settings  |
 
-The online-lookup opt-in lives in the file because it decides whether household data leaves the computer.
-
-_Modules._ The file also records which modules are switched on, in the shared settings; each module's household-level settings (the row above is the household module's) live in its own part: for the household module that is `preferences`, read into the model's `householdPreferences`. It holds the transfer matching window, the suspicious-check thresholds and the household's own provider profiles so far, each changed by a command so it undoes and is audited (`preference-commands.ts`); the other settings join it when they are built. Deleting a profile clears it from the accounts that name it and leaves their transactions alone. Machine settings stay per person on the machine and are not per module, except where a module adds one.
+- Which modules are on is in the shared settings. Each module's household-level settings are in its own part; Household's is `preferences`. Each is changed by a command, so it can be undone and audited.
+- Deleting a provider profile clears it from the accounts that name it and leaves their transactions alone.
+- Machine settings are per person and not per module, except where a module adds one.

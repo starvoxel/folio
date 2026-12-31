@@ -15,11 +15,82 @@ key_files:
 
 ## AD-12. Backups, lock file and on-disk change check
 
-_Decision._ Back up the file on open and on a rotating schedule, to the local app-data folder rather than beside the file, so a synced folder does not fill with copies (H1.10). A sidecar `.lock` file warns when another computer has the file open. Before saving, check whether the file changed on disk since it was loaded and warn instead of overwriting. Frequency and retention are set in the backup plan.
+_Decision._
 
-_Implementation._ The main process implements these behind `HostApi` and `FileStore`, and the mock follows the same rules.
+- Back up the file to the local app-data folder rather than beside it, so a synced folder does not fill with copies (H1.10).
+- A sidecar `.lock` file warns when another computer has the file open.
+- Before saving, check whether the file changed on disk since it was read, and warn instead of overwriting.
 
-- _Save._ `writeAtomically` writes a temporary file beside the target, flushes it, renames it over the target, and flushes the folder where the operating system allows (not on Windows). When the caller passes the stamp it last saw (modification time in whole milliseconds and size) and the file differs, nothing is written and the result is `changedOnDisk`; a file deleted since it was read rejects with `notFound` instead of being recreated. A crash leaves the old file or the new one; a crash can leave a leftover `.name.id.tmp` file, which later saves ignore (so does a `.lock.id.stale` file left by a crash during a takeover). On Windows the rename is retried a few times when antivirus or a sync client briefly holds the target. The new file gets the default permissions, not the old file's.
-- _Lock._ `<file>.lock` is created with "fail if it exists", so two apps never both take it. It holds the computer's name, the process id, a per-run id and the time. A lock is stale when its process has died on this computer, or after 24 hours when it came from another computer, which cannot be asked. A stale lock is reported, and replaced only when the renderer asks with `takeOverStale` after telling the person. A normal quit releases the app's locks. Replacing a stale lock moves it aside and checks it first, and puts back a live lock that another app created in the meantime; two apps replacing the same stale lock in the same instant can still both fail, which is accepted. A process id reused after a crash keeps a lock looking live until the next restart.
-- _Backups._ Each file gets a folder under `<app data>/backups`, named by a hash of its path (resolved, and case-folded where the file system ignores case), holding copies named `name_<UTC time to the second>.ext` (such as `Household 2026_20261126-024500.folio`; a second backup in the same second becomes `…_2.ext`, then `_3`, numbered above the highest in use, and backups of one file are written one at a time); the newest 10 stay (`BACKUPS_KEPT`; the backup just written is never the one deleted, even if the clock moved backwards; until the backup settings arrive with the app shell plan). Nothing is written beside the budget file.
-- _Paths._ The renderer may name only files the person chose: the native dialogs return a path and the main process remembers it (`PathGrants`); every operation refuses any other path with `permissionDenied`. The newest backup offered after damage (`latestBackup`) is granted for reading only, so a page cannot replace the copy it is about to be offered. Logs carry sizes, counts and outcomes, never names, paths or contents. The context bridge copies only an error's message, so the failure code travels as a `[code]` prefix that `hostErrorCode` reads.
+The main process does this behind `HostApi` and `FileStore`, and the mock host follows the same rules.
+
+### Saving
+
+A crash leaves the old file or the new one, never a mix:
+
+```mermaid
+%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-340px, 21px); } .sectionTitle { transform: translate(-315px, -15px); } .messageText:nth-of-type(2) { transform: translate(117px, 0); }"}}%%
+sequenceDiagram
+    participant S as File session
+    participant M as Main process
+    participant D as Disk
+    S->>M: save the bytes, with the stamp last seen
+    M->>M: check the path was granted
+    M->>D: read the file's stamp
+    alt the file is gone
+        M-->>S: notFound, not recreated
+    else the stamp differs
+        M-->>S: changedOnDisk, nothing written
+    else same stamp
+        M->>D: write a temporary file beside it, and flush
+        M->>D: rename it over the target
+        M->>D: flush the folder, where the system allows
+        M-->>S: saved, with the new stamp
+    end
+```
+
+- The stamp is the modification time in whole milliseconds and the size. A new file has none, so nothing is compared.
+- On Windows the folder cannot be flushed, and the rename is retried a few times when antivirus or a sync client briefly holds the target.
+- A crash can leave a `.name.id.tmp` file, or a `.lock.id.stale` file from a takeover. Later saves ignore both.
+- _Limit._ The new file gets the default permissions: any set by hand on the old one are lost at the next save.
+
+### Locking
+
+`<file>.lock` is created with "fail if it exists", so two apps never both take it. It holds the computer's name, the process id, an id of the running app and the time.
+
+```mermaid
+flowchart TD
+    A[Create the lock file] -- created --> B[Ours]
+    A -- it exists --> C{Whose is it?}
+    C -- this running app's --> B
+    C -- someone else's --> D{Is its process gone or,<br/>on another computer,<br/>is it over 24 hours old?}
+    C -- cannot tell --> S[Stale]
+    D -- yes --> S
+    D -- no --> H[Held: report the holder]
+    S --> T{Asked to take over?}
+    T -- no --> R[Report the holder,<br/>and that it is stale]
+    T -- yes --> M[Move it aside, check it is<br/>the stale one, try again]
+    M --> A
+```
+
+- The page asks to take over (`takeOverStale`) only after telling the person. The open flow that will do this is planned.
+- Another computer cannot be asked whether its process is alive, hence the 24 hours.
+- A live lock that another app created during a takeover is put back. Two apps replacing the same stale lock in the same instant can still both fail, which is accepted.
+- A process id reused after a crash keeps a lock looking live until the next restart.
+- A normal quit releases the app's locks.
+
+### Backups
+
+A backup is made when a file is created and each time it is opened. Backups at an autosave, and settings for how often, how many and where, are planned ([app shell plan](../../plans/app-shell-and-settings.md), milestone 5).
+
+- Each file has a folder under `<app data>/backups`, named by a hash of its path (resolved, and case-folded where the file system ignores case).
+- Copies are named by UTC time to the second, such as `Household 2026_20261126-024500.folio`. A second one in the same second gets `_2`, numbered above the highest in use, and backups of one file are written one at a time.
+- The newest 10 stay. The one just written is never deleted, even if the clock moved backwards.
+
+### Which paths the page may name
+
+The page may name only files the person chose. This is a security boundary, enforced in the main process (`PathGrants`):
+
+- A path is granted when a native dialog returns it, or when the person drops a CSV file ([09_07_host_interface.md](09_07_host_interface.md)). Every operation refuses any other path with `permissionDenied`.
+- The newest backup offered after damage (`latestBackup`) is granted for reading only, so a page cannot replace the copy it is about to be offered.
+- Logs carry sizes, counts and outcomes, never names, paths or contents.
+- The context bridge copies only an error's message, so the failure code travels as a `[code]` prefix that `hostErrorCode` reads.
