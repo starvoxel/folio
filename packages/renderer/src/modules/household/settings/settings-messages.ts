@@ -57,7 +57,7 @@ export const PENDING_DAYS_TEXT = {
   match: 'Days between it and the posted one, at most',
   wait: 'Days to wait before marking one that has not posted',
   clearing: 'Remove pending transactions that a later file no longer has',
-  clear: 'Only when no import has listed it for more than this many days',
+  clear: 'Days without being listed before removing one',
   save: 'Save',
   reset: 'Reset to defaults',
   saved: 'Saved. The next import uses these.',

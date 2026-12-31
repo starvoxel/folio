@@ -23,6 +23,8 @@ import { PAGES } from './support/pages.js';
 const SCREENS_DIRECTORY = join(import.meta.dirname, '..', '..', 'test-results', 'screens');
 
 const CSV_FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'csv');
+/** One day, for moving the clock between two imports. */
+const DAY_MS = 86_400_000;
 
 /** An EQ Bank file that starts late and trips the repeated-charge and new-merchant checks. */
 const SUSPICIOUS_CSV = `Transfer date,Description,Amount,Balance
@@ -543,9 +545,12 @@ test.describe('screens', () => {
       await page.getByTestId('dialog-import-next').click();
       await page.getByTestId('dialog-import-next').click();
 
+      await page.clock.setFixedTime(Date.now() + 6 * DAY_MS);
       await dropFiles(page, [join(CSV_FIXTURES, 'pending-then-posted.csv')]);
       await expect(page.getByTestId('import-replace-5')).toBeVisible();
       await captureBothThemes(page, 'pending-2-posted-file');
+      await page.getByTestId('import-clear-0').click();
+      await captureBothThemes(page, 'pending-2-missing-kept');
       await page.getByTestId('import-replace-5').click();
       await page.getByTestId('import-replace-5').scrollIntoViewIfNeeded();
       await captureBothThemes(page, 'pending-2-possible-chosen');
@@ -571,6 +576,8 @@ test.describe('screens', () => {
       await expect(page.getByTestId('settings-pending-saved')).toContainText('Saved');
       await page.getByTestId('settings-pending-saved').scrollIntoViewIfNeeded();
       await captureBothThemes(page, 'pending-5-settings-saved');
+      await page.getByTestId('settings-pending-clearing').click();
+      await captureBothThemes(page, 'pending-5-settings-clearing-off');
     });
   });
 

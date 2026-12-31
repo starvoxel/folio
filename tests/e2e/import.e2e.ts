@@ -29,6 +29,8 @@ const UNKNOWN_FILE = join(FIXTURES, 'unmatched-layout.csv');
 const PENDING_FILE = join(FIXTURES, 'pending-first.csv');
 const POSTED_FILE = join(FIXTURES, 'pending-then-posted.csv');
 const MALFORMED_FILE = join(FIXTURES, 'malformed-date.csv');
+/** One day, for moving the clock between two imports. */
+const DAY_MS = 86_400_000;
 
 /**
  * Make a budget with one account through the setup dialog, as a person would.
@@ -256,8 +258,14 @@ test.describe('packagedAppImport', () => {
       await expect(page.getByTestId('import-added')).toHaveText(/^5 transactions/u);
       await page.getByTestId('dialog-import-next').click();
 
+      await page.clock.setFixedTime(Date.now() + 6 * DAY_MS);
       await dropFiles(page, [POSTED_FILE]);
       await expect(page.getByTestId('import-row-3')).toContainText('Replaces pending');
+      await expect(page.getByTestId('import-missing')).toContainText('Fuel Stop Hold');
+      await expect(page.getByTestId('import-clear-0')).toBeChecked();
+      await page.getByTestId('import-clear-0').focus();
+      await page.keyboard.press('Space');
+      await expect(page.getByTestId('import-clear-0')).not.toBeChecked();
       await expect(page.getByTestId('import-replace-5')).not.toBeChecked();
       await page.getByTestId('import-replace-5').focus();
       await page.keyboard.press('Space');
