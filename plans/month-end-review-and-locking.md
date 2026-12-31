@@ -88,8 +88,8 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-28:
+Answered by Jeremy:
 
 1. "Unusually large" reuses import's check (at least $500 and at least three times the account's median row); a new merchant has no earlier line in any month. One definition for import and review; both adjustable in Settings.
 2. The full pass stores no flag: "Mark all as checked" only clears the session's list.
-3. Dismissing a suspicious flag and marking fraud (I1.22) are part of the review queue, milestone 5 (Jeremy, 2026-12-31). The import plan had built only the commands.
+3. Dismissing a suspicious flag and marking fraud (I1.22) are part of the review queue, milestone 5. The import plan had built only the commands.
