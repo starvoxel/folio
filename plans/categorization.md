@@ -52,7 +52,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 
 ### 4. Transactions page and detail panel
 
-- Does: the Transactions page (search, month, account, category and status filters, A1.5 minus the chart drill-down), the detail panel with "Why this category?", the change-category flow that offers to make or update a rule and shows how many past lines it would change (C1.8), the split editor, the note field, and the uncategorized list (C1.14). The same month, category and status filters on the account detail view's transaction list, which [setup and accounts](setup-and-accounts.md) milestone 7 left as an empty state (S1.19), and the Review button scoped to the account (S1.20), wired once the review queue of the [month-end plan](month-end-review-and-locking.md) exists (moved here by Jeremy, 2026-12-18).
+- Does: the Transactions page (search, month, account, category and status filters, A1.5 minus the chart drill-down), the detail panel with "Why this category?", the change-category flow that offers to make or update a rule and shows how many past lines it would change (C1.8), the split editor, the note field, and the uncategorized list (C1.14). The same month, category and status filters on the account detail view's transaction list, which [setup and accounts](setup-and-accounts.md) milestone 7 left as an empty state (S1.19), and the Review button scoped to the account (S1.20), wired once the review queue of the [month-end plan](month-end-review-and-locking.md) exists (moved here).
 - Acceptance criteria: filters combine, on the Transactions page and on the account detail view; a changed category offers a rule with the correct count; the split editor shows the remainder and refuses to save unless it is zero; every control has an accessible name and the table works by keyboard; light and dark screenshots.
 - Verified by: component tests, the integration run with the mock host, an end-to-end scenario.
 
@@ -82,9 +82,9 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the accou
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-28:
+Answered by Jeremy:
 
-1. Pattern engine: re2js, a linear-time RE2 in plain JavaScript (Jeremy, 2026-12-24, after comparing the options again). It replaces the first answer, RE2 compiled to WebAssembly. Consequence: patterns have no backreferences or lookarounds.
+1. Pattern engine: re2js, a linear-time RE2 in plain JavaScript. It replaces the first answer, RE2 compiled to WebAssembly. Consequence: patterns have no backreferences or lookarounds.
 2. The Transactions page is built here, not in Reporting; the reporting plan wires drill-down to it.
 3. Archiving a category in use offers a target category for its open-month lines; if none is chosen they become uncategorized (and so block closing until resolved). Locked months keep their stored treatment.
-4. Categorization stays rules plus regular expressions (Jeremy, 2026-11-29). A richer engine waits for analysis of example CSVs, which Jeremy will supply.
+4. Categorization stays rules plus regular expressions. A richer engine waits for analysis of example CSVs, which Jeremy will supply.

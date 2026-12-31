@@ -88,7 +88,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-28:
+Answered by Jeremy:
 
 1. "Unusually large" reuses import's check (at least $500 and at least three times the account's median row); a new merchant has no earlier line in any month. One definition for import and review; both adjustable in Settings.
 2. The full pass stores no flag: "Mark all as checked" only clears the session's list.

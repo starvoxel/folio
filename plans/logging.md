@@ -58,7 +58,7 @@ _Log file._ Needed now: the stack traces are of little use if a packaged app, wh
 
 ### 3. Uncaught errors (done)
 
-- Does: `installErrorHandlers` logs uncaught exceptions and unhandled rejections with `logError`, shows one fixed-text error box (later errors are logged only, so a loop cannot bury the window in dialogs), and keeps the app running. This replaces Electron's default dialog. Chosen for now and open to change (Jeremy, 2026-11-19): continuing after an unknown error can hide a broken state, so exit-after-logging is the alternative.
+- Does: `installErrorHandlers` logs uncaught exceptions and unhandled rejections with `logError`, shows one fixed-text error box (later errors are logged only, so a loop cannot bury the window in dialogs), and keeps the app running. This replaces Electron's default dialog. Chosen for now and open to change: continuing after an unknown error can hide a broken state, so exit-after-logging is the alternative.
 - Acceptance criteria: unit tests with a fake event source cover both events, non-error reasons, one box for several errors, and a box that throws.
 - Verified by: lint, format check, type check, the architecture checks and the unit tests.
 
@@ -85,7 +85,7 @@ Why: the cheapest way to keep a useful message free of data is to never put the 
 
 ### 7. Save diagnostic details (last)
 
-Status: approved by Jeremy, 2026-11-24; implementation parked until asked for.
+Status: approved by Jeremy; implementation parked until asked for.
 
 Start here:
 
@@ -111,7 +111,7 @@ Why: some failures cannot be debugged from a scrubbed line: the raw message, the
 
 ### Working conventions
 
-- One branch and one pull request per milestone, in order. The branch is `logging-m{N}-{short-name}` (for example `logging-m4-positions-not-values`) and the pull request title starts `Logging milestone {N}:`. Branches start from the latest `main`. Milestones 1 to 3 shipped together before this convention (Jeremy, 2026-11-21).
+- One branch and one pull request per milestone, in order. The branch is `logging-m{N}-{short-name}` (for example `logging-m4-positions-not-values`) and the pull request title starts `Logging milestone {N}:`. Branches start from the latest `main`. Milestones 1 to 3 shipped together before this convention.
 
 ## Later
 
@@ -137,25 +137,25 @@ Recorded so they are not lost. None is scheduled. The ones that are plans of the
 
 ## Decisions
 
-- Milestone 7 is approved and its implementation is parked until asked for (Jeremy, 2026-11-24).
-- Frames only, app-relative paths, everything else cut to the file name (Engineer, 2026-11-16; proposal changed from "strip the install, home and temp folders").
-- A log file under the user-data folder in packaged builds, with 1 MB size rotation and two backups (Engineer, 2026-11-16; the owner asked for the decision to be made here).
+- Milestone 7 is approved and its implementation is parked until asked for.
+- Frames only, app-relative paths, everything else cut to the file name.
+- A log file under the user-data folder in packaged builds, with 1 MB size rotation and two backups.
 
-- Raw details are kept in an in-memory ring buffer and saved to a file only when the person chooses; milestone 7 is "Save diagnostic details", and age sealing moved to Later (Jeremy, 2026-11-22). The sealing decisions (age format, per-install keys from an owner-held master secret kept in Bitwarden Secrets Manager and never given to CI, only Jeremy holding it, an environment variable first and a Settings toggle later) are recorded in the Later row.
-- Uncaught exceptions and unhandled rejections: log, show one error box, keep running (Jeremy, 2026-11-19).
-- Source maps for the main bundle wait for the packaging work (Jeremy, 2026-11-19).
-- The message standard lives in AD-10 and this plan, not in `project-standards.md` (Jeremy, 2026-11-19).
-- The end-to-end check of `logs/folio.log` stays in Later (Jeremy, 2026-11-19).
-- Per-line ids are `session-counter` in one string, shown the same way in log lines, the unredacted file, the saved file and the error boxes, so a log entry and its raw details are easy to connect. They are built in milestone 6, because the unredacted file needs them; milestone 7 reuses them (Jeremy, 2026-11-22).
-- The unredacted file does not repeat the normal line: it holds only the raw details, linked to the normal log by the line `id` (Jeremy, 2026-11-22).
-- A repeated stack collapses into one entry that keeps the latest message: with the same stack, a meaningfully different message is unlikely, so the first message is not kept as well (Jeremy, 2026-11-22).
-- `npm run dev` builds and starts the app unpackaged from the repository root, and a `.env` file there can set `FOLIO_LOG_LEVEL`, `FOLIO_LOG_UNREDACTED` and `FOLIO_AUTOMATION`, so engineers can drive a development run from the command line (AD-16). Packaged builds never read it, only those keys are used (it cannot set `GOOGLE_API_KEY`, `NODE_OPTIONS` and the like), and the real environment wins (Jeremy, 2026-11-22; `FOLIO_AUTOMATION` added after review, 2026-11-23).
-- Unpackaged runs write a log file too, in `logs-dev`, and the unredacted details go to their own rotating file there (Jeremy, 2026-11-22; they asked for a written log in dev builds).
-- Milestone 6 is kept: it is development-only and ignored in packaged builds, where milestone 7 is the only way to see raw details (Jeremy, 2026-11-22).
-- Whether a dialog with buttons can be shown before the app is ready is dealt with when milestone 7 reaches it; there is no fallback decision until then (Jeremy, 2026-11-22).
-- If a bug investigation stalls on hidden text, the list is not widened and no identifier mode is added: raise a `FolioError` with ids at that spot instead, and ask the person to save diagnostic details (milestone 7); consider the age sealing in Later only if neither is possible (Jeremy and Engineer, 2026-11-21, amended 2026-11-22).
-- Order: positions-not-values and per-field privacy first, masking second, the developer switch third, saving diagnostic details last (Jeremy, 2026-11-19, amended 2026-11-22).
-- Messages: own errors as written, third-party messages masked by vocabulary, known-template extraction left for later (Jeremy and Engineer, 2026-11-17).
+- Raw details are kept in an in-memory ring buffer and saved to a file only when the person chooses; milestone 7 is "Save diagnostic details", and age sealing moved to Later. The sealing decisions (age format, per-install keys from an owner-held master secret kept in Bitwarden Secrets Manager and never given to CI, only Jeremy holding it, an environment variable first and a Settings toggle later) are recorded in the Later row.
+- Uncaught exceptions and unhandled rejections: log, show one error box, keep running.
+- Source maps for the main bundle wait for the packaging work.
+- The message standard lives in AD-10 and this plan, not in `project-standards.md`.
+- The end-to-end check of `logs/folio.log` stays in Later.
+- Per-line ids are `session-counter` in one string, shown the same way in log lines, the unredacted file, the saved file and the error boxes, so a log entry and its raw details are easy to connect. They are built in milestone 6, because the unredacted file needs them; milestone 7 reuses them.
+- The unredacted file does not repeat the normal line: it holds only the raw details, linked to the normal log by the line `id`.
+- A repeated stack collapses into one entry that keeps the latest message: with the same stack, a meaningfully different message is unlikely, so the first message is not kept as well.
+- `npm run dev` builds and starts the app unpackaged from the repository root, and a `.env` file there can set `FOLIO_LOG_LEVEL`, `FOLIO_LOG_UNREDACTED` and `FOLIO_AUTOMATION`, so engineers can drive a development run from the command line (AD-16). Packaged builds never read it, only those keys are used (it cannot set `GOOGLE_API_KEY`, `NODE_OPTIONS` and the like), and the real environment wins.
+- Unpackaged runs write a log file too, in `logs-dev`, and the unredacted details go to their own rotating file there.
+- Milestone 6 is kept: it is development-only and ignored in packaged builds, where milestone 7 is the only way to see raw details.
+- Whether a dialog with buttons can be shown before the app is ready is dealt with when milestone 7 reaches it; there is no fallback decision until then.
+- If a bug investigation stalls on hidden text, the list is not widened and no identifier mode is added: raise a `FolioError` with ids at that spot instead, and ask the person to save diagnostic details (milestone 7); consider the age sealing in Later only if neither is possible.
+- Order: positions-not-values and per-field privacy first, masking second, the developer switch third, saving diagnostic details last.
+- Messages: own errors as written, third-party messages masked by vocabulary, known-template extraction left for later.
 
 ## Open questions
 
