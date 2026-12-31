@@ -43,7 +43,7 @@ Not present, and needed: any budget entity (account, category, month, settings i
 3. _Decoding never trusts input and never throws._ It returns a `Result` with a failure code: `notAZip`, `manifestMissing`, `manifestInvalid`, `partMissing`, `checksumMismatch`, `schemaInvalid`, `lineDamaged` (JSONL: report the line number, keep the rest, as AD-2 promises), `newerFormat` and `migrationFailed`. Failure details name the part and line, never a value (no financial data in diagnostics, AD-10). The host maps these to the error and Open a backup offer of H1.11.
 4. _Output is deterministic._ Fixed zip timestamps, entries in registry order, stable key order in JSON. The same model gives the same bytes, so fixtures can be compared and regenerated without noise, and the regression suite can assert on a file byte for byte.
 5. _Checksums go through an injected `Digest`._ `core` cannot reach `crypto.subtle` under its current typings and must stay free of Node and the DOM. Like `Clock` and `IdSource`, the caller passes the digest (the host passes `crypto.subtle`, tests pass Node's), so no hash is written by hand. This is the recommendation under Open questions.
-6. _Format migration is a chain of one step per version_ on the way in, tested from a committed golden file of each released version. Version 1 stays a draft until the core views (S, I, C, T, M, A, H) have shipped (Jeremy, 2026-11-22); until then the chain is empty and fixtures are regenerated, not migrated. A household file made before the freeze may need to be recreated, which is accepted.
+6. _Format migration is a chain of one step per version_ on the way in, tested from a committed golden file of each released version. Version 1 stays a draft until the core views (S, I, C, T, M, A, H) have shipped; until then the chain is empty and fixtures are regenerated, not migrated. A household file made before the freeze may need to be recreated, which is accepted.
 7. _Edits are commands._ Account and category edits (`addAccount`, `updateAccount`, `archiveAccount`, `unarchiveAccount`, `deleteAccount`, `renameCategory`, `addCategory`, `removeCategory`, `applyTemplate`) are command objects that return a change set. A minimal `applyCommand` runs the lock guard of AD-4, which here only needs to know the locked months (none exist yet) so that its interface is fixed before month locking arrives. Undo (H) and the audit log (AD-10) consume the same change sets later; this plan produces them and tags each part `global` or with a month (AD-5).
 8. _Account rules are pure functions on the model._ Defaults by type (S1.4), "can this type change" (before the first import only), "can this be deleted" (no transactions, S1.13) and `isIncludedInMonth(account, month)` (S1.14, S1.15). The last needs the account's activity periods rather than a single archived flag, so an account that was archived mid-month, then restored, is handled by a stored list of `archivedFrom` and `unarchivedOn` dates, not guessed.
 9. _The renderer holds the model in `createStore`_ and goes through a `FileSession` (create, open, save, close) that wraps `FileStore`, the codec and the lock. Screens never see bytes.
@@ -85,7 +85,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 
 ### 4. Category templates and Copy from an existing file (done)
 
-- Does: the templates Detailed household and Simple as bundled data, and the logic of the toggle-and-edit step that follows choosing one (each category on or off, renamed, added, removed; Income stays on) validated by the category schema (contents are in Decisions). The screen itself is built with the review step of the setup dialog in milestone 6, which already describes it, so it is built once (changed from "the screen" in this milestone, 2026-11-28; raised in the milestone 4 pull request); `applyTemplate`; Copy from an existing file, which opens a second file read-only through the same codec and copies its categories. Rules, including provider rules, are copied by the same command once the rules part has a real schema (area C); until then the option copies categories only and says so.
+- Does: the templates Detailed household and Simple as bundled data, and the logic of the toggle-and-edit step that follows choosing one (each category on or off, renamed, added, removed; Income stays on) validated by the category schema (contents are in Decisions). The screen itself is built with the review step of the setup dialog in milestone 6, which already describes it, so it is built once; `applyTemplate`; Copy from an existing file, which opens a second file read-only through the same codec and copies its categories. Rules, including provider rules, are copied by the same command once the rules part has a real schema (area C); until then the option copies categories only and says so.
 - Acceptance criteria: both templates include Income and a Fees & interest category with Interest charges and Bank fees (C1.15); every template validates; copying from a file never takes its transactions, accounts or months; copying from a corrupt or newer-format file reports the failure and changes nothing; renaming, adding and removing at both levels after applying a template works, and Income cannot be removed.
 - Verified by: unit tests and one integration test that copies between two real files.
 
@@ -108,7 +108,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 - Does: the Accounts page with rows that open the detail view (S1.16), the collapsed Archived list (S1.14), the detail view with balance, covered-through, settings and the transaction list filtered by month, category and status (S1.19, over whatever transactions exist), archived accounts read-only except unarchive (S1.22), and the two "should" hooks: Review scoped to an account (S1.20) and Import with the account preselected (S1.21), wired as soon as the screens they open exist.
 - Acceptance criteria: every row is a real link or button with an accessible name; the archived account's detail view offers only Unarchive; the transaction filters combine; a file with no transactions shows an empty state that says why.
 - Verified by: component tests and the end-to-end scenario.
-- Status (2026-12-18): partly built. Done: the list, the archived list, the detail view and its actions, and the empty transaction list that says why. Not done: the month, category and status filters (S1.19) and the acceptance criterion that they combine, because there is no transaction model until CSV import milestone 3 and no category or status until categorization. They and the Review hook (S1.20) moved to [categorization](categorization.md) milestone 4 (Jeremy, 2026-12-18); the Import hook (S1.21) belongs to CSV import milestone 6. The end-to-end scenario waits for Electron foundations milestone 4. Entering a balance when none is known sets the starting balance, since an account has no transactions yet. The screen review (PR 187, Jeremy, 2026-12-19) added an Add account button that reuses setup's form and checks (S1.9), and Change starting balance on the detail, offered until the first import dates the balance.
+- Status (2026-12-18): partly built. Done: the list, the archived list, the detail view and its actions, and the empty transaction list that says why. Not done: the month, category and status filters (S1.19) and the acceptance criterion that they combine, because there is no transaction model until CSV import milestone 3 and no category or status until categorization. They and the Review hook (S1.20) moved to [categorization](categorization.md) milestone 4; the Import hook (S1.21) belongs to CSV import milestone 6. The end-to-end scenario waits for Electron foundations milestone 4. Entering a balance when none is known sets the starting balance, since an account has no transactions yet. The screen review (PR 187) added an Add account button that reuses setup's form and checks (S1.9), and Change starting balance on the detail, offered until the first import dates the balance.
 
 ### 8. Records and documents
 
@@ -118,7 +118,7 @@ Dependencies are named on each milestone. Milestones 1 and 2 need nothing outsid
 
 ## What the regression suite gets
 
-[Regression suite](regression-suite.md) milestone 3 (file and import scenarios) says it "needs the file format (AD-2) and the CSV fixtures". Neither exists yet. This plan supplies the following, with items 2 and 3 built in milestone 6 here, and the milestone cannot start its file scenarios before milestones 2, 3 and 6 here, nor its import scenario before the CSV import plan's fixture milestone.
+[Regression suite](regression-suite.md) milestone 4 (file and import scenarios) needs the file format (AD-2) and the CSV fixtures. Neither existed when this plan was written. This plan supplies the following, with items 2 and 3 built in milestone 6 here, and the milestone cannot start its file scenarios before milestones 2, 3 and 6 here, nor its import scenario before the CSV import plan's fixture milestone.
 
 File-format pieces, from this plan:
 
@@ -130,7 +130,7 @@ File-format pieces, from this plan:
    - `household-archived.folio`: one account archived mid-month and one unarchived, for S1.12 to S1.15.
    - `setup-unfinished.folio`: left after step 2 (S1.11).
    - Damaged variants for H1.11: `corrupt-checksum.folio`, `corrupt-truncated.folio`, `corrupt-jsonl-line.folio`, `newer-format.folio`, and a plain text file named `.folio`.
-4. A committed golden file per released format version (none until Version 1 is frozen, after the core views ship), loaded by a migration test, so an upgrade of the format cannot silently break old files. These are the only binary `.folio` files in the repository.
+4. Golden files for each released format version, kept on the `folio-versions` branch ([regression suite](regression-suite.md), milestone 7) (none until Version 1 is frozen, after the core views ship), loaded by a migration test, so an upgrade of the format cannot silently break old files. No binary `.folio` file is on `main`.
 5. The state hook (`window.__folio`) shows file status: path, dirty flag, account list with archived and covered-through, setup state, and the last open error code. Test IDs follow the existing convention for the setup dialog steps, the Accounts rows and the error dialog.
 6. A scenario list for the suite, one file each (the suite's rule): create a file; open `household-small`; each damaged variant shows the error and the backup offer; a second instance sees the in-use warning; archive and unarchive an account.
 
@@ -150,13 +150,13 @@ CSV fixtures. Authoring them belongs to the CSV import plan, because only import
 
 ## Risks
 
-- The format is designed here but most of its parts belong to later plans. A part schema that changes after the household uses a file is a migration. Mitigation: the format stays version 1 and unfrozen until the core views have shipped (Jeremy, 2026-11-22), so a file a household creates earlier may have to be recreated, and each part's owning plan reviews its schema before the freeze.
+- The format is designed here but most of its parts belong to later plans. A part schema that changes after the household uses a file is a migration. Mitigation: the format stays version 1 and unfrozen until the core views have shipped, so a file a household creates earlier may have to be recreated, and each part's owning plan reviews its schema before the freeze.
 - Undo and the audit log (H, AD-10) have not been planned. The change-set shape chosen here is the thing they inherit. Mitigation: keep it to the AD-5 tagging and review it with whoever plans H before milestone 1 is merged.
 - `fflate` in `core` adds the first runtime dependency beyond `zod`. It is pure JavaScript with no Node dependency, so the boundary rules hold, but the architecture check must be run to confirm.
 
 ## Decisions
 
-Answered by Jeremy, 2026-11-22:
+Answered by Jeremy:
 
 1. Templates: Simple and Detailed household as drafted (Simple: Income with Pay and Other income, Housing, Food with Groceries and Restaurants, Transport, Health, Fun and gifts, Fees & interest with Interest charges and Bank fees, Other; Detailed adds subcategories under each, plus Children and Pets). After picking a template, setup shows a screen where any category can be toggled on or off or edited, since the template is only a starting set. The exact lists are written in the milestone 4 pull request.
 2. Format version 1 is frozen after the core views ship, not at the first household install. Until then fixtures are regenerated, nothing is migrated and no golden file is committed.
@@ -164,8 +164,8 @@ Answered by Jeremy, 2026-11-22:
 4. The starting balance is entered as an amount only and dated when the first import is confirmed (the day before the earliest row). It can be skipped. Credit card balances are labelled "Amount owed", typed positive and stored negative.
 5. Copy from an existing file copies categories only for now, says rules are not copied yet, and gains rules, including provider rules, in the categorization plan.
 6. Jeremy will supply the six providers' CSV header lines and date and sign conventions with invented rows, for the CSV import plan's fixture folder.
-7. The minimal command and change-set seam lives in `core/src/commands/` and this plan builds it, with only what setup needs (the AD-5 tags, the lock guard, the inverse); undo and audit extend it when planned (Jeremy, 2026-12-02).
-8. The manifest checksum digest is SHA-256 behind an injected `Digest`, as with `Clock` and `IdSource` (Jeremy, 2026-12-02).
+7. The minimal command and change-set seam lives in `core/src/commands/` and this plan builds it, with only what setup needs (the AD-5 tags, the lock guard, the inverse); undo and audit extend it when planned.
+8. The manifest checksum digest is SHA-256 behind an injected `Digest`, as with `Clock` and `IdSource`.
 
 Made while building, for review (milestones 4 and 5):
 

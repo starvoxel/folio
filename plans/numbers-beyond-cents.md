@@ -76,11 +76,11 @@ Depends on nothing outstanding; it must finish before the Investments or Retirem
 
 ## Decisions
 
-1. `Money` stays whole cents; a decimal library handles everything beyond cents, after research (Jeremy, 2026-12-18).
-2. The library is decimal.js, over decimal.js-light: maintained, rounds every operation, and rounds `exp` and `ln` correctly; the 7 KB gzipped difference was judged small for the web build (Jeremy, 2026-12-18). It is installed in milestone 1.
+1. `Money` stays whole cents; a decimal library handles everything beyond cents, after research.
+2. The library is decimal.js, over decimal.js-light: maintained, rounds every operation, and rounds `exp` and `ln` correctly; the 7 KB gzipped difference was judged small for the web build. It is installed in milestone 1.
 3. Rounding to cents is half-up, ties away from zero (decimal.js `ROUND_HALF_UP`), at every boundary back to `Money`. It matches CRA's GST/HST rounding and spreadsheet `ROUND`; half-even's benefit is small when each value is rounded once, and projection results almost never land on a tie. Jeremy asked for what planning software usually does; the evidence is in [rounding-and-decimal-scales.md](../knowledge/research/rounding-and-decimal-scales.md) (2026-12-18). The helpers still take the mode as an argument.
 4. Scales: `Quantity` 6 decimals, `UnitPrice` 6, `Rate` 8 (stored as a fraction, so 4.125% is `0.04125`). These are the most decimals accepted; values are stored as strings, so a scale can grow later without a migration. Taken from the same brief at Jeremy's request for the usual standards; a real statement can still raise them before milestone 1.
-5. `Estimate` lives in the shared core's `domain/`, beside the other numeric types (Jeremy, 2026-12-18).
+5. `Estimate` lives in the shared core's `domain/`, beside the other numeric types.
 
 ## Open questions
 
