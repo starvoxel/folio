@@ -1,10 +1,10 @@
 # Plan: Audit log
 
-| Field       | Value      |
-| ----------- | ---------- |
-| Status      | Draft      |
-| Approved by | Pending    |
-| Created     | 2026-12-31 |
+| Field       | Value              |
+| ----------- | ------------------ |
+| Status      | Approved           |
+| Approved by | Jeremy, 2026-12-31 |
+| Created     | 2026-12-31         |
 
 ## Goal
 
