@@ -56,6 +56,7 @@ flowchart TD
 
 - _Schedule._ npm weekly, GitHub Actions daily.
 - _Groups._ Packages that need each other's exact version ranges move in one pull request; an architecture test fails when two of them land in different groups. TypeScript and its linter are held back until the linter supports the next release.
+- _Workspaces._ Only the root entry opens npm pull requests, because Dependabot does not see the root lockfile from a workspace folder ([dependabot-core#6346](https://github.com/dependabot/dependabot-core/issues/6346)). A second entry ignores everything in the workspace folders; an architecture test keeps its list complete. An alert raised only for a workspace's `package.json` therefore gets no pull request and must be fixed by hand.
 - _Always a person._ `zod`, which validates untrusted input, is kept out of the `patches` group.
 - _Electron and Chromium._ Electron security updates get their own pull request. Chromium point releases carry no advisory, so they arrive with the weekly Electron update. For an urgent fix, run `npm install --min-release-age=0 electron@<exact version>`, which leaves `.npmrc` untouched, and give the reason in the commit message.
 - _Trap._ `npm ci` still installs a locked version younger than seven days; only a fresh resolve is refused.
