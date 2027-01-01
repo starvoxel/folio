@@ -2,7 +2,7 @@
 
 | Field       | Value                                                            |
 | ----------- | ---------------------------------------------------------------- |
-| Status      | Approved                                                         |
+| Status      | Done                                                             |
 | Approved by | Jeremy, 2026-12-02; milestone 8, 2026-12-29, clearing 2026-12-31 |
 | Created     | 2026-11-21                                                       |
 | PR code     | I                                                                |
@@ -170,3 +170,16 @@ Answered by Jeremy:
 
 1. AD-10 says an audit entry records which computer made the change, but the app has no machine id, so milestone 3's entries leave it out. Adding a machine id is outside milestone 3; Jeremy decides whether and where it is added.
 2. Which banks' exports include pending rows, and how are they marked? An invented row under the real header is enough. If the marker is an empty cell (for example no posted date), the profile format needs a small addition, since `pending.values` cannot name an empty value today. Jeremy will get back to this. Milestone 8 is built without the answer, on the invented profile.
+
+## Outcome
+
+All eight milestones are built. How the import works now is in [AD-8](../knowledge/architecture/09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages). A row that a rule fits now arrives with its category: the [categorization plan](categorization.md) milestone 3 filled the rules seam.
+
+Left to another plan: the actions to dismiss a suspicious flag or mark a transaction as fraud (I1.22) come with the review queue, [month-end review](month-end-review-and-locking.md) milestone 5. The commands exist.
+
+Not built, and in no milestone that is left:
+
+- The unusual-merchant-code check of I1.20. No bundled provider's file has such a column.
+- Writing an import's audit entry to the file. Milestone 3 built the entry (`auditEntryFor`), but the app never calls it. The machine id above is part of that work, and month-end review milestone 3 needs the same writing for a close.
+- Pending rows in a bundled profile, until a real export shows how a bank marks them (open question 2).
+- Bundled profiles for RBC credit cards, and for Tangerine, which waits for a sample with rows (decision 7).
