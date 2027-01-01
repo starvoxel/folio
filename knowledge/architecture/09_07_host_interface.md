@@ -10,6 +10,10 @@ key_files:
   - packages/renderer/src/session/save-timing.ts
   - packages/renderer/src/session/save-encoder.ts
   - apps/desktop/src/main/file-event-log.ts
+  - apps/desktop/src/main/core-event-log.ts
+  - apps/desktop/src/main/modules/household-event-log.ts
+  - packages/host-api/src/core-events.ts
+  - packages/host-api/src/modules/household-events.ts
   - apps/desktop/src/main/close-guard.ts
 ---
 
