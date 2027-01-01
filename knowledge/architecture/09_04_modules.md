@@ -76,7 +76,7 @@ Modules add themselves through a host ([05.02 Module host and modules](05_02_mod
 - A module's parts are written when it is on or holds any content, and read only when the manifest lists it. A file with only Net worth has no Household part.
 - The setup steps a file records are names, so a step of a module this app does not know is kept.
 - Parts of a registered module with no typed field in the model live in `moduleParts`, by module and name.
-- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet. _Limit._ Not every screen checks that a module is on: Household's account facts still show.
+- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet.
 
 A module is active when this build has it, it is switched on and it is not carried. What it takes part in (`commands/module-state.ts`):
 
