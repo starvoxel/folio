@@ -14,6 +14,7 @@ key_files:
   - packages/core/src/modules/household/register.ts
   - packages/core/src/modules/networth/register.ts
   - packages/renderer/src/modules/household/register.ts
+  - packages/host-api/src/file-events.ts
 ---
 
 > A module adds its parts, commands and screens itself, so the shared core and shell never name it.
@@ -75,4 +76,5 @@ sequenceDiagram
 - A module imports another only through its `published.ts`.
 - There is no global state in the core: the codec and the commands take a registry, and a test starts its own modules. A test-only fixture module shows that a new module needs no change to the shared core. The renderer's `App` takes its registry the same way.
 - What the core's types must know of a module (commands, failure codes, model fields, change kinds, account and audit fields) are empty interfaces in `module-host/module-types.ts`, which the module fills with `declare module`. In the renderer a module has its own entry in `ModuleDrafts`, for the setup draft, and in `ModuleDialogRequests`, for what its dialog opens with.
-- A few lists stay closed on purpose. The app fixes which pages can exist and their order (H1.4); a module brings the title, icon and screen of its own, and a page with no screen shows a placeholder. Overview, Accounts and Settings are the app's own: a module adds to them but cannot replace them. A module's pages and commands show only while it is active in the open budget, and a page that goes gives way to Overview. Its commands stay in the page, between the app's own, and the native menu never sends them. App state knows that a module's dialog is open, not what it is. The log's events are one list in `host-api`, so a module's event is named there and is never free text. Test ids stay in `test-ids.ts`.
+- A few lists stay closed on purpose. The app fixes which pages can exist and their order (H1.4); a module brings the title, icon and screen of its own, and a page with no screen shows a placeholder. Overview, Accounts and Settings are the app's own: a module adds to them but cannot replace them. A module's pages and commands show only while it is active in the open budget, and a page that goes gives way to Overview. Its commands stay in the page, between the app's own, and the native menu never sends them. App state knows that a module's dialog is open, not what it is. The log's events are one closed list, `file-events.ts` in `host-api`. It joins the shared core's events with one file per module, which holds the module's event fields and their checks; `file-event-log.ts` in the desktop app joins each event's level and text the same way. No module registers an event at run time.
+- Each module keeps its test ids in its own `test-ids.ts`. Its fields in a shared form get their ids from the form, so the form names none of them.

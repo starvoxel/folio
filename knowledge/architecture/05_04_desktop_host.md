@@ -42,7 +42,7 @@ The page is sandboxed and must not depend on Electron (AD-18, AD-19).
 | Files                       | `file-host.ts`, `desktop-file-host.ts`, `atomic-write.ts`, `lock-*.ts`, `backup*.ts`, `serial-queue.ts`, `retry.ts`, `*fs*.ts` | Saving, locking and backups ([09.06 Saving, locks and backups](09_06_backups_and_locking.md)) |
 | Access                      | `path-grants.ts`, `file-dialogs.ts`, `dropped-files.ts`, `preload/file-drops.ts`                                               | Which paths the page may name                                                                 |
 | Menus and close             | `menu-template.ts`, `menu-automation.ts`, `close-guard.ts`                                                                     | The macOS menu and holding a close while there is unsaved work                                |
-| Settings and logs           | `settings-store.ts`, `logger.ts`, `log-*.ts`, `file-event-log.ts`, `error-handlers.ts`                                         | [09.11 The audit log and diagnostic logging](09_11_logging_and_audit.md)                      |
+| Settings and logs           | `settings-store.ts`, `logger.ts`, `log-*.ts`, `file-event-log.ts` and the `*-event-log.ts` files it joins, `error-handlers.ts` | [09.11 The audit log and diagnostic logging](09_11_logging_and_audit.md)                      |
 
 ## Important Interfaces
 

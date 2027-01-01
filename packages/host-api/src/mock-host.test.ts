@@ -8,6 +8,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { OPEN_FAILURE_REASON } from './core-events.js';
+import { FILE_EVENT_KIND } from './file-events.js';
 import {
   HostError,
   hostErrorCode,
@@ -15,7 +17,6 @@ import {
   type FileRef,
   type MenuCommand,
 } from './host-api.js';
-import { FILE_EVENT_KIND, OPEN_FAILURE_REASON } from './host-api.js';
 import { createMockHost } from './mock-host.js';
 import { HOST_ERROR_CODE } from './host-api.js';
 

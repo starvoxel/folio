@@ -67,7 +67,7 @@ sequenceDiagram
 - `changedOnDisk` on a save becomes the warning of AD-12, never an overwrite.
 - Every failure is a typed value with a fixed sentence that takes at most a computer name (`session-messages.ts`), so it repeats nothing from the file and can be translated.
 
-_The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
+_The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. `checkFileEvent` refuses an unknown event, field value or name and drops fields it does not know. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
 
 | Event                                                                                                                       | Level |
 | --------------------------------------------------------------------------------------------------------------------------- | ----- |
