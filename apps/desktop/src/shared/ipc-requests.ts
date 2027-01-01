@@ -32,41 +32,12 @@ import {
 } from '@folio/host-api';
 import { COMMAND_KIND_PATTERN, MAX_MODULES, MODULE_NAME_PATTERN, parseId } from '@folio/core';
 
+import { isRecord, MAX_NAME_LENGTH, parseFileRef, type Unknown } from './file-ref.js';
+
 /** The largest file the host will read, write or back up. A household's budget is a few MB (AD-1). */
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
 
-const MAX_PATH_LENGTH = 4096;
-const MAX_NAME_LENGTH = 255;
 const MAX_TITLE_LENGTH = 200;
-
-type Unknown = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Unknown =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/**
- * Check a file reference from the page. Only its shape is checked here; whether the person chose
- * the path is the main process's separate check.
- * @param value - Untrusted input.
- * @returns The reference, or null when it is malformed.
- */
-export function parseFileRef(value: unknown): FileRef | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-  const { path, name } = value;
-  if (
-    typeof path !== 'string' ||
-    path.length === 0 ||
-    path.length > MAX_PATH_LENGTH ||
-    path.includes('\0') ||
-    typeof name !== 'string' ||
-    name.length > MAX_NAME_LENGTH
-  ) {
-    return null;
-  }
-  return { path, name };
-}
 
 /**
  * Check a file stamp from the page.
