@@ -134,5 +134,5 @@ A module is active when this build has it, it is switched on and it is not carri
 | Being switched on                                        | –      | Yes | No                                |
 | Applying and auditing changes                            | Yes    | Yes | Yes, undo may reach back          |
 
-- A command of a module that is not active is refused with `moduleNotActive`, and switching on a carried one with `moduleCarried`. Each writes one Info line with the module and the command's kind.
+- A command of a module that is not active is refused with `moduleNotActive`, as is adding or editing an account with fields of its own, and switching on a carried one with `moduleCarried`. Each writes one Info line with the module and the command's kind.
 - The document passes the carried modules of the file it opened to every command, so no caller can leave them out.

@@ -175,6 +175,26 @@ describe('applyCommand', () => {
       }
     });
 
+    it('refusesAnAccountsHouseholdFields', async () => {
+      const { file, context } = await carriedBudget();
+      const household = { provider: 'rbc' };
+      const refused = { code: FAILURE.moduleNotActive, module: HOUSEHOLD_MODULE };
+      const edit: Command = {
+        kind: COMMAND_KIND.updateAccount,
+        id: HELD,
+        changes: { name: 'Main', household },
+      };
+      const add: Command = {
+        kind: COMMAND_KIND.addAccount,
+        id: NEW,
+        name: 'New',
+        type: 'savings',
+        household,
+      };
+      expect(refusal(file.model, edit, context)).toEqual(refused);
+      expect(refusal(file.model, add, context)).toEqual(refused);
+    });
+
     it('cannotBeSwitchedOn', async () => {
       const { file, context } = await carriedBudget();
       const enable: Command = { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE };

@@ -15,6 +15,7 @@ import { isArchived, storedBalance, type Account } from '../shared/account.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { ModuleFailureCode } from '../budget/module-command.js';
 import { modulesMentioning } from '../file/carried-references.js';
+import type { ModuleAccountChanges, ModuleAccountInput } from '../module-host/module-types.js';
 import { modulesReferencing } from '../file/module-registry.js';
 import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
@@ -146,19 +147,30 @@ function changeSet(parts: readonly ChangePart[], touchedMonths = NO_MONTHS): Pla
 }
 
 /**
- * Ask each active module for its part in adding or editing an account.
+ * Ask each active module for its part in adding or editing an account, and refuse fields meant for
+ * one that is not active, so they are never dropped unsaid.
  * @param model - The model.
  * @param context - The registered and the carried modules.
+ * @param fields - What the command says of the account; a module's fields are under its name.
  * @param ask - Asks one module.
  * @returns The changes they add, in registration order, or the first refusal.
  */
 function askModules(
   model: BudgetModel,
   context: CommandContext,
+  fields: ModuleAccountInput | ModuleAccountChanges,
   ask: (participant: AccountParticipant) => AccountPlan,
-): AccountPlan {
+): Result<readonly ChangePart[], SharedFailure | { readonly code: ModuleFailureCode }> {
+  const active = activeModules(model, context);
+  const given = new Map<string, unknown>(Object.entries(fields));
+  const unasked = context.registry.definitions.find(
+    (definition) => !active.includes(definition) && (given.get(definition.name) ?? null) !== null,
+  );
+  if (unasked !== undefined) {
+    return err({ code: FAILURE.moduleNotActive, module: unasked.name });
+  }
   const parts: ChangePart[] = [];
-  for (const { accounts } of activeModules(model, context)) {
+  for (const { accounts } of active) {
     const plan = accounts === undefined ? ok([]) : ask(accounts);
     if (!plan.ok) {
       return plan;
@@ -226,7 +238,9 @@ function planAddAccount(
       after: { index: model.accounts.length, value: account },
     },
   ];
-  const added = askModules(model, context, (module) => module.add(model, account, command));
+  const added = askModules(model, context, command, (module) =>
+    module.add(model, account, command),
+  );
   return added.ok ? changeSet([...parts, ...added.value]) : added;
 }
 
@@ -256,10 +270,10 @@ function planUpdateAccount(
   }
   const type = changes.type ?? before.type;
   // A carried module that mentions the account may hold transactions of it, which fix its type.
-  const isTypeFixed =
+  const isTypeFixed = (): boolean =>
     isAccountInUse(model, before.id, context) ||
     modulesMentioning(context.carriedModules, [before.id]).length > 0;
-  if (type !== before.type && isTypeFixed) {
+  if (type !== before.type && isTypeFixed()) {
     return err({ code: FAILURE.typeLocked });
   }
   const owners = changes.owners ?? before.owners;
@@ -275,7 +289,9 @@ function planUpdateAccount(
       after: { index, value: after },
     },
   ];
-  const edited = askModules(model, context, (module) => module.edit(model, after, changes));
+  const edited = askModules(model, context, changes, (module) =>
+    module.edit(model, after, changes),
+  );
   return edited.ok ? changeSet([...parts, ...edited.value]) : edited;
 }
 

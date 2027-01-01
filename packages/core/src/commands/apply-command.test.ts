@@ -448,6 +448,25 @@ describe('applyCommand', () => {
       expect(renamed.householdAccounts).toEqual(withChequing.householdAccounts);
     });
 
+    it('refusesTheFieldsOfAnAccountThatAreItsOwn', () => {
+      const edit: Command = {
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { household: { provider: 'rbc' } },
+      };
+      const refused = { code: FAILURE.moduleNotActive, module: HOUSEHOLD_MODULE };
+      expect(refusal(off, edit)).toEqual(refused);
+      expect(
+        refusal(off, {
+          kind: COMMAND_KIND.addAccount,
+          id: accountId(2),
+          name: 'Visa',
+          type: 'creditCard',
+          household: { provider: 'rbc' },
+        }),
+      ).toEqual(refused);
+    });
+
     it('stillGuardsAndCleansUpTheAccountsItHoldsRecordsOf', () => {
       const remove: Command = { kind: COMMAND_KIND.deleteAccount, id: accountId(1) };
       const imported = { ...off, transactions: [inventedTransaction(0, accountId(1))] };
