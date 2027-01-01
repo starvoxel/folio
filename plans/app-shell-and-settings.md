@@ -34,7 +34,7 @@ Decisions are AD-1 (the file is a document in memory, so Discard is "drop the mo
 
 ## Milestones
 
-Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSession`); [month-end review](month-end-review-and-locking.md) milestone 3 (month-tagged close, for the undo rule) and, for milestone 3 here, milestone 5 (the items to review on the start screen). Milestones 1 and 2 are pure and need only the command seam, so they can start once the month tags exist. Milestone 3 also needs [module boundaries](module-boundaries.md) milestones 1 to 5.
+Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSession`); the [audit log plan](audit-log.md) milestone 1 (for milestone 1 here) and milestone 3 (for milestone 5 here); [month-end review](month-end-review-and-locking.md) milestone 3 (month-tagged close, for the undo rule) and, for milestone 3 here, milestone 5 (the items to review on the start screen). Milestones 1 and 2 are pure and need only the command seam, so they can start once the month tags exist. Milestone 3 also needs [module boundaries](module-boundaries.md) milestones 1 to 5.
 
 ### 1. Undo and redo
 
@@ -63,7 +63,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 
 ### 5. Backups and the corrupt-file flow
 
-- Does: the backup policy in the host, the retention and location settings, listing backups for a file, Open a backup from the error dialog and the start screen, and the prompt when one is opened, with its two settings (Approach, point 6). Opening a backup keeps its [audit entry](audit-log.md) without marking the file unsaved.
+- Does: the backup policy in the host, the retention and location settings, listing backups for a file, Open a backup from the error dialog and the start screen, and the prompt when one is opened, with its two settings (Approach, point 6). Opening a backup writes its [audit entry](audit-log.md): into the first write of a new file, otherwise without marking the file unsaved.
 - Acceptance criteria: a backup is made on open, and at an autosave that wrote changes only when at least the configured minutes (default 15) have passed since the last backup, tested with a fixed clock; a manual save never makes one by itself; retention deletes the oldest only and never the one just written; opening a backup asks where to save before the budget opens, for a damaged and for a missing original; the answer is stored and preselected next time; "Don't ask again", at the bottom left, is off by default, and when it is on the prompt is skipped and the stored answer used, with "new file" still opening the save dialog; both can be changed in Settings; "new file" writes the file before the budget opens and never touches the damaged one; "in the original's place" leaves the damaged file untouched until the first save; cancelling opens nothing and stores nothing; every later save, autosave and the save after an import included, goes to the chosen file without asking; the error names the failure code and never content.
 - Verified by: integration tests on real temporary folders on Windows and macOS, and component tests and an end-to-end scenario of the prompt.
 
