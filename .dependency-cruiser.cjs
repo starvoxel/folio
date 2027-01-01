@@ -101,17 +101,20 @@ module.exports = {
         'AD-2: the lists of modules are read where the app and its save worker start, and passed on.',
       severity: 'error',
       from: {
-        path: [CORE, RENDERER],
+        path: [CORE, HOST_API, RENDERER, DESKTOP],
         pathNot: [
           UNIT_TEST_FILES,
-          '(^|/)packages/core/src/index\\.ts$',
           // Only tests use it.
           '(^|/)packages/core/src/file/fixture-module\\.ts$',
           '(^|/)packages/renderer/src/app/mount-app\\.tsx$',
           '(^|/)packages/renderer/src/session/save-worker\\.ts$',
         ],
       },
-      to: { path: '(^|/)packages/(core/src/startup|renderer/src/ui-startup)\\.ts$' },
+      to: {
+        path: '(^|/)packages/(core/src/startup|renderer/src/ui-startup)\\.ts$',
+        // The index reads it for the types the modules add; a type-only import starts nothing.
+        dependencyTypesNot: ['type-only'],
+      },
     },
     {
       name: 'module-imports-only-published-files-of-others',
