@@ -27,7 +27,10 @@ import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
 import { HOUSEHOLD_MODULE } from '../modules/household/module-name.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
-import { ACCOUNT_SETTINGS_FAILURE } from '../modules/household/account-settings.js';
+import {
+  ACCOUNT_SETTINGS_FAILURE,
+  type HouseholdAccountInput,
+} from '../modules/household/account-settings.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
 const accountId = (n: number): ReturnType<typeof id<'Account'>> =>
@@ -94,21 +97,31 @@ describe('applyCommand', () => {
       expect(archived.accounts[0]?.archivePeriods).toHaveLength(1);
     });
 
-    it('refusesHouseholdEditsBecauseThereAreNoSettings', () => {
+    it('getsThemFromAnEditAndNotBefore', () => {
       const added = run(empty, {
         kind: COMMAND_KIND.addAccount,
         id: accountId(1),
         name: 'Cash',
-        type: 'chequing',
+        type: 'other',
         household: null,
       });
-      expect(
-        refusal(added, {
-          kind: COMMAND_KIND.updateAccount,
-          id: accountId(1),
-          changes: { household: { provider: 'RBC' } },
-        }),
-      ).toEqual({ code: ACCOUNT_SETTINGS_FAILURE.noHouseholdSettings });
+      const edit = (household: HouseholdAccountInput): Command => ({
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { household },
+      });
+      const rename: Command = {
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { name: 'Wallet' },
+      };
+      expect(run(added, rename).householdAccounts).toEqual([]);
+      expect(refusal(added, edit({ provider: 'RBC' }))).toEqual({
+        code: ACCOUNT_SETTINGS_FAILURE.choiceRequired,
+      });
+      expect(run(added, edit({ includeInAnalysis: true })).householdAccounts).toMatchObject([
+        { id: accountId(1), includeInAnalysis: true },
+      ]);
     });
   });
 

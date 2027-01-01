@@ -12,14 +12,16 @@
  */
 
 import type { BudgetModel } from '../budget/model.js';
+import type { ModuleFailureCode } from '../budget/module-command.js';
 import { partKey } from '../file/manifest.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
 import { isTyped } from '../file/parts.js';
 import { err, ok } from '../support/result.js';
+import type { EnableChoice } from './account-participant.js';
 import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from './change-set.js';
 import type { COMMAND_KIND } from './command-kind.js';
 import type { Command, CommandContext } from './command.js';
-import { FAILURE } from './failure.js';
+import { FAILURE, type SharedFailure } from './failure.js';
 import type { Planned } from './planner.js';
 
 /**
@@ -35,7 +37,7 @@ export function planEnableModule(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.enableModule }>,
   context: CommandContext,
-): Planned {
+): Planned<ModuleFailureCode> {
   const definition = definitionOf(context.registry, command.module);
   if (definition === undefined) {
     return err({ code: FAILURE.unknownModule });
@@ -45,6 +47,15 @@ export function planEnableModule(
   }
   if (model.settings.enabledModules.includes(command.module)) {
     return err({ code: FAILURE.alreadyEnabled });
+  }
+  const choices = command.accounts ?? [];
+  const refused = refuseChoices(model, command.module, choices);
+  if (refused !== null) {
+    return err(refused);
+  }
+  const needed = definition.onEnable?.(model, choices) ?? ok([]);
+  if (!needed.ok) {
+    return needed;
   }
   const empties: ChangePart[] = partsOf(context.registry)
     .filter(
@@ -69,11 +80,35 @@ export function planEnableModule(
         before: model.settings.enabledModules,
         after: [...model.settings.enabledModules, command.module],
       },
-      ...(definition.onEnable?.(model) ?? []),
+      ...needed.value,
       ...empties,
     ],
     touchedMonths: [],
   });
+}
+
+/**
+ * Refuse a choice nothing would take, so none is dropped unsaid.
+ * @param model - The model.
+ * @param module - The module being switched on.
+ * @param choices - What the person chose about accounts.
+ * @returns The refusal, or null.
+ */
+function refuseChoices(
+  model: BudgetModel,
+  module: string,
+  choices: readonly EnableChoice[],
+): SharedFailure | null {
+  for (const { id, ...fields } of choices) {
+    if (!model.accounts.some((account) => account.id === id)) {
+      return { code: FAILURE.unknownAccount };
+    }
+    const other = Object.keys(fields).find((name) => name !== module);
+    if (other !== undefined) {
+      return { code: FAILURE.moduleNotActive, module: other };
+    }
+  }
+  return null;
 }
 
 /**

@@ -13,6 +13,7 @@ import { GLOBAL_SCOPE, PART_KIND, applyChangeSet, type ChangeSet } from '../comm
 import { auditEntryFor } from '../commands/audit.js';
 import { fixedClock } from '../domain/clock.js';
 import { localDate } from '../domain/local-date.js';
+import { ok } from '../support/result.js';
 import { closeItemsFor, partsOf, publishedFunction } from '../file/module-registry.js';
 import { fixtureModule } from '../file/fixture-module.js';
 import { HOUSEHOLD_CHANGE, HOUSEHOLD_CHANGES } from '../modules/household/changes.js';
@@ -66,7 +67,7 @@ describe('startModules', () => {
       [
         'enabling',
         (host) => {
-          host.whenEnabled(() => []);
+          host.whenEnabled(() => ok([]));
         },
       ],
       [

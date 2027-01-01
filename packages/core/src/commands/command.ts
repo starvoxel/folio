@@ -17,6 +17,7 @@ import type { ModuleCommand, ModuleFailureCode } from '../budget/module-command.
 import type { LocalDate, YearMonth } from '../domain/local-date.js';
 import type { Money } from '../domain/money.js';
 import type { AccountType } from '../shared/account.js';
+import type { EnableChoice } from './account-participant.js';
 import type { COMMAND_KIND } from './command-kind.js';
 import type { SharedFailure } from './failure.js';
 import type { ModuleAccountChanges, ModuleAccountInput } from '../module-host/module-types.js';
@@ -43,7 +44,12 @@ export type CoreCommand =
       readonly note?: string;
     }
   | { readonly kind: typeof COMMAND_KIND.removeObservation; readonly id: Id<'Observation'> }
-  | { readonly kind: typeof COMMAND_KIND.enableModule; readonly module: string }
+  | {
+      readonly kind: typeof COMMAND_KIND.enableModule;
+      readonly module: string;
+      /** What the person chose about accounts the module has no defaults for. */
+      readonly accounts?: readonly EnableChoice[];
+    }
   | { readonly kind: typeof COMMAND_KIND.disableModule; readonly module: string }
   | { readonly kind: typeof COMMAND_KIND.completeSetupStep; readonly step: SetupStep }
   | ({

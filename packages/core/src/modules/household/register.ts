@@ -55,7 +55,7 @@ declare module '../../module-host/module-types.js' {
   }
 
   interface ModuleAccountChanges {
-    /** Only for an account that has household settings. */
+    /** An account without settings gets them, so one of type Other needs its analysis choice. */
     readonly household?: HouseholdAccountInput;
   }
 
