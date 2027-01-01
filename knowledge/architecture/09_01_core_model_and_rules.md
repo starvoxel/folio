@@ -5,9 +5,6 @@ lifecycle: published
 tags: [decisions, domain]
 key_files:
   - packages/core/src/domain/money.ts
-  - packages/core/src/domain/clock.ts
-  - packages/core/src/modules/household/transaction.ts
-  - packages/core/src/modules/household/import/stage-import.ts
   - packages/core/src/modules/household/rules/rule-order.ts
   - packages/core/src/modules/household/rules/pattern.ts
   - packages/core/src/modules/household/classify.ts
@@ -25,17 +22,7 @@ _Consequences._ No database session has to stay consistent with the UI, and Disc
 
 ## AD-7. Money, dates and ids have their own types
 
-_Decision._
-
-| Value       | Type                              | Rule                                                                                                                                                                                                |
-| ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Money`     | Branded `number`, whole cents     | Helpers throw when a result is not a safe integer (about ±$90 trillion). Decimal text becomes cents without a float: lint bans `parseFloat` in the core, and review catches other float arithmetic. |
-| `LocalDate` | Branded string, `YYYY-MM-DD`      | The domain never uses JavaScript's `Date`, because of its time-zone and daylight-saving pitfalls.                                                                                                   |
-| `YearMonth` | Branded string, `YYYY-MM`         | As above.                                                                                                                                                                                           |
-| Ids         | Branded UUID, `crypto.randomUUID` | Copying from another file and merging never collide.                                                                                                                                                |
-| Now         | An injected `Clock`               | Coverage and "current month" logic can be tested.                                                                                                                                                   |
-
-A brand is a label only the compiler sees: `type Cents = number & { readonly __brand: 'Cents' }`. The value stays a plain number at runtime, but the compiler refuses a bare `number` in its place, and the only way to make one is a function that checks its input. The nearest idea in C# is a small `readonly struct`, without the runtime cost.
+_Decision._ Money is whole cents in a branded number, dates and months are branded strings, ids are branded UUIDs and "now" is an injected clock. How it works is in [08.01 Domain model](08_01_domain_model.md).
 
 `bigint` was rejected: it is slower, has no JSON form without a custom codec, and the extra range is not needed.
 
@@ -43,7 +30,7 @@ _Consequences._ If fractions of a cent are ever needed, only the `Money` helpers
 
 ## AD-6. Transactions have lines
 
-_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (by which rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only. A transaction the bank has not posted yet is marked pending; [Pending transactions](05_07_household_records.md#pending-transactions) says what that changes. [Records](09_03_shared_records_and_household.md#records) draws them.
+_Decision._ A transaction is the bank's row. It has one or more lines, each with an amount, a category and how that category was set (by which rule, by hand or not at all), and the lines always sum to the transaction's amount. An unsplit transaction has one line; in the UI it is a normal row, and a split one is a row that expands. Categories, treatments and reporting work on lines only.
 
 _Consequences._ Splits need no special handling in rules, classification or reporting (C1.13, A1.11).
 
@@ -71,7 +58,7 @@ _Decision._ One classifier gives each line its treatment. It asks each owning ar
 
 Closing a month will store every line's treatment with the month's totals and net-worth values. Locked months are then reported from stored data and open months classified live.
 
-_Modules._ The classifier belongs to the household module. Between modules the same rule holds one level up: a module publishes read-only functions in one file, and another uses them only as optional dependencies, falling back to manual entry when the module is off. An architecture check refuses any other import between modules (AD-14).
+_Modules._ The classifier belongs to the household module; how modules read each other is in [08.03 Module rules](08_03_module_rules.md).
 
 _Status._ The classifier is built, but no view reads it yet. Closing is planned.
 

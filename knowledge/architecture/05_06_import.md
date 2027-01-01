@@ -84,7 +84,7 @@ The one command makes these changes:
 - the removal of each missing pending transaction, and today as the last-listed date of those the file still has;
 - a transaction for each other included row, with the category its rule suggested, the bank's own category for the merchant when the profile names its column, its suspicious codes and a source fingerprint (file hash, line, raw text) for auditing;
 - one known balance per open month from the file's balance column (I1.17): the closing one of the latest day that has any. A day whose closing row cannot be told gives none;
-- the account's provider and, when its starting balance has no date, that date ([Balances](09_03_shared_records_and_household.md#balances-and-the-starting-balance)).
+- the account's provider and, when its starting balance has no date, that date ([Balances](08_01_domain_model.md#balances-and-the-starting-balance)).
 
 Transactions and balances are tagged with their months, so undo can leave out a closed one (AD-5).
 

@@ -42,7 +42,7 @@ This replaces the whole AD-4 section, about 560 words, with about 170 words and 
 >
 > _Change sets._ Each part holds one record's value and list position before and after, so inverting a change set restores the model exactly. Commands carry their own ids and dates, so the same command always gives the same result.
 >
-> _Modules._ A module registers its own commands, planners and part handlers ([09_04_modules.md](../knowledge/architecture/09_04_modules.md)). Adding, editing or deleting a shared account also asks every module for its part, and any module can refuse. The month calendar is shared: closing covers every enabled module, and a closed month is locked for all of them. Enabling a module later adds checklist items to open months only.
+> _Modules._ A module registers its own commands, planners and part handlers ([08.03 Module rules](../knowledge/architecture/08_03_module_rules.md)). Adding, editing or deleting a shared account also asks every module for its part, and any module can refuse. The month calendar is shared: closing covers every enabled module, and a closed month is locked for all of them. Enabling a module later adds checklist items to open months only.
 >
 > _Consequences._ Nothing else may change the model. The undo history and closing are not built yet.
 

@@ -87,7 +87,7 @@ How to write the arc42 docs in `knowledge/architecture/`.
 
 ## UI design
 
-Rules for what screens under `packages/renderer/` show. The app components named here live in `packages/renderer/src/ui/fluent/`; why they exist, and how buttons and tables are built, is in [AD-15](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components).
+Rules for what screens under `packages/renderer/` show. The app components named here live in `packages/renderer/src/ui/fluent/`; why they exist is in [AD-15: The design system is Fluent UI React v9](knowledge/architecture/09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components), and how buttons and tables are built in [08.06 UI and layouts](knowledge/architecture/08_06_ui_layouts.md#the-design-system).
 
 - **Every button carries an icon.** Where a well-known icon says it alone, on an action repeated on every row of a list (pencil for edit, trash for delete), the button is icon-only (`IconButton`), and its tooltip is its accessible name and names the item ("Edit Everyday chequing"). Every other button keeps its label with the icon beside it (`ActionButton`, which requires one): an icon alone would misread there, as an arrow or X does for Next or Close, and a confirmation's risky choice keeps its word.
 - **One look per button job.** Add, Save, Cancel, Close, Back, Next, Finish and Delete are `ActionButton` with a `kind`, which fixes the appearance and icon; Delete is the red danger style. The one variation is `emphasis="attention"` (_Blue outline for minor attention_, below). No button is styled at its call site; a new shared job is a new `kind`.
