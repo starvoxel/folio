@@ -34,10 +34,10 @@ The modules share one file and each is usable alone. What they share, and what h
 
 ## Contained Building Blocks
 
-| Module    | Today                                                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Household | Accounts' analysis settings, CSV import, transactions, transfers, categories and rules ([05.06](05_06_import.md), [05.07](05_07_household_records.md)) |
-| Net worth | Its switch and an empty part; the features are planned ([net worth plan](../../plans/net-worth.md))                                                    |
+| Module    | Today                                                                                                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Household | Accounts' analysis settings, CSV import, transactions, transfers, categories and rules ([05.06 Statement import](05_06_import.md), [05.07 Household records and rules](05_07_household_records.md)) |
+| Net worth | Its switch and an empty part; the features are planned ([net worth plan](../../plans/net-worth.md))                                                                                                 |
 
 ## Important Interfaces
 

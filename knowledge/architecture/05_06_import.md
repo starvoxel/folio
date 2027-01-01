@@ -25,7 +25,7 @@ key_files:
   - packages/renderer/src/modules/household/import/drop-outcome.ts
 ---
 
-> From CSV bytes to one command that adds a statement. Why it is a pipeline is [AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages).
+> From CSV bytes to one command that adds a statement. Why it is a pipeline is [AD-8: Import is a pipeline of pure stages](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages).
 
 ## Stages
 

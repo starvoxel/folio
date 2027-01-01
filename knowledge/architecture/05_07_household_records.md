@@ -26,11 +26,11 @@ key_files:
   - packages/core/src/modules/household/transfer-answers.ts
 ---
 
-> What the Household module does with its transactions, transfers, categories and rules. The records themselves are drawn in [09.03](09_03_shared_records_and_household.md#records).
+> What the Household module does with its transactions, transfers, categories and rules. The records themselves are drawn in [09.03 Shared records and the household module](09_03_shared_records_and_household.md#records).
 
 ## Transactions
 
-A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). When its bank gives the merchant a category or code, it keeps that text for rules to match (C1.4). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
+A `Transaction` is a bank row and its lines (AD-6). Only an import adds one ([AD-8: Import is a pipeline of pure stages](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages)). When its bank gives the merchant a category or code, it keeps that text for rules to match (C1.4). The raw row text of its fingerprint stays in the file's `transactions` part, never in a log, an error or an audit entry.
 
 ```mermaid
 stateDiagram-v2
@@ -125,7 +125,7 @@ Unarchiving brings back the one category, and the main category above it if that
 
 ## Rules
 
-The order rules run in is [AD-9](09_01_core_model_and_rules.md#ad-9-rules-run-in-a-computed-order).
+The order rules run in is [AD-9: Rules run in a computed order](09_01_core_model_and_rules.md#ad-9-rules-run-in-a-computed-order).
 
 ```mermaid
 flowchart LR
@@ -161,7 +161,7 @@ _Status._ The engine, the commands, the preview of a change and the run on impor
 
 ## Classifying a line
 
-Why there is one classifier is [AD-3](09_01_core_model_and_rules.md#ad-3-one-classification-entry-point-frozen-at-close).
+Why there is one classifier is [AD-3: One classification entry point, frozen at close](09_01_core_model_and_rules.md#ad-3-one-classification-entry-point-frozen-at-close).
 
 ```mermaid
 flowchart TD

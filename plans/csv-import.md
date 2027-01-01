@@ -173,7 +173,7 @@ Answered by Jeremy:
 
 ## Outcome
 
-All eight milestones are built. How the import works now is in [05.06](../knowledge/architecture/05_06_import.md). A row that a rule fits now arrives with its category: the [categorization plan](categorization.md) milestone 3 filled the rules seam.
+All eight milestones are built. How the import works now is in [05.06 Statement import](../knowledge/architecture/05_06_import.md). A row that a rule fits now arrives with its category: the [categorization plan](categorization.md) milestone 3 filled the rules seam.
 
 Left to another plan: the actions to dismiss a suspicious flag or mark a transaction as fraud (I1.22) come with the review queue, [month-end review](month-end-review-and-locking.md) milestone 5. The commands exist.
 

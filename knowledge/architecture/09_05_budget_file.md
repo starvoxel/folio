@@ -17,7 +17,7 @@ _Context._ With AD-1, a database's strengths (querying while working, incrementa
 
 _Decision._ A budget file uses the `.folio` extension and is a zip container, like `.docx`. Small structured parts are JSON. Long lists of independent records are JSONL, one record per line: it can be streamed and gives readable diffs, and a damaged line loses one record, not the whole part.
 
-The files inside and how one is opened are in [05.03](05_03_budget_file.md).
+The files inside and how one is opened are in [05.03 Budget file codec](05_03_budget_file.md).
 
 _Saving._ A save writes a complete new file (AD-12). The same model gives the same bytes on every machine: entries go in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time.
 

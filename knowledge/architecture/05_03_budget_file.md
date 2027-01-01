@@ -13,7 +13,7 @@ key_files:
   - packages/core/src/modules/household/model-check.ts
 ---
 
-> What is inside a `.folio` file and how one is opened. Why it is a zip of JSON is [AD-2](09_05_budget_file.md#ad-2-the-budget-file-is-a-zip-of-json-and-jsonl-parts).
+> What is inside a `.folio` file and how one is opened. Why it is a zip of JSON is [AD-2: The budget file is a zip of JSON and JSONL parts](09_05_budget_file.md#ad-2-the-budget-file-is-a-zip-of-json-and-jsonl-parts).
 
 ## Contents
 

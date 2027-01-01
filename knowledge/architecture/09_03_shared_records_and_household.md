@@ -14,7 +14,7 @@ key_files:
   - packages/core/src/modules/household/starting-balance.ts
 ---
 
-> The records the shared core and the household module keep, built on the command seam of AD-4. What the household module does with them is in [05.07](05_07_household_records.md). The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> The records the shared core and the household module keep, built on the command seam of AD-4. What the household module does with them is in [05.07 Household records and rules](05_07_household_records.md). The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
 
 ## Records
 

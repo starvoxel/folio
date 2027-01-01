@@ -50,7 +50,7 @@ sequenceDiagram
   document-->>caller: Result
 ```
 
-_Change sets._ A command is planned into a change set ([05.01](05_01_core.md#commands-and-change-sets)).
+_Change sets._ A command is planned into a change set ([05.01 Core](05_01_core.md#commands-and-change-sets)).
 
 _Changes across many months,_ such as saving a rule, leave out the locked months, which the planner is told, instead of being refused for them.
 

@@ -63,7 +63,7 @@ flowchart TD
 - A file lists at most 16 modules, counting the registered ones, which is also what the log accepts.
 - The log gets the modules and versions at Info and each carried module's name at Warn, from a closed event whose names are pattern-checked at the IPC boundary.
 
-Modules add themselves through a host ([05.02](05_02_modules.md)).
+Modules add themselves through a host ([05.02 Module host and modules](05_02_modules.md)).
 
 ## Switching a module on and off
 

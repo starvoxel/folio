@@ -49,7 +49,7 @@ _Consequences._ Splits need no special handling in rules, classification or repo
 
 ## AD-8. Import is a pipeline of pure stages
 
-_Decision._ A file goes through pure stages to an `ImportDraft`. The preview shows the draft, and confirming applies that same draft as one command, so the two cannot disagree. The stages, their limits and the dialog are in [05.06](05_06_import.md).
+_Decision._ A file goes through pure stages to an `ImportDraft`. The preview shows the draft, and confirming applies that same draft as one command, so the two cannot disagree. The stages, their limits and the dialog are in [05.06 Statement import](05_06_import.md).
 
 _Consequences._ Each stage is testable with CSV fixtures.
 
@@ -59,7 +59,7 @@ _Decision._ The engine sorts the rules itself, so nobody maintains an ordered li
 
 _Patterns._ User-written patterns run on re2js, a linear-time RE2 in plain JavaScript, because `RegExp` can backtrack catastrophically and has no timeout. Rejected: RE2 as WebAssembly, which needs a content security policy exception and loads asynchronously, and a time-limited worker, which makes every match asynchronous. RE2 has no backreferences or lookarounds, so a pattern with one is refused. re2js has one maintainer; it sits behind one function, so it can be replaced.
 
-What a run does, what saving a rule changes and the limits on a match are in [05.07](05_07_household_records.md#rules).
+What a run does, what saving a rule changes and the limits on a match are in [05.07 Household records and rules](05_07_household_records.md#rules).
 
 _Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all 2,000 are patterns and none matches, it takes one to three seconds, and an import holds the page for that long, since it runs the rules on the UI thread. A household has far fewer: 300 patterns on 1,000 rows take about 0.2 seconds.
 
@@ -67,7 +67,7 @@ _Consequences._ 2,000 text rules on 2,000 lines take about 0.2 seconds. When all
 
 _Context._ Many requirements ask "how does this line count?" (T1.3 to T1.8, A1.7, A1.9, A1.12, I1.22, S1.14). Views that each filter on their own will disagree, which is the untrustworthy-totals problem the product exists to fix.
 
-_Decision._ One classifier gives each line its treatment. It asks each owning area one question in a fixed order, and no area knows about another. [05.07](05_07_household_records.md#classifying-a-line) draws the order.
+_Decision._ One classifier gives each line its treatment. It asks each owning area one question in a fixed order, and no area knows about another. [05.07 Household records and rules](05_07_household_records.md#classifying-a-line) draws the order.
 
 Closing a month will store every line's treatment with the month's totals and net-worth values. Locked months are then reported from stored data and open months classified live.
 

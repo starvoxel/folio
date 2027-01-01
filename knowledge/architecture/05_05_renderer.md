@@ -40,16 +40,16 @@ Screens stay thin and replaceable: logic sits in `core` or in pure modules, layo
 
 ## Contained Building Blocks
 
-| Folder                             | Holds                                                                                                                                         |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/`                             | The root component, app state, menu commands, the save indicator and close prompt, test ids and the automation hook                           |
-| `screens/`                         | The pages the app owns and the placeholder for pages with no screen yet                                                                       |
-| `accounts/`, `setup/`, `settings/` | The account form, the setup dialog and the app's own settings                                                                                 |
-| `modules/`                         | The screens, dialogs and text each module adds ([05.02](05_02_modules.md))                                                                    |
-| `module-host/`                     | The host modules register their UI with                                                                                                       |
-| `layout/`                          | Width classes and the layout lookup ([AD-21](09_08_ui_and_structure.md#ad-21-layouts-are-chosen-by-form-factor-profile-and-width-class))      |
-| `ui/fluent/`                       | The only code that imports Fluent UI ([AD-15](09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components)) |
-| `session/`                         | Opening, creating and saving files ([09.07](09_07_host_interface.md))                                                                         |
+| Folder                             | Holds                                                                                                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/`                             | The root component, app state, menu commands, the save indicator and close prompt, test ids and the automation hook                                                                                          |
+| `screens/`                         | The pages the app owns and the placeholder for pages with no screen yet                                                                                                                                      |
+| `accounts/`, `setup/`, `settings/` | The account form, the setup dialog and the app's own settings                                                                                                                                                |
+| `modules/`                         | The screens, dialogs and text each module adds ([05.02 Module host and modules](05_02_modules.md))                                                                                                           |
+| `module-host/`                     | The host modules register their UI with                                                                                                                                                                      |
+| `layout/`                          | Width classes and the layout lookup ([AD-21: Layouts are chosen by form-factor profile and width class](09_08_ui_and_structure.md#ad-21-layouts-are-chosen-by-form-factor-profile-and-width-class))          |
+| `ui/fluent/`                       | The only code that imports Fluent UI ([AD-15: The design system is Fluent UI React v9 behind app components](09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components)) |
+| `session/`                         | Opening, creating and saving files ([09.07 The host interface and the file session](09_07_host_interface.md))                                                                                                |
 
 ## Important Interfaces
 

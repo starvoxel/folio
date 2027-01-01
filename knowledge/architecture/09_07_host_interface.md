@@ -19,7 +19,7 @@ key_files:
 
 _Context._ The renderer and the core must not depend on Electron, so the host can change without touching them. A dependency rule enforces it: only `apps/desktop` imports Electron.
 
-_Decision._ The renderer reaches the operating system only through `HostApi`, defined in the `host-api` package and found at one global, `window.folioHost`. Budget storage sits behind the narrower `FileStore`, so the data source can change without touching the screens. The two interfaces and their implementations are drawn in [05.04](05_04_desktop_host.md#the-host-interfaces).
+_Decision._ The renderer reaches the operating system only through `HostApi`, defined in the `host-api` package and found at one global, `window.folioHost`. Budget storage sits behind the narrower `FileStore`, so the data source can change without touching the screens. The two interfaces and their implementations are drawn in [05.04 Desktop host](05_04_desktop_host.md#the-host-interfaces).
 
 - _Browser host, planned, read-only_ ([Electron foundations](../../plans/electron-foundations.md), milestone 5). It reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
 - _Where the core runs._ On the renderer's main thread, except the encoding of a save, which runs in a worker (H1.6.5). Opening still decodes on the main thread. Moving more into a worker stays possible because the core has no DOM or Node dependency.
@@ -85,7 +85,7 @@ A module logs through the document's `report`, and a refused command is offered 
 
 ## The open budget
 
-The store that holds the model is in [05.05](05_05_renderer.md#the-open-budget).
+The store that holds the model is in [05.05 Renderer](05_05_renderer.md#the-open-budget).
 
 ### When a save runs
 

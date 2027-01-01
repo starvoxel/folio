@@ -21,7 +21,7 @@ _Decision._
 - A sidecar `.lock` file warns when another computer has the file open.
 - Before saving, check whether the file changed on disk since it was read, and warn instead of overwriting.
 
-The main process does this behind `HostApi` and `FileStore`, and the mock host follows the same rules. Which paths the page may name is in [05.04](05_04_desktop_host.md#which-paths-the-page-may-name).
+The main process does this behind `HostApi` and `FileStore`, and the mock host follows the same rules. Which paths the page may name is in [05.04 Desktop host](05_04_desktop_host.md#which-paths-the-page-may-name).
 
 ### Saving
 
