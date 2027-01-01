@@ -20,7 +20,7 @@ permissions:
 jobs:
   update:
     name: Update AIF bundles
-    uses: starvoxel/ai-foundation/.github/workflows/update-bundles.yml@531d7b34a7486eabb2b26b129465eee1f450d176 # v0.12.0
+    uses: starvoxel/ai-foundation/.github/workflows/update-bundles.yml@63de4c69393e8903efe7eae84889ccc65fd45f58 # v0.12.2
     with:
       token-secret-id: ${{ vars.AIF_BOT_TOKEN_SECRET_ID || vars.BOT_TOKEN_SECRET_ID || vars.AIF_UPDATE_TOKEN_SECRET_ID }}
       cloud-region: ${{ vars.BWS_CLOUD_REGION || 'us' }}
