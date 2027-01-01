@@ -39,6 +39,7 @@ import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { AccountsContent } from './accounts-content.js';
+import { carriedMentioning } from '#tests/support/carried-modules.js';
 
 const today = localDate('2026-12-18');
 const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
@@ -54,7 +55,7 @@ const nextIds: IdSource = () => added;
 function contextWith(months: CommandContext['lockedMonths'] = []): CommandContext {
   return {
     lockedMonths: months,
-    modulesReferencing: () => [],
+    carriedModules: {},
     registry: SHIPPED_REGISTRY,
   };
 }
@@ -457,7 +458,7 @@ describe('AccountsContent', () => {
     it('showsWhyAndChangesNothing', () => {
       show(modelAfter([addEveryday]), {
         ...contextWith(),
-        modulesReferencing: () => [NETWORTH_MODULE],
+        carriedModules: carriedMentioning('garden', everyday),
       });
       press(ids.row(everyday));
       openManage();

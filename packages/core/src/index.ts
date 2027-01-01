@@ -121,9 +121,6 @@ export { applyCommand, type CommandOutcome } from './commands/apply-command.js';
 export { checkLocks, type MonthLockedFailure } from './commands/lock-guard.js';
 export { decodeFolio, encodeFolio } from './file/codec.js';
 export type {
-  CarriedModule,
-  CarriedModulePart,
-  CarriedModules,
   CarriedParts,
   DecodeOptions,
   DecodeOutcome,
@@ -138,8 +135,12 @@ export {
   MODULE_NAME_PATTERN,
   SHARED_MODULE,
 } from './file/manifest.js';
-export { modulesMentioning } from './file/carried-references.js';
-export type { ModuleSupport } from './file/modules.js';
+export type {
+  CarriedModule,
+  CarriedModulePart,
+  CarriedModules,
+  ModuleSupport,
+} from './file/modules.js';
 export { MIGRATIONS, runMigrations, type MigrationStep, type RawParts } from './file/migrations.js';
 export {
   closeItemsFor,

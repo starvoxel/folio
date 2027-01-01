@@ -52,7 +52,7 @@ const quiet: Logger = {
 const clock = fixedClock(localDate('2026-11-28'));
 const context = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 let root = '';

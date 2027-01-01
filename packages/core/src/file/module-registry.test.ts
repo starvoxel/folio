@@ -39,7 +39,7 @@ const OTHER = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const GARDEN = FIXTURE_MODULE.name;
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: FIXTURE_REGISTRY,
 };
 
@@ -196,7 +196,7 @@ describe('fixtureModule', () => {
       });
       const back = await decodeFolio(resaved, { digest, registry: FIXTURE_REGISTRY });
       expect(back.ok && back.value.model.moduleParts).toEqual(planted.moduleParts);
-      expect(modulesMentioning(opened.value.carriedModules, ACCOUNT)).toEqual([GARDEN]);
+      expect(modulesMentioning(opened.value.carriedModules, [ACCOUNT])).toEqual([GARDEN]);
     });
   });
 });
