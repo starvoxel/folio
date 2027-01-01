@@ -13,6 +13,7 @@ import { createBudget } from '../../budget/create-budget.js';
 import { applyCommand } from '../../commands/apply-command.js';
 import { applyChangeSet, invertChangeSet } from '../../commands/change-set.js';
 import { COMMAND_KIND } from '../../commands/command-kind.js';
+import type { EnableChoice } from '../../commands/account-participant.js';
 import type { Command } from '../../commands/command.js';
 import { FAILURE } from '../../commands/failure.js';
 import { fixedClock } from '../../domain/clock.js';
@@ -41,7 +42,7 @@ const late = TYPES.reduce(
  * @param household - What was chosen for the account of type Other, if anything.
  * @returns The command that switches Household on.
  */
-function enable(household?: HouseholdAccountInput): Command {
+function enable(household?: HouseholdAccountInput | null): Command {
   const on = { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE } as const;
   return household === undefined ? on : { ...on, accounts: [{ id: idOf('other'), household }] };
 }
@@ -83,22 +84,30 @@ describe('enableHousehold', () => {
       expect(refusal(late, enable({ includeInAnalysis: false }))).toEqual({
         code: ACCOUNT_SETTINGS_FAILURE.choiceRequired,
       });
+      const settings = { household: { includeInAnalysis: true } };
+      const choosing = (accounts: readonly EnableChoice[], module = HOUSEHOLD_MODULE): Command => ({
+        kind: COMMAND_KIND.enableModule,
+        module,
+        accounts,
+      });
+      const other = { id: idOf('other'), ...settings };
       const unknown = id<'Account'>('ffffffff-0000-4000-8000-000000000001');
-      expect(
-        refusal(late, {
-          kind: COMMAND_KIND.enableModule,
-          module: HOUSEHOLD_MODULE,
-          accounts: [{ id: unknown, household: { includeInAnalysis: true } }],
-        }),
-      ).toEqual({ code: FAILURE.unknownAccount });
+      expect(refusal(late, choosing([{ ...settings, id: unknown }]))).toEqual({
+        code: FAILURE.unknownAccount,
+      });
+      expect(refusal(late, choosing([other, other]))).toEqual({ code: FAILURE.unusableChoice });
       const bare = run(late, { kind: COMMAND_KIND.disableModule, module: NETWORTH_MODULE });
-      expect(
-        refusal(bare, {
-          kind: COMMAND_KIND.enableModule,
-          module: NETWORTH_MODULE,
-          accounts: [{ id: idOf('other'), household: { includeInAnalysis: true } }],
-        }),
-      ).toEqual({ code: FAILURE.moduleNotActive, module: HOUSEHOLD_MODULE });
+      expect(refusal(bare, choosing([other], NETWORTH_MODULE))).toEqual({
+        code: FAILURE.unusableChoice,
+      });
+    });
+
+    it('isRefusedWhenTheAccountHasSettingsOrIsToHaveNone', () => {
+      const code = ACCOUNT_SETTINGS_FAILURE.choiceNotNeeded;
+      const on = run(late, enable({ includeInAnalysis: true }));
+      const off = run(on, { kind: COMMAND_KIND.disableModule, module: HOUSEHOLD_MODULE });
+      expect(refusal(off, enable({ includeInAnalysis: true }))).toEqual({ code });
+      expect(refusal(late, enable(null))).toEqual({ code });
     });
   });
 });

@@ -30,6 +30,7 @@ import { hasTransactions } from './transaction.js';
 
 /** Why the module refuses an account command. */
 export const ACCOUNT_SETTINGS_FAILURE = {
+  choiceNotNeeded: 'choiceNotNeeded',
   choiceRequired: 'choiceRequired',
 } as const;
 
