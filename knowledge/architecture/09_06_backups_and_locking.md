@@ -21,7 +21,7 @@ _Decision._
 - A sidecar `.lock` file warns when another computer has the file open.
 - Before saving, check whether the file changed on disk since it was read, and warn instead of overwriting.
 
-The main process does this behind `HostApi` and `FileStore`, and the mock host follows the same rules.
+The main process does this behind `HostApi` and `FileStore`, and the mock host follows the same rules. Which paths the page may name is in [05.04 Desktop host](05_04_desktop_host.md#which-paths-the-page-may-name).
 
 ### Saving
 
@@ -86,12 +86,3 @@ A backup is made when a file is created and each time it is opened. Backups at a
 - Each file has a folder under `<app data>/backups`, named by a hash of its path (resolved, and case-folded where the file system ignores case).
 - Copies are named by UTC time to the second, such as `Household 2026_20261126-024500.folio`. A second one in the same second gets `_2`, numbered above the highest in use, and backups of one file are written one at a time.
 - The newest 10 stay. The one just written is never deleted, even if the clock moved backwards.
-
-### Which paths the page may name
-
-The page may name only files the person chose. This is a security boundary, enforced in the main process (`PathGrants`):
-
-- A path is granted when a native dialog returns it, or when the person drops a CSV file ([09_07_host_interface.md](09_07_host_interface.md)). Every operation refuses any other path with `permissionDenied`.
-- The newest backup offered after damage (`latestBackup`) is granted for reading only, so a page cannot replace the copy it is about to be offered.
-- Logs carry sizes, counts and outcomes, never names, paths or contents.
-- The context bridge copies only an error's message, so the failure code travels as a `[code]` prefix that `hostErrorCode` reads.
