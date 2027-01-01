@@ -53,7 +53,10 @@ import {
 
 const MONTHS_SHOWN = 12;
 
-/** The app's own command bar buttons (H1.5), before the modules'; each the same command as its menu entry. */
+/**
+ * The app's own command bar buttons (H1.5), before the modules'. Each is the same command as its
+ * menu entry.
+ */
 const TOP_BAR_COMMANDS = [
   { id: 'undo', command: 'undo', label: 'Undo', icon: 'undo' },
   { id: 'redo', command: 'redo', label: 'Redo', icon: 'redo' },

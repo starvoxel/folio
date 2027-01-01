@@ -6,7 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Registers the net worth module's user interface: its switch and an empty page, until its plan lands. */
+/** Registers the net worth module's user interface: its switch and a page with no screen yet. */
 
 import { NETWORTH_MODULE } from '@folio/core';
 

@@ -7,7 +7,8 @@
 // ------------------------------
 
 /**
- * The types a module adds itself to. Each interface is empty here; a module fills in its own entry from its own folder with `declare module`.
+ * The types a module adds itself to. Each interface is empty here; a module fills in its own entry
+ * from its own folder with `declare module`.
  */
 
 /** What each module holds while a new budget is set up; absent until the person enters something. */
