@@ -28,15 +28,16 @@ The domain must run without a UI or a host, and the host and design system must 
 
 ## Contained Building Blocks
 
-| Block                   | Responsibility                                                   | Detail                                                          |
-| ----------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
-| Core                    | Money, dates, the model, commands and the lock guard             | [05.01 Core](05_01_core.md)                                     |
-| Module host and modules | What each module adds, and how it joins the core and the screens | [05.02 Module host and modules](05_02_modules.md)               |
-| Budget file             | Encoding and decoding `.folio` files                             | [05.03 Budget file codec](05_03_budget_file.md)                 |
-| Desktop host            | The Electron main process and preload behind `HostApi`           | [05.04 Desktop host](05_04_desktop_host.md)                     |
-| Renderer                | Screens, layout, design system and the file session              | [05.05 Renderer](05_05_renderer.md)                             |
-| Statement import        | From CSV bytes to one command                                    | [05.06 Statement import](05_06_import.md)                       |
-| Household records       | Transactions, transfers, categories, rules and the classifier    | [05.07 Household records and rules](05_07_household_records.md) |
+| Block                   | Responsibility                                                                                                                     | Detail                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Core                    | Money, dates, the model, commands and the lock guard                                                                               | [05.01 Core](05_01_core.md)                                                                                               |
+| Module host and modules | What each module adds, and how it joins the core and the screens                                                                   | [05.02 Module host and modules](05_02_modules.md)                                                                         |
+| Budget file             | Encoding and decoding `.folio` files                                                                                               | [05.03 Budget file codec](05_03_budget_file.md)                                                                           |
+| Desktop host            | The Electron main process and preload behind `HostApi`                                                                             | [05.04 Desktop host](05_04_desktop_host.md)                                                                               |
+| Renderer                | Screens, layout, design system and the file session                                                                                | [05.05 Renderer](05_05_renderer.md)                                                                                       |
+| Statement import        | From CSV bytes to one command                                                                                                      | [05.06 Statement import](05_06_import.md)                                                                                 |
+| Household records       | Transactions, transfers, categories, rules and the classifier                                                                      | [05.07 Household records and rules](05_07_household_records.md)                                                           |
+| Tooling                 | Lint rules (`tools/eslint`), capture analyzers (`tools/privacy-capture`), set-up scripts (`scripts/`) and git hooks (`.githooks/`) | [02.02 Repository automation](02_02_repository_automation.md), [08.04 The capture](08_04_security_privacy.md#the-capture) |
 
 ## Solution structure
 

@@ -27,4 +27,9 @@ ROAM: **R**esolved (gone, so not listed), **O**wned (a plan will act on it), **A
 
 ## Technical debt
 
-None recorded.
+| Debt                                                                  | Effect                                                                           | Detail                                                                                     |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A module this build does not know still accepts commands              | What they add is lost at the next save                                           | [08.03 Read, carry or refuse](08_03_module_rules.md#read-carry-or-refuse)                  |
+| The delete command is not told about carried modules                  | An account only such a module refers to can be deleted                           | [08.03 Modules in one file](08_03_module_rules.md#modules-in-one-file)                     |
+| Commands do not check that their module is on                         | A switched-off module's records can still change, and some screens still show it | [08.03 Switching a module on and off](08_03_module_rules.md#switching-a-module-on-and-off) |
+| A typed or removed observation is tagged `global`, not with its month | The undo history needs the tag first                                             | [08.02 Undo](08_02_commands_undo_audit.md#undo)                                            |
