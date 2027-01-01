@@ -30,7 +30,7 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from '@folio/host-api';
-import { MAX_MODULES, MODULE_NAME_PATTERN, parseId } from '@folio/core';
+import { COMMAND_KIND_PATTERN, MAX_MODULES, MODULE_NAME_PATTERN, parseId } from '@folio/core';
 
 /** The largest file the host will read, write or back up. A household's budget is a few MB (AD-1). */
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
@@ -366,12 +366,22 @@ export function parseFileEvent(value: unknown): FileEvent | null {
     }
     case FILE_EVENT_KIND.referenceRefused: {
       const { id, module } = value;
-      return value['record'] === LOGGED_RECORD.account &&
+      const record = knownValue(LOGGED_RECORD, value['record']);
+      return record !== undefined &&
         typeof id === 'string' &&
         parseId(id).ok &&
         typeof module === 'string' &&
         MODULE_NAME_PATTERN.test(module)
-        ? { kind: FILE_EVENT_KIND.referenceRefused, record: LOGGED_RECORD.account, id, module }
+        ? { kind: FILE_EVENT_KIND.referenceRefused, record, id, module }
+        : null;
+    }
+    case FILE_EVENT_KIND.commandRefused: {
+      const { module, command } = value;
+      return typeof module === 'string' &&
+        MODULE_NAME_PATTERN.test(module) &&
+        typeof command === 'string' &&
+        COMMAND_KIND_PATTERN.test(command)
+        ? { kind: FILE_EVENT_KIND.commandRefused, module, command }
         : null;
     }
     case FILE_EVENT_KIND.moduleCarried: {

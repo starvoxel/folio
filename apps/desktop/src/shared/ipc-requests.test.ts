@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { MAX_MODULES } from '@folio/core';
+import { COMMAND_KIND, MAX_MODULES } from '@folio/core';
 import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
@@ -368,6 +368,15 @@ describe('parseFileEvent', () => {
       expect(parseFileEvent({ ...refused, id: 'Acme Corp checking' })).toBeNull();
       expect(parseFileEvent({ ...refused, module: '../x' })).toBeNull();
       expect(parseFileEvent({ ...refused, record: 'category' })).toBeNull();
+      const command = {
+        kind: FILE_EVENT_KIND.commandRefused,
+        module: 'household',
+        command: COMMAND_KIND.enableModule,
+      };
+      expect(parseFileEvent({ ...command, name: 'my secret note' })).toEqual(command);
+      expect(parseFileEvent({ ...command, command: 'my secret note' })).toBeNull();
+      expect(parseFileEvent({ ...command, command: 'paid2500' })).toBeNull();
+      expect(parseFileEvent({ ...command, module: 'Acme Corp' })).toBeNull();
       const opened = {
         kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,
