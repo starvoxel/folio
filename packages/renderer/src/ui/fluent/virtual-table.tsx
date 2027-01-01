@@ -150,7 +150,7 @@ export interface VirtualTableProps {
   readonly rowAt: (index: number) => VirtualRow;
   readonly testId: string;
   /** `warning` for the table of a `WarningPanel`; `plain` when omitted. */
-  readonly tone?: MarkTone;
+  readonly tone?: Exclude<MarkTone, 'danger'>;
 }
 
 /**
@@ -284,9 +284,9 @@ export function CellActions(props: { readonly children: ReactNode }): ReactEleme
 }
 
 /** How much attention a mark asks for; its label carries the meaning. */
-export type MarkTone = 'plain' | 'warning';
+export type MarkTone = 'plain' | 'warning' | 'danger';
 
-const BADGE_COLOR = { plain: 'informative', warning: 'warning' } as const;
+const BADGE_COLOR = { plain: 'informative', warning: 'warning', danger: 'danger' } as const;
 
 /** One mark of a row, such as "Duplicate". */
 export interface RowMark {
