@@ -375,6 +375,14 @@ export function parseFileEvent(value: unknown): FileEvent | null {
         ? { kind: FILE_EVENT_KIND.referenceRefused, record, id, module }
         : null;
     }
+    case FILE_EVENT_KIND.moduleSwitched: {
+      const { module, on } = value;
+      return typeof module === 'string' &&
+        MODULE_NAME_PATTERN.test(module) &&
+        typeof on === 'boolean'
+        ? { kind: FILE_EVENT_KIND.moduleSwitched, module, on }
+        : null;
+    }
     case FILE_EVENT_KIND.commandRefused: {
       const { module, command } = value;
       return typeof module === 'string' &&

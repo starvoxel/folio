@@ -175,6 +175,16 @@ describe('logFileEvent', () => {
     });
   });
 
+  describe('aModuleSwitchedOnOrOff', () => {
+    it('logsTheModuleAndWhichWayAtInfo', () => {
+      const { message } = FILE_EVENT_LOG[FILE_EVENT_KIND.moduleSwitched];
+      const fields = { module: 'household', on: false };
+      expect(linesFor({ kind: FILE_EVENT_KIND.moduleSwitched, ...fields })).toEqual([
+        `info ${message} ${JSON.stringify(fields)}`,
+      ]);
+    });
+  });
+
   describe('aSave', () => {
     it('logsWhatStartedItAtInfo', () => {
       const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.saved];
