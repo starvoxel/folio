@@ -17,7 +17,7 @@ import type { Account, BudgetModel, Command, Id } from '@folio/core';
 
 import type { StateMove } from '../app/app-state.js';
 import type { ModulePageId, PageDefinition } from '../app/pages.js';
-import type { AccountFormIds } from '../app/test-ids.js';
+import type { ModuleFieldId } from '../app/test-ids.js';
 import type { BudgetDocument, RefusalEvent } from '../session/budget-document.js';
 import type { AppIconName } from '../ui/fluent/index.js';
 import type { ModuleSettingsSection } from '../settings/settings-section.js';
@@ -60,7 +60,8 @@ export interface AccountFieldsProps {
   readonly onEnter: () => void;
   /** Why the module refused the account; undefined when it did not. */
   readonly error: string | undefined;
-  readonly testIds: AccountFormIds;
+  /** Names the test id of one of the module's fields. */
+  readonly fieldId: ModuleFieldId;
 }
 
 /** What a module asks and keeps about an account, with its fields in the account form. */

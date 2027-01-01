@@ -15,12 +15,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { run } from '#tests/support/run-command.js';
 import { click, showSection, type } from '#tests/support/show-section.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { THRESHOLD_PROBLEM } from './settings-messages.js';
 import { thresholdFields } from './threshold-form.js';
 import { ThresholdsSection } from './thresholds-section.js';
 
-const ids = testIds.settings;
+const ids = householdIds.settings;
 const budget = createBudget('Plan', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY);
 
 afterEach(cleanup);

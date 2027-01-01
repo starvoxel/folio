@@ -14,7 +14,7 @@ import { useState, type ReactElement } from 'react';
 
 import { CATEGORY_TEMPLATES, INCOME_CATEGORY_ID, TEMPLATE_IDS } from '@folio/core';
 
-import { testIds } from '../../app/test-ids.js';
+import { householdIds } from './test-ids.js';
 import {
   ActionButton,
   ChoiceGroup,
@@ -72,13 +72,13 @@ export function CategoriesStep(props: ModuleScreenProps): ReactElement {
           value: template,
           label: TEMPLATE_LABEL[template],
           description: CATEGORY_TEMPLATES[template].description,
-          testId: testIds.setup.templateOption(template),
+          testId: householdIds.setup.templateOption(template),
         }))}
         value={draft.template}
         onChange={(template) => {
           onChange(chooseTemplate(template, props.ids));
         }}
-        testId={testIds.setup.template}
+        testId={householdIds.setup.template}
       />
       {draft.template === null ? (
         <SecondaryText>{HOUSEHOLD_TEXT.noTemplate}</SecondaryText>
@@ -86,7 +86,7 @@ export function CategoriesStep(props: ModuleScreenProps): ReactElement {
         <>
           <EditableCheckList
             label={HOUSEHOLD_TEXT.categoriesList}
-            testId={testIds.setup.categories}
+            testId={householdIds.setup.categories}
             items={draft.categories.map((category) => ({
               id: category.id,
               name: category.name,
@@ -96,9 +96,9 @@ export function CategoriesStep(props: ModuleScreenProps): ReactElement {
               toggleLabel: HOUSEHOLD_TEXT.useCategory(category.name),
               nameLabel: HOUSEHOLD_TEXT.categoryNameOf(category.name),
               removeLabel: SETUP_TEXT.removeNamed(category.name),
-              toggleTestId: testIds.setup.categoryToggle(category.id),
-              nameTestId: testIds.setup.categoryName(category.id),
-              removeTestId: testIds.setup.categoryRemove(category.id),
+              toggleTestId: householdIds.setup.categoryToggle(category.id),
+              nameTestId: householdIds.setup.categoryName(category.id),
+              removeTestId: householdIds.setup.categoryRemove(category.id),
               onToggle: (on) => {
                 onChange(setCategoryEnabled(draft, category.id, on));
               },
@@ -118,7 +118,7 @@ export function CategoriesStep(props: ModuleScreenProps): ReactElement {
                 onChange={setNameText}
                 onEnter={add}
                 error={error}
-                testId={testIds.setup.newCategoryName}
+                testId={householdIds.setup.newCategoryName}
               />
               <SelectField
                 label={HOUSEHOLD_TEXT.categoryParent}
@@ -128,14 +128,14 @@ export function CategoriesStep(props: ModuleScreenProps): ReactElement {
                 ]}
                 value={parent}
                 onChange={setParent}
-                testId={testIds.setup.newCategoryParent}
+                testId={householdIds.setup.newCategoryParent}
               />
             </FieldGrid>
             <div>
               <ActionButton
                 label={SETUP_TEXT.add}
                 kind="add"
-                testId={testIds.setup.newCategoryAdd}
+                testId={householdIds.setup.newCategoryAdd}
                 onClick={add}
               />
             </div>

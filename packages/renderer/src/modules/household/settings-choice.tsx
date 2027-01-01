@@ -12,7 +12,7 @@ import { useState, type ReactElement } from 'react';
 
 import { accountDefaults, COMMAND_KIND, type HouseholdAccountInput } from '@folio/core';
 
-import { testIds } from '../../app/test-ids.js';
+import { householdIds } from './test-ids.js';
 import type { AccountCardProps } from '../../module-host/ui-module-host.js';
 import { ActionButton, ButtonRow, Card } from '../../ui/fluent/index.js';
 import { AnalysisChoices } from './account-fields.js';
@@ -32,7 +32,7 @@ export function SettingsChoice(props: AccountCardProps): ReactElement | null {
   if (props.isArchived || householdSettingsOf(model, account.id) !== null) {
     return null;
   }
-  const ids = testIds.accounts.detail.choice;
+  const ids = householdIds.account.choice;
   const save = (): void => {
     if (chosen.includeInAnalysis === undefined) {
       setError(HOUSEHOLD_TEXT.analysisMissing);

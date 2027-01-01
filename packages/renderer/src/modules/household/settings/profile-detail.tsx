@@ -12,7 +12,7 @@ import { useState, type ReactElement } from 'react';
 
 import { isOwnProfile, type ProviderProfile } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -43,7 +43,7 @@ export interface ProfileDetailProps {
  */
 export function ProfileDetail(props: ProfileDetailProps): ReactElement {
   const { profile, accountCount } = props;
-  const ids = testIds.settings.profile;
+  const ids = householdIds.settings.profile;
   const [failure, setFailure] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   return (
@@ -108,7 +108,7 @@ export function ProfileDetail(props: ProfileDetailProps): ReactElement {
         onCancel={() => {
           setConfirming(false);
         }}
-        testId={testIds.dialog.deleteProfile}
+        testId={householdIds.deleteProfile}
       />
     </Card>
   );

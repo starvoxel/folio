@@ -12,7 +12,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 
 import { describeImportFailure, hasUnlistedColumn } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   DetailList,
   ErrorBanner,
@@ -58,7 +58,7 @@ export function MappingContent(props: MappingContentProps): ReactElement {
   const { step, onChange } = props;
   const { form, problems, unreadable } = step;
   const { table, name } = step.file;
-  const ids = testIds.importCsv.mapping;
+  const ids = householdIds.importCsv.mapping;
   const columns = shownColumns(table, form.hasHeaderRow);
   const isStopped = unreadable !== null || Object.keys(problems).length > 0;
   const stopped = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export function MappingContent(props: MappingContentProps): ReactElement {
     <>
       <SecondaryText>{MAPPING_TEXT.intro}</SecondaryText>
       <DetailList
-        items={[{ label: IMPORT_TEXT.file, value: name, testId: testIds.importCsv.file }]}
+        items={[{ label: IMPORT_TEXT.file, value: name, testId: householdIds.importCsv.file }]}
       />
       <FieldGrid>
         <NameField {...fields} hint={MAPPING_TEXT.nameHint} />

@@ -10,7 +10,7 @@
 
 import type { ReactElement } from 'react';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import type { ModuleScreenProps } from '../../../setup/steps/step-props.js';
 import { ActionButton, SecondaryText } from '../../../ui/fluent/index.js';
 import { IMPORT_ENTRY_TEXT } from './import-messages.js';
@@ -33,7 +33,7 @@ export function ImportStep(props: ModuleScreenProps): ReactElement {
             props.onFinishThen((state) => openImport(state));
           }}
           disabled={props.busy}
-          testId={testIds.setup.importNow}
+          testId={householdIds.setup.importNow}
         />
       </div>
     </>

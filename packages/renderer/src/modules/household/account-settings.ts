@@ -18,7 +18,7 @@ import {
   type ModuleAccountInput,
 } from '@folio/core';
 
-import { testIds } from '../../app/test-ids.js';
+import { householdIds } from './test-ids.js';
 import type { AccountFact } from '../../module-host/ui-module-host.js';
 import type { AccountInput } from '../../setup/setup-draft.js';
 import { HOUSEHOLD_TEXT, TREATMENT_LABEL } from './messages.js';
@@ -88,7 +88,7 @@ function providerText({ provider }: HouseholdAccount, model: BudgetModel): strin
 }
 
 const ANALYSIS_SECTION = {
-  testId: testIds.accounts.detail.analysisSettings,
+  testId: householdIds.account.analysisSettings,
   title: HOUSEHOLD_TEXT.analysisTitle,
 };
 
@@ -97,14 +97,14 @@ export const HOUSEHOLD_FACTS: readonly AccountFact[] = [
   {
     key: 'provider',
     title: HOUSEHOLD_TEXT.columnProvider,
-    testId: testIds.accounts.detail.provider,
+    testId: householdIds.account.provider,
     section: null,
     valueOf: tracked(providerText),
   },
   {
     key: 'analysis',
     title: HOUSEHOLD_TEXT.columnAnalysis,
-    testId: testIds.accounts.detail.analysis,
+    testId: householdIds.account.analysis,
     section: ANALYSIS_SECTION,
     valueOf: tracked((settings) =>
       settings.includeInAnalysis ? HOUSEHOLD_TEXT.included : HOUSEHOLD_TEXT.excluded,
@@ -113,7 +113,7 @@ export const HOUSEHOLD_FACTS: readonly AccountFact[] = [
   {
     key: 'treatment',
     title: HOUSEHOLD_TEXT.columnTreatment,
-    testId: testIds.accounts.detail.treatment,
+    testId: householdIds.account.treatment,
     section: ANALYSIS_SECTION,
     valueOf: tracked((settings) => TREATMENT_LABEL[settings.transferTreatment]),
   },

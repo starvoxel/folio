@@ -16,7 +16,7 @@ import {
   type ProviderProfile,
 } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import type { DetailItem } from '../../../ui/fluent/index.js';
 import { MONEY_OUT_LABEL, PROFILE_TEXT } from './settings-messages.js';
 
@@ -60,7 +60,7 @@ function dateText(columns: ProviderProfile['columns']): string {
  */
 function amountItems(columns: ProviderProfile['columns']): readonly DetailItem[] {
   const { amount } = columns;
-  const ids = testIds.settings.profile;
+  const ids = householdIds.settings.profile;
   return amount.kind === AMOUNT_KIND.signed
     ? [
         { label: PROFILE_TEXT.amountColumn, value: amount.column, testId: ids.fact('amount') },
@@ -82,7 +82,7 @@ function amountItems(columns: ProviderProfile['columns']): readonly DetailItem[]
  * @returns The labelled values of its detail view.
  */
 export function profileItems(profile: ProviderProfile): readonly DetailItem[] {
-  const ids = testIds.settings.profile;
+  const ids = householdIds.settings.profile;
   const { columns, layout, pending } = profile;
   return [
     {

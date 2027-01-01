@@ -37,6 +37,7 @@ import { createAppStore, showOpenFile, type AppStore } from '../app/app-state.js
 import { testIds } from '../app/test-ids.js';
 import { IMPORT_ENTRY_TEXT } from '../modules/household/import/import-messages.js';
 import { HOUSEHOLD_TEXT, TREATMENT_LABEL } from '../modules/household/messages.js';
+import { accountFieldIds, householdIds } from '../modules/household/test-ids.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
@@ -49,6 +50,7 @@ const today = localDate('2026-12-18');
 const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const card = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const ids = testIds.accounts;
+const fieldIds = accountFieldIds(ids.addForm.moduleField);
 const added = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000003');
 const nextIds: IdSource = () => added;
 
@@ -318,7 +320,7 @@ describe('AccountsContent', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
       expect(screen.getByRole('heading', { name: 'Everyday' })).toBeDefined();
-      expect(screen.getByTestId(ids.detail.provider).textContent).toBe('Maple Bank');
+      expect(screen.getByTestId(householdIds.account.provider).textContent).toBe('Maple Bank');
       expect(document.activeElement).toBe(screen.getByTestId(ids.detail.back));
     });
 
@@ -355,11 +357,13 @@ describe('AccountsContent', () => {
     it('keepsTheAnalysisSettingsCollapsed', () => {
       show(modelAfter([addEveryday]));
       press(ids.row(everyday));
-      expect(screen.queryByTestId(ids.detail.analysis)).toBeNull();
+      expect(screen.queryByTestId(householdIds.account.analysis)).toBeNull();
       fireEvent.click(
-        within(screen.getByTestId(`${ids.detail.analysisSettings}-toggle`)).getByRole('button'),
+        within(screen.getByTestId(`${householdIds.account.analysisSettings}-toggle`)).getByRole(
+          'button',
+        ),
       );
-      expect(screen.getByTestId(ids.detail.analysis).textContent).toBe('Included');
+      expect(screen.getByTestId(householdIds.account.analysis).textContent).toBe('Included');
     });
 
     it('showsTheStatusBesideTheTitle', () => {
@@ -373,7 +377,7 @@ describe('AccountsContent', () => {
     it('asksForAnImportIntoThatAccount', () => {
       const store = show(modelAfter([addEveryday]));
       press(ids.row(everyday));
-      press(ids.detail.importCsv);
+      press(householdIds.account.importCsv);
       expect(store.getState().moduleDialog).toEqual({
         csvImport: { files: [], accountId: everyday },
       });
@@ -382,7 +386,7 @@ describe('AccountsContent', () => {
     it('isLeftOutWhileHouseholdIsOff', () => {
       show(modelAfter([{ ...addEveryday, household: null }], [NETWORTH_MODULE]));
       press(ids.row(everyday));
-      expect(screen.queryByTestId(ids.detail.importCsv)).toBeNull();
+      expect(screen.queryByTestId(householdIds.account.importCsv)).toBeNull();
     });
   });
 
@@ -395,7 +399,7 @@ describe('AccountsContent', () => {
         .getAllByRole('button')
         .map((button) => button.getAttribute('data-testid'));
       expect(buttons).toContain(ids.detail.action(ACCOUNT_ACTION.unarchive));
-      expect(buttons).not.toContain(ids.detail.importCsv);
+      expect(buttons).not.toContain(householdIds.account.importCsv);
       expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.archive));
       expect(buttons).not.toContain(ids.detail.action(ACCOUNT_ACTION.delete));
       expect(screen.queryByTestId(ids.detail.balanceInput)).toBeNull();
@@ -611,7 +615,7 @@ describe('AccountsContent', () => {
     it('asksNoneOfItsQuestionsAndStillAddsAnAccount', () => {
       show(inHouseholdOff);
       press(ids.add);
-      expect(screen.queryByTestId(ids.addForm.provider)).toBeNull();
+      expect(screen.queryByTestId(fieldIds.provider)).toBeNull();
       type(ids.addForm.name, 'Rainy day');
       press(ids.addForm.add);
       expect(screen.getByTestId(ids.row(added))).toBeDefined();
@@ -630,20 +634,22 @@ describe('AccountsContent', () => {
       const row = screen.getByTestId(ids.row(everyday)).closest('tr');
       expect(row?.textContent).toContain(HOUSEHOLD_TEXT.needsChoice);
       press(ids.row(everyday));
-      expect(screen.queryByTestId(ids.detail.importCsv)).toBeNull();
-      press(ids.detail.choice.analysisOption('savings'));
-      press(ids.detail.choice.save);
-      expect(screen.queryByTestId(ids.detail.choice.save)).toBeNull();
-      expect(screen.getByTestId(ids.detail.importCsv)).toBeDefined();
+      expect(screen.queryByTestId(householdIds.account.importCsv)).toBeNull();
+      press(householdIds.account.choice.analysisOption('savings'));
+      press(householdIds.account.choice.save);
+      expect(screen.queryByTestId(householdIds.account.choice.save)).toBeNull();
+      expect(screen.getByTestId(householdIds.account.importCsv)).toBeDefined();
       expect(document.activeElement?.textContent).toBe('Everyday');
-      openSection(ids.detail.analysisSettings);
-      expect(screen.getByTestId(ids.detail.analysis).textContent).toBe(HOUSEHOLD_TEXT.excluded);
+      openSection(householdIds.account.analysisSettings);
+      expect(screen.getByTestId(householdIds.account.analysis).textContent).toBe(
+        HOUSEHOLD_TEXT.excluded,
+      );
     });
 
     it('asksForTheChoiceWhenItIsMissing', () => {
       show(late);
       press(ids.row(everyday));
-      press(ids.detail.choice.save);
+      press(householdIds.account.choice.save);
       expect(screen.getByText(HOUSEHOLD_TEXT.analysisMissing)).toBeDefined();
     });
 
@@ -654,7 +660,7 @@ describe('AccountsContent', () => {
       openSection(ids.archived);
       press(ids.row(everyday));
       expect(screen.getByTestId(ids.detail.status).textContent).toContain('Archived');
-      expect(screen.queryByTestId(ids.detail.choice.save)).toBeNull();
+      expect(screen.queryByTestId(householdIds.account.choice.save)).toBeNull();
     });
   });
 
@@ -665,11 +671,13 @@ describe('AccountsContent', () => {
       type(ids.addForm.name, 'Education fund');
       press(ids.addForm.type);
       fireEvent.click(screen.getByRole('option', { name: 'Other' }));
-      press(ids.addForm.analysisOption('spending'));
+      press(fieldIds.analysisOption('spending'));
       press(ids.addForm.add);
       press(ids.row(added));
-      openSection(ids.detail.analysisSettings);
-      expect(screen.getByTestId(ids.detail.treatment).textContent).toBe(TREATMENT_LABEL.spending);
+      openSection(householdIds.account.analysisSettings);
+      expect(screen.getByTestId(householdIds.account.treatment).textContent).toBe(
+        TREATMENT_LABEL.spending,
+      );
     });
   });
 
@@ -680,7 +688,7 @@ describe('AccountsContent', () => {
         carriedModules: carriedMentioning(HOUSEHOLD_MODULE),
       });
       press(ids.add);
-      expect(screen.queryByTestId(ids.addForm.provider)).toBeNull();
+      expect(screen.queryByTestId(fieldIds.provider)).toBeNull();
       type(ids.addForm.name, 'Rainy day');
       press(ids.addForm.add);
       expect(screen.getByTestId(ids.row(added))).toBeDefined();

@@ -17,7 +17,7 @@ import { TRANSFER_DESTINATION, type FileLine } from '@folio/core';
 
 import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -64,7 +64,7 @@ export interface LineDetailProps {
  */
 export function LineDetail(props: LineDetailProps): ReactElement {
   const { line, candidates } = props;
-  const ids = testIds.transfers;
+  const ids = householdIds.transfers;
   return (
     <Card title={TRANSFERS_TEXT.lineTitle}>
       <div>
@@ -150,7 +150,7 @@ export function LineDetail(props: LineDetailProps): ReactElement {
  * @returns The group element.
  */
 function TransferOutFields(props: { readonly onMark: LineDetailProps['onMark'] }): ReactElement {
-  const ids = testIds.transfers;
+  const ids = householdIds.transfers;
   const [countsAs, setCountsAs] = useState<OutDestination>(TRANSFER_DESTINATION.savings);
   return (
     <FieldGroup label={TRANSFERS_TEXT.markTitle}>

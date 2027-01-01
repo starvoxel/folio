@@ -29,7 +29,7 @@ function allTestIds(): string[] {
     testIds.dialog.resetSettings,
     ...[testIds.setup.accountForm, testIds.accounts.addForm].flatMap((form) => [
       ...Object.values(form).filter((value) => typeof value === 'string'),
-      form.analysisOption('yes'),
+      form.moduleField('provider'),
     ]),
     testIds.accounts.add,
     testIds.accounts.addError,

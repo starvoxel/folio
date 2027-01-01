@@ -31,7 +31,7 @@ import {
 
 import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel, formatMonthLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   Card,
@@ -94,7 +94,7 @@ const DONE_TEXT: Readonly<Record<TransferChoice['kind'], string>> = {
  */
 export function TransfersContent(props: TransfersContentProps): ReactElement {
   const { model, matches, month } = props;
-  const ids = testIds.transfers;
+  const ids = householdIds.transfers;
   const [openRef, setOpenRef] = useState<LineRef | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [done, setDone] = useState<Outcome | null>(null);
@@ -233,13 +233,13 @@ function OpenLines(props: {
                 onClick={() => {
                   props.onOpen(line);
                 }}
-                testId={testIds.transfers.open(index + 1)}
+                testId={householdIds.transfers.open(index + 1)}
               />
             ),
           },
         };
       }}
-      testId={testIds.transfers.lines}
+      testId={householdIds.transfers.lines}
     />
   );
 }

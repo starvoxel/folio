@@ -14,7 +14,7 @@ import type { Id, MissingPending } from '@folio/core';
 
 import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   RowCheckbox,
   VirtualTable,
@@ -51,7 +51,7 @@ export function MissingPendingList(props: MissingPendingListProps): ReactElement
     <WarningPanel
       title={IMPORT_TEXT.missing}
       message={IMPORT_TEXT.missingNote}
-      testId={testIds.importCsv.warning('missing')}
+      testId={householdIds.importCsv.warning('missing')}
     >
       <VirtualTable
         label={IMPORT_TEXT.missingRows}
@@ -79,13 +79,13 @@ export function MissingPendingList(props: MissingPendingListProps): ReactElement
                   onChange={(isCleared) => {
                     onChoose(held.id, isCleared);
                   }}
-                  testId={testIds.importCsv.clear(index)}
+                  testId={householdIds.importCsv.clear(index)}
                 />
               ),
             },
           };
         }}
-        testId={testIds.importCsv.missing}
+        testId={householdIds.importCsv.missing}
         tone="warning"
       />
     </WarningPanel>

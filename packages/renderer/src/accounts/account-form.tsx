@@ -83,7 +83,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
           onChange={setInput}
           onEnter={submit}
           error={refused ? failure.message : undefined}
-          testIds={ids}
+          fieldId={ids.moduleField}
         />
       );
     });

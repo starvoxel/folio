@@ -34,7 +34,7 @@ import {
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { AppServicesProvider } from '../../../app/app-services.js';
 import { createAppStore } from '../../../app/app-state.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import { createDocumentController } from '../../../session/document-controller.js';
 import { createHostSession } from '../../../session/host-session.js';
@@ -42,7 +42,7 @@ import { AppRoot } from '../../../ui/fluent/index.js';
 import { AccountTransactions } from './account-transactions.js';
 import { IMPORT_ENTRY_TEXT } from './import-messages.js';
 
-const ids = testIds.accounts.detail;
+const ids = householdIds.account;
 const ACCOUNT = IMPORT_ACCOUNT.matching;
 const BUDGET_FILE: FileRef = { path: '/data/Household.folio', name: 'Household.folio' };
 const clock = fixedClock(localDate('2026-12-24'));

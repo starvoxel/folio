@@ -23,7 +23,7 @@ import {
   type ProviderProfile,
 } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   Card,
   DataTable,
@@ -139,7 +139,7 @@ export function ProfilesSection(props: BudgetSectionProps): ReactElement {
       accounts: String(accountsUsing(model, profile).length),
     },
     openLabel: PROFILE_TEXT.open(profile.name),
-    openTestId: testIds.settings.profile.row(profile.id),
+    openTestId: householdIds.settings.profile.row(profile.id),
     onOpen: () => {
       setOpenId(profile.id);
     },
@@ -152,7 +152,7 @@ export function ProfilesSection(props: BudgetSectionProps): ReactElement {
         label={PROFILE_TEXT.title}
         columns={COLUMNS}
         rows={rows}
-        testId={testIds.settings.profile.list}
+        testId={householdIds.settings.profile.list}
       />
     </Card>
   );

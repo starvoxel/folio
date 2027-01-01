@@ -11,7 +11,7 @@
 import type { ReactElement } from 'react';
 
 import { useAppServices } from '../../../app/app-services.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { useAppState } from '../../../app/use-app-state.js';
 import { DropOverlay } from '../../../ui/fluent/index.js';
 import { DROP_OUTCOME, dropOutcome } from './drop-outcome.js';
@@ -29,7 +29,7 @@ export function ImportDropOverlay(): ReactElement | null {
     <DropOverlay
       accepts={outcome === DROP_OUTCOME.import}
       {...DROP_TEXT[outcome]}
-      testId={testIds.importCsv.dropOverlay}
+      testId={householdIds.importCsv.dropOverlay}
     />
   ) : null;
 }

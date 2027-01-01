@@ -12,7 +12,7 @@ import { useState, type ReactElement } from 'react';
 
 import { isTransferWindow, MAX_TRANSFER_WINDOW_DAYS, PREFERENCE_COMMAND } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -29,7 +29,7 @@ import type { BudgetSectionProps } from '../../../settings/settings-section.js';
  * @returns The card element.
  */
 export function TransferWindowSection(props: BudgetSectionProps): ReactElement {
-  const ids = testIds.settings.transfers;
+  const ids = householdIds.settings.transfers;
   const { transferWindowDays } = props.model.householdPreferences;
   const [typed, setTyped] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);

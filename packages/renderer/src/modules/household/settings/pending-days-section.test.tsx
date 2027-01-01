@@ -17,11 +17,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { importBudget } from '#tests/support/import-budget.js';
 import { click, showSection, type } from '#tests/support/show-section.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { PendingDaysSection } from './pending-days-section.js';
 import { PENDING_DAYS_TEXT } from './settings-messages.js';
 
-const ids = testIds.settings.pending;
+const ids = householdIds.settings.pending;
 
 afterEach(cleanup);
 
