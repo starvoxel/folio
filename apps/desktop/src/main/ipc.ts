@@ -28,10 +28,10 @@ import { failureFor, invalidRequest } from './ipc-failures.js';
 import type { Logger } from './logger.js';
 import type { SettingsStore } from './settings-store.js';
 import { IPC_CHANNELS, type IpcResult } from '../shared/ipc.js';
+import { parseFileRef } from '../shared/file-ref.js';
 import {
   parseBackUpRequest,
   parseFileEvent,
-  parseFileRef,
   parseLockRequest,
   parseMenuPath,
   parseOpenDialogOptions,
