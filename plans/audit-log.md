@@ -35,7 +35,7 @@ Every change to a budget file leaves an entry in its audit log ([AD-10](../knowl
 3. _Every kind of change keeps its own audit rule_, which the types already require of a new kind.
 4. _What an entry gains:_ the command's module (#118), the machine id, both lines and both months of a pair (#203), old and new values of settings numbers, and ids of switched modules, setup steps and changed bank profiles. An observation also records its account or entry id and date, since a removed one cannot be looked up. Never a name, note, reason, description, path or raw row.
 5. _Machine id:_ a random id made once per install and kept in the machine settings. No computer or user name.
-6. _File events_ are entries of their own kind. Opening a backup records the backup's date; dropping damaged records records the part and how many, never their content; an upgrade records the module and versions; creation records whether another file was copied, not which. These entries, upgrades included, are saved with the next save and do not mark the file unsaved, so autosave cannot overwrite an original just by opening its backup. A backup restored to a new file has its entry in that first write.
+6. _File events_ are entries of their own kind. Opening a backup records the backup's date; dropping damaged records records the part and how many, never their content; an upgrade records the module and versions; creation records whether another file was copied, not which. These entries, upgrades included, are saved with the next save and do not mark the file unsaved, so autosave cannot overwrite an original just by opening its backup. When the [app shell plan](app-shell-and-settings.md) milestone 5 adds restoring to a new file, that first write holds the entry.
 7. _One audit part per year_ of the entry's time, since a part over 64 MB cannot be opened; a year that would pass the limit continues in a further part.
 8. _Nothing in the log is lost._ A line this app cannot read is written back as it was, and command and entity kinds it does not know are accepted.
 
@@ -48,7 +48,7 @@ Depends on: nothing unbuilt.
 ### 1. Every command writes an entry
 
 - Does: the typed yearly `audit` parts and their schema, the keeping of unreadable lines, the write point, the module name on entries, and both months and line ids for pairs.
-- Acceptance criteria: a test runs every registered command kind and finds one entry for each, and fails when a new kind has no case; entries survive save and reopen byte for byte; a refused command writes none; a 30,000-row import saves within the existing save time budget; entries past a year or past the part limit land in a further part and reopen; an unreadable audit line survives save and reopen unchanged; a save that would pass the whole-file limit fails with a message instead of writing a file that cannot be opened.
+- Acceptance criteria: a test runs every registered command kind and finds one entry for each, and fails when a new kind has no case; entries survive save and reopen byte for byte; a refused command writes none; a 30,000-row import saves within the existing save time budget; entries past a year or past the part limit land in a further part and reopen; an unreadable audit line survives save and reopen unchanged; a save that would pass the whole-file or part-count limit fails with a message instead of writing a file that cannot be opened.
 - Verified by: unit and property tests, an integration test on a real temporary file.
 
 ### 2. Detail and machine id
@@ -60,7 +60,7 @@ Depends on: nothing unbuilt.
 ### 3. File events
 
 - Does: the entries for creating a budget, opening a backup, upgrading a format and dropping damaged records.
-- Acceptance criteria: each writes one entry; opening a backup leaves the file not unsaved, and the entry is in the next save, or in the first write when it goes to a new file; a dropped record is counted in one entry; the upgrade entry is proven with a test migration, since no real one exists.
+- Acceptance criteria: each writes one entry; opening a backup leaves the file not unsaved, and the entry is in the next save; a dropped record is counted in one entry; the upgrade entry is proven with a test migration, since no real one exists.
 - Verified by: unit and integration tests.
 
 ### 4. Records
