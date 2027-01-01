@@ -260,7 +260,8 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
 }
 
 /**
- * Keep what some modules add. Refusal logs stay whole: only a module's own commands are logged by it.
+ * Keep what some modules add. Refusal logs stay whole: only a module's own commands are logged by
+ * it.
  * @param registry - What the modules add.
  * @param names - The modules to keep.
  * @returns What those modules add.
