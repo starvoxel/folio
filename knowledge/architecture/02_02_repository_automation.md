@@ -15,6 +15,7 @@ key_files:
   - .github/workflows/codeql.yml
   - .githooks/commit-msg
   - scripts/session-start.sh
+  - scripts/install-hooks.mjs
   - scripts/install-node.sh
   - scripts/check-install-policy.mjs
 ---
@@ -47,7 +48,7 @@ A pull request made from a cloud session belongs to the person who owns the sess
 
 ## Merging
 
-A person with write access comments `/merge`, and [aif-merge.yml](../../.github/workflows/aif-merge.yml) merges the pull request once every required check is green, first merging `main` into a branch that is behind. No agent posts that comment. The workflow's header owns its settings.
+A person with write access comments `/merge`, and [aif-merge.yml](../../.github/workflows/aif-merge.yml) merges the pull request once every required check is green, first merging `main` into a branch that is behind. No agent posts that comment. Until the repository variable `MERGE_BOT_LIVE` is `true`, it only says what it would do. The workflow's header owns its settings.
 
 ## Code analysis
 
@@ -55,7 +56,7 @@ A person with write access comments `/merge`, and [aif-merge.yml](../../.github/
 
 ## Local set-up
 
-[session-start.sh](../../scripts/session-start.sh) sets up a cloud session: Node, the git hooks in `.githooks/` and the arc42 index. `npm install` enables the hooks elsewhere. The `commit-msg` hook only warns when a commit changes a section's `key_files` without the section.
+[session-start.sh](../../scripts/session-start.sh) sets up a cloud session: Node, the git hooks in `.githooks/` and the arc42 index. `npm install` enables the hooks elsewhere. The `commit-msg` hook only warns when a commit changes a section's `key_files` without the section or a waiver.
 
 ## Dependency updates and security
 

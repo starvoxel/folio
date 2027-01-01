@@ -4,6 +4,7 @@ title: 'Desktop host'
 lifecycle: published
 tags: [structure, host, security]
 key_files:
+  - packages/renderer/src/app/menu-commands.ts
   - packages/host-api/src/host-api.ts
   - apps/desktop/src/preload/preload.ts
   - apps/desktop/src/main/ipc.ts
@@ -87,7 +88,7 @@ The page may name only files the person chose. This is a security boundary, enfo
 
 _Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both send the same `MenuCommand`s to the page; native ones arrive through `HostApi.onMenuCommand` at the focused window, or the only one.
 
-- New, Save, Close file, Import CSV and Settings work. Open, Save As, Undo, Redo and About are not built; the page's menu shows them disabled.
+- New, Save, Close file, Settings and, once a budget is open, Import CSV work. Open, Undo, Redo and About are not built, and the page's menu shows them disabled. Save As has no entry there.
 - Undo and Redo are Folio commands, not system roles, because they change the budget. When they are built, the page decides when a focused text field takes them instead.
 - The macOS daily run clicks every Folio menu item and reads the shortcuts from the built menu. Real key presses are not covered, because a page-level key event does not reach the native menu. A one-off run showed that a hosted macOS runner can press them through `osascript`, so a test is possible.
 

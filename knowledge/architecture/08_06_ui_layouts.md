@@ -23,6 +23,10 @@ key_files:
 
 UI state lives in a store that components read through `useSyncExternalStore`. Components stay thin: logic that needs more than a trivial test belongs in `core` or in a small pure module in the renderer, and is unit tested.
 
+## Text
+
+What the person reads lives in one `messages` module for each area, as fixed sentences with simple parameters, never built up in a screen. There is one language.
+
 ## The design system
 
 1. Fluent is imported only under `renderer/src/ui/fluent/`. Screens use the app components there: the shell, dialogs, banners, icons, tables and form controls. An architecture test enforces this.

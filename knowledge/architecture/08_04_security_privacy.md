@@ -44,14 +44,15 @@ _Known notice._ Before every host-name resolution, even for an IP literal, Chrom
 
 Everything that comes from outside the code that uses it is checked where it arrives:
 
-| Input                                   | Check                                                                   | Where                                                                                                                |
-| --------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| A message from the page                 | Refused unless its sender is the app page; the request is shape-checked | [05.04 Desktop host](05_04_desktop_host.md)                                                                          |
-| A path named by the page                | Only a path the person granted                                          | [05.04 Which paths the page may name](05_04_desktop_host.md#which-paths-the-page-may-name)                           |
-| A budget file                           | Size limits, checksums and schemas                                      | [05.03 Budget file codec](05_03_budget_file.md)                                                                      |
-| A bank statement and a provider profile | Limits and schemas                                                      | [05.06 Statement import](05_06_import.md)                                                                            |
-| A rule's pattern                        | A linear-time engine, with limits                                       | [05.07 Rules](05_07_household_records.md#rules)                                                                      |
-| Machine settings                        | A bad value falls back to its default                                   | [AD-11: Settings split between file and machine](09_05_budget_file.md#ad-11-settings-split-between-file-and-machine) |
+| Input                                      | Check                                                                   | Where                                                                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A message from the page                    | Refused unless its sender is the app page; the request is shape-checked | [05.04 Desktop host](05_04_desktop_host.md)                                                                          |
+| A path named by the page                   | Only a path the person granted                                          | [05.04 Which paths the page may name](05_04_desktop_host.md#which-paths-the-page-may-name)                           |
+| A budget file                              | Size limits, checksums and schemas                                      | [05.03 Budget file codec](05_03_budget_file.md)                                                                      |
+| A bank statement and a provider profile    | Limits and schemas                                                      | [05.06 Statement import](05_06_import.md)                                                                            |
+| A rule's pattern                           | A linear-time engine, with limits                                       | [05.07 Rules](05_07_household_records.md#rules)                                                                      |
+| Machine settings                           | A bad value falls back to its default                                   | [AD-11: Settings split between file and machine](09_05_budget_file.md#ad-11-settings-split-between-file-and-machine) |
+| A lock file, possibly from a synced folder | One that cannot be read counts as stale                                 | [06.02 Locking](06_02_open_save_close.md#locking)                                                                    |
 
 ## The capture
 

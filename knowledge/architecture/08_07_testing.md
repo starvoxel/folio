@@ -6,6 +6,8 @@ tags: [crosscutting, testing]
 key_files:
   - tests/architecture/support/test-kinds.ts
   - .dependency-cruiser.cjs
+  - tools/eslint/folio-plugin.js
+  - eslint.config.js
   - packages/renderer/src/app/automation.ts
   - apps/desktop/src/main/debug-guard.ts
 ---
@@ -28,6 +30,10 @@ _Enforcement._ Architecture tests run first in CI, because they are the cheapest
 | Unit tests import no Electron, Playwright or Node module that reaches the real file system, network or processes                                     | dependency-cruiser; subtler I/O (a global `fetch`) in review |
 | Each test file is in the right place and named in three levels                                                                                       | An architecture test                                         |
 | Every rule in `.dependency-cruiser.cjs` has a fixture that breaks it, so no rule ships unproven                                                      | An architecture test                                         |
+
+## Lint
+
+Lint runs with warnings as errors. Besides the published rules, `tools/eslint` adds the file header, the purpose comment under it and the longest comment allowed ([project-standards.md](../../project-standards.md#comments)), and the core may not use `parseFloat`, so money is never a float.
 
 ## Driving the app
 
