@@ -104,7 +104,7 @@ test.describe('packagedAppImport', () => {
         },
       });
       const { page } = running;
-      await expect(page.getByTestId('topbar-import-csv')).toBeDisabled();
+      await expect(page.getByTestId('topbar-import-csv')).toHaveCount(0);
       await createBudget(page, 'EQ Bank');
 
       await page.getByTestId('topbar-import-csv').click();

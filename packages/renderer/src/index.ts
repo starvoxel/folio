@@ -13,7 +13,7 @@
 
 export { mountApp, type MountedApp, type MountOptions } from './app/mount-app.js';
 export type { AutomationApi, PageSnapshot } from './app/automation.js';
-export { PAGE_IDS, PAGES, type PageDefinition, type PageId } from './app/pages.js';
+export { PAGE_IDS, type PageId } from './app/pages.js';
 export { testIds } from './app/test-ids.js';
 export {
   CREATE_FAILURE_KIND,

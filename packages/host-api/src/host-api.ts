@@ -267,16 +267,7 @@ export type FileEvent =
 
 /** Commands the native or hamburger menu can send to the renderer (H1.14, H1.16). */
 export type MenuCommand =
-  | 'new'
-  | 'open'
-  | 'save'
-  | 'saveAs'
-  | 'closeFile'
-  | 'undo'
-  | 'redo'
-  | 'importCsv'
-  | 'settings'
-  | 'about';
+  'new' | 'open' | 'save' | 'saveAs' | 'closeFile' | 'undo' | 'redo' | 'settings' | 'about';
 
 /** Every form-factor profile, in the order the layout registry and its tests use. */
 export const FORM_FACTORS = ['desktop', 'web', 'tablet', 'phone'] as const;

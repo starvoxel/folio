@@ -21,36 +21,44 @@ import { fileStatus } from './file-status.js';
 import { useAppServices } from './app-services.js';
 import { LayoutProvider, useLayout } from './layout-context.js';
 import { useActiveModules } from '../module-host/active-modules.js';
-import type { UiRegistry } from '../module-host/ui-module-host.js';
+import type { ModuleMenuCommand, UiRegistry } from '../module-host/ui-module-host.js';
 import { OpenBudgetModules } from './open-budget-modules.js';
 import {
+  FIRST_MENU_ENTRIES,
   handleMenuCommand,
   isMenuCommandAvailable,
-  MENU_ENTRIES,
+  LAST_MENU_ENTRIES,
   type MenuActions,
+  type MenuEntry,
 } from './menu-commands.js';
 import { formatMonthLabel, recentMonths } from './month-label.js';
-import { FOOTER_PAGES, isPageId, NAVIGATION_PAGES, type PageDefinition } from './pages.js';
+import { isFooterPage, isPageId, shownPages, type PageDefinition } from './pages.js';
 import { testIds } from './test-ids.js';
 import { ClosePrompt, SaveNotice } from './save-and-close.js';
 import { useAppState } from './use-app-state.js';
+import { useCurrentPage } from './use-current-page.js';
 import { useOpenBudget } from './use-open-budget.js';
 import { saveStatusOf } from '../session/budget-document.js';
-import { currentMonth, HOUSEHOLD_MODULE, readMachineSettings, parseYearMonth } from '@folio/core';
+import { currentMonth, readMachineSettings, parseYearMonth } from '@folio/core';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
 import type { MenuCommand } from '@folio/host-api';
-import { AppRoot, AppShell, type AppIconName, type AppNavigationItem } from '../ui/fluent/index.js';
+import {
+  AppRoot,
+  AppShell,
+  type AppIconName,
+  type AppNavigationItem,
+  type TopBarMenuItem,
+} from '../ui/fluent/index.js';
 
 const MONTHS_SHOWN = 12;
 
-/** The command bar's buttons (H1.5), each the same command as its menu entry. */
+/** The app's own command bar buttons (H1.5), before the modules'; each the same command as its menu entry. */
 const TOP_BAR_COMMANDS = [
   { id: 'undo', command: 'undo', label: 'Undo', icon: 'undo' },
   { id: 'redo', command: 'redo', label: 'Redo', icon: 'redo' },
-  { id: 'importCsv', command: 'importCsv', label: 'Import CSV', icon: 'import' },
 ] as const satisfies readonly {
-  readonly id: 'undo' | 'redo' | 'importCsv';
+  readonly id: 'undo' | 'redo';
   readonly command: MenuCommand;
   readonly label: string;
   readonly icon: AppIconName;
@@ -82,8 +90,11 @@ function AppView(): ReactElement {
   const { host, store, cspNonce, clock, documents } = useAppServices();
   const state = useAppState(store);
   const open = useOpenBudget();
-  const { dialogs, names } = useActiveModules();
-  const canImport = open !== null && names.includes(HOUSEHOLD_MODULE);
+  const { dialogs, pages, menuCommands } = useActiveModules();
+  // Without a budget nothing is switched on, so the modules have no page or command to show.
+  const shown = shownPages(open === null ? [] : pages);
+  const moduleCommands = open === null ? [] : menuCommands;
+  const current = useCurrentPage(shown);
   const { resolved, interaction } = useLayout();
   const actions = useMemo<MenuActions>(
     () => ({
@@ -117,11 +128,9 @@ function AppView(): ReactElement {
   useEffect(
     () =>
       host.onMenuCommand((command) => {
-        if (isMenuCommandAvailable(command, canImport)) {
-          handleMenuCommand(store, command, actions);
-        }
+        handleMenuCommand(store, command, actions);
       }),
-    [host, store, actions, canImport],
+    [host, store, actions],
   );
 
   useEffect(() => {
@@ -150,6 +159,24 @@ function AppView(): ReactElement {
     icon: page.icon,
     testId: testIds.nav(page.id),
   });
+  const toMenuItem = (entry: MenuEntry): TopBarMenuItem => ({
+    id: entry.command,
+    label: entry.label,
+    testId: testIds.topBar.menuItem(entry.command),
+    disabled: !isMenuCommandAvailable(entry.command),
+    onSelect: () => {
+      handleMenuCommand(store, entry.command, actions);
+    },
+  });
+  const toModuleMenuItem = ({ id, label, run }: ModuleMenuCommand): TopBarMenuItem => ({
+    id,
+    label,
+    testId: testIds.topBar.menuItem(id),
+    disabled: false,
+    onSelect: () => {
+      store.setState(run);
+    },
+  });
 
   return (
     <AppRoot themePreference={state.themePreference} cspNonce={cspNonce}>
@@ -162,9 +189,9 @@ function AppView(): ReactElement {
         navigation={{
           title: 'Folio',
           label: 'Main navigation',
-          items: NAVIGATION_PAGES.map(toItem),
-          footerItems: FOOTER_PAGES.map(toItem),
-          selected: state.page,
+          items: shown.filter((page) => !isFooterPage(page)).map(toItem),
+          footerItems: shown.filter(isFooterPage).map(toItem),
+          selected: current.page.id,
           onSelect: (value) => {
             if (isPageId(value)) {
               store.setState((current) => navigateTo(current, value));
@@ -178,25 +205,33 @@ function AppView(): ReactElement {
           statusTestId: testIds.topBar.saveStatus,
           menuLabel: 'Menu',
           menuTestId: testIds.topBar.menu,
-          menuItems: MENU_ENTRIES.map((entry) => ({
-            id: entry.command,
-            label: entry.label,
-            testId: testIds.topBar.menuItem(entry.command),
-            disabled: !isMenuCommandAvailable(entry.command, canImport),
-            onSelect: () => {
-              handleMenuCommand(store, entry.command, actions);
-            },
-          })),
-          commands: TOP_BAR_COMMANDS.map((command) => ({
-            id: command.id,
-            label: command.label,
-            icon: command.icon,
-            testId: testIds.topBar[command.id],
-            disabled: !isMenuCommandAvailable(command.command, canImport),
-            onClick: () => {
-              handleMenuCommand(store, command.command, actions);
-            },
-          })),
+          menuItems: [
+            ...FIRST_MENU_ENTRIES.map(toMenuItem),
+            ...moduleCommands.map(toModuleMenuItem),
+            ...LAST_MENU_ENTRIES.map(toMenuItem),
+          ],
+          commands: [
+            ...TOP_BAR_COMMANDS.map((command) => ({
+              id: command.id,
+              label: command.label,
+              icon: command.icon,
+              testId: testIds.topBar[command.id],
+              disabled: !isMenuCommandAvailable(command.command),
+              onClick: () => {
+                handleMenuCommand(store, command.command, actions);
+              },
+            })),
+            ...moduleCommands.map(({ id, label, icon, testId, run }) => ({
+              id,
+              label,
+              icon,
+              testId,
+              disabled: false,
+              onClick: () => {
+                store.setState(run);
+              },
+            })),
+          ],
           monthLabel: 'Month',
           monthTestId: testIds.topBar.month,
           months,
@@ -209,7 +244,7 @@ function AppView(): ReactElement {
           },
         }}
       >
-        <PageRouter page={state.page} />
+        <PageRouter {...current} />
         <SetupLauncher />
         {dialogs.map((dialog) => (
           <dialog.component key={dialog.key} />

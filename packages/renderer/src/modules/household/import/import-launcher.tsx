@@ -31,7 +31,7 @@ import {
 import { FILE_EVENT_KIND, SAVE_TRIGGER, type FileRef } from '@folio/host-api';
 
 import { useAppServices } from '../../../app/app-services.js';
-import { closeImport, openImport, type ImportRequest } from '../../../app/app-state.js';
+import { closeModuleDialog } from '../../../app/app-state.js';
 import { useAppState } from '../../../app/use-app-state.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import type { OpenBudget } from '../../../session/open-budget.js';
@@ -59,6 +59,7 @@ import { IMPORT_TEXT } from './import-messages.js';
 import { unresolvedAfter } from './import-rows.js';
 import { addFiles, moveFile, nextFile, startQueue } from './import-queue.js';
 import { changeMapping, finishMapping, newProfileOf, startMapping } from './mapping-step.js';
+import { importRequestOf, openImport, type ImportRequest } from './import-request.js';
 import { readChosenFile } from './read-chosen-file.js';
 import { useDroppedFiles } from './use-dropped-files.js';
 
@@ -69,7 +70,7 @@ import { useDroppedFiles } from './use-dropped-files.js';
  */
 export function ImportLauncher(): ReactElement | null {
   const { store } = useAppServices();
-  const { importRequest } = useAppState(store);
+  const importRequest = importRequestOf(useAppState(store));
   const open = useOpenBudget();
   // While a dialog is open this changes nothing; an open import dialog takes the files itself.
   useDroppedFiles((files) => {
@@ -258,7 +259,7 @@ function OpenImport(props: {
       }}
       onImport={confirm}
       onClose={() => {
-        store.setState(closeImport);
+        store.setState(closeModuleDialog);
       }}
     />
   );

@@ -50,9 +50,8 @@ import { describedAs, inventedCategoryId, inventedRuleId } from '#tests/support/
 import { rulesCommands } from '#tests/support/rules-budget.js';
 import { AppServicesProvider } from '../../../app/app-services.js';
 import {
-  closeImport,
+  closeModuleDialog,
   createAppStore,
-  openImport,
   showOpenFile,
   type AppStore,
 } from '../../../app/app-state.js';
@@ -70,6 +69,7 @@ import { AppRoot } from '../../../ui/fluent/index.js';
 import { PROFILE_PROBLEM_TEXT } from '../settings/settings-messages.js';
 import { ImportLauncher } from './import-launcher.js';
 import { DROP_TEXT, IMPORT_TEXT, MAPPING_TEXT, ROW_MARK_TEXT } from './import-messages.js';
+import { openImport } from './import-request.js';
 import { ImportDropOverlay } from './import-drop-overlay.js';
 
 const ids = testIds.importCsv;
@@ -294,7 +294,7 @@ describe('ImportLauncher', () => {
       await chooseFile(opened, eqBankCsv);
       fireEvent.click(screen.getByTestId(`${ids.dialog}-close`));
       unchanged();
-      expect(opened.store.getState().importRequest).toBeNull();
+      expect(opened.store.getState().moduleDialog).toBeNull();
       expect(screen.queryByTestId(ids.dialog)).toBeNull();
     });
   });
@@ -332,7 +332,7 @@ describe('ImportLauncher', () => {
       const model = opened.documents.current?.store.getState().model;
       expect(model?.transactions).toHaveLength(ROW_COUNT);
       fireEvent.click(screen.getByTestId(NEXT));
-      expect(opened.store.getState().importRequest).toBeNull();
+      expect(opened.store.getState().moduleDialog).toBeNull();
     });
   });
 
@@ -356,7 +356,7 @@ describe('ImportLauncher', () => {
       await chooseFile(opened, eqBankCsv);
       fireEvent.click(importButton());
       act(() => {
-        opened.store.setState(closeImport);
+        opened.store.setState(closeModuleDialog);
       });
       act(() => {
         opened.store.setState((state) => openImport(state));
@@ -400,7 +400,7 @@ describe('ImportLauncher', () => {
       fireEvent.click(screen.getByTestId(ids.keep(3)));
       fireEvent.click(importButton());
       act(() => {
-        opened.store.setState(closeImport);
+        opened.store.setState(closeModuleDialog);
       });
       act(() => {
         opened.store.setState((state) => openImport(state));
@@ -511,7 +511,7 @@ describe('ImportLauncher', () => {
       });
       const importAgain = async (): Promise<void> => {
         act(() => {
-          opened.store.setState(closeImport);
+          opened.store.setState(closeModuleDialog);
         });
         act(() => {
           opened.store.setState((state) => openImport(state));

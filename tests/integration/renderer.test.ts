@@ -17,6 +17,7 @@ import { findUnnamedControls } from './support/accessibility.js';
 import { launchBrowser } from './support/browser.js';
 import { buildMockApp } from './support/build-mock-app.js';
 import { serveDirectory, type StaticServer } from './support/static-server.js';
+import { makeEmptyBudget } from '../support/make-budget.js';
 import { bankFileOf, TRANSFER_ACCOUNT } from '../support/transfer-budget.js';
 import '../support/window-types.js';
 
@@ -74,6 +75,17 @@ async function settle(page: Page): Promise<void> {
 }
 
 /**
+ * Make an empty budget, so the pages of its modules show.
+ * @param page - The page.
+ */
+async function openBudget(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.folioMockControls?.queueSaveDialog({ path: '/data/Plan.folio', name: 'Plan.folio' });
+  });
+  await makeEmptyBudget(page);
+}
+
+/**
  * Make a budget with the accounts of the transfer budget and import each one's file.
  * @param page - The page.
  */
@@ -124,6 +136,7 @@ describe('builtRenderer', () => {
     it('visitsEveryPageAndShowsItsHeading', async () => {
       const app = await openApp('light');
       try {
+        await openBudget(app.page);
         for (const [id, title] of PAGES) {
           await app.page.getByTestId(`nav-${id}`).click();
           await settle(app.page);
@@ -151,6 +164,7 @@ describe('builtRenderer', () => {
     it('visitsEveryPageWithADarkBackground', async () => {
       const app = await openApp('dark');
       try {
+        await openBudget(app.page);
         for (const [id, title] of PAGES) {
           await app.page.getByTestId(`nav-${id}`).click();
           await settle(app.page);
@@ -196,6 +210,7 @@ describe('builtRenderer', () => {
     it('hasAnAccessibleNameOnEveryPage', async () => {
       const app = await openApp('light');
       try {
+        await openBudget(app.page);
         for (const [id] of PAGES) {
           await app.page.getByTestId(`nav-${id}`).click();
           await settle(app.page);
@@ -209,6 +224,7 @@ describe('builtRenderer', () => {
     it('hasAnAccessibleNameInTheOpenMenuAndMonthPicker', async () => {
       const app = await openApp('light');
       try {
+        await openBudget(app.page);
         await app.page.getByTestId('topbar-menu').click();
         await app.page.getByRole('menuitem', { name: 'Import CSV' }).waitFor();
         expect(await findUnnamedControls(app.page), 'menu').toEqual([]);

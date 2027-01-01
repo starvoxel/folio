@@ -11,7 +11,7 @@
 import type { ReactElement } from 'react';
 
 import { useAppServices } from '../app/app-services.js';
-import { PAGES } from '../app/pages.js';
+import { APP_PAGES } from '../app/pages.js';
 import { testIds } from '../app/test-ids.js';
 import { useOpenBudget } from '../app/use-open-budget.js';
 import { ACCOUNTS_TEXT } from '../accounts/accounts-messages.js';
@@ -26,7 +26,7 @@ export function AccountsPage(): ReactElement {
   const { clock, ids } = useAppServices();
   const open = useOpenBudget();
   return (
-    <Page title={PAGES.accounts.title} testId={testIds.page('accounts')}>
+    <Page title={APP_PAGES.accounts.title} testId={testIds.page('accounts')}>
       {open === null ? (
         <Card title={ACCOUNTS_TEXT.listTitle}>
           <SecondaryText>{ACCOUNTS_TEXT.noBudget}</SecondaryText>

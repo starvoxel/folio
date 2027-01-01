@@ -41,7 +41,6 @@ const MENU_COMMANDS: readonly string[] = [
   'closeFile',
   'undo',
   'redo',
-  'importCsv',
   'settings',
   'about',
 ];

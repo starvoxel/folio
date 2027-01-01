@@ -7,7 +7,15 @@
 // ------------------------------
 
 // @vitest-environment jsdom
-import { COMMAND_KIND, decodeFolio, fixedClock, id, localDate, type IdSource } from '@folio/core';
+import {
+  COMMAND_KIND,
+  decodeFolio,
+  fixedClock,
+  HOUSEHOLD_MODULE,
+  id,
+  localDate,
+  type IdSource,
+} from '@folio/core';
 import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost, type FileRef, type HostApi, type MockHost } from '@folio/host-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -16,7 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UI_REGISTRY } from '../ui-startup.js';
 import { App } from './app.js';
 import { AppServicesProvider } from './app-services.js';
-import { createAppStore, type AppStore } from './app-state.js';
+import { closeModuleDialog, createAppStore, type AppStore } from './app-state.js';
 import {
   createDocumentController,
   type DocumentController,
@@ -28,7 +36,8 @@ import { webDigest } from '../session/web-digest.js';
 import { SAVE_STATUS_TEXT } from './save-text.js';
 import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
 import { FILE_STATUS_TEXT } from './file-status.js';
-import { isMenuCommandAvailable, MENU_ENTRIES } from './menu-commands.js';
+import { FIRST_MENU_ENTRIES, isMenuCommandAvailable, LAST_MENU_ENTRIES } from './menu-commands.js';
+import { shownPages } from './pages.js';
 
 /**
  * @returns A source of distinct ids.
@@ -161,6 +170,11 @@ function edit(rendered: Rendered): void {
   });
 }
 
+/** @returns The names in the navigation pane, in order. */
+function navigation(): readonly string[] {
+  return screen.getAllByTestId(/^nav-/u).map((item) => item.textContent);
+}
+
 beforeEach(() => {
   document.documentElement.removeAttribute('data-theme');
 });
@@ -175,7 +189,7 @@ describe('App', () => {
     it('showsTheOverviewPageWithTheShellControls', async () => {
       await renderApp();
       expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeDefined();
-      for (const name of ['Menu', 'Undo', 'Redo', 'Import CSV', 'Month']) {
+      for (const name of ['Menu', 'Undo', 'Redo', 'Month']) {
         expect(screen.getByRole(name === 'Month' ? 'combobox' : 'button', { name })).toBeDefined();
       }
       expect(screen.getByTestId('topbar-file-name').textContent).toBe(FILE_STATUS_TEXT.noFile);
@@ -189,16 +203,17 @@ describe('App', () => {
       for (const [testId, command] of [
         ['topbar-undo', 'undo'],
         ['topbar-redo', 'redo'],
-        ['topbar-import-csv', 'importCsv'],
       ] as const) {
         expect(screen.getByTestId<HTMLButtonElement>(testId).disabled).toBe(
-          !isMenuCommandAvailable(command, false),
+          !isMenuCommandAvailable(command),
         );
       }
       fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
       const entries = await screen.findAllByRole('menuitem');
       expect(entries.map((entry) => entry.getAttribute('aria-disabled') === 'true')).toEqual(
-        MENU_ENTRIES.map((entry) => !isMenuCommandAvailable(entry.command, false)),
+        [...FIRST_MENU_ENTRIES, ...LAST_MENU_ENTRIES].map(
+          ({ command }) => !isMenuCommandAvailable(command),
+        ),
       );
     });
   });
@@ -206,26 +221,54 @@ describe('App', () => {
   describe('clickingANavigationItem', () => {
     it('showsThatPage', async () => {
       const { store } = await renderApp();
-      fireEvent.click(screen.getByTestId('nav-transactions'));
-      expect(store.getState().page).toBe('transactions');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Transactions' })).toBeDefined();
+      fireEvent.click(screen.getByTestId('nav-accounts'));
+      expect(store.getState().page).toBe('accounts');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Accounts' })).toBeDefined();
     });
   });
 
   describe('everyNavigationItem', () => {
     it('hasAStableTestIdAndAName', async () => {
-      await renderApp();
-      for (const [id, name] of [
-        ['overview', 'Overview'],
-        ['transactions', 'Transactions'],
-        ['reporting', 'Reporting'],
-        ['net-worth', 'Net worth'],
-        ['accounts', 'Accounts'],
-        ['rules', 'Rules & categories'],
-        ['settings', 'Settings'],
-      ] as const) {
-        expect(screen.getByTestId(`nav-${id}`).textContent).toBe(name);
+      await makeBudget(await renderApp());
+      for (const { id: pageId, title } of shownPages(UI_REGISTRY.pages)) {
+        expect(screen.getByTestId(`nav-${pageId}`).textContent).toBe(title);
       }
+    });
+  });
+
+  describe('noBudgetOpen', () => {
+    it('showsOnlyTheAppsOwnPagesAndCommands', async () => {
+      await renderApp();
+      expect(navigation()).toEqual(['Overview', 'Accounts', 'Settings']);
+      expect(screen.queryByRole('button', { name: 'Import CSV' })).toBeNull();
+    });
+  });
+
+  describe('householdSwitchedOffWhileItsPageIsOpen', () => {
+    it('takesItsPagesAndCommandAwayAndMovesToOverview', async () => {
+      const rendered = await renderApp();
+      await makeBudget(rendered);
+      fireEvent.click(screen.getByTestId('topbar-import-csv'));
+      expect(rendered.store.getState().moduleDialog).not.toBeNull();
+      act(() => {
+        rendered.store.setState(closeModuleDialog);
+      });
+      fireEvent.click(screen.getByTestId('nav-transactions'));
+      expect(screen.getByRole('heading', { level: 1, name: 'Transactions' })).toBeDefined();
+      act(() => {
+        rendered.documents.current?.dispatch({
+          kind: COMMAND_KIND.disableModule,
+          module: HOUSEHOLD_MODULE,
+        });
+      });
+      expect(rendered.store.getState().page).toBe('overview');
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { level: 1, name: 'Overview' }),
+      );
+      expect(navigation()).toEqual(['Overview', 'Net worth', 'Accounts', 'Settings']);
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      await screen.findAllByRole('menuitem');
+      expect(screen.queryByText('Import CSV')).toBeNull();
     });
   });
 
@@ -366,22 +409,6 @@ describe('App', () => {
       expect(decoded.ok && decoded.value.model.settings.enabledModules).toEqual(['networth']);
     });
 
-    it('offersNoImportAndIgnoresTheMenuCommandWithoutHousehold', async () => {
-      const { host, store } = await renderApp();
-      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
-      host.controls.emitMenuCommand('new');
-      fireEvent.click(await screen.findByTestId('setup-module-household'));
-      fireEvent.click(screen.getByTestId('dialog-setup-close'));
-      await waitFor(() => {
-        expect(store.getState().fileName).toBe('Fresh.folio');
-      });
-      expect(screen.getByTestId('topbar-import-csv')).toHaveProperty('disabled', true);
-      act(() => {
-        host.controls.emitMenuCommand('importCsv');
-      });
-      expect(store.getState().importRequest).toBeNull();
-    });
-
     it('tellsThePersonWhenTheFileCannotBeWrittenAndStaysOpen', async () => {
       const { host, store } = await renderApp(null, 1440, true);
       host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
@@ -405,7 +432,7 @@ describe('App', () => {
 
   describe('aCompactWidth', () => {
     it('showsTheDrawerToggleAndMovesTheCommandsToTheMenu', async () => {
-      await renderApp(null, 480);
+      await makeBudget(await renderApp(null, 480));
       expect(screen.getByTestId('app-shell').dataset['navigation']).toBe('drawer');
       expect(screen.getByRole('button', { name: 'Navigation' })).toBeDefined();
       expect(screen.queryByTestId('topbar-undo')).toBeNull();

@@ -15,9 +15,11 @@ import type { ComponentType } from 'react';
 
 import type { Account, BudgetModel, Command, Id } from '@folio/core';
 
-import type { ModulePageId } from '../app/pages.js';
+import type { StateMove } from '../app/app-state.js';
+import type { ModulePageId, PageDefinition } from '../app/pages.js';
 import type { AccountFormIds } from '../app/test-ids.js';
 import type { BudgetDocument, RefusalEvent } from '../session/budget-document.js';
+import type { AppIconName } from '../ui/fluent/index.js';
 import type { ModuleSettingsSection } from '../settings/settings-section.js';
 import type {
   AccountInput,
@@ -85,6 +87,22 @@ export interface AccountFact {
   readonly valueOf: (model: BudgetModel, accountId: Id<'Account'>) => string;
 }
 
+/** A page of a module. */
+export interface ModulePage extends PageDefinition {
+  readonly id: ModulePageId;
+}
+
+/** A command of a module. */
+export interface ModuleMenuCommand {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: AppIconName;
+  /** What choosing it changes. */
+  readonly run: StateMove;
+  /** The id of its button in the command bar. */
+  readonly testId: string;
+}
+
 /** Starts something that runs beside the screens, such as a listener; returns what stops it. */
 export type ModuleStart = (document: BudgetDocument) => () => void;
 
@@ -100,8 +118,10 @@ export interface UiModuleHost {
   readonly addAccountCard: (component: ComponentType<AccountCardProps>) => void;
   /** A layer the app draws over every page, such as a dialog; it shows nothing until needed. */
   readonly addDialog: (component: ComponentType) => void;
-  /** The screen of one of the app's pages, which shows a placeholder until a module has one. */
-  readonly addPage: (page: ModulePageId, component: ComponentType) => void;
+  /** A page of the module, at its fixed place in the navigation (H1.4). */
+  readonly addPage: (page: ModulePage) => void;
+  /** A command of the module, in the menu and the command bar (H1.5, H1.14). */
+  readonly addMenuCommand: (command: ModuleMenuCommand) => void;
   /** A section of the Settings page, shown while the module is on in the open budget. */
   readonly addSettingsSection: (section: ModuleSettingsSection) => void;
   /** Runs while the module is active in the open budget, and is stopped when it no longer is. */
@@ -144,7 +164,8 @@ export interface UiRegistry extends SetupModules {
   /** Why a module holds an account, by the module's name. */
   readonly heldAccountTexts: ReadonlyMap<string, string>;
   readonly refusalEvents: readonly RefusalEvent[];
-  readonly pages: ReadonlyMap<ModulePageId, ComponentType>;
+  readonly pages: readonly (ModulePage & { readonly module: string })[];
+  readonly menuCommands: readonly (ModuleMenuCommand & { readonly module: string })[];
   readonly settingsSections: readonly (ModuleSettingsSection & { readonly module: string })[];
 }
 
@@ -152,7 +173,8 @@ export interface UiRegistry extends SetupModules {
  * Start the modules' user interface, in order.
  * @param modules - The modules.
  * @returns What they added.
- * @throws {RangeError} When two setup screens, settings sections or pages have the same id, which is a bug.
+ * @throws {RangeError} When two setup screens, settings sections, pages or menu commands have the
+ * same id, which is a bug.
  */
 export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const steps: UiRegistry['steps'][number][] = [];
@@ -160,7 +182,8 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const accountFacts: UiRegistry['accountFacts'][number][] = [];
   const accountCards: ModuleAccountCard[] = [];
   const dialogs: ModuleDialog[] = [];
-  const pages = new Map<ModulePageId, ComponentType>();
+  const pages: UiRegistry['pages'][number][] = [];
+  const menuCommands: UiRegistry['menuCommands'][number][] = [];
   const refusalEvents: RefusalEvent[] = [];
   const starts: UiRegistry['starts'][number][] = [];
   const heldAccountTexts = new Map<string, string>();
@@ -195,11 +218,17 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
         }
         settingsSections.push({ ...section, module: name });
       },
-      addPage: (page, component) => {
-        if (pages.has(page)) {
-          throw new RangeError(`Page ${page} is registered twice`);
+      addPage: (page) => {
+        if (pages.some(({ id }) => id === page.id)) {
+          throw new RangeError(`Page ${page.id} is registered twice`);
         }
-        pages.set(page, component);
+        pages.push({ ...page, module: name });
+      },
+      addMenuCommand: (command) => {
+        if (menuCommands.some(({ id }) => id === command.id)) {
+          throw new RangeError(`Menu command ${command.id} is registered twice`);
+        }
+        menuCommands.push({ ...command, module: name });
       },
       whenActive: (start) => {
         starts.push({ key: `${name}-${String(starts.length)}`, module: name, start });
@@ -225,12 +254,12 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
     settingsSections,
     refusalEvents,
     pages,
+    menuCommands,
   };
 }
 
 /**
- * Keep what some modules add. Pages and refusal logs stay whole: a page says itself what its module
- * needs, and only a module's own commands are logged by it.
+ * Keep what some modules add. Refusal logs stay whole: only a module's own commands are logged by it.
  * @param registry - What the modules add.
  * @param names - The modules to keep.
  * @returns What those modules add.
@@ -247,6 +276,8 @@ export function onlyModules(registry: UiRegistry, names: readonly string[]): UiR
     accountCards: keep(registry.accountCards),
     dialogs: keep(registry.dialogs),
     starts: keep(registry.starts),
+    pages: keep(registry.pages),
+    menuCommands: keep(registry.menuCommands),
     settingsSections: keep(registry.settingsSections),
   };
 }

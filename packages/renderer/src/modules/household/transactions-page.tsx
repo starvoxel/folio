@@ -13,38 +13,25 @@
 
 import { useMemo, type ReactElement } from 'react';
 
-import { HOUSEHOLD_MODULE } from '@folio/core';
-
 import { useAppServices } from '../../app/app-services.js';
-import { PAGES } from '../../app/pages.js';
 import { testIds } from '../../app/test-ids.js';
 import { useAppState } from '../../app/use-app-state.js';
 import { useOpenBudget } from '../../app/use-open-budget.js';
-import { useActiveModules } from '../../module-host/active-modules.js';
 import type { OpenBudget } from '../../session/open-budget.js';
+import { HOUSEHOLD_TEXT } from './messages.js';
 import { likelyTransfers } from './transfer-matching.js';
 import { TransfersContent } from './transfers/transfers-content.js';
-import { TRANSFERS_TEXT } from './transfers/transfers-messages.js';
-import { Card, Page, SecondaryText } from '../../ui/fluent/index.js';
+import { Page } from '../../ui/fluent/index.js';
 
 /**
- * The Transactions page. With no budget open, or Household not active in it, it says what to do.
+ * The Transactions page, which shows while a budget is open that has Household active.
  * @returns The page element.
  */
 export function TransactionsPage(): ReactElement {
   const open = useOpenBudget();
-  const hasHousehold = useActiveModules().names.includes(HOUSEHOLD_MODULE);
   return (
-    <Page title={PAGES.transactions.title} testId={testIds.page('transactions')}>
-      {open !== null && hasHousehold ? (
-        <OpenTransfers open={open} />
-      ) : (
-        <Card title={TRANSFERS_TEXT.title}>
-          <SecondaryText>
-            {open === null ? TRANSFERS_TEXT.noBudget : TRANSFERS_TEXT.noHousehold}
-          </SecondaryText>
-        </Card>
-      )}
+    <Page title={HOUSEHOLD_TEXT.transactions} testId={testIds.page('transactions')}>
+      {open !== null && <OpenTransfers open={open} />}
     </Page>
   );
 }

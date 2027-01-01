@@ -15,6 +15,10 @@ import { CATEGORY_INPUT_FAILURE, type CategoryInputFailure } from './setup-categ
 /** The fixed texts of the module's fields, screen and account facts. */
 export const HOUSEHOLD_TEXT = {
   label: 'Household budget',
+  transactions: 'Transactions',
+  reporting: 'Reporting',
+  rules: 'Rules & categories',
+  importCsv: 'Import CSV',
   holdsTransactions: 'This account has transactions, so it can only be archived.',
   categoriesTitle: 'Choose your categories',
   templateLabel: 'Start from',
