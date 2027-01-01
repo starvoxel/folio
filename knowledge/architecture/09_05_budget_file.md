@@ -9,7 +9,7 @@ key_files:
   - packages/core/src/modules/household/household-preferences.ts
 ---
 
-> Decisions AD-2, AD-11. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). The modules the file holds are in [08.03 Module rules](08_03_module_rules.md).
+> Decisions AD-2, AD-11. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md). The modules the file holds are in [08.03 Module rules](08_03_module_rules.md).
 
 ## AD-2. The budget file is a zip of JSON and JSONL parts
 

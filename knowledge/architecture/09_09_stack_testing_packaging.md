@@ -8,7 +8,7 @@ key_files:
   - apps/desktop/scripts/package.mjs
 ---
 
-> Decisions AD-17, AD-16, AD-20. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> Decisions AD-17, AD-16, AD-20. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md).
 
 ## AD-17. Electron with TypeScript is the stack
 

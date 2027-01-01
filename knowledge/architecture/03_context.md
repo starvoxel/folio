@@ -1,7 +1,7 @@
 ---
 section: '03'
 title: 'Context and Scope'
-lifecycle: draft
+lifecycle: published
 tags: [context]
 key_files:
   - apps/desktop/src/main/hardening.ts
@@ -22,6 +22,7 @@ flowchart LR
   folio <-->|"atomic save"| file[("Budget file<br/>.folio")]
   folio -->|"copies"| backups[("Backups")]
   folio <--> prefs[("Machine<br/>preferences")]
+  folio -->|"appends"| logs[("Diagnostic<br/>logs")]
 ```
 
 | Partner                 | What to know                                                                                                                                       |
@@ -30,6 +31,7 @@ flowchart LR
 | Budget file             | The household's entire data set, on the local disk or in a synced folder. A `.lock` file beside it warns when another computer has it open (AD-12) |
 | Backups                 | Rotated copies in the local app-data folder (AD-12)                                                                                                |
 | Machine preferences     | Settings of the person, not the household, in the local app-data folder (AD-11)                                                                    |
+| Diagnostic logs         | In the local app-data folder, never uploaded, and free of financial and personal data ([08.05 Errors and logging](08_05_errors_logging.md))        |
 | Test tooling and agents | Only when the app is started for testing; the test process owns the pipe (AD-16)                                                                   |
 
 ## Technical context

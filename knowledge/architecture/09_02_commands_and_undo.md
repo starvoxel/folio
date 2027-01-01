@@ -9,7 +9,7 @@ key_files:
   - packages/core/src/commands/change-set.ts
 ---
 
-> Decisions AD-4, AD-5. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> Decisions AD-4, AD-5. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md).
 
 ## AD-4. Every change is a command, checked by one lock guard
 

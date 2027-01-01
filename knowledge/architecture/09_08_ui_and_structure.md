@@ -8,7 +8,7 @@ key_files:
   - packages/renderer/src/layout/resolve-layout.ts
 ---
 
-> Decisions AD-13, AD-14, AD-15, AD-21. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> Decisions AD-13, AD-14, AD-15, AD-21. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md).
 
 ## AD-13. Charts are ECharts behind chart models
 
@@ -20,7 +20,7 @@ _Alternatives kept in reserve_ (all MIT or ISC): Recharts, visx, Chart.js, Obser
 
 ## AD-14. Package layout, UI state and testing
 
-_Decision._ The repository is a workspace of packages ([04_solution_strategy.md](04_solution_strategy.md#solution-structure) shows them and which may import which). Layers inside `core` (`domain`, `commands`, `file` and so on) are folders, not extra packages. The domain model is laid out by module: `core/src/shared/` is always on, and each module has `core/src/modules/<name>/` ([08.03 Module rules](08_03_module_rules.md)).
+_Decision._ The repository is a workspace of packages ([section 5, Building Block View](05_building_blocks.md) shows them and which may import which). Layers inside `core` (`domain`, `commands`, `file` and so on) are folders, not extra packages. The domain model is laid out by module: `core/src/shared/` is always on, and each module has `core/src/modules/<name>/` ([08.03 Module rules](08_03_module_rules.md)).
 
 UI state is a store that components read, with logic kept out of components ([08.06 UI and layouts](08_06_ui_layouts.md#ui-state)). Tests come in four kinds, and unit tests sit next to the code they test ([08.07 Testing](08_07_testing.md)).
 

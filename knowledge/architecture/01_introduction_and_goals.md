@@ -1,7 +1,7 @@
 ---
 section: '01'
 title: 'Introduction and Goals'
-lifecycle: draft
+lifecycle: published
 tags: [overview]
 key_files:
   - packages/core/src/commands/lock-guard.ts
@@ -32,7 +32,7 @@ stateDiagram-v2
   locked --> open: guarded reopen, with a reason
 ```
 
-Import and confirming transfers are built; the rest is planned. Most of the difficulty is in the lock. Rules, category merges, account settings, transfer pairing, undo, imports and fraud marking can all move numbers, and none of them may move a locked month's.
+Setting up accounts, CSV import and confirming transfers are built; review, closing and reports are planned. Most of the difficulty is in the lock. Rules, category merges, account settings, transfer pairing, undo, imports and fraud marking can all move numbers, and none of them may move a locked month's.
 
 ## Quality goals
 
@@ -43,6 +43,8 @@ Import and confirming transfers are built; the rest is planned. Most of the diff
 | 3        | Privacy: data leaves the computer only if the household opts in (H1.12)                        | No network access in normal operation, no listener, and no dependency that phones home; a network capture proves it whenever a change could alter it (AD-18)                                                          | The hardening, and captures on Linux, Windows and macOS runners                                                                                |
 | 4        | Testability: AI agents write and review much of the code, so machines must be able to check it | Domain logic is UI-free and fully unit tested; each kind of test runs on its own; end-to-end tests drive the app reliably without a person (AD-16)                                                                    | The UI-free `core` with an enforced boundary, and all four kinds of test                                                                       |
 | 5        | Replaceable presentation: UI libraries and shells change faster than the domain                | Swapping the design system or the host touches no domain code (AD-15, AD-19)                                                                                                                                          | `HostApi` and `FileStore` with an Electron host and a mock; Fluent UI types confined to `src/ui/fluent`.                                       |
+
+Scenarios for each goal are in [section 10, Quality Requirements](10_quality.md).
 
 ## Stakeholders
 

@@ -1,7 +1,7 @@
 ---
 section: '02.01'
 title: 'Stack'
-lifecycle: draft
+lifecycle: published
 tags: [constraints, stack]
 key_files:
   - .node-version
@@ -9,7 +9,7 @@ key_files:
 
 > What each direct dependency is for, and the stack choices not yet installed.
 
-Exact versions live in the `package.json` files and the lockfile, and Dependabot moves them ([02_02_repository_automation.md](02_02_repository_automation.md)). Add a row when a package of a new kind arrives; a version bump needs no edit.
+Exact versions live in the `package.json` files and the lockfile, and Dependabot moves them ([02.02 Repository automation](02_02_repository_automation.md)). Add a row when a package of a new kind arrives; a version bump needs no edit.
 
 ## Installed
 

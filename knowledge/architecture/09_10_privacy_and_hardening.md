@@ -8,7 +8,7 @@ key_files:
   - apps/desktop/src/main/protocol.ts
 ---
 
-> Decisions AD-18. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> Decisions AD-18. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md).
 
 ## AD-18. The renderer is hardened and privacy is checked in CI
 

@@ -1,7 +1,7 @@
 ---
 section: '02'
 title: 'Architecture Constraints'
-lifecycle: draft
+lifecycle: published
 tags: [constraints, stack, standards]
 key_files:
   - .npmrc
@@ -10,7 +10,7 @@ key_files:
   - licence-exceptions.json
 ---
 
-> The fixed choices the architecture works within. The dependencies are in [02_01_stack.md](02_01_stack.md), the repository automation in [02_02_repository_automation.md](02_02_repository_automation.md).
+> The fixed choices the architecture works within. The dependencies are in [02.01 Stack](02_01_stack.md), the repository automation in [02.02 Repository automation](02_02_repository_automation.md).
 
 ## Technical constraints
 
