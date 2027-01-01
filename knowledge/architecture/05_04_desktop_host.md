@@ -6,6 +6,7 @@ tags: [structure, host, security]
 key_files:
   - packages/host-api/src/host-api.ts
   - apps/desktop/src/preload/preload.ts
+  - apps/desktop/src/shared/file-ref.ts
   - apps/desktop/src/main/ipc.ts
   - apps/desktop/src/main/file-host.ts
   - apps/desktop/src/main/path-grants.ts
