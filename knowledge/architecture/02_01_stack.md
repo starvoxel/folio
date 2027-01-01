@@ -1,7 +1,7 @@
 ---
 section: '02.01'
 title: 'Stack'
-lifecycle: published
+lifecycle: draft
 tags: [constraints, stack]
 key_files:
   - .node-version

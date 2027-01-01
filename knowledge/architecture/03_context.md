@@ -25,14 +25,14 @@ flowchart LR
   folio -->|"appends"| logs[("Diagnostic<br/>logs")]
 ```
 
-| Partner                 | What to know                                                                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bank CSV exports        | Picked or dropped by the person, read locally, never uploaded                                                                                      |
-| Budget file             | The household's entire data set, on the local disk or in a synced folder. A `.lock` file beside it warns when another computer has it open (AD-12) |
-| Backups                 | Rotated copies in the local app-data folder (AD-12)                                                                                                |
-| Machine preferences     | Settings of the person, not the household, in the local app-data folder (AD-11)                                                                    |
-| Diagnostic logs         | In the local app-data folder, never uploaded, and free of financial and personal data ([08.05 Errors and logging](08_05_errors_logging.md))        |
-| Test tooling and agents | Only when the app is started for testing; the test process owns the pipe (AD-16)                                                                   |
+| Partner                 | What to know                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bank CSV exports        | Picked or dropped by the person, read locally, never uploaded                                                                                                  |
+| Budget file             | The household's entire data set, on the local disk or in a synced folder. A `.lock` file beside it warns when another computer has it open (AD-12)             |
+| Backups                 | Rotated copies in the local app-data folder (AD-12)                                                                                                            |
+| Machine preferences     | Settings of the person, not the household, in the local app-data folder (AD-11)                                                                                |
+| Diagnostic logs         | In the local app-data folder, never uploaded, and free of financial and personal data in packaged builds ([08.05 Errors and logging](08_05_errors_logging.md)) |
+| Test tooling and agents | Only when the app is started for testing; the test process owns the pipe (AD-16)                                                                               |
 
 ## Technical context
 
