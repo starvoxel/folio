@@ -23,6 +23,6 @@ _Consequences._ Nothing else may change the model; the UI, the importer and undo
 
 _Context._ Undo must survive saving (H1.7) and never alter a locked month (H1.8); closing is not undoable (M1.14).
 
-_Decision._ An undo entry is a change set, and undo applies its inverse. Each part is tagged with its month, or `global` for accounts, rules and categories. An observation the person adds or removes is `global` in the code today, although it touches its month; the undo history needs that tag first. How it works is in [08.02 Commands, undo and audit](08_02_commands_undo_audit.md).
+_Decision._ An undo entry is a change set, and undo applies its inverse. How it works is in [08.02 Commands, undo and audit](08_02_commands_undo_audit.md#undo).
 
 _Consequences._ Undoing only part of an import relaxes I1.15's "one step" (recorded in the PRD). Undo is command and inverse, not whole-model snapshots. The audit log is to read the same change sets.

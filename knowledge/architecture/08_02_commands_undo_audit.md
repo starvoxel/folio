@@ -60,6 +60,8 @@ The month calendar is shared, so closing will cover every enabled module: each a
 
 ## Undo
 
+An undo entry is a change set, and undo applies its inverse. Each part is tagged with its month, or `global` for accounts, rules and categories. An observation the person adds or removes is `global` in the code today, although it touches its month; the undo history needs that tag first.
+
 When a month closes, each part of every entry is to be sorted (dashed, as none of it runs yet):
 
 ```mermaid

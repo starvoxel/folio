@@ -54,7 +54,7 @@ _Component mapping,_ from the prototype to Fluent UI React v9:
 
 _Buttons._ Buttons with the same job look the same everywhere: `ActionButton` takes a `kind` that fixes its appearance and icon, and a button with no shared job must name an icon. Filled blue is reserved for the view's main action, at most one per view. A button inside a subsection that needs minor attention may opt in to a blue outline, unfilled (`emphasis="attention"`), a sibling of the red outline for risky actions. When to use which button is in [project-standards.md](../../project-standards.md#ui-design).
 
-_Tables._ Fluent supplies the markup. TanStack Virtual (MIT, founder-led) draws only the rows in view where there can be thousands.
+_Tables._ Fluent supplies the markup. TanStack Virtual draws only the rows in view where there can be thousands.
 
 | Table                      | For                                                                                                         | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,6 +66,18 @@ _Tables._ Fluent supplies the markup. TanStack Virtual (MIT, founder-led) draws 
 In every table, rows have accessible names. Every control in the app has a stable `data-testid`. Screen-reader behaviour is not polished (R6).
 
 ## Layouts
+
+```mermaid
+flowchart TD
+  host["Host: form factor<br/>(desktop, web, tablet, phone)"] --> q1
+  width["Width of the app's own<br/>root element"] --> wclass["Width class"]
+  wclass --> q1{"Does the profile list<br/>this class or a<br/>narrower one?"}
+  q1 -- yes --> near["The nearest one"]
+  q1 -- no --> def["The profile's default"]
+  near --> layout["Layout: navigation form,<br/>top bar, content column"]
+  def --> layout
+  input["Host: input style<br/>(pointer, hover)"] --> touch["Target size and<br/>hover rules"]
+```
 
 A profile with no layouts of its own uses desktop's. Only desktop has any today:
 

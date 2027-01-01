@@ -5,6 +5,7 @@ lifecycle: published
 tags: [crosscutting, testing]
 key_files:
   - tests/architecture/support/test-kinds.ts
+  - .dependency-cruiser.cjs
   - packages/renderer/src/app/automation.ts
   - apps/desktop/src/main/debug-guard.ts
 ---
@@ -16,7 +17,6 @@ key_files:
 _Tests_ come in four kinds, defined in [project-standards.md](../../project-standards.md#kinds). What a test touches decides its kind, not its folder or how much it covers.
 
 - _A unit test is any test file outside the other kinds' folders_, so a new folder of helpers needs no rule change. `tests/architecture/support/test-kinds.ts` holds the definition; Vitest and the placement check read it, and a test keeps the dependency-cruiser copy in step.
-- _Unit tests sit next to the code they test_, so they are easy to find, move or go with their module, and keep imports short. The cost is a rule that keeps test files out of builds. The other kinds span packages or need a real environment, so they live under `tests/<kind>/`. _Rejected:_ a mirrored `tests/unit/` tree, which works as well but has longer paths and two trees that can drift apart.
 
 _Enforcement._ Architecture tests run first in CI, because they are the cheapest.
 
@@ -66,5 +66,3 @@ _What only automation switches on._ Without `FOLIO_AUTOMATION=1` none of these d
 | `FOLIO_AUTOMATION_OPEN_PATH`   | Answer the open dialog with other paths, separated like the system's `PATH`                                               |
 | Menu commands                  | Describe the native menu and click an item                                                                                |
 | Window close                   | Close the window the way its close button does, to reach the close prompt; a page's own `window.close()` skips that event |
-
-Tab order and dialog focus are checked with real key events where the platform allows; a driver's synthetic keys do not move focus the way a person does.

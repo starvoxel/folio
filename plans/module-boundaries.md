@@ -18,7 +18,7 @@ Add what belongs to a module only while that module is on, and let modules reach
 
 ## Approach
 
-Extends AD-2, AD-3, AD-4 and AD-14. Affected arc42 sections: 04, 09.02 to 09.05, 09.07, 09.08, 09.11.
+Extends AD-2, AD-3, AD-4 and AD-14. Affected arc42 sections: 04, 08.02, 08.03, 09.02, 09.05, 09.07, 09.08, 09.11.
 
 ```mermaid
 flowchart LR
@@ -124,7 +124,7 @@ One PR each, in order. Milestones 1 to 5 land before app shell milestone 3, whic
 - Privacy: log events stay a closed list with fixed fields. No amount, name or description can be logged.
 - Logging: a command refused because its module is not active logs the module and command kind at Info (milestone 1); switching a module on or off logs its name at Info (milestone 3); a refused delete logs as it does today.
 - Accessibility: "Needs a choice" is text, not colour alone. Focus moves to Overview's heading when an open page goes away.
-- Documents: each milestone updates the arc42 sections it changes. Milestone 5 also changes H1.4, H1.5 and H1.14 and the rule in 09.04 that fixes the lists. Milestone 1 replaces decision 16 of the [foundation plan](modular-file-foundation.md), which let a carried module be switched on. Milestone 9 replaces `published.ts` in 09.04 and 09.08.
+- Documents: each milestone updates the arc42 sections it changes. Milestone 5 also changes H1.4, H1.5 and H1.14 and the rule in 08.03 that fixes the lists. Milestone 1 replaces decision 16 of the [foundation plan](modular-file-foundation.md), which let a carried module be switched on. Milestone 9 replaces `published.ts` in 05.02 and 08.03.
 
 ## Effect on other plans
 

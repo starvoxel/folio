@@ -24,13 +24,15 @@ _Decision._ The repository is a workspace of packages ([04_solution_strategy.md]
 
 UI state is a store that components read, with logic kept out of components ([08.06 UI and layouts](08_06_ui_layouts.md#ui-state)). Tests come in four kinds, and unit tests sit next to the code they test ([08.07 Testing](08_07_testing.md)).
 
+_Unit tests sit next to the code they test_, so they are easy to find, move or go with their module, and keep imports short. The cost is a rule that keeps test files out of builds. The other kinds span packages or need a real environment, so they live under `tests/<kind>/`. _Rejected:_ a mirrored `tests/unit/` tree, which works as well but has longer paths and two trees that can drift apart.
+
 _Consequences._ One language covers domain, UI, host and tests, so the same core runs in the desktop app, a Node test and a browser.
 
 ## AD-15. The design system is Fluent UI React v9 behind app components
 
 _Context._ Fluent UI React v9 matches the prototype's look, is maintained by Microsoft (908 commits by 65 authors in the 12 months to November 2026) and has the components the design needs. A design system still changes faster than a domain, and replaceable presentation is a quality goal.
 
-_Decision._ Use `@fluentui/react-components` v9 with its light and dark themes and a brand ramp around the prototype's accent (#0078D4), and contain it:
+_Decision._ Use `@fluentui/react-components` v9 with its light and dark themes and a brand ramp around the prototype's accent (#0078D4), and contain it. TanStack Virtual (MIT, founder-led) draws the rows of tables that can hold thousands:
 
 1. Fluent is imported only under `renderer/src/ui/fluent/`, behind app components.
 2. Colours, spacing and type come only from Fluent tokens, never hard-coded.
@@ -46,17 +48,7 @@ _Context._ The app must look right at any window width and shape, ultrawide incl
 
 _Decision._ Two independent inputs choose the layout, and screens know neither.
 
-```mermaid
-flowchart TD
-  host["Host: form factor<br/>(desktop, web, tablet, phone)"] --> q1
-  width["Width of the app's own<br/>root element"] --> wclass["Width class"]
-  wclass --> q1{"Does the profile list<br/>this class or a<br/>narrower one?"}
-  q1 -- yes --> near["The nearest one"]
-  q1 -- no --> def["The profile's default"]
-  near --> layout["Layout: navigation form,<br/>top bar, content column"]
-  def --> layout
-  input["Host: input style<br/>(pointer, hover)"] --> touch["Target size and<br/>hover rules"]
-```
+How the two are turned into a layout is in [08.06 UI and layouts](08_06_ui_layouts.md#layouts).
 
 How it works is in [08.06 UI and layouts](08_06_ui_layouts.md).
 

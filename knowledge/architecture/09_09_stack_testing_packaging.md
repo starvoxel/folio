@@ -48,6 +48,7 @@ _Consequences._
 - The app listens on no port, and the release binary holds no automation server.
 - A person who sets `FOLIO_AUTOMATION=1` on their own machine can drive their own app, which is the point of H1.17.
 - The guard runs after Chromium starts parsing flags, so a very early attach is not covered. A test of that window is planned (Electron foundations, milestone 4; R5).
+- Tab order and dialog focus are checked with real key events where the platform allows; a driver's synthetic keys do not move focus the way a person does.
 
 _Revisit when_ scripting a real `.folio` file, batch operations or a headless service needs a command-line tool, or when agents must inspect release builds remotely. A loopback server would then need its own decision and threat checks: loopback binding, a per-session token, a `Host` check, no `Origin` header accepted, no CORS headers, no static files and size limits.
 

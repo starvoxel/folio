@@ -15,9 +15,10 @@ key_files:
   - packages/core/src/modules/household/account-settings.ts
   - packages/core/src/modules/household/account-balance.ts
   - packages/core/src/modules/household/starting-balance.ts
+  - packages/core/src/modules/household/preference-commands.ts
 ---
 
-> The records and value types every block shares.
+> Value types, and the records of the shared core and the household module.
 
 ## Value types
 
