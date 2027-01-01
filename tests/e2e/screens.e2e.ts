@@ -499,6 +499,8 @@ test.describe('screens', () => {
 
       await writeFile(bankFile, SUSPICIOUS_CSV);
       await chooseFile();
+      await page.getByTestId('import-row-2').getByRole('note').focus();
+      await expect(page.getByRole('tooltip')).toBeVisible();
       await captureBothThemes(page, 'import-2-gap-and-suspicious');
       await page.getByTestId('dialog-import-back').click();
 

@@ -110,7 +110,7 @@ export const STAGING_FAILURE_MESSAGES: Readonly<Record<StagingFailure, string>> 
   providerMismatch: "The file is from a different provider than the account's.",
 };
 
-/** What is shown for each suspicious flag, short enough for a table cell. */
+/** The reason shown for each suspicious flag: a few words, since a row can have several. */
 export const SUSPICIOUS_MESSAGES: Readonly<Record<SuspiciousCode, string>> = {
   newMerchantLarge: 'Large, new merchant',
   repeatedCharges: 'Repeated charge',

@@ -31,6 +31,8 @@ interface RawGroup {
 
 interface RawUpdate {
   readonly 'package-ecosystem': string;
+  readonly directories?: string[];
+  readonly ignore?: Record<string, unknown>[];
   readonly groups?: Record<string, RawGroup>;
 }
 
@@ -44,14 +46,34 @@ function readJson(path: string): unknown {
 }
 
 /**
- * Read the npm version-update groups of .github/dependabot.yml, in file order.
- * @returns The groups.
+ * Read the npm entries of .github/dependabot.yml, in file order.
+ * @returns The entries.
  */
-function readNpmGroups(): DependabotGroup[] {
+function readNpmUpdates(): RawUpdate[] {
   const file = parse(readFileSync(join(repositoryRoot, '.github', 'dependabot.yml'), 'utf8')) as {
     updates: RawUpdate[];
   };
-  const npm = file.updates.find((update) => update['package-ecosystem'] === 'npm');
+  return file.updates.filter((update) => update['package-ecosystem'] === 'npm');
+}
+
+/**
+ * List the folder of every npm workspace.
+ * @returns The folders, from the repository root.
+ */
+function readWorkspaceFolders(): string[] {
+  return ['packages', 'apps'].flatMap((parent) =>
+    readdirSync(join(repositoryRoot, parent), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${parent}/${entry.name}`),
+  );
+}
+
+/**
+ * Read the npm version-update groups of the root entry, in file order.
+ * @returns The groups.
+ */
+function readNpmGroups(): DependabotGroup[] {
+  const npm = readNpmUpdates().find((update) => update.groups !== undefined);
   return Object.entries(npm?.groups ?? {})
     .filter(([, group]) => (group['applies-to'] ?? 'version-updates') === 'version-updates')
     .map(([name, group]) => ({
@@ -68,14 +90,10 @@ function readNpmGroups(): DependabotGroup[] {
  * @returns Their names, without the repository's own packages.
  */
 function readDirectDependencies(): Set<string> {
-  const manifests = ['package.json'];
-  for (const folder of ['packages', 'apps']) {
-    for (const entry of readdirSync(join(repositoryRoot, folder), { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        manifests.push(`${folder}/${entry.name}/package.json`);
-      }
-    }
-  }
+  const manifests = [
+    'package.json',
+    ...readWorkspaceFolders().map((folder) => `${folder}/package.json`),
+  ];
   const names = new Set<string>();
   for (const manifest of manifests) {
     const content = readJson(manifest) as {
@@ -142,6 +160,25 @@ describe('dependabotGroups', () => {
           'typescript+typescript-eslint',
           '@electron/packager+@electron/asar',
         ]),
+      );
+    });
+  });
+});
+
+describe('dependabotWorkspaces', () => {
+  describe('theRealRepository', () => {
+    it('ignoresEveryDependencyInExactlyTheWorkspaceFolders', () => {
+      const ignored = readNpmUpdates()
+        .filter((update) =>
+          update.ignore?.some(
+            (rule) => rule['dependency-name'] === '*' && Object.keys(rule).length === 1,
+          ),
+        )
+        .flatMap((update) => update.directories ?? []);
+      expect(ignored.toSorted()).toEqual(
+        readWorkspaceFolders()
+          .map((folder) => `/${folder}`)
+          .toSorted(),
       );
     });
   });
