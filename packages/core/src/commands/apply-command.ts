@@ -339,8 +339,8 @@ function planDeleteAccount(
     ...new Set([
       ...context.modulesReferencing(before.id),
       ...modulesReferencing(
-        context.registry,
-        model.moduleParts,
+        context.registry.definitions,
+        model,
         REFERENCEABLE_KIND.account,
         before.id,
       ),

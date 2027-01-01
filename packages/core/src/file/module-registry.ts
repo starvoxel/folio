@@ -14,7 +14,7 @@
 import type { AccountParticipant } from '../commands/account-participant.js';
 import type { ModuleChangeHandlers } from '../commands/change-handler.js';
 import { PART_KIND, type ChangePart } from '../commands/change-set.js';
-import { COMMAND_KIND } from '../commands/command-kind.js';
+import { COMMAND_KIND, COMMAND_KIND_PATTERN } from '../commands/command-kind.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { ModulePlanners } from '../budget/module-command.js';
 import type { YearMonth } from '../domain/local-date.js';
@@ -103,7 +103,7 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
       new Set(own).size === own.length &&
       ownFields.every((field) => !fields.has(field)) &&
       new Set(ownFields).size === ownFields.length &&
-      kinds.every((kind) => !commandKinds.has(kind)) &&
+      kinds.every((kind) => COMMAND_KIND_PATTERN.test(kind) && !commandKinds.has(kind)) &&
       changes.every((kind) => !changeKinds.has(kind)) &&
       definition.references.every((ref) => own.includes(ref.part));
     if (!fine) {
@@ -224,29 +224,41 @@ export function publishedFunction(
 }
 
 /**
- * @param registry - The registered modules.
- * @param moduleParts - The content of each registered module's parts by name.
+ * @param definitions - The modules to ask.
+ * @param model - The model.
  * @param kind - The kind of record about to be deleted.
  * @param id - Its id.
  * @returns The names of the modules that declare a reference to that kind and hold the id, in name order.
  */
 export function modulesReferencing(
-  registry: ModuleRegistry,
-  moduleParts: Readonly<Record<string, unknown>>,
+  definitions: readonly ModuleDefinition[],
+  model: BudgetModel,
   kind: ReferenceableKind,
   id: string,
 ): string[] {
-  return registry.definitions
+  return definitions
     .filter((definition) =>
-      definition.references.some(
+      definition.references.some((ref) => {
+        const content = contentOf(definition, model, ref.part);
         // Account is the only kind today; the check keeps the next kind from matching it.
-        (ref) =>
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-          ref.kind === kind &&
-          Object.hasOwn(moduleParts, ref.part) &&
-          ref.idsIn(moduleParts[ref.part]).includes(id),
-      ),
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        return ref.kind === kind && content !== undefined && ref.idsIn(content).includes(id);
+      }),
     )
     .map((definition) => definition.name)
     .sort();
+}
+
+/**
+ * @param definition - A module.
+ * @param model - The model.
+ * @param name - One of the module's parts.
+ * @returns The part's content, from its typed field when it has one; undefined when never set.
+ */
+function contentOf(definition: ModuleDefinition, model: BudgetModel, name: string): unknown {
+  const field = definition.parts.find((part) => part.name === name)?.field;
+  if (field !== undefined) {
+    return model[field];
+  }
+  return Object.hasOwn(model.moduleParts, name) ? model.moduleParts[name] : undefined;
 }
