@@ -1,11 +1,10 @@
 ---
 section: '09.07'
-title: 'The host interface and the file session'
+title: 'The host interface'
 lifecycle: published
 tags: [decisions, host, file]
 key_files:
   - packages/host-api/src/host-api.ts
-  - packages/renderer/src/session/file-session.ts
   - apps/desktop/src/main/file-event-log.ts
 ---
 

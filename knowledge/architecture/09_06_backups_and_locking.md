@@ -9,7 +9,7 @@ key_files:
   - apps/desktop/src/main/backups.ts
 ---
 
-> Decisions AD-12. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). The session that calls these is in [09_07_host_interface.md](09_07_host_interface.md).
+> Decisions AD-12. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
 
 ## AD-12. Backups, lock file and on-disk change check
 
