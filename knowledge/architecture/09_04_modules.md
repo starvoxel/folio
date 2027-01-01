@@ -73,7 +73,8 @@ flowchart TD
 
 - `newerFormat` applies only to the container, whose version is also the shared core's.
 - A carried module's registered parts are neither looked for nor read, so a carried Household leaves the categories empty. Its commands are refused, because a save writes the carried bytes and would drop what they changed.
-- Names are checked before any becomes a path in the zip: module and part names match a pattern, a carried file sits in `<module>/` with a name that starts with a letter or digit, and a carried part may not take the summary's or another module's part name. A registered part must keep its module and file.
+- A part is known by its module and name together (`partKey`), so two modules may both have `preferences`, and a carried module may use a name another module has. One module may not repeat a name.
+- Names are checked before any becomes a path in the zip: module and part names match a pattern, a carried file sits in `<module>/` with a name that starts with a letter or digit, and a registered part must keep its file.
 - A file lists at most 16 modules, counting the registered ones, which is also what the log accepts.
 - The log gets the modules and versions at Info and each carried module's name at Warn, from a closed event whose names are pattern-checked at the IPC boundary.
 
@@ -121,7 +122,7 @@ sequenceDiagram
 
 - A module's parts are written when it is on or holds any content, and read only when the manifest lists it. A file with only Net worth has no Household part.
 - The setup steps a file records are names, so a step of a module this app does not know is kept.
-- Parts of a registered module with no typed field in the model live in `moduleParts`.
+- Parts of a registered module with no typed field in the model live in `moduleParts`, by module and name.
 - While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet. _Limit._ Not every screen checks that a module is on: Household's account facts still show.
 
 A module is active when this build has it, it is switched on and it is not carried. What it takes part in (`commands/module-state.ts`):

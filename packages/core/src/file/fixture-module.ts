@@ -13,6 +13,7 @@
 
 import { z } from 'zod';
 
+import { partKey } from './manifest.js';
 import { createModuleRegistry } from './module-registry.js';
 import { definitionFrom, type CoreModule } from '../module-host/module-host.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
@@ -46,6 +47,9 @@ export const fixtureModule: CoreModule = {
     });
   },
 };
+
+/** Where the model holds that part. */
+export const FIXTURE_KEY = partKey({ module: fixtureModule.name, name: FIXTURE_PART });
 
 /** What the fixture registers. */
 export const FIXTURE_MODULE = definitionFrom(fixtureModule);

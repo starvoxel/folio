@@ -49,7 +49,7 @@ describe('describeOpenFailure', () => {
     it('offersTheBackup', () => {
       const failure: OpenFailure = {
         kind: OPEN_FAILURE_KIND.invalidFile,
-        failure: { code: DECODE_FAILURE_CODE.checksumMismatch, part: 'accounts' },
+        failure: { code: DECODE_FAILURE_CODE.checksumMismatch, part: 'shared/accounts' },
         backup,
       };
       expect(describeOpenFailure(failure)).toMatchObject({
@@ -101,7 +101,7 @@ describe('describeOpenFailure', () => {
         kind: OPEN_FAILURE_KIND.invalidFile,
         failure: {
           code: DECODE_FAILURE_CODE.schemaInvalid,
-          part: 'accounts',
+          part: 'shared/accounts',
           issues: [{ path: '0.name', message: 'SecretMerchant' }],
         },
         backup,

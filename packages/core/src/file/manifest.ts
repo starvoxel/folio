@@ -25,6 +25,23 @@ export const MODULE_NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/u;
 /** A part name, matched for the same reason. */
 export const PART_NAME_PATTERN = /^[a-z][a-z0-9-]{0,63}$/u;
 
+/** Which part: two modules may both have a part of one name, so neither field is enough alone. */
+export interface PartId {
+  readonly module: string;
+  readonly name: string;
+}
+
+/** A part's module and name as one key; neither may hold a slash, so no two parts share one. */
+export type PartKey = `${string}/${string}`;
+
+/**
+ * @param part - A part.
+ * @returns Its key.
+ */
+export function partKey(part: PartId): PartKey {
+  return `${part.module}/${part.name}`;
+}
+
 /** The most modules a file may list; the log accepts the same number, so a file that opens can be logged. */
 export const MAX_MODULES = 16;
 
@@ -42,8 +59,8 @@ export const manifestModuleSchema = z.object({ version: z.number().int().min(1) 
 
 /**
  * `manifest.json`: the container version, the modules present with their versions, the app that
- * wrote it and a checksum per part (AD-2). A part names a module the file lists, and no two parts
- * share a name or a file.
+ * wrote it and a checksum per part (AD-2). A part names a module the file lists, no module has two
+ * parts of one name, and no two parts share a file.
  */
 export const manifestSchema = z
   .object({
@@ -60,7 +77,7 @@ export const manifestSchema = z
       manifest.parts.every(
         (part) => part.module === SHARED_MODULE || Object.hasOwn(manifest.modules, part.module),
       ) &&
-      new Set(manifest.parts.map((part) => part.name)).size === manifest.parts.length &&
+      new Set(manifest.parts.map(partKey)).size === manifest.parts.length &&
       new Set(manifest.parts.map((part) => part.file)).size === manifest.parts.length,
   );
 

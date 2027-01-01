@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { MODULE_NAME_PATTERN, PART_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
+import { MODULE_NAME_PATTERN, PART_NAME_PATTERN, partKey, SHARED_MODULE } from './manifest.js';
 import { PART_REGISTRY } from '../startup.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
 
@@ -19,7 +19,7 @@ describe('PART_REGISTRY', () => {
       for (const spec of PART_REGISTRY) {
         expect(modules.has(spec.module)).toBe(true);
       }
-      expect(new Set(PART_REGISTRY.map((spec) => spec.name)).size).toBe(PART_REGISTRY.length);
+      expect(new Set(PART_REGISTRY.map(partKey)).size).toBe(PART_REGISTRY.length);
     });
 
     it('livesInItsModulesFolderWithAKindExtension', () => {
