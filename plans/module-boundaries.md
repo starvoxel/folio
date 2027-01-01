@@ -148,6 +148,7 @@ Answered by Jeremy:
 3. Switching Household on asks about accounts of type Other and can be deferred. A deferred account shows "Needs a choice" and is left out of imports and analysis until then.
 4. With Household data from a newer Folio, Household is hidden with a note and the rest of the file works. Deleting an account that data mentions is refused.
 5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints. A call to a module that is not active returns a named reason instead of a value; the reasons are named codes, not HTTP numbers.
+6. The work starts from `main`, after the earlier pull requests merged.
 7. With no budget open, only the app's own pages show: Overview, Accounts and Settings.
 8. Overview is the hub, owned by the app, and modules can add cards to it. For now this is only a concept: the plan that builds the first card adds the way to register one.
 
