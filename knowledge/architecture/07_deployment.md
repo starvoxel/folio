@@ -11,6 +11,7 @@ key_files:
   - apps/desktop/src/main/log-destinations.ts
   - .github/workflows/ci.yml
   - .github/workflows/macos-daily.yml
+  - .github/workflows/codeql.yml
   - .github/workflows/privacy-capture.yml
 ---
 
@@ -30,15 +31,16 @@ flowchart LR
 
 ## Files on a household's computer
 
-| File                                         | Where                                                  | Written                          |
-| -------------------------------------------- | ------------------------------------------------------ | -------------------------------- |
-| `<name>.folio`                               | Wherever the person chose, possibly a synced folder    | On each save                     |
-| `<name>.folio.lock`                          | Beside the budget file                                 | While it is open                 |
-| `.<name>.<id>.tmp`, `.lock.<id>.stale`       | Beside the budget file                                 | Briefly; a crash can leave one   |
-| Backups                                      | `backups/` in the app-data folder, one folder per file | When a file is created or opened |
-| `settings.json`                              | The app-data folder                                    | When a machine setting changes   |
-| `folio.log` and older copies                 | `logs/` in the app-data folder                         | While the app runs               |
-| `logs-dev/folio.log`, `folio-unredacted.log` | The app-data folder, unpackaged runs only              | Development                      |
+| File                                         | Where                                                  | Written                                   |
+| -------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| `<name>.folio`                               | Wherever the person chose, possibly a synced folder    | On each save                              |
+| `<name>.folio.lock`                          | Beside the budget file                                 | While it is open                          |
+| `.<name>.<id>.tmp`                           | Beside the budget file and in its backup folder        | Briefly; a crash can leave one            |
+| `<name>.folio.lock.<id>.stale`               | Beside the budget file                                 | Briefly, while a stale lock is taken over |
+| Backups                                      | `backups/` in the app-data folder, one folder per file | When a file is created or opened          |
+| `settings.json`, through `settings.json.tmp` | The app-data folder                                    | When a machine setting changes            |
+| `folio.log` and older copies                 | `logs/` in the app-data folder                         | While the app runs                        |
+| `logs-dev/folio.log`, `folio-unredacted.log` | The app-data folder, unpackaged runs only              | Development                               |
 
 The app-data folder is Electron's `userData`. What Electron itself keeps there is not listed.
 
@@ -48,4 +50,5 @@ The app-data folder is Electron's `userData`. What Electron itself keeps there i
 | ------------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------------- |
 | `ci.yml`, on a pull request                                        | Windows (change detection on Linux) | Static checks, unit, integration and end-to-end tests |
 | `macos-daily.yml`, daily                                           | macOS                               | The full run                                          |
+| `codeql.yml`, on a pull request, a push to `main` and weekly       | Linux                               | CodeQL analysis                                       |
 | `privacy-capture.yml`, when a change could alter network behaviour | Linux, Windows and macOS            | The network capture (AD-18)                           |

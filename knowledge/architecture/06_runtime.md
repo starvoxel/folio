@@ -3,9 +3,7 @@ section: '06'
 title: 'Runtime View'
 lifecycle: published
 tags: [runtime]
-key_files:
-  - apps/desktop/src/main/main.ts
-  - packages/renderer/src/app/mount-app.tsx
+key_files: []
 ---
 
 > What happens, in order, in the scenarios that shape the design.

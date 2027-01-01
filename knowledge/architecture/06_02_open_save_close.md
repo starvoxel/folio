@@ -16,6 +16,10 @@ key_files:
   - apps/desktop/src/main/backups.ts
   - apps/desktop/src/main/backup-store.ts
   - apps/desktop/src/main/serial-queue.ts
+  - apps/desktop/src/main/file-host.ts
+  - apps/desktop/src/main/node-fs-ops.ts
+  - apps/desktop/src/main/retry.ts
+  - packages/renderer/src/session/session-messages.ts
 ---
 
 > A budget file from creation to quit. Why it is backed up, locked and checked is [AD-12: Backups, lock file and on-disk change check](09_06_backups_and_locking.md#ad-12-backups-lock-file-and-on-disk-change-check).

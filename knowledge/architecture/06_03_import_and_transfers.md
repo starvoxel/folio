@@ -6,6 +6,7 @@ tags: [runtime, import, household]
 key_files:
   - packages/renderer/src/modules/household/import/import-dialog.tsx
   - packages/renderer/src/modules/household/import/import-flow.ts
+  - packages/renderer/src/modules/household/import/import-launcher.tsx
   - packages/renderer/src/modules/household/import/import-queue.ts
   - packages/renderer/src/modules/household/import/mapping-step.ts
   - packages/renderer/src/modules/household/import/drop-outcome.ts
@@ -94,7 +95,7 @@ sequenceDiagram
   participant document as Budget document
   view->>search: the budget
   search-->>view: suggested pairs
-  person->>view: confirm, dismiss or mark out
+  person->>view: confirm, dismiss, unpair, pair by hand,<br/>mark or unmark
   view->>document: dispatch the command
   alt refused
     document-->>view: failure, such as a locked month
