@@ -71,8 +71,9 @@ export const householdUi: UiModule = {
       problemOf: analysisProblem,
       settledOf: settledSettings,
       noteOf: (account) => account.household?.provider ?? null,
-      inputOf: (account, isOn) => ({ household: isOn ? (account.household ?? {}) : null }),
+      inputOf: (account) => ({ household: account.household ?? {} }),
     });
+    host.explainHeldAccount(HOUSEHOLD_TEXT.holdsTransactions);
     HOUSEHOLD_FACTS.forEach(host.addAccountFact);
     host.addAccountCard(AccountTransactions);
     host.addDialog(ImportLauncher);

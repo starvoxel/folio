@@ -15,9 +15,9 @@ import {
   DEFAULT_MACHINE_SETTINGS,
   err,
   ok,
-  SHIPPED_REGISTRY,
   systemClock,
   type Command,
+  type ModuleRegistry,
   type Result,
 } from '@folio/core';
 import { SAVE_TRIGGER, type SaveTrigger } from '@folio/host-api';
@@ -106,23 +106,21 @@ const DEFAULT_SAVE_TIMING: SaveTimingDeps = {
   timing: () => DEFAULT_TIMING,
 };
 
-const context: DocumentContext = {
-  lockedMonths: [],
-  registry: SHIPPED_REGISTRY,
-};
-
 /**
  * Make the controller of the open budget.
  * @param session - The file session that holds the file; a promise because it asks the host.
+ * @param registry - The modules the app registers.
  * @param refusalEvents - What the modules log of a refused command.
  * @param saveTiming - The clock, timer and settings saves use; the running app's when omitted.
  * @returns A controller with no budget open.
  */
 export function createDocumentController(
   session: Promise<FileSession>,
+  registry: ModuleRegistry,
   refusalEvents: readonly RefusalEvent[],
   saveTiming: Partial<SaveTimingDeps> = {},
 ): DocumentController {
+  const context: DocumentContext = { lockedMonths: [], registry };
   const timing: SaveTimingDeps = { ...DEFAULT_SAVE_TIMING, ...saveTiming };
   let current: { readonly document: BudgetDocument; readonly saves: SaveCoordinator } | null = null;
   const listeners = new Set<() => void>();

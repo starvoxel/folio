@@ -164,7 +164,7 @@ describe('coveredThrough', () => {
 
 describe('accountActivity', () => {
   const otherId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
-  const base = createBudget('Household 2027', fixedClock(day('2026-11-01')));
+  const base = createBudget('Household 2027', fixedClock(day('2026-11-01')), SHIPPED_REGISTRY);
 
   describe('aModelWithTransactionsAndBalances', () => {
     it('readsOnlyTheAccountsOwnPostedOnesWithEachSourceAsABalanceSource', () => {
@@ -239,7 +239,7 @@ describe('accountDetail', () => {
   });
 });
 
-const empty = createBudget('x', fixedClock(localDate('2026-11-28')));
+const empty = createBudget('x', fixedClock(localDate('2026-11-28')), SHIPPED_REGISTRY);
 const context = {
   lockedMonths: [],
   carriedModules: {},

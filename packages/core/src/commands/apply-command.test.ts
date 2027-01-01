@@ -36,7 +36,7 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const noContext = contextWith();
 
-const empty = createBudget('Household 2027', clock);
+const empty = createBudget('Household 2027', clock, SHIPPED_REGISTRY);
 const withChequing = run(empty, {
   kind: COMMAND_KIND.addAccount,
   id: accountId(1),
@@ -356,7 +356,8 @@ describe('applyCommand', () => {
     it('refusesAnAccountWithTransactions', () => {
       const imported = { ...withChequing, transactions: [inventedTransaction(0, accountId(1))] };
       expect(refusal(imported, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) })).toEqual({
-        code: FAILURE.hasTransactions,
+        code: FAILURE.accountHeld,
+        modules: [HOUSEHOLD_MODULE],
       });
     });
   });
@@ -470,7 +471,10 @@ describe('applyCommand', () => {
     it('stillGuardsAndCleansUpTheAccountsItHoldsRecordsOf', () => {
       const remove: Command = { kind: COMMAND_KIND.deleteAccount, id: accountId(1) };
       const imported = { ...off, transactions: [inventedTransaction(0, accountId(1))] };
-      expect(refusal(imported, remove)).toEqual({ code: FAILURE.hasTransactions });
+      expect(refusal(imported, remove)).toEqual({
+        code: FAILURE.accountHeld,
+        modules: [HOUSEHOLD_MODULE],
+      });
       expect(run(off, remove).householdAccounts).toEqual([]);
     });
   });

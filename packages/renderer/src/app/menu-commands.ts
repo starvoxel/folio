@@ -70,17 +70,14 @@ const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
   about: null,
 };
 
-// Commands that change nothing without a budget, so their entry and button are off until one opens.
-const NEEDS_OPEN_FILE: ReadonlySet<MenuCommand> = new Set(['importCsv']);
-
 /**
  * Tell whether a menu command can do anything now.
  * @param command - The command.
- * @param hasOpenFile - Whether a budget is open.
+ * @param canImport - Whether a budget is open whose household module is active.
  * @returns True when its feature is built and has what it needs.
  */
-export function isMenuCommandAvailable(command: MenuCommand, hasOpenFile: boolean): boolean {
-  return MENU_HANDLERS[command] !== null && (hasOpenFile || !NEEDS_OPEN_FILE.has(command));
+export function isMenuCommandAvailable(command: MenuCommand, canImport: boolean): boolean {
+  return MENU_HANDLERS[command] !== null && (canImport || command !== 'importCsv');
 }
 
 /**

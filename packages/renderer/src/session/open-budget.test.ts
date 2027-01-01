@@ -7,6 +7,7 @@
 // ------------------------------
 
 import { COMMAND_KIND, fixedClock, id, localDate, HOUSEHOLD_MODULE } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost, type FileRef } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
@@ -29,7 +30,8 @@ const addAccount = {
 async function openController(): Promise<DocumentController> {
   const host = createMockHost();
   const controller = createDocumentController(
-    createHostSession(host, fixedClock(localDate('2026-12-18'))),
+    createHostSession(host, SHIPPED_REGISTRY, fixedClock(localDate('2026-12-18'))),
+    SHIPPED_REGISTRY,
     [],
   );
   host.controls.queueSaveDialog(where);
@@ -41,7 +43,8 @@ describe('watchOpenBudget', () => {
   describe('noBudgetOpen', () => {
     it('returnsNull', () => {
       const controller = createDocumentController(
-        createHostSession(createMockHost(), fixedClock(localDate('2026-12-18'))),
+        createHostSession(createMockHost(), SHIPPED_REGISTRY, fixedClock(localDate('2026-12-18'))),
+        SHIPPED_REGISTRY,
         [],
       );
       expect(watchOpenBudget(controller).getSnapshot()).toBeNull();
@@ -52,7 +55,8 @@ describe('watchOpenBudget', () => {
     it('tellsTheListenerAndReturnsIt', async () => {
       const host = createMockHost();
       const controller = createDocumentController(
-        createHostSession(host, fixedClock(localDate('2026-12-18'))),
+        createHostSession(host, SHIPPED_REGISTRY, fixedClock(localDate('2026-12-18'))),
+        SHIPPED_REGISTRY,
         [],
       );
       const source = watchOpenBudget(controller);

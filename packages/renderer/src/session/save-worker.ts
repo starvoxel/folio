@@ -8,6 +8,8 @@
 
 /** The save worker's entry: encodes each model the page sends and posts the bytes back. */
 
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
+
 import {
   encodeAnswerer,
   inlineEncoder,
@@ -23,7 +25,7 @@ interface WorkerScope {
 }
 
 const scope = self as unknown as WorkerScope;
-const answerTo = encodeAnswerer(inlineEncoder(webDigest));
+const answerTo = encodeAnswerer(inlineEncoder(webDigest, SHIPPED_REGISTRY));
 
 /**
  * Take one message and post the reply, if it asks for one. The bytes move to the page instead of

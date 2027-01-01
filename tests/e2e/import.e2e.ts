@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { decodeFolio, TRANSFER_DECISION } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { nodeDigest } from '../support/build-folio-file.js';
@@ -154,7 +155,7 @@ test.describe('packagedAppImport', () => {
       await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
 
       const saved = await readFile(join(folder, 'Household.folio'));
-      const opened = await decodeFolio(saved, { digest: nodeDigest });
+      const opened = await decodeFolio(saved, { digest: nodeDigest, registry: SHIPPED_REGISTRY });
       expect(opened.ok && opened.value.model.transfers.map(({ kind }) => kind)).toEqual([
         TRANSFER_DECISION.confirmed,
       ]);
@@ -287,7 +288,7 @@ test.describe('packagedAppImport', () => {
       await expect(page.getByTestId('topbar-save-status')).toHaveText('Saved');
 
       const saved = await readFile(join(folder, 'Household.folio'));
-      const opened = await decodeFolio(saved, { digest: nodeDigest });
+      const opened = await decodeFolio(saved, { digest: nodeDigest, registry: SHIPPED_REGISTRY });
       expect(
         opened.ok &&
           opened.value.model.transactions.map(({ amount, pending }) => [amount, pending]),

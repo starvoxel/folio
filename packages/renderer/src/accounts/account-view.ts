@@ -34,7 +34,6 @@ import {
 } from '@folio/core';
 
 import type { AccountFact } from '../module-host/ui-module-host.js';
-import { UI_REGISTRY } from '../ui-startup.js';
 
 /** What a button on the detail view can do to an account. */
 export const ACCOUNT_ACTION = {
@@ -104,17 +103,19 @@ export type BalanceInputFailure =
  * @param model - The model.
  * @param account - One of its accounts.
  * @param activity - The account's activity.
+ * @param facts - What the active modules show of an account.
  * @returns The account with what the list and the detail view show about it.
  */
 function summarise(
   model: BudgetModel,
   account: Account,
   activity: AccountActivity,
+  facts: readonly AccountFact[],
 ): AccountSummary {
   return {
     account,
     detail: accountDetail(account, activity),
-    facts: UI_REGISTRY.accountFacts.map(({ valueOf, ...fact }) => ({
+    facts: facts.map(({ valueOf, ...fact }) => ({
       ...fact,
       value: valueOf(model, account.id),
     })),
@@ -124,11 +125,12 @@ function summarise(
 /**
  * Split the accounts into the main list and the archived list (S1.14), each in model order.
  * @param model - The model.
+ * @param facts - What the active modules show of an account.
  * @returns Both lists.
  */
-export function accountLists(model: BudgetModel): AccountLists {
+export function accountLists(model: BudgetModel, facts: readonly AccountFact[]): AccountLists {
   const summaries = model.accounts.map((account) =>
-    summarise(model, account, accountActivity(model, account.id)),
+    summarise(model, account, accountActivity(model, account.id), facts),
   );
   return {
     active: summaries.filter((summary) => !summary.detail.archived),
@@ -141,19 +143,21 @@ export function accountLists(model: BudgetModel): AccountLists {
  * Delete (S1.13); an archived one offers only Unarchive (S1.22).
  * @param model - The model.
  * @param accountId - The account.
+ * @param facts - What the active modules show of an account.
  * @param activity - The account's activity; read from the model when omitted.
  * @returns The view, or null when the model has no such account, as after a delete.
  */
 export function accountView(
   model: BudgetModel,
   accountId: Id<'Account'>,
+  facts: readonly AccountFact[],
   activity: AccountActivity = accountActivity(model, accountId),
 ): AccountView | null {
   const account = model.accounts.find((candidate) => candidate.id === accountId);
   if (account === undefined) {
     return null;
   }
-  const summary = summarise(model, account, activity);
+  const summary = summarise(model, account, activity, facts);
   const hasPosted = activity.transactions.length > 0;
   // The activity leaves pending ones out, but they stop a delete too.
   const hasTransactions = hasPosted || pendingTransactions(model, accountId).length > 0;

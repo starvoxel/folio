@@ -14,6 +14,7 @@ import { createHostFileStore, createMockHost, type FileRef } from '@folio/host-a
 import { copySetupFromFile, describeCopyFailure } from './copy-from-file.js';
 import { webDigest } from '../../session/web-digest.js';
 import { DECODE_FAILURE_CODE } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { COPY_FAILURE_KIND } from './copy-from-file.js';
 
 const source: FileRef = { path: '/data/Source.folio', name: 'Source.folio' };
@@ -29,11 +30,13 @@ function counter(): () => string {
 describe('copySetupFromFile', () => {
   describe('aValidFile', () => {
     it('givesItsCategoriesAndLocksNothing', async () => {
-      const bytes = await encodeFolio(createBudget('Source', fixedClock(localDate('2026-01-01'))), {
-        digest: webDigest,
-      });
+      const bytes = await encodeFolio(
+        createBudget('Source', fixedClock(localDate('2026-01-01')), SHIPPED_REGISTRY),
+        { registry: SHIPPED_REGISTRY, digest: webDigest },
+      );
       const host = createMockHost({ files: { [source.path]: bytes } });
       const copied = await copySetupFromFile(createHostFileStore(host), source, {
+        registry: SHIPPED_REGISTRY,
         digest: webDigest,
         ids: counter(),
       });
@@ -48,6 +51,7 @@ describe('copySetupFromFile', () => {
   describe('aMissingFile', () => {
     it('failsWithNotFound', async () => {
       const copied = await copySetupFromFile(createHostFileStore(createMockHost()), source, {
+        registry: SHIPPED_REGISTRY,
         digest: webDigest,
         ids: counter(),
       });
@@ -59,6 +63,7 @@ describe('copySetupFromFile', () => {
     it('failsWithInvalidFile', async () => {
       const host = createMockHost({ files: { [source.path]: new Uint8Array([1, 2, 3]) } });
       const copied = await copySetupFromFile(createHostFileStore(host), source, {
+        registry: SHIPPED_REGISTRY,
         digest: webDigest,
         ids: counter(),
       });

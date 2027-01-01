@@ -17,6 +17,7 @@ import {
   yearMonth,
   type BudgetModel,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import {
   createHostFileStore,
   createMockHost,
@@ -54,6 +55,7 @@ async function openDocument(
 ): Promise<BudgetDocument> {
   const file: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
   const session = createFileSession({
+    registry: SHIPPED_REGISTRY,
     store: createHostFileStore(createMockHost()),
     digest: webDigest,
     clock: fixedClock(localDate('2026-12-24')),

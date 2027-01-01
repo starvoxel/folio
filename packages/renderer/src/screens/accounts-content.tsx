@@ -20,7 +20,8 @@ import { testIds } from '../app/test-ids.js';
 import { accountLists, accountView, type AccountSummary } from '../accounts/account-view.js';
 import { accountTexts } from '../accounts/account-text.js';
 import { ACCOUNTS_TEXT, commandFailureText } from '../accounts/accounts-messages.js';
-import { UI_REGISTRY } from '../ui-startup.js';
+import { useActiveModules, useAllModules } from '../module-host/active-modules.js';
+import type { AccountFact } from '../module-host/ui-module-host.js';
 import { accountCommands, type DraftAccount } from '../setup/setup-draft.js';
 import {
   ActionButton,
@@ -46,14 +47,18 @@ export interface AccountsContentProps {
 }
 
 // The modules' other facts are left to the detail view: they are not needed day to day.
-const COLUMNS: readonly DataColumn[] = [
-  { key: 'name', title: ACCOUNTS_TEXT.columnName },
-  { key: 'type', title: ACCOUNTS_TEXT.columnType },
-  ...UI_REGISTRY.accountFacts
-    .filter((fact) => fact.section === null)
-    .map(({ key, title }) => ({ key, title })),
-  { key: 'dataThrough', title: ACCOUNTS_TEXT.columnDataThrough },
-];
+/**
+ * @param facts - What the active modules show of an account.
+ * @returns The list's columns.
+ */
+function columnsOf(facts: readonly AccountFact[]): readonly DataColumn[] {
+  return [
+    { key: 'name', title: ACCOUNTS_TEXT.columnName },
+    { key: 'type', title: ACCOUNTS_TEXT.columnType },
+    ...facts.filter((fact) => fact.section === null).map(({ key, title }) => ({ key, title })),
+    { key: 'dataThrough', title: ACCOUNTS_TEXT.columnDataThrough },
+  ];
+}
 
 /**
  * @param summary - One account.
@@ -76,13 +81,15 @@ function cellsOf(summary: AccountSummary): Readonly<Record<string, string>> {
  * @returns The content element.
  */
 export function AccountsContent(props: AccountsContentProps): ReactElement {
+  const modules = useActiveModules();
+  const { heldAccountTexts } = useAllModules();
   const [openId, setOpenId] = useState<Id<'Account'> | null>(null);
   const [lastOpened, setLastOpened] = useState<Id<'Account'> | null>(null);
   const [focusList, setFocusList] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addFailure, setAddFailure] = useState<string | null>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const view = openId === null ? null : accountView(props.model, openId);
+  const view = openId === null ? null : accountView(props.model, openId, modules.accountFacts);
 
   // After a delete the row that opened the account is gone, so the list's title takes focus.
   useEffect(() => {
@@ -112,12 +119,11 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
   }
 
   // The account and its starting balance are two commands; a refusal stops at the one refused.
-  const { enabledModules } = props.model.settings;
   const add = (account: DraftAccount): boolean => {
-    for (const command of accountCommands(account, UI_REGISTRY, enabledModules)) {
+    for (const command of accountCommands(account, modules)) {
       const refused = props.onCommand(command);
       if (refused !== null) {
-        setAddFailure(commandFailureText(refused));
+        setAddFailure(commandFailureText(refused, heldAccountTexts));
         return false;
       }
     }
@@ -127,7 +133,8 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
     return true;
   };
 
-  const lists = accountLists(props.model);
+  const columns = columnsOf(modules.accountFacts);
+  const lists = accountLists(props.model, modules.accountFacts);
   const toRow = (summary: AccountSummary): DataRow => ({
     id: summary.account.id,
     cells: cellsOf(summary),
@@ -148,7 +155,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
         ) : (
           <DataTable
             label={ACCOUNTS_TEXT.listLabel}
-            columns={COLUMNS}
+            columns={columns}
             rows={lists.active.map(toRow)}
             testId={testIds.accounts.list}
           />
@@ -172,7 +179,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
             <ErrorBanner message={addFailure} testId={testIds.accounts.addError} />
           )}
           <AccountForm
-            modules={enabledModules}
+            modules={modules}
             ids={props.ids}
             testIds={testIds.accounts.addForm}
             onSubmit={add}
@@ -195,7 +202,7 @@ export function AccountsContent(props: AccountsContentProps): ReactElement {
           >
             <DataTable
               label={ACCOUNTS_TEXT.archivedLabel}
-              columns={COLUMNS}
+              columns={columns}
               rows={lists.archived.map(toRow)}
               testId={testIds.accounts.archivedList}
             />

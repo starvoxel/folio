@@ -22,6 +22,7 @@ import {
   undecidedLines,
 } from '../../packages/core/src/modules/household/suggest-pairs.js';
 import type { Transaction } from '../../packages/core/src/modules/household/transaction.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 // Plan milestone 2's proposed bound for the search on a CI runner.
 const SEARCH_BUDGET_MS = 1_000;
@@ -61,7 +62,7 @@ describe('suggestPairs', () => {
   describe('aNewImportAgainstTenYearsOfTransactions', () => {
     it('finishesWithinItsBudgetAndPairsEveryNewRow', () => {
       const model: BudgetModel = {
-        ...createBudget('Household 2027', fixedClock(localDate('2027-01-01'))),
+        ...createBudget('Household 2027', fixedClock(localDate('2027-01-01')), SHIPPED_REGISTRY),
         transactions: Array.from({ length: EXISTING_ROWS + NEW_ROWS }, (_, index) => row(index)),
       };
       const started = performance.now();

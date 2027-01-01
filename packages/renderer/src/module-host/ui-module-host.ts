@@ -17,7 +17,7 @@ import type { Account, BudgetModel, Id } from '@folio/core';
 
 import type { ModulePageId } from '../app/pages.js';
 import type { AccountFormIds } from '../app/test-ids.js';
-import type { RefusalEvent } from '../session/budget-document.js';
+import type { BudgetDocument, RefusalEvent } from '../session/budget-document.js';
 import type { ModuleSettingsSection } from '../settings/settings-section.js';
 import type {
   AccountInput,
@@ -83,6 +83,9 @@ export interface AccountFact {
   readonly valueOf: (model: BudgetModel, accountId: Id<'Account'>) => string;
 }
 
+/** Starts something that runs beside the screens, such as a listener; returns what stops it. */
+export type ModuleStart = (document: BudgetDocument) => () => void;
+
 /** The places in the user interface a module can add itself to. */
 export interface UiModuleHost {
   /** A screen of the setup dialog, shown while the module is on. */
@@ -99,6 +102,10 @@ export interface UiModuleHost {
   readonly addPage: (page: ModulePageId, component: ComponentType) => void;
   /** A section of the Settings page, shown while the module is on in the open budget. */
   readonly addSettingsSection: (section: ModuleSettingsSection) => void;
+  /** Runs while the module is active in the open budget, and is stopped when it no longer is. */
+  readonly whenActive: (start: ModuleStart) => void;
+  /** Why an account the module holds records of cannot be deleted, in words. */
+  readonly explainHeldAccount: (text: string) => void;
   /** What the module logs when a command on the open budget is refused. */
   readonly logRefusals: (eventOf: RefusalEvent) => void;
 }
@@ -114,6 +121,7 @@ export interface UiModule {
 /** A dialog of a module, with a key of its own. */
 export interface ModuleDialog {
   readonly key: string;
+  readonly module: string;
   readonly component: ComponentType;
 }
 
@@ -123,9 +131,16 @@ export interface UiRegistry extends SetupModules {
   readonly offered: readonly { readonly name: string; readonly label: string }[];
   readonly steps: readonly (ModuleSetupScreen & { readonly module: string })[];
   readonly accounts: readonly ModuleAccountForm[];
-  readonly accountFacts: readonly AccountFact[];
+  readonly accountFacts: readonly (AccountFact & { readonly module: string })[];
   readonly accountCards: readonly ModuleAccountCard[];
   readonly dialogs: readonly ModuleDialog[];
+  readonly starts: readonly {
+    readonly key: string;
+    readonly module: string;
+    readonly start: ModuleStart;
+  }[];
+  /** Why a module holds an account, by the module's name. */
+  readonly heldAccountTexts: ReadonlyMap<string, string>;
   readonly refusalEvents: readonly RefusalEvent[];
   readonly pages: ReadonlyMap<ModulePageId, ComponentType>;
   readonly settingsSections: readonly (ModuleSettingsSection & { readonly module: string })[];
@@ -140,11 +155,13 @@ export interface UiRegistry extends SetupModules {
 export function startUiModules(modules: readonly UiModule[]): UiRegistry {
   const steps: UiRegistry['steps'][number][] = [];
   const accounts: ModuleAccountForm[] = [];
-  const accountFacts: AccountFact[] = [];
+  const accountFacts: UiRegistry['accountFacts'][number][] = [];
   const accountCards: ModuleAccountCard[] = [];
   const dialogs: ModuleDialog[] = [];
   const pages = new Map<ModulePageId, ComponentType>();
   const refusalEvents: RefusalEvent[] = [];
+  const starts: UiRegistry['starts'][number][] = [];
+  const heldAccountTexts = new Map<string, string>();
   const settingsSections: UiRegistry['settingsSections'][number][] = [];
   for (const { name, register } of modules) {
     register({
@@ -158,7 +175,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
         accounts.push({ ...settings, module: name });
       },
       addAccountFact: (fact) => {
-        accountFacts.push(fact);
+        accountFacts.push({ ...fact, module: name });
       },
       addAccountCard: (component) => {
         accountCards.push({
@@ -168,7 +185,7 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
         });
       },
       addDialog: (component) => {
-        dialogs.push({ key: `${name}-${String(dialogs.length)}`, component });
+        dialogs.push({ key: `${name}-${String(dialogs.length)}`, module: name, component });
       },
       addSettingsSection: (section) => {
         if (settingsSections.some(({ module, id }) => module === name && id === section.id)) {
@@ -181,6 +198,12 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
           throw new RangeError(`Page ${page} is registered twice`);
         }
         pages.set(page, component);
+      },
+      whenActive: (start) => {
+        starts.push({ key: `${name}-${String(starts.length)}`, module: name, start });
+      },
+      explainHeldAccount: (text) => {
+        heldAccountTexts.set(name, text);
       },
       logRefusals: (eventOf) => {
         refusalEvents.push(eventOf);
@@ -195,8 +218,33 @@ export function startUiModules(modules: readonly UiModule[]): UiRegistry {
     accountFacts,
     accountCards,
     dialogs,
+    starts,
+    heldAccountTexts,
     settingsSections,
     refusalEvents,
     pages,
+  };
+}
+
+/**
+ * Keep what some modules add. Pages and refusal logs stay whole: a page says itself what its module
+ * needs, and only a module's own commands are logged by it.
+ * @param registry - What the modules add.
+ * @param names - The modules to keep.
+ * @returns What those modules add.
+ */
+export function onlyModules(registry: UiRegistry, names: readonly string[]): UiRegistry {
+  const keep = <T extends { readonly module: string }>(added: readonly T[]): readonly T[] =>
+    added.filter(({ module }) => names.includes(module));
+  return {
+    ...registry,
+    names: registry.names.filter((name) => names.includes(name)),
+    steps: keep(registry.steps),
+    accounts: keep(registry.accounts),
+    accountFacts: keep(registry.accountFacts),
+    accountCards: keep(registry.accountCards),
+    dialogs: keep(registry.dialogs),
+    starts: keep(registry.starts),
+    settingsSections: keep(registry.settingsSections),
   };
 }

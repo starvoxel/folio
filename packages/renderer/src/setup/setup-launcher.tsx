@@ -16,7 +16,7 @@ import type { ReactElement } from 'react';
 import { useAppServices } from '../app/app-services.js';
 import { showOpenFile, updateSetup, type StateMove } from '../app/app-state.js';
 import { useAppState } from '../app/use-app-state.js';
-import { UI_REGISTRY } from '../ui-startup.js';
+import { useAllModules } from '../module-host/active-modules.js';
 import { SetupDialog } from './setup-dialog.js';
 import { draftToCommands, type SetupDraft } from './setup-draft.js';
 import {
@@ -36,6 +36,7 @@ import { SETUP_TEXT } from './setup-messages.js';
 export function SetupLauncher(): ReactElement | null {
   const { store, ids, documents } = useAppServices();
   const { setup, month } = useAppState(store);
+  const modules = useAllModules();
 
   if (setup.kind === SETUP_FLOW_KIND.closed) {
     return null;
@@ -57,7 +58,7 @@ export function SetupLauncher(): ReactElement | null {
         : await documents.createBudget(
             draft.name.trim(),
             draft.modules,
-            draftToCommands(draft, UI_REGISTRY),
+            draftToCommands(draft, modules),
           );
       store.setState((state) => {
         const opened = made.ok ? showOpenFile(state, made.value.fileName) : state;

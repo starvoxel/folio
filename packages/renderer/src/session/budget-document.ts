@@ -12,6 +12,7 @@
  */
 
 import {
+  activeModules,
   applyCommand,
   COMMAND_KIND,
   createStore,
@@ -82,6 +83,8 @@ export interface BudgetDocument {
   readonly store: Store<BudgetDocumentState>;
   /** The months a command must not change, which an import lists and skips (I1.11). */
   lockedMonths(): readonly YearMonth[];
+  /** The names of the modules active in this budget now. */
+  activeModules(): readonly string[];
   /** Log something a module did with this budget, as a closed event. */
   report(event: FileEvent): void;
   /** Run a command. A refused command changes nothing. */
@@ -114,6 +117,16 @@ export function createBudgetDocument(
     saving: false,
     saveFailure: null,
   });
+  const commandContext = (): CommandContext => ({
+    ...context(),
+    carriedModules: opened.carriedModules,
+  });
+  const logSwitch = (command: Command): void => {
+    if (command.kind === COMMAND_KIND.enableModule || command.kind === COMMAND_KIND.disableModule) {
+      const on = command.kind === COMMAND_KIND.enableModule;
+      session.report({ kind: FILE_EVENT_KIND.moduleSwitched, module: command.module, on });
+    }
+  };
   const logRefusal = (command: Command, failure: CommandFailure): void => {
     if (failure.code === FAILURE.moduleNotActive || failure.code === FAILURE.moduleCarried) {
       const { module } = failure;
@@ -136,16 +149,16 @@ export function createBudgetDocument(
   return {
     store,
     lockedMonths: () => context().lockedMonths,
+    activeModules: () =>
+      activeModules(store.getState().model, commandContext()).map(({ name }) => name),
     report: (event) => {
       session.report(event);
     },
     dispatch: (command) => {
-      const result = applyCommand(store.getState().model, command, {
-        ...context(),
-        carriedModules: opened.carriedModules,
-      });
+      const result = applyCommand(store.getState().model, command, commandContext());
       if (result.ok) {
         store.setState((state) => ({ ...state, model: result.value.model, dirty: true }));
+        logSwitch(command);
       } else {
         logRefusal(command, result.error);
       }

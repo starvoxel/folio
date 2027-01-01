@@ -18,6 +18,7 @@ import { money, moneyToDecimalString } from '../../packages/core/src/domain/mone
 import type { Transaction } from '../../packages/core/src/modules/household/transaction.js';
 import { inventedTransaction } from './invented-transactions.js';
 import { run } from './run-command.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 /** The accounts of the transfer budget. */
 export const TRANSFER_ACCOUNT = {
@@ -64,7 +65,7 @@ export function transferBudget(): BudgetModel {
   const withAccounts = Object.values(TRANSFER_ACCOUNT).reduce(
     (model, account) =>
       run(model, { kind: COMMAND_KIND.addAccount, ...account, type: 'savings', household: {} }),
-    createBudget('Household 2027', fixedClock(localDate('2026-11-30'))),
+    createBudget('Household 2027', fixedClock(localDate('2026-11-30')), SHIPPED_REGISTRY),
   );
   return { ...withAccounts, transactions: Object.values(TRANSFER_TRANSACTION) };
 }

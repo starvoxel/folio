@@ -157,6 +157,17 @@ describe('packageImports', () => {
     });
   });
 
+  describe('fileOtherThanTheAppEntryImportingAStartupList', () => {
+    it('failsTheArchitectureCheck', async () => {
+      const violations = (await fixtureViolations()).filter((violation) =>
+        violation.startsWith('only-the-app-entry'),
+      );
+      expect(violations).toEqual([
+        'only-the-app-entry-imports-a-startup-list: packages/core/src/file/imports-startup.ts',
+      ]);
+    });
+  });
+
   describe('moduleImportingAnotherModulesInternals', () => {
     it('failsTheArchitectureCheckExceptForItsOwnOrPublishedFiles', async () => {
       const violations = (await fixtureViolations()).filter((violation) =>

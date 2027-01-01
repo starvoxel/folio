@@ -33,7 +33,7 @@ import { SETUP_EXIT, type SetupExit } from './setup-flow.js';
 import { SETUP_TEXT, STEP_TITLE } from './setup-messages.js';
 import { AccountsStep } from './steps/accounts-step.js';
 import { BasicsStep } from './steps/basics-step.js';
-import { UI_REGISTRY } from '../ui-startup.js';
+import { useAllModules } from '../module-host/active-modules.js';
 
 /** Properties of `SetupDialog`. */
 export interface SetupDialogProps {
@@ -59,10 +59,11 @@ export interface SetupDialogProps {
  * @returns The dialog element.
  */
 export function SetupDialog(props: SetupDialogProps): ReactElement {
-  const [draft, setDraft] = useState(() => initialDraft(props.month, UI_REGISTRY));
-  const steps = stepsOf(draft, UI_REGISTRY);
+  const modules = useAllModules();
+  const [draft, setDraft] = useState(() => initialDraft(props.month, modules));
+  const steps = stepsOf(draft, modules);
   const own = ownStepOf(draft);
-  const added = UI_REGISTRY.steps.find((step) => step.id === draft.step);
+  const added = modules.steps.find((step) => step.id === draft.step);
   const AddedScreen = added?.component;
   const position = steps.indexOf(draft.step);
   const last = position === steps.length - 1;
@@ -81,15 +82,15 @@ export function SetupDialog(props: SetupDialogProps): ReactElement {
         first
           ? null
           : () => {
-              setDraft((before) => goBack(before, UI_REGISTRY));
+              setDraft((before) => goBack(before, modules));
             }
       }
-      nextDisabled={!isStepReady(draft, UI_REGISTRY)}
+      nextDisabled={!isStepReady(draft, modules)}
       onNext={() => {
         if (last) {
           props.onDone(finishCurrent(draft), SETUP_EXIT.finish);
         } else {
-          setDraft((before) => goNext(before, UI_REGISTRY));
+          setDraft((before) => goNext(before, modules));
         }
       }}
       onClose={() => {

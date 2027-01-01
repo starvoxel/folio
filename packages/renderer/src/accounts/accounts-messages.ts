@@ -70,20 +70,32 @@ export const BALANCE_FAILURE_TEXT: Readonly<Record<BalanceInputFailure, string>>
   [BALANCE_INPUT_FAILURE.invalid]: 'Enter the balance as a number, such as 1250.50.',
 };
 
+const ACCOUNT_IS_USED =
+  'Another part of this budget still uses this account, so it can only be archived.';
+
 const COMMAND_FAILURE_TEXT: Readonly<Partial<Record<CommandFailure['code'], string>>> = {
   [FAILURE.monthLocked]: 'A closed month would change. Reopen it first.',
-  [FAILURE.hasTransactions]: 'This account has transactions, so it can only be archived.',
-  [FAILURE.referencedByModule]:
-    'Another part of this budget still uses this account, so it can only be archived.',
+  [FAILURE.accountHeld]: ACCOUNT_IS_USED,
+  [FAILURE.referencedByModule]: ACCOUNT_IS_USED,
 };
 
 /**
  * Say why a change to an account was refused.
  * @param failure - The refusal.
+ * @param heldAccountTexts - Why each module holds an account, in its own words.
  * @returns A message that names no account or amount.
  */
-export function commandFailureText(failure: CommandFailure): string {
+export function commandFailureText(
+  failure: CommandFailure,
+  heldAccountTexts: ReadonlyMap<string, string>,
+): string {
+  const own =
+    failure.code === FAILURE.accountHeld
+      ? failure.modules.flatMap((module) => heldAccountTexts.get(module) ?? [])[0]
+      : undefined;
   return (
-    COMMAND_FAILURE_TEXT[failure.code] ?? 'That change could not be made. Nothing was changed.'
+    own ??
+    COMMAND_FAILURE_TEXT[failure.code] ??
+    'That change could not be made. Nothing was changed.'
   );
 }

@@ -11,22 +11,21 @@
 import { applyChangeSet } from '../commands/change-set.js';
 import type { Clock } from '../domain/clock.js';
 import { definitionOf, moduleFields, type ModuleRegistry } from '../file/module-registry.js';
-import { SHIPPED_REGISTRY } from '../startup.js';
 import type { BudgetModel } from './model.js';
 
 /**
  * Make the model a new file starts with: no accounts, and what each module needs when it is on.
  * @param name - The budget name.
  * @param clock - Supplies the creation date.
+ * @param registry - The registered modules.
  * @param enabledModules - The modules to switch on; every registered one unless the caller says.
- * @param registry - The registered modules; the shipped ones unless a test passes its own.
  * @returns The new model.
  */
 export function createBudget(
   name: string,
   clock: Clock,
+  registry: ModuleRegistry,
   enabledModules?: readonly string[],
-  registry: ModuleRegistry = SHIPPED_REGISTRY,
 ): BudgetModel {
   const enabled = enabledModules ?? registry.definitions.map((definition) => definition.name);
   const bare: BudgetModel = {

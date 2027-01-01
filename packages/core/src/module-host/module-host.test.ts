@@ -32,13 +32,13 @@ describe('startModules', () => {
   describe('aModuleThatRegistersItself', () => {
     it('isFoundEverywhereItAddedItselfWithNothingElseChanged', () => {
       const registry = startModules([networthModule, fixtureModule]);
-      const model = createBudget('Home', clock, undefined, registry);
+      const model = createBudget('Home', clock, registry, undefined);
       expect(model.settings.enabledModules).toEqual(['networth', 'garden']);
       expect(partsOf(registry).map((spec) => spec.fileName)).toContain('garden/garden-plots.json');
-      expect(closeItemsFor(registry, ['garden'], yearMonth('2026-12'), model)).toEqual([
+      expect(closeItemsFor(registry.definitions, yearMonth('2026-12'), model)).toEqual([
         { code: 'waterPlots' },
       ]);
-      expect(publishedFunction(registry, ['garden'], 'garden', 'plotCount')).toBeTypeOf('function');
+      expect(publishedFunction(registry.definitions, 'garden', 'plotCount')).toBeTypeOf('function');
     });
   });
 
@@ -98,7 +98,7 @@ describe('startModules', () => {
   describe('aChangeNoRegisteredModuleKnows', () => {
     it('throwsNamingOnlyItsKind', () => {
       const registry = startModules([networthModule]);
-      const model = createBudget('Home', clock, undefined, registry);
+      const model = createBudget('Home', clock, registry, undefined);
       const changeSet: ChangeSet = {
         parts: [
           { kind: HOUSEHOLD_CHANGE.category, scope: GLOBAL_SCOPE, before: null, after: null },

@@ -6,7 +6,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./startup": "./src/startup.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json"

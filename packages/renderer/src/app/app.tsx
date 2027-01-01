@@ -20,6 +20,9 @@ import { applySettings, chooseMonth, navigateTo } from './app-state.js';
 import { fileStatus } from './file-status.js';
 import { useAppServices } from './app-services.js';
 import { LayoutProvider, useLayout } from './layout-context.js';
+import { useActiveModules } from '../module-host/active-modules.js';
+import type { UiRegistry } from '../module-host/ui-module-host.js';
+import { OpenBudgetModules } from './open-budget-modules.js';
 import {
   handleMenuCommand,
   isMenuCommandAvailable,
@@ -33,8 +36,7 @@ import { ClosePrompt, SaveNotice } from './save-and-close.js';
 import { useAppState } from './use-app-state.js';
 import { useOpenBudget } from './use-open-budget.js';
 import { saveStatusOf } from '../session/budget-document.js';
-import { currentMonth, readMachineSettings, parseYearMonth } from '@folio/core';
-import { UI_REGISTRY } from '../ui-startup.js';
+import { currentMonth, HOUSEHOLD_MODULE, readMachineSettings, parseYearMonth } from '@folio/core';
 import { SetupLauncher } from '../setup/setup-launcher.js';
 import { PageRouter } from '../screens/page-router.js';
 import type { MenuCommand } from '@folio/host-api';
@@ -57,12 +59,16 @@ const TOP_BAR_COMMANDS = [
 /**
  * The whole app: measures the area it has so a layout can be chosen for it (AD-21), then draws the
  * app inside that.
+ * @param props - What the modules add.
+ * @param props.modules - The user interface of every module the app has.
  * @returns The app element.
  */
-export function App(): ReactElement {
+export function App(props: { readonly modules: UiRegistry }): ReactElement {
   return (
     <LayoutProvider>
-      <AppView />
+      <OpenBudgetModules registry={props.modules}>
+        <AppView />
+      </OpenBudgetModules>
     </LayoutProvider>
   );
 }
@@ -76,6 +82,8 @@ function AppView(): ReactElement {
   const { host, store, cspNonce, clock, documents } = useAppServices();
   const state = useAppState(store);
   const open = useOpenBudget();
+  const { dialogs, names } = useActiveModules();
+  const canImport = open !== null && names.includes(HOUSEHOLD_MODULE);
   const { resolved, interaction } = useLayout();
   const actions = useMemo<MenuActions>(
     () => ({
@@ -109,9 +117,11 @@ function AppView(): ReactElement {
   useEffect(
     () =>
       host.onMenuCommand((command) => {
-        handleMenuCommand(store, command, actions);
+        if (isMenuCommandAvailable(command, canImport)) {
+          handleMenuCommand(store, command, actions);
+        }
       }),
-    [host, store, actions],
+    [host, store, actions, canImport],
   );
 
   useEffect(() => {
@@ -172,7 +182,7 @@ function AppView(): ReactElement {
             id: entry.command,
             label: entry.label,
             testId: testIds.topBar.menuItem(entry.command),
-            disabled: !isMenuCommandAvailable(entry.command, open !== null),
+            disabled: !isMenuCommandAvailable(entry.command, canImport),
             onSelect: () => {
               handleMenuCommand(store, entry.command, actions);
             },
@@ -182,7 +192,7 @@ function AppView(): ReactElement {
             label: command.label,
             icon: command.icon,
             testId: testIds.topBar[command.id],
-            disabled: !isMenuCommandAvailable(command.command, open !== null),
+            disabled: !isMenuCommandAvailable(command.command, canImport),
             onClick: () => {
               handleMenuCommand(store, command.command, actions);
             },
@@ -201,7 +211,7 @@ function AppView(): ReactElement {
       >
         <PageRouter page={state.page} />
         <SetupLauncher />
-        {UI_REGISTRY.dialogs.map((dialog) => (
+        {dialogs.map((dialog) => (
           <dialog.component key={dialog.key} />
         ))}
         <ClosePrompt />

@@ -35,6 +35,7 @@ import {
   type Transaction,
 } from '../../packages/core/src/modules/household/transaction.js';
 import { inventedTransaction } from './invented-transactions.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 const account = (n: number): Id<'Account'> =>
   id<'Account'>(`ac000000-0000-4000-8000-${String(n).padStart(12, '0')}`);
@@ -257,7 +258,7 @@ export const ALL_ANSWERS: readonly Treatment[] = ORDERED.flatMap((entry) =>
   entry.lines.map((line) => line.answer),
 );
 
-const start = createBudget('Household 2027', fixedClock(localDate('2026-11-01')));
+const start = createBudget('Household 2027', fixedClock(localDate('2026-11-01')), SHIPPED_REGISTRY);
 
 /** The household as a model, every transaction in November 2026. */
 export const CLASSIFIED_HOUSEHOLD: BudgetModel = {

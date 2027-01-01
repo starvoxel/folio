@@ -39,7 +39,7 @@ import { SHIPPED_REGISTRY } from '../../startup.js';
 const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const noContext = contextWith();
-const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')));
+const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')), SHIPPED_REGISTRY);
 
 const { food, groceries, dining, travel } = CATEGORY;
 

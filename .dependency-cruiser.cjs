@@ -96,6 +96,24 @@ module.exports = {
       to: { path: [MODULES, UI_MODULES] },
     },
     {
+      name: 'only-the-app-entry-imports-a-startup-list',
+      comment:
+        'AD-2: the lists of modules are read where the app and its save worker start, and passed on.',
+      severity: 'error',
+      from: {
+        path: [CORE, RENDERER],
+        pathNot: [
+          UNIT_TEST_FILES,
+          '(^|/)packages/core/src/index\\.ts$',
+          // Only tests use it.
+          '(^|/)packages/core/src/file/fixture-module\\.ts$',
+          '(^|/)packages/renderer/src/app/mount-app\\.tsx$',
+          '(^|/)packages/renderer/src/session/save-worker\\.ts$',
+        ],
+      },
+      to: { path: '(^|/)packages/(core/src/startup|renderer/src/ui-startup)\\.ts$' },
+    },
+    {
       name: 'module-imports-only-published-files-of-others',
       comment:
         'AD-3: a module reads another only through its published file, so its internals can change freely.',

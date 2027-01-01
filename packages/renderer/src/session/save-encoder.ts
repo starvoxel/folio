@@ -17,6 +17,7 @@ import {
   type CarriedModules,
   type CarriedParts,
   type Digest,
+  type ModuleRegistry,
   type Transaction,
 } from '@folio/core';
 
@@ -75,10 +76,11 @@ export const WORKER_REPLY_LIMIT_MS = 60_000;
 /**
  * Encode on the page's own thread: for hosts without workers, and inside the worker itself.
  * @param digest - The digest the file's checksums use.
+ * @param registry - The modules the app registers.
  * @returns The encoder.
  */
-export function inlineEncoder(digest: Digest): SaveEncoder {
-  return (model, encoding) => encodeFolio(model, { digest, ...encoding });
+export function inlineEncoder(digest: Digest, registry: ModuleRegistry): SaveEncoder {
+  return (model, encoding) => encodeFolio(model, { digest, registry, ...encoding });
 }
 
 /**

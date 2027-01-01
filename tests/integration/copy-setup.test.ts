@@ -27,7 +27,6 @@ import {
   localDate,
   type BudgetModel,
   type Command,
-  SHIPPED_REGISTRY,
 } from '@folio/core';
 import type { FileStore } from '@folio/host-api';
 import { describedAs } from '#tests/support/invented-rules.js';
@@ -39,6 +38,7 @@ import type { Logger } from '../../apps/desktop/src/main/logger.js';
 import { nodeFsOps } from '../../apps/desktop/src/main/node-fs-ops.js';
 import { createPathGrants } from '../../apps/desktop/src/main/path-grants.js';
 import { DECODE_FAILURE_CODE } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { COPY_FAILURE_KIND } from '../../packages/renderer/src/modules/household/copy-from-file.js';
 
 const quiet: Logger = {
@@ -110,7 +110,7 @@ afterEach(async () => {
 describe('copySetupFromFile', () => {
   describe('twoRealFiles', () => {
     it('copiesOnlyTheCategoriesAndRulesIntoTheNewBudget', async () => {
-      let source = createBudget('Source', clock);
+      let source = createBudget('Source', clock, SHIPPED_REGISTRY);
       source = run(source, {
         kind: CATEGORY_COMMAND.applyTemplate,
         categories: instantiateTemplate('detailed', ids()),
@@ -135,17 +135,20 @@ describe('copySetupFromFile', () => {
         ],
       };
       const path = join(root, 'Source.folio');
-      await writeFile(path, await encodeFolio(source, { digest: webDigest }));
+      await writeFile(
+        path,
+        await encodeFolio(source, { registry: SHIPPED_REGISTRY, digest: webDigest }),
+      );
 
       const copied = await copySetupFromFile(
         storeFor(path),
         { path, name: 'Source.folio' },
-        { digest: webDigest, ids: ids() },
+        { registry: SHIPPED_REGISTRY, digest: webDigest, ids: ids() },
       );
       expect(copied.ok).toBe(true);
       const target = copied.ok
-        ? copyCommands(copied.value).reduce(run, createBudget('Target', clock))
-        : createBudget('Target', clock);
+        ? copyCommands(copied.value).reduce(run, createBudget('Target', clock, SHIPPED_REGISTRY))
+        : createBudget('Target', clock, SHIPPED_REGISTRY);
       expect(target.categories.map((category) => category.name)).toEqual(
         source.categories.map((category) => category.name),
       );
@@ -163,7 +166,7 @@ describe('copySetupFromFile', () => {
       const failed = await copySetupFromFile(
         storeFor(path),
         { path, name: 'Broken.folio' },
-        { digest: webDigest, ids: ids() },
+        { registry: SHIPPED_REGISTRY, digest: webDigest, ids: ids() },
       );
       expect(failed).toEqual({
         ok: false,

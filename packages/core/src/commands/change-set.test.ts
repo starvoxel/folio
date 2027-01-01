@@ -27,7 +27,7 @@ import { HOUSEHOLD_CHANGE } from '../modules/household/changes.js';
 const ACCOUNT = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const JANUARY = yearMonth('2027-01');
 const FEBRUARY = yearMonth('2027-02');
-const empty = createBudget('Household 2027', fixedClock(localDate('2027-01-01')));
+const empty = createBudget('Household 2027', fixedClock(localDate('2027-01-01')), SHIPPED_REGISTRY);
 const inJanuary = inventedTransaction(0, ACCOUNT, localDate('2027-01-20'));
 const inFebruary = inventedTransaction(1, ACCOUNT, localDate('2027-02-03'));
 

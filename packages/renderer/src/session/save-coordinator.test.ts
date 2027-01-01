@@ -7,6 +7,7 @@
 // ------------------------------
 
 import { createBudget, createStore, err, fixedClock, localDate, ok } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { SAVE_TRIGGER, type SaveTrigger } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
@@ -16,7 +17,7 @@ import { createSaveCoordinator, type SaveCoordinator } from './save-coordinator.
 import { minutesToMs } from './save-timing.js';
 
 const FIVE_MINUTES = minutesToMs(5);
-const model = createBudget('Household', fixedClock(localDate('2026-12-19')));
+const model = createBudget('Household', fixedClock(localDate('2026-12-19')), SHIPPED_REGISTRY);
 
 /** Stands in for what the coordinator never calls. */
 function notUsed(): never {
@@ -50,6 +51,7 @@ function setup(timing = { autosaveMs: FIVE_MINUTES, minGapMs: FIVE_MINUTES }) {
   const document: BudgetDocument = {
     store,
     lockedMonths: () => [],
+    activeModules: () => [],
     report: notUsed,
     dispatch: notUsed,
     save: (trigger) => {

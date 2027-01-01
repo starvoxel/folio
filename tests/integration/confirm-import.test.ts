@@ -67,7 +67,7 @@ const context: CommandContext = {
 };
 const withAccount = unwrapResult(
   applyCommand(
-    createBudget('Household 2027', clock),
+    createBudget('Household 2027', clock, SHIPPED_REGISTRY),
     {
       kind: COMMAND_KIND.addAccount,
       id: ACCOUNT_ID,
@@ -162,10 +162,17 @@ async function saveAndOpen(
   const path = join(root, 'Household 2027.folio');
   await writeFile(
     path,
-    await encodeFolio(model, { digest: testDigest, carried: { 'shared/audit': audit } }),
+    await encodeFolio(model, {
+      registry: SHIPPED_REGISTRY,
+      digest: testDigest,
+      carried: { 'shared/audit': audit },
+    }),
   );
   const written = new Uint8Array(await readFile(path));
-  return { written, opened: await decodeFolio(written, { digest: testDigest }) };
+  return {
+    written,
+    opened: await decodeFolio(written, { registry: SHIPPED_REGISTRY, digest: testDigest }),
+  };
 }
 
 describe('confirmImport', () => {
@@ -182,6 +189,7 @@ describe('confirmImport', () => {
       const { written, opened } = await saveAndOpen(outcome.model, [audit]);
       const reopened = unwrapResult(opened);
       const again = await encodeFolio(reopened.model, {
+        registry: SHIPPED_REGISTRY,
         digest: testDigest,
         carried: reopened.carried,
       });

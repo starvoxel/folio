@@ -8,6 +8,9 @@
 
 /** The public entry point of `core`: everything other packages may import from it. */
 
+// Brings in the types each module adds to the core's own; it names no value, so nothing starts.
+import type {} from './startup.js';
+
 export { FolioError, type FolioErrorOptions } from './support/folio-error.js';
 export { type Brand } from './support/brand.js';
 export {
@@ -118,6 +121,7 @@ export {
 } from './commands/command.js';
 export { FAILURE } from './commands/failure.js';
 export { applyCommand, type CommandOutcome } from './commands/apply-command.js';
+export { activeModules } from './commands/module-state.js';
 export { checkLocks, type MonthLockedFailure } from './commands/lock-guard.js';
 export { decodeFolio, encodeFolio } from './file/codec.js';
 export type {
@@ -163,6 +167,5 @@ export { type PartKind, type PartSpec } from './file/parts.js';
 export { createBudget } from './budget/create-budget.js';
 export type { ModuleAccountInput } from './module-host/module-types.js';
 export { startModules, type CoreModule, type ModuleHost } from './module-host/module-host.js';
-export { PART_REGISTRY, SHIPPED_REGISTRY } from './startup.js';
 export * from './modules/household/exports.js';
 export * from './modules/networth/exports.js';

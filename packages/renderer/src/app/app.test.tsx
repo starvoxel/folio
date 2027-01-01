@@ -8,10 +8,12 @@
 
 // @vitest-environment jsdom
 import { COMMAND_KIND, decodeFolio, fixedClock, id, localDate, type IdSource } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost, type FileRef, type HostApi, type MockHost } from '@folio/host-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { UI_REGISTRY } from '../ui-startup.js';
 import { App } from './app.js';
 import { AppServicesProvider } from './app-services.js';
 import { createAppStore, type AppStore } from './app-state.js';
@@ -89,7 +91,11 @@ async function renderApp(
         : host.writeFileAtomic(file, bytes, expected),
   };
   const store = createAppStore(fixedClock(localDate('2026-11-13')));
-  const documents = createDocumentController(createHostSession(services), []);
+  const documents = createDocumentController(
+    createHostSession(services, SHIPPED_REGISTRY),
+    SHIPPED_REGISTRY,
+    [],
+  );
   render(
     <AppServicesProvider
       services={{
@@ -103,7 +109,7 @@ async function renderApp(
         documents,
       }}
     >
-      <App />
+      <App modules={UI_REGISTRY} />
     </AppServicesProvider>,
   );
   await waitFor(() => {
@@ -336,9 +342,7 @@ describe('App', () => {
       });
       const decoded = await decodeFolio(
         host.controls.fileBytes('/data/Fresh.folio') ?? new Uint8Array(),
-        {
-          digest: webDigest,
-        },
+        { registry: SHIPPED_REGISTRY, digest: webDigest },
       );
       expect(decoded.ok && decoded.value.model.accounts.map((account) => account.name)).toEqual([
         'Everyday',
@@ -357,11 +361,25 @@ describe('App', () => {
       });
       const decoded = await decodeFolio(
         host.controls.fileBytes('/data/Fresh.folio') ?? new Uint8Array(),
-        {
-          digest: webDigest,
-        },
+        { registry: SHIPPED_REGISTRY, digest: webDigest },
       );
       expect(decoded.ok && decoded.value.model.settings.enabledModules).toEqual(['networth']);
+    });
+
+    it('offersNoImportAndIgnoresTheMenuCommandWithoutHousehold', async () => {
+      const { host, store } = await renderApp();
+      host.controls.queueSaveDialog({ path: '/data/Fresh.folio', name: 'Fresh.folio' });
+      host.controls.emitMenuCommand('new');
+      fireEvent.click(await screen.findByTestId('setup-module-household'));
+      fireEvent.click(screen.getByTestId('dialog-setup-close'));
+      await waitFor(() => {
+        expect(store.getState().fileName).toBe('Fresh.folio');
+      });
+      expect(screen.getByTestId('topbar-import-csv')).toHaveProperty('disabled', true);
+      act(() => {
+        host.controls.emitMenuCommand('importCsv');
+      });
+      expect(store.getState().importRequest).toBeNull();
     });
 
     it('tellsThePersonWhenTheFileCannotBeWrittenAndStaysOpen', async () => {
@@ -500,9 +518,7 @@ describe('SettingsPage', () => {
       });
       const decoded = await decodeFolio(
         rendered.host.controls.fileBytes(FRESH.path) ?? new Uint8Array(),
-        {
-          digest: webDigest,
-        },
+        { registry: SHIPPED_REGISTRY, digest: webDigest },
       );
       expect(decoded.ok && decoded.value.model.accounts).toHaveLength(2);
     });

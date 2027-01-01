@@ -14,6 +14,7 @@ import {
   TRANSACTION_COMMAND,
   type BudgetModel,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import {
   createMockHost,
   FILE_EVENT_KIND,
@@ -62,7 +63,11 @@ interface Shown {
  */
 async function showCard(isArchived = false): Promise<Shown> {
   const host = createMockHost();
-  const documents = createDocumentController(createHostSession(host), []);
+  const documents = createDocumentController(
+    createHostSession(host, SHIPPED_REGISTRY),
+    SHIPPED_REGISTRY,
+    [],
+  );
   host.controls.queueSaveDialog(BUDGET_FILE);
   await documents.createBudget('Household 2027', [HOUSEHOLD_MODULE], IMPORT_ACCOUNT_COMMANDS);
   documents.current?.dispatch({

@@ -21,6 +21,7 @@ import {
   type Id,
   HOUSEHOLD_MODULE,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import {
   createMockHost,
   FILE_EVENT_KIND,
@@ -128,7 +129,12 @@ async function openBudget(commands = IMPORT_ACCOUNT_COMMANDS): Promise<Opened> {
   const host = createMockHost();
   const store = createAppStore(clock);
   const timer = handTimer();
-  const documents = createDocumentController(createHostSession(host), [], timer.timing);
+  const documents = createDocumentController(
+    createHostSession(host, SHIPPED_REGISTRY),
+    SHIPPED_REGISTRY,
+    [],
+    timer.timing,
+  );
   host.controls.queueSaveDialog(BUDGET_FILE);
   const made = await documents.createBudget('Household 2027', [HOUSEHOLD_MODULE], commands);
   expect(made.ok).toBe(true);
@@ -831,7 +837,7 @@ describe('ImportLauncher', () => {
       await opened.documents.settled();
       expect(importSaves(opened)).toBe(1);
       const written = opened.host.controls.fileBytes(BUDGET_FILE.path) ?? new Uint8Array();
-      const decoded = await decodeFolio(written, { digest: webDigest });
+      const decoded = await decodeFolio(written, { registry: SHIPPED_REGISTRY, digest: webDigest });
       expect(decoded.ok && decoded.value.model.transactions).toHaveLength(ROW_COUNT);
     });
   });

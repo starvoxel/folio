@@ -7,6 +7,7 @@
 // ------------------------------
 
 import { createBudget, decodeFolio, fixedClock, id, localDate, type Account } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
@@ -23,7 +24,7 @@ import {
 } from './save-encoder.js';
 import { webDigest } from './web-digest.js';
 
-const model = createBudget('Household', fixedClock(localDate('2026-12-19')));
+const model = createBudget('Household', fixedClock(localDate('2026-12-19')), SHIPPED_REGISTRY);
 const ACCOUNT_ID = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
 const ACCOUNT: Omit<Account, 'id'> = {
   name: 'Everyday',
@@ -33,7 +34,7 @@ const ACCOUNT: Omit<Account, 'id'> = {
   startingBalance: null,
 };
 const encoding: SaveEncoding = { appVersion: '0.0.0-test', carried: {}, carriedModules: {} };
-const fallback = inlineEncoder(webDigest);
+const fallback = inlineEncoder(webDigest, SHIPPED_REGISTRY);
 
 /**
  * A worker that answers on the page's thread, through the real request handler, after a copy, as
@@ -49,7 +50,7 @@ function fakeWorker(answer?: (request: EncodeRequest) => EncodeReply | null) {
   } = { message: [], error: [], messageerror: [] };
   let terminated = 0;
   let messages = 0;
-  const answerTo = encodeAnswerer(inlineEncoder(webDigest));
+  const answerTo = encodeAnswerer(inlineEncoder(webDigest, SHIPPED_REGISTRY));
   const worker: EncodeWorker = {
     postMessage: (request) => {
       messages += 1;
@@ -91,7 +92,7 @@ describe('workerEncoder', () => {
     it('comesBackAsBytesThatDecodeToTheSameModel', async () => {
       const encode = workerEncoder(fakeWorker().worker, fallback);
       const bytes = await encode(model, encoding);
-      const decoded = await decodeFolio(bytes, { digest: webDigest });
+      const decoded = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest: webDigest });
       expect(decoded.ok && decoded.value.model.settings.name).toBe('Household');
     });
   });
@@ -138,7 +139,10 @@ describe('workerEncoder', () => {
       ]);
       const names = await Promise.all(
         [first, second].map(async (bytes) => {
-          const decoded = await decodeFolio(bytes, { digest: webDigest });
+          const decoded = await decodeFolio(bytes, {
+            registry: SHIPPED_REGISTRY,
+            digest: webDigest,
+          });
           return decoded.ok ? decoded.value.model.settings.name : null;
         }),
       );
@@ -174,7 +178,10 @@ describe('workerEncoder', () => {
       );
       await expect(encode(model, encoding)).rejects.toThrow();
       copies = true;
-      const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
+      const decoded = await decodeFolio(await encode(model, encoding), {
+        registry: SHIPPED_REGISTRY,
+        digest: webDigest,
+      });
       expect(decoded.ok).toBe(true);
       expect(terminations()).toBe(0);
     });
@@ -194,7 +201,10 @@ describe('workerEncoder', () => {
         const { worker, crash } = fakeWorker(() => null);
         const encode = workerEncoder(worker, fallback);
         crash(kind);
-        const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
+        const decoded = await decodeFolio(await encode(model, encoding), {
+          registry: SHIPPED_REGISTRY,
+          digest: webDigest,
+        });
         expect(decoded.ok).toBe(true);
       }
     });
@@ -206,7 +216,10 @@ describe('workerEncoder', () => {
       const encode = workerEncoder(worker, fallback, 10);
       await expect(encode(model, encoding)).rejects.toThrow();
       expect(terminations()).toBe(1);
-      const decoded = await decodeFolio(await encode(model, encoding), { digest: webDigest });
+      const decoded = await decodeFolio(await encode(model, encoding), {
+        registry: SHIPPED_REGISTRY,
+        digest: webDigest,
+      });
       expect(decoded.ok).toBe(true);
     });
   });

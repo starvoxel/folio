@@ -20,7 +20,7 @@ import {
   stepsOf,
   type DraftAccount,
 } from '../setup/setup-draft.js';
-import { startUiModules, type UiModule } from './ui-module-host.js';
+import { onlyModules, startUiModules, type UiModule } from './ui-module-host.js';
 
 const ORCHARD = 'orchard';
 const COMMAND = { kind: 'enableModule', module: ORCHARD } as const;
@@ -43,7 +43,7 @@ const orchard: UiModule = {
       problemOf: () => null,
       settledOf: () => ({}),
       noteOf: () => null,
-      inputOf: (_account, isOn) => ({ household: isOn ? { provider: ORCHARD } : null }),
+      inputOf: () => ({ household: { provider: ORCHARD } }),
     });
   },
 };
@@ -62,18 +62,20 @@ describe('startUiModules', () => {
       expect(registry.offered).toEqual([{ name: ORCHARD, label: 'Orchard' }]);
       expect(stepsOf(draft, registry)).toEqual(['basics', 'trees', 'accounts']);
       expect(draftToCommands(draft, registry)).toEqual([COMMAND]);
-      expect(accountCommands(account, registry, [ORCHARD])[0]).toMatchObject({
+      expect(accountCommands(account, registry)[0]).toMatchObject({
         household: { provider: ORCHARD },
       });
     });
   });
 
   describe('aModuleThatIsOff', () => {
-    it('addsNoScreenOrCommandAndIsToldSoForAnAccount', () => {
+    it('addsNoScreenCommandOrAccountSettings', () => {
       const without = setModule(draft, ORCHARD, false);
       expect(stepsOf(without, registry)).not.toContain('trees');
       expect(draftToCommands(without, registry)).toEqual([]);
-      expect(accountCommands(account, registry, [])[0]).toMatchObject({ household: null });
+      expect(accountCommands(account, onlyModules(registry, []))[0]).not.toHaveProperty(
+        'household',
+      );
     });
   });
 

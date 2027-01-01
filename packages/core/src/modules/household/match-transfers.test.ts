@@ -12,6 +12,7 @@ import { SIGNED_PROFILE } from '#tests/support/csv-import-profiles.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { run } from '#tests/support/run-command.js';
 import { unwrapResult } from '../../support/result.js';
+import { SHIPPED_REGISTRY } from '../../startup.js';
 import type { BudgetModel } from '../../budget/model.js';
 import { createBudget } from '../../budget/create-budget.js';
 import { fixedClock } from '../../domain/clock.js';
@@ -50,7 +51,10 @@ function transaction(n: number, accountId: Id<'Account'>, day: string, cents: nu
  * @returns A budget that holds them.
  */
 function budgetOf(...transactions: readonly Transaction[]): BudgetModel {
-  return { ...createBudget('Plan', fixedClock(localDate('2026-12-24'))), transactions };
+  return {
+    ...createBudget('Plan', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY),
+    transactions,
+  };
 }
 
 /**

@@ -8,6 +8,7 @@
 
 // @vitest-environment jsdom
 import {
+  activeModules,
   applyCommand,
   COMMAND_KIND,
   createBudget,
@@ -15,7 +16,6 @@ import {
   id,
   localDate,
   money,
-  SHIPPED_REGISTRY,
   type BudgetModel,
   type Command,
   type CommandContext,
@@ -24,6 +24,7 @@ import {
   HOUSEHOLD_MODULE,
   NETWORTH_MODULE,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost } from '@folio/host-api';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useRef, useState, type ReactElement } from 'react';
@@ -35,11 +36,14 @@ import { AppServicesProvider } from '../app/app-services.js';
 import { createAppStore, showOpenFile, type AppStore } from '../app/app-state.js';
 import { testIds } from '../app/test-ids.js';
 import { IMPORT_ENTRY_TEXT } from '../modules/household/import/import-messages.js';
+import { HOUSEHOLD_TEXT } from '../modules/household/messages.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
 import { AccountsContent } from './accounts-content.js';
 import { carriedMentioning } from '#tests/support/carried-modules.js';
+import { ModulesProvider } from '../module-host/active-modules.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 const today = localDate('2026-12-18');
 const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
@@ -78,7 +82,7 @@ function modelAfter(
       }
       return applied.value.model;
     },
-    createBudget('Plan', fixedClock(today), modules),
+    createBudget('Plan', fixedClock(today), SHIPPED_REGISTRY, modules),
   );
 }
 
@@ -122,7 +126,14 @@ function Harness(props: {
     setModel(applied.value.model);
     return null;
   };
-  return <AccountsContent model={model} today={today} ids={props.ids} onCommand={onCommand} />;
+  return (
+    <ModulesProvider
+      registry={UI_REGISTRY}
+      active={activeModules(model, props.context).map(({ name }) => name)}
+    >
+      <AccountsContent model={model} today={today} ids={props.ids} onCommand={onCommand} />
+    </ModulesProvider>
+  );
 }
 
 /**
@@ -150,7 +161,11 @@ function show(
         input: { pointer: 'fine', hover: true },
         clock,
         ids: idSource,
-        documents: createDocumentController(createHostSession(host, clock), []),
+        documents: createDocumentController(
+          createHostSession(host, SHIPPED_REGISTRY, clock),
+          SHIPPED_REGISTRY,
+          [],
+        ),
       }}
     >
       <Harness initial={model} context={context} ids={idSource} />
@@ -572,24 +587,40 @@ describe('AccountsContent', () => {
     });
   });
 
-  describe('aBudgetWithoutHousehold', () => {
-    it('showsTheHouseholdColumnsAsNotTracked', () => {
-      show(
-        modelAfter(
-          [
-            {
-              kind: COMMAND_KIND.addAccount,
-              id: everyday,
-              name: 'Everyday',
-              type: 'chequing',
-              household: null,
-            },
-          ],
-          [NETWORTH_MODULE],
-        ),
-      );
-      const row = screen.getByTestId(ids.row(everyday)).closest('tr');
-      expect(within(row ?? document.body).getAllByText('Not tracked')).toHaveLength(1);
+  describe('householdSwitchedOff', () => {
+    const inHouseholdOff = modelAfter([
+      addEveryday,
+      { kind: COMMAND_KIND.disableModule, module: HOUSEHOLD_MODULE },
+    ]);
+
+    it('showsNoneOfItsFacts', () => {
+      show(inHouseholdOff);
+      expect(screen.getByTestId(ids.list).textContent).not.toContain(HOUSEHOLD_TEXT.columnProvider);
+      press(ids.row(everyday));
+      expect(screen.queryByText(HOUSEHOLD_TEXT.analysisTitle)).toBeNull();
+    });
+
+    it('asksNoneOfItsQuestionsAndStillAddsAnAccount', () => {
+      show(inHouseholdOff);
+      press(ids.add);
+      expect(screen.queryByTestId(ids.addForm.provider)).toBeNull();
+      type(ids.addForm.name, 'Rainy day');
+      press(ids.addForm.add);
+      expect(screen.getByTestId(ids.row(added))).toBeDefined();
+    });
+  });
+
+  describe('householdCarried', () => {
+    it('stillAddsAnAccountWithoutItsQuestions', () => {
+      show(modelAfter([]), {
+        ...contextWith(),
+        carriedModules: carriedMentioning(HOUSEHOLD_MODULE),
+      });
+      press(ids.add);
+      expect(screen.queryByTestId(ids.addForm.provider)).toBeNull();
+      type(ids.addForm.name, 'Rainy day');
+      press(ids.addForm.add);
+      expect(screen.getByTestId(ids.row(added))).toBeDefined();
     });
   });
 });

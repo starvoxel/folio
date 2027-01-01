@@ -114,6 +114,7 @@ _The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, 
 | Open failed, save refused (with the trigger and reason), module carried                                                     | Warn  |
 | Delete of an account or observation refused by a module's reference, a transfer decision refused                            | Info  |
 | Command refused because its module is off or carried: the module and the command's kind                                     | Info  |
+| Module switched on or off: the module and which way                                                                         | Info  |
 | Pending rows imported (how many added, replaced, cleared and left out), a pending transaction removed or kept, that refused | Info  |
 | Search for transfers: how many and how long                                                                                 | Debug |
 | Run of the rules on an import: rows, how many got a category, how long                                                      | Debug |

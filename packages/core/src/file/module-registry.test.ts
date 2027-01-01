@@ -73,7 +73,7 @@ const withAccounts = [ACCOUNT, OTHER].reduce(
       name: `Account ${String(index)}`,
       type: 'chequing',
     }),
-  createBudget('Home', clock),
+  createBudget('Home', clock, SHIPPED_REGISTRY),
 );
 const gardenOn = run(withAccounts, { kind: COMMAND_KIND.enableModule, module: GARDEN });
 const planted: BudgetModel = {
@@ -166,31 +166,30 @@ describe('fixtureModule', () => {
   describe('close', () => {
     it('addItemsOnlyWhileEnabled', () => {
       const month = { year: 2026, month: 12 } as never;
-      expect(closeItemsFor(FIXTURE_REGISTRY, [HOUSEHOLD_MODULE, GARDEN], month, planted)).toEqual([
+      expect(closeItemsFor(FIXTURE_REGISTRY.definitions, month, planted)).toEqual([
         { code: 'waterPlots' },
       ]);
-      expect(closeItemsFor(FIXTURE_REGISTRY, [HOUSEHOLD_MODULE], month, planted)).toEqual([]);
+      expect(closeItemsFor(SHIPPED_REGISTRY.definitions, month, planted)).toEqual([]);
     });
   });
 
   describe('published', () => {
     it('beAbsentWhileTheModuleIsOff', () => {
-      expect(publishedFunction(FIXTURE_REGISTRY, [], GARDEN, 'plotCount')).toBeUndefined();
-      expect(publishedFunction(FIXTURE_REGISTRY, [GARDEN], GARDEN, 'plotCount')).toBeTypeOf(
-        'function',
-      );
+      expect(publishedFunction([], GARDEN, 'plotCount')).toBeUndefined();
+      expect(publishedFunction([FIXTURE_MODULE], GARDEN, 'plotCount')).toBeTypeOf('function');
     });
   });
 
   describe('carried', () => {
     it('beKeptByteForByteByABuildThatDoesNotRegisterIt', async () => {
       const bytes = await encodeFolio(planted, { digest, registry: FIXTURE_REGISTRY });
-      const opened = await decodeFolio(bytes, { digest });
+      const opened = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest });
       expect(opened.ok && Object.keys(opened.value.carriedModules)).toEqual([GARDEN]);
       if (!opened.ok) {
         return;
       }
       const resaved = await encodeFolio(opened.value.model, {
+        registry: SHIPPED_REGISTRY,
         digest,
         carriedModules: opened.value.carriedModules,
       });
@@ -203,12 +202,12 @@ describe('fixtureModule', () => {
 
 describe('moduleSwitch', () => {
   describe('aFileWithOnlyNetWorth', () => {
-    const only = createBudget('Net worth', clock, [NETWORTH_MODULE]);
+    const only = createBudget('Net worth', clock, SHIPPED_REGISTRY, [NETWORTH_MODULE]);
 
     it('holdNoHouseholdPartAndOpen', async () => {
-      const bytes = await encodeFolio(only, { digest });
+      const bytes = await encodeFolio(only, { registry: SHIPPED_REGISTRY, digest });
       expect(fileNames(bytes).some((name) => name.startsWith('household/'))).toBe(false);
-      const opened = await decodeFolio(bytes, { digest });
+      const opened = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest });
       expect(opened.ok && opened.value.model).toEqual(only);
       expect(opened.ok && opened.value.modules.map((m) => m.name)).toEqual([NETWORTH_MODULE]);
     });
@@ -216,15 +215,15 @@ describe('moduleSwitch', () => {
 
   describe('enabling', () => {
     it('createTheModulesEmptyParts', async () => {
-      const bare = createBudget('Home', clock, []);
+      const bare = createBudget('Home', clock, SHIPPED_REGISTRY, []);
       const enabled = run(bare, { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE });
       expect(enabled.categories).toHaveLength(1);
-      const bytes = await encodeFolio(enabled, { digest });
+      const bytes = await encodeFolio(enabled, { registry: SHIPPED_REGISTRY, digest });
       expect(fileNames(bytes)).toContain('household/categories.json');
     });
 
     it('beUndoneByItsInverse', () => {
-      const bare = createBudget('Home', clock, []);
+      const bare = createBudget('Home', clock, SHIPPED_REGISTRY, []);
       const result = applyCommand(
         bare,
         { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE },
@@ -241,7 +240,7 @@ describe('moduleSwitch', () => {
     });
 
     it('saveAnEnabledModuleWhoseContentWasNeverSet', async () => {
-      const bare = createBudget('Home', clock, [GARDEN]);
+      const bare = createBudget('Home', clock, SHIPPED_REGISTRY, [GARDEN]);
       const bytes = await encodeFolio(bare, { digest, registry: FIXTURE_REGISTRY });
       const opened = await decodeFolio(bytes, { digest, registry: FIXTURE_REGISTRY });
       expect(opened.ok).toBe(true);
@@ -296,7 +295,10 @@ describe('moduleSwitch', () => {
 
   describe('aFileThatEnablesWhatItLacks', () => {
     it('beRefusedNamingTheSettings', async () => {
-      const bytes = await encodeFolio(createBudget('Home', clock), { digest });
+      const bytes = await encodeFolio(createBudget('Home', clock, SHIPPED_REGISTRY), {
+        registry: SHIPPED_REGISTRY,
+        digest,
+      });
       const unzipped = unzipEntries(bytes);
       const manifest = JSON.parse(
         entryText(
@@ -317,7 +319,7 @@ describe('moduleSwitch', () => {
         : [];
       const opened = await decodeFolio(
         zipEntries([{ name: 'manifest.json', text: JSON.stringify(lacking) }, ...entries]),
-        { digest },
+        { registry: SHIPPED_REGISTRY, digest },
       );
       expect(!opened.ok && opened.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,

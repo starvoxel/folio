@@ -23,7 +23,7 @@ const context: CommandContext = {
   carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
-const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')));
+const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')), SHIPPED_REGISTRY);
 
 describe('completeSetupStep', () => {
   describe('defaultState', () => {

@@ -32,7 +32,6 @@ import {
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
 import type { CarriedModule, CarriedModulePart, CarriedModules, ModuleSupport } from './modules.js';
-import { SHIPPED_REGISTRY } from '../startup.js';
 import { moduleFields, partsOf, type ModuleRegistry } from './module-registry.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
 import {
@@ -78,8 +77,8 @@ export interface EncodeOptions {
   readonly appVersion?: string;
   readonly carried?: CarriedParts;
   readonly carriedModules?: CarriedModules;
-  /** The modules this build registers; the shipped ones unless a test passes its own. */
-  readonly registry?: ModuleRegistry;
+  /** The modules this build registers. */
+  readonly registry: ModuleRegistry;
 }
 
 /** What `decodeFolio` needs. */
@@ -87,8 +86,8 @@ export interface DecodeOptions {
   readonly digest: Digest;
   /** The shared parts' chain of upgrades; the real one unless a test passes its own. */
   readonly migrations?: readonly MigrationStep[];
-  /** The modules this build registers; the shipped ones unless a test passes its own. */
-  readonly registry?: ModuleRegistry;
+  /** The modules this build registers. */
+  readonly registry: ModuleRegistry;
 }
 
 /** A file that opened: the model, what was carried, and any lines that were dropped. */
@@ -137,7 +136,7 @@ function summaryOf(model: BudgetModel): unknown {
  * @throws {RangeError} When a carried part does not fit the schema its part expects, which is a bug.
  */
 export async function encodeFolio(model: BudgetModel, options: EncodeOptions): Promise<Uint8Array> {
-  const registry = options.registry ?? SHIPPED_REGISTRY;
+  const { registry } = options;
   const content: PartValues = {
     ...model.moduleParts,
     ...Object.fromEntries(
@@ -552,7 +551,7 @@ export async function decodeFolio(
   if (!manifest.ok) {
     return manifest;
   }
-  const registry = options.registry ?? SHIPPED_REGISTRY;
+  const { registry } = options;
   const support = registry.support;
   if (savedModuleCount(Object.keys(manifest.value.modules), support) > MAX_MODULES) {
     return err({ code: DECODE_FAILURE_CODE.manifestInvalid });

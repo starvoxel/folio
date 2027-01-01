@@ -39,6 +39,7 @@ import {
   type ProviderProfile,
 } from './provider-profile.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './suspicious-checks.js';
+import { SHIPPED_REGISTRY } from '../../../startup.js';
 
 const EVERYDAY = id<'Account'>('00000000-0000-4000-8000-000000000001');
 const SAVINGS = id<'Account'>('00000000-0000-4000-8000-000000000002');
@@ -74,7 +75,7 @@ function budgetWith(everyday: string | null, savings: string | null): BudgetMode
         type: 'savings',
         household: provider === null ? {} : { provider },
       }),
-    createBudget('Household 2027', fixedClock(TODAY)),
+    createBudget('Household 2027', fixedClock(TODAY), SHIPPED_REGISTRY),
   );
   return run(added, { kind: COMMAND_KIND.archiveAccount, id: OLD, on: TODAY });
 }

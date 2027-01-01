@@ -15,6 +15,7 @@ import {
   type BudgetModel,
   type HouseholdAccount,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { describe, expect, it } from 'vitest';
 
 import type { AccountInput } from '../../setup/setup-draft.js';
@@ -28,7 +29,7 @@ const input: AccountInput = {
   balanceText: '',
   household: { provider: ' Maple Bank ', includeInAnalysis: false },
 };
-const empty = createBudget('Home', fixedClock(localDate('2026-12-24')));
+const empty = createBudget('Home', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY);
 const factsOf = (model: BudgetModel): readonly string[] =>
   HOUSEHOLD_FACTS.map((fact) => fact.valueOf(model, ACCOUNT));
 const settings: HouseholdAccount = {

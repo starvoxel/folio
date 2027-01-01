@@ -77,7 +77,7 @@ function build(model: BudgetModel, commands: readonly Command[]): BudgetModel {
   return current;
 }
 
-const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')));
+const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')), SHIPPED_REGISTRY);
 const household = build(empty, [
   { kind: COMMAND_KIND.addAccount, id: accountId(1), name: 'Everyday', type: 'chequing' },
   {
@@ -151,7 +151,7 @@ async function forge(
  * @returns The failure from opening it; the test fails if it opened.
  */
 async function failureOf(bytes: Uint8Array): Promise<DecodeFailure> {
-  const result = await decodeFolio(bytes, { digest });
+  const result = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest });
   if (result.ok) {
     throw new Error('Expected a failure');
   }
@@ -228,7 +228,7 @@ const TIMEOUT_MS = 20_000;
  * @returns A model with that many accounts.
  */
 function bigModel(count: number): BudgetModel {
-  const base = createBudget('Stress', fixedClock(localDate('2026-11-27')));
+  const base = createBudget('Stress', fixedClock(localDate('2026-11-27')), SHIPPED_REGISTRY);
   const accounts: Account[] = Array.from({ length: count }, (_, index) => ({
     id: id<'Account'>(`aaaaaaaa-0000-4000-8000-${String(index).padStart(12, '0')}`),
     name: `Account ${String(index)}`,
@@ -253,19 +253,24 @@ function registryWith(changes: Readonly<Record<string, ModuleSupport>>): ModuleR
 describe('encodeFolio', () => {
   describe('theSameModelTwice', () => {
     it('givesIdenticalBytes', async () => {
-      expect(await encodeFolio(household, { digest })).toEqual(
-        await encodeFolio(household, { digest }),
+      expect(await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest })).toEqual(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest }),
       );
     });
   });
 
   describe('aFileThatWasDecoded', () => {
     it('encodesBackToTheSameBytes', async () => {
-      const bytes = await encodeFolio(household, { digest, appVersion: '0.0.0' });
-      const decoded = await decodeFolio(bytes, { digest });
+      const bytes = await encodeFolio(household, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        appVersion: '0.0.0',
+      });
+      const decoded = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest });
       expect(decoded.ok).toBe(true);
       if (decoded.ok) {
         const again = await encodeFolio(decoded.value.model, {
+          registry: SHIPPED_REGISTRY,
           digest,
           appVersion: '0.0.0',
           carried: decoded.value.carried,
@@ -277,7 +282,9 @@ describe('encodeFolio', () => {
 
   describe('theNewFile', () => {
     it('hasTheManifestSummaryAndEveryPartInRegistryOrder', async () => {
-      const unzipped = unzipEntries(await encodeFolio(household, { digest }));
+      const unzipped = unzipEntries(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest }),
+      );
       expect(unzipped.ok && [...unzipped.value.keys()]).toEqual([
         'manifest.json',
         'summary.json',
@@ -286,7 +293,9 @@ describe('encodeFolio', () => {
     });
 
     it('writesASummaryTheStartScreenCanRead', async () => {
-      const unzipped = unzipEntries(await encodeFolio(household, { digest }));
+      const unzipped = unzipEntries(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest }),
+      );
       const summary = unzipped.ok
         ? entryText(unzipped.value.get('summary.json') ?? new Uint8Array())
         : '';
@@ -301,7 +310,7 @@ describe('encodeFolio', () => {
 
   describe('theManifestModules', () => {
     it('listsEveryKnownModuleAtItsVersionAndEachPartUnderItsModule', async () => {
-      const bytes = await encodeFolio(household, { digest });
+      const bytes = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const manifest = JSON.parse(
         entryText(entryBytes(bytes, 'manifest.json') ?? new Uint8Array()),
       ) as {
@@ -336,9 +345,9 @@ describe('encodeFolio', () => {
             parts: [{ name: 'a', file, kind: 'json' as const, bytes: strToU8('{}') }],
           },
         };
-        await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(
-          RangeError,
-        );
+        await expect(
+          encodeFolio(household, { registry: SHIPPED_REGISTRY, digest, carriedModules }),
+        ).rejects.toThrow(RangeError);
       }
     });
   });
@@ -358,9 +367,9 @@ describe('encodeFolio', () => {
         { garden: { version: 1.5, parts: [] } },
       ];
       for (const carriedModules of cases) {
-        await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(
-          RangeError,
-        );
+        await expect(
+          encodeFolio(household, { registry: SHIPPED_REGISTRY, digest, carriedModules }),
+        ).rejects.toThrow(RangeError);
       }
     });
   });
@@ -368,7 +377,11 @@ describe('encodeFolio', () => {
   describe('aCarriedPartThatDoesNotFit', () => {
     it('throwsBecauseItIsABug', async () => {
       await expect(
-        encodeFolio(household, { digest, carried: { 'shared/audit': [42] } }),
+        encodeFolio(household, {
+          registry: SHIPPED_REGISTRY,
+          digest,
+          carried: { 'shared/audit': [42] },
+        }),
       ).rejects.toThrow(RangeError);
     });
   });
@@ -377,7 +390,10 @@ describe('encodeFolio', () => {
 describe('decodeFolio', () => {
   describe('aFileMadeByEncode', () => {
     it('returnsTheSameModel', async () => {
-      const decoded = await decodeFolio(await encodeFolio(household, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded).toMatchObject({ ok: true, value: { model: household, damagedLines: [] } });
     });
   });
@@ -407,7 +423,10 @@ describe('decodeFolio', () => {
       await fc.assert(
         fc.asyncProperty(fc.array(anyCommand, { maxLength: 15 }), async (commands) => {
           const model = build(empty, commands);
-          const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+          const decoded = await decodeFolio(
+            await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+            { registry: SHIPPED_REGISTRY, digest },
+          );
           expect(decoded.ok && decoded.value.model).toEqual(model);
         }),
         { numRuns: 40 },
@@ -420,7 +439,10 @@ describe('decodeFolio', () => {
 
     it('comeBackAsTheyWentIn', async () => {
       const model = { ...household, rules: [rule] };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded.ok && decoded.value.model.rules).toEqual([rule]);
     });
 
@@ -429,7 +451,10 @@ describe('decodeFolio', () => {
       ['noConditions', [{ ...rule, conditions: [] }]],
     ])('failNamingThePartFor', async (_, rules) => {
       const model = { ...household, rules };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'household/rules',
@@ -443,9 +468,10 @@ describe('decodeFolio', () => {
         'shared/months': [{ m: true }],
         'shared/audit': [{ at: 'x' }, { b: [2, 3] }],
       };
-      const decoded = await decodeFolio(await encodeFolio(household, { digest, carried }), {
-        digest,
-      });
+      const decoded = await decodeFolio(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest, carried }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded.ok && decoded.value.carried).toEqual({
         ...carried,
         'networth/networth': [],
@@ -464,7 +490,10 @@ describe('decodeFolio', () => {
         providerProfiles: [OWN_PROFILE],
       };
       const model = { ...household, householdPreferences };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded.ok && decoded.value.model.householdPreferences).toEqual(householdPreferences);
     });
 
@@ -476,7 +505,10 @@ describe('decodeFolio', () => {
           transferWindowDays: MAX_TRANSFER_WINDOW_DAYS + 1,
         },
       };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'household/preferences',
@@ -487,7 +519,10 @@ describe('decodeFolio', () => {
   describe('transactions', () => {
     it('comeBackAsTheyWentIn', async () => {
       const model = { ...household, transactions: [inventedTransaction(0, accountId(1))] };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded.ok && decoded.value.model.transactions).toEqual(model.transactions);
     });
 
@@ -495,7 +530,10 @@ describe('decodeFolio', () => {
       const sound = inventedTransaction(0, accountId(1));
       const broken = { ...inventedTransaction(1, accountId(1)), amount: money(1) };
       const model = { ...household, transactions: [broken, sound] };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded.ok && decoded.value).toMatchObject({
         model: { transactions: [sound] },
         damagedLines: [{ part: 'household/transactions', line: 1 }],
@@ -504,7 +542,10 @@ describe('decodeFolio', () => {
 
     it('failNamingThePartWhenOneBelongsToNoAccount', async () => {
       const model = { ...household, transactions: [inventedTransaction(0, accountId(9))] };
-      const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
         part: 'household/transactions',
@@ -533,7 +574,10 @@ describe('decodeFolio', () => {
       },
     };
     const reopened = async (model: BudgetModel): Promise<Awaited<ReturnType<typeof decodeFolio>>> =>
-      decodeFolio(await encodeFolio(model, { digest }), { digest });
+      decodeFolio(await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }), {
+        registry: SHIPPED_REGISTRY,
+        digest,
+      });
 
     it('comeBackAsTheyWentIn', async () => {
       for (const decision of [pair(1), marked]) {
@@ -568,7 +612,7 @@ describe('decodeFolio', () => {
 
   describe('aTruncatedFile', () => {
     it('failsWithoutThrowing', async () => {
-      const bytes = await encodeFolio(household, { digest });
+      const bytes = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       expect(await failureOf(bytes.slice(0, bytes.length - 40))).toEqual({
         code: DECODE_FAILURE_CODE.notAZip,
       });
@@ -579,12 +623,12 @@ describe('decodeFolio', () => {
     it(
       'neverOpensAsIfNothingHappenedAndNeverThrows',
       async () => {
-        const bytes = await encodeFolio(household, { digest });
-        const original = await decodeFolio(bytes, { digest });
+        const bytes = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
+        const original = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest });
         for (let at = 0; at < bytes.length; at += 1) {
           const damaged = bytes.slice();
           damaged[at] = (damaged[at] ?? 0) ^ 0xff;
-          const result = await decodeFolio(damaged, { digest });
+          const result = await decodeFolio(damaged, { registry: SHIPPED_REGISTRY, digest });
           expect(result.ok ? result : null).toEqual(result.ok ? original : null);
         }
       },
@@ -594,16 +638,19 @@ describe('decodeFolio', () => {
 
   describe('aZipWithNoManifest', () => {
     it('failsWithManifestMissing', async () => {
-      const bytes = await forge(await encodeFolio(household, { digest }), {
-        'manifest.json': null,
-      });
+      const bytes = await forge(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest }),
+        {
+          'manifest.json': null,
+        },
+      );
       expect(await failureOf(bytes)).toEqual({ code: DECODE_FAILURE_CODE.manifestMissing });
     });
   });
 
   describe('aManifestThatIsNotAManifest', () => {
     it('failsWithManifestInvalid', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       for (const text of [
         'not json',
         '{}',
@@ -620,9 +667,12 @@ describe('decodeFolio', () => {
 
   describe('aMissingPart', () => {
     it('failsWithPartMissingNamingIt', async () => {
-      const bytes = await forge(await encodeFolio(household, { digest }), {
-        'shared/accounts.json': null,
-      });
+      const bytes = await forge(
+        await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest }),
+        {
+          'shared/accounts.json': null,
+        },
+      );
       expect(await failureOf(bytes)).toEqual({
         code: DECODE_FAILURE_CODE.partMissing,
         part: 'shared/accounts',
@@ -632,7 +682,7 @@ describe('decodeFolio', () => {
 
   describe('aPartChangedAfterTheChecksum', () => {
     it('failsWithChecksumMismatchNamingIt', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const unzipped = unzipEntries(valid);
       const entries = unzipped.ok
         ? [...unzipped.value].map(([name, data]) => ({
@@ -652,7 +702,7 @@ describe('decodeFolio', () => {
 
   describe('aPartThatDoesNotFitItsSchema', () => {
     it('failsWithSchemaInvalidNamingThePartAndPathButNoValue', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const bad = JSON.stringify([{ id: 'SecretMerchant', name: 'SecretName', type: 'nope' }]);
       const failure = await failureOf(await forge(valid, { 'shared/accounts.json': bad }));
       expect(failure).toMatchObject({
@@ -663,7 +713,7 @@ describe('decodeFolio', () => {
     });
 
     it('failsForJsonThatIsNotJson', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       expect(
         await failureOf(await forge(valid, { 'shared/settings.json': '{oops' })),
       ).toMatchObject({
@@ -695,15 +745,19 @@ describe('decodeFolio', () => {
     ]);
 
     it('surviveEncodeThenDecode', async () => {
-      const decoded = await decodeFolio(await encodeFolio(observed, { digest }), { digest });
+      const decoded = await decodeFolio(
+        await encodeFolio(observed, { registry: SHIPPED_REGISTRY, digest }),
+        { registry: SHIPPED_REGISTRY, digest },
+      );
       expect(decoded.ok && decoded.value.model.observations).toEqual(observed.observations);
     });
 
     it('loseOnlyTheDamagedLine', async () => {
-      const valid = await encodeFolio(observed, { digest });
+      const valid = await encodeFolio(observed, { registry: SHIPPED_REGISTRY, digest });
       const first = JSON.stringify(observed.observations[0]);
       const text = `${first}\n{"id": broken\n{"id":"not an id"}\n${JSON.stringify(observed.observations[1])}\n`;
       const decoded = await decodeFolio(await forge(valid, { 'shared/observations.jsonl': text }), {
+        registry: SHIPPED_REGISTRY,
         digest,
       });
       expect(decoded.ok && decoded.value.model.observations).toEqual(observed.observations);
@@ -714,7 +768,7 @@ describe('decodeFolio', () => {
     });
 
     it('failWhenAnIdIsListedTwice', async () => {
-      const valid = await encodeFolio(observed, { digest });
+      const valid = await encodeFolio(observed, { registry: SHIPPED_REGISTRY, digest });
       const line = JSON.stringify(observed.observations[0]);
       expect(
         await failureOf(await forge(valid, { 'shared/observations.jsonl': `${line}\n${line}\n` })),
@@ -724,7 +778,7 @@ describe('decodeFolio', () => {
 
   describe('aFileThatBreaksARuleNoSchemaChecks', () => {
     it('failsForAnOwnerListedTwiceAndForSettingsListedTwice', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const accounts = JSON.parse(
         entryText(entryBytes(valid, 'shared/accounts.json') ?? new Uint8Array()),
       ) as { owners: string[] }[];
@@ -751,7 +805,7 @@ describe('decodeFolio', () => {
     });
 
     it('failsForHouseholdSettingsOfAnAccountThatDoesNotExist', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const orphan = JSON.stringify([
         {
           id: accountId(9),
@@ -769,7 +823,7 @@ describe('decodeFolio', () => {
     });
 
     it('failsForDuplicateIdsAndAMissingIncome', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const account = household.accounts[0];
       const duplicated = JSON.stringify([account, account]);
       expect(
@@ -789,7 +843,7 @@ describe('decodeFolio', () => {
 
   describe('aFormatNewerThanThisCode', () => {
     it('isRefusedAsNewerFormatEvenIfTheRestIsUnreadable', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const text = JSON.stringify({ formatVersion: 2, parts: 'unknown shape' });
       expect(await failureOf(await forge(valid, { 'manifest.json': text }))).toEqual({
         code: DECODE_FAILURE_CODE.newerFormat,
@@ -800,9 +854,10 @@ describe('decodeFolio', () => {
 
   describe('aDamagedJsonlLine', () => {
     it('losesOnlyThatRecordAndReportsItsLine', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const audit = '{"a":1}\n{"b": broken\n\n{"c":3}\n[1,2]\n';
       const decoded = await decodeFolio(await forge(valid, { 'shared/audit.jsonl': audit }), {
+        registry: SHIPPED_REGISTRY,
         digest,
       });
       expect(decoded.ok && decoded.value.carried['shared/audit']).toEqual([{ a: 1 }, { c: 3 }]);
@@ -816,9 +871,9 @@ describe('decodeFolio', () => {
 
   describe('aModuleThisAppDoesNotKnow', () => {
     it('opensWithTheKnownModulesWorkingAndReportsTheModuleByNameAndVersion', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('[1]') });
-      const decoded = await decodeFolio(file, { digest });
+      const decoded = await decodeFolio(file, { registry: SHIPPED_REGISTRY, digest });
 
       expect(decoded.ok && decoded.value.model).toEqual(household);
       expect(decoded.ok && decoded.value.modules).toEqual([
@@ -830,20 +885,24 @@ describe('decodeFolio', () => {
 
     it('isWrittenBackByteForByteWithAValidChecksum', async () => {
       const original = withBom('{ "a" :  1 }\n');
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 3, { 'beds.json': original });
-      const decoded = await decodeFolio(file, { digest });
+      const decoded = await decodeFolio(file, { registry: SHIPPED_REGISTRY, digest });
       const carriedModules = decoded.ok ? decoded.value.carriedModules : {};
 
-      const saved = await encodeFolio(household, { digest, carriedModules });
-      const reopened = await decodeFolio(saved, { digest });
+      const saved = await encodeFolio(household, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        carriedModules,
+      });
+      const reopened = await decodeFolio(saved, { registry: SHIPPED_REGISTRY, digest });
 
       expect(entryBytes(saved, 'garden/beds.json')).toEqual(original);
       expect(reopened.ok && reopened.value.carriedModules['garden']?.version).toBe(3);
     });
 
     it('failsTheChecksumLikeAnyPartWhenDamaged', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('[1]') });
       const unzipped = unzipEntries(file);
       const entries = [...(unzipped.ok ? unzipped.value : [])].map(([name, data]) => ({
@@ -857,7 +916,7 @@ describe('decodeFolio', () => {
     });
 
     it('failsNamingThePartWhenItIsNotJson', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('not json') });
       expect(await failureOf(file)).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
@@ -868,7 +927,7 @@ describe('decodeFolio', () => {
 
   describe('anyCarriedModule', () => {
     it('comesBackUnchangedAfterDecodeThenEncode', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       await fc.assert(
         fc.asyncProperty(
           fc.constantFrom('garden', 'aviation', 'x1'),
@@ -884,10 +943,14 @@ describe('decodeFolio', () => {
               ]),
             );
             const file = await withModule(valid, module, version, files);
-            const first = await decodeFolio(file, { digest });
+            const first = await decodeFolio(file, { registry: SHIPPED_REGISTRY, digest });
             const carriedModules = first.ok ? first.value.carriedModules : {};
-            const saved = await encodeFolio(household, { digest, carriedModules });
-            const second = await decodeFolio(saved, { digest });
+            const saved = await encodeFolio(household, {
+              registry: SHIPPED_REGISTRY,
+              digest,
+              carriedModules,
+            });
+            const second = await decodeFolio(saved, { registry: SHIPPED_REGISTRY, digest });
 
             expect(first.ok).toBe(true);
             expect(second.ok && second.value.carriedModules).toEqual(carriedModules);
@@ -924,16 +987,20 @@ describe('decodeFolio', () => {
       const read = await decodeFolio(written, { digest, registry });
       expect(read.ok && read.value.model).toEqual(model);
 
-      const carried = await decodeFolio(written, { digest });
+      const carried = await decodeFolio(written, { registry: SHIPPED_REGISTRY, digest });
       expect(carried.ok && carried.value.model).toEqual(household);
       const carriedModules = carried.ok ? carried.value.carriedModules : {};
-      const saved = await encodeFolio(household, { digest, carriedModules });
+      const saved = await encodeFolio(household, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        carriedModules,
+      });
       const back = await decodeFolio(saved, { digest, registry });
       expect(back.ok && back.value.model).toEqual(model);
     });
 
     it('areRefusedWhenOneModuleRepeatsAName', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 1, {
         'a.json': strToU8('1'),
         'b.json': strToU8('2'),
@@ -955,7 +1022,7 @@ describe('decodeFolio', () => {
 
   describe('aPartThatTakesOverARegisteredPart', () => {
     it('failsNamingTheMissingPartSoNothingIsReadFromTheWrongModule', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 1, { 'accounts.json': strToU8('[]') });
       const manifest = JSON.parse(
         entryText(entryBytes(file, 'manifest.json') ?? new Uint8Array()),
@@ -972,7 +1039,7 @@ describe('decodeFolio', () => {
     });
 
     it('failsNamingThePartWhenItsModuleChanges', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const manifest = JSON.parse(
         entryText(entryBytes(valid, 'manifest.json') ?? new Uint8Array()),
       ) as Mutable;
@@ -992,18 +1059,19 @@ describe('decodeFolio', () => {
   describe('aFileWithAsManyModulesAsTheLimitAllows', () => {
     it('opensAndSavesAndOpensAgain', async () => {
       const room = MAX_MODULES - Object.keys(SHIPPED_REGISTRY.support).length;
-      let file = await encodeFolio(household, { digest });
+      let file = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       for (let n = 0; n < room; n += 1) {
         file = await withModule(file, `extra${String(n)}`, 1, {});
       }
-      const first = await decodeFolio(file, { digest });
+      const first = await decodeFolio(file, { registry: SHIPPED_REGISTRY, digest });
       const saved = await encodeFolio(household, {
+        registry: SHIPPED_REGISTRY,
         digest,
         carriedModules: first.ok ? first.value.carriedModules : {},
       });
 
       expect(first.ok).toBe(true);
-      expect((await decodeFolio(saved, { digest })).ok).toBe(true);
+      expect((await decodeFolio(saved, { registry: SHIPPED_REGISTRY, digest })).ok).toBe(true);
     });
 
     it('refusesOneMoreAtOpenAndAtSave', async () => {
@@ -1011,9 +1079,11 @@ describe('decodeFolio', () => {
       const carriedModules = Object.fromEntries(
         Array.from({ length: over }, (_, n) => [`extra${String(n)}`, { version: 1, parts: [] }]),
       );
-      await expect(encodeFolio(household, { digest, carriedModules })).rejects.toThrow(RangeError);
+      await expect(
+        encodeFolio(household, { registry: SHIPPED_REGISTRY, digest, carriedModules }),
+      ).rejects.toThrow(RangeError);
 
-      let file = await encodeFolio(household, { digest });
+      let file = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       for (const name of Object.keys(carriedModules)) {
         file = await withModule(file, name, 1, {});
       }
@@ -1023,7 +1093,7 @@ describe('decodeFolio', () => {
 
   describe('aKnownModuleNewerThanThisApp', () => {
     it('isCarriedUnreadAndWrittenBackAtItsOwnVersion', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const unzipped = unzipEntries(valid);
       const manifest = JSON.parse(
         entryText(
@@ -1037,7 +1107,7 @@ describe('decodeFolio', () => {
       manifest.modules['household'] = { version: 9 };
       const newer = await forge(valid, { 'manifest.json': JSON.stringify(manifest) });
 
-      const decoded = await decodeFolio(newer, { digest });
+      const decoded = await decodeFolio(newer, { registry: SHIPPED_REGISTRY, digest });
       expect(decoded.ok && decoded.value.modules).toContainEqual({
         name: 'household',
         version: 9,
@@ -1048,13 +1118,14 @@ describe('decodeFolio', () => {
       expect(decoded.ok && decoded.value.model.householdAccounts).toEqual([]);
 
       const saved = await encodeFolio(decoded.ok ? decoded.value.model : household, {
+        registry: SHIPPED_REGISTRY,
         digest,
         carriedModules: decoded.ok ? decoded.value.carriedModules : {},
       });
       expect(entryBytes(saved, 'household/categories.json')).toEqual(
         entryBytes(valid, 'household/categories.json'),
       );
-      const again = await decodeFolio(saved, { digest });
+      const again = await decodeFolio(saved, { registry: SHIPPED_REGISTRY, digest });
       expect(again.ok && again.value.modules).toContainEqual({
         name: 'household',
         version: 9,
@@ -1065,7 +1136,7 @@ describe('decodeFolio', () => {
 
   describe('aContainerNewerThanThisApp', () => {
     it('isStillRefusedWhateverItsModules', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const file = await withModule(valid, 'garden', 1, {});
       const unzipped = unzipEntries(file);
       const manifest = JSON.parse(
@@ -1109,7 +1180,7 @@ describe('decodeFolio', () => {
           },
         }),
       ];
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       for (const change of changes) {
         const manifest = JSON.parse(
           entryText(entryBytes(valid, 'manifest.json') ?? new Uint8Array()),
@@ -1120,7 +1191,7 @@ describe('decodeFolio', () => {
     });
 
     it('failsWithManifestInvalidForACarriedFileOutsideItsFolder', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const good = await withModule(valid, 'garden', 1, { 'beds.json': strToU8('[]') });
       const unzipped = unzipEntries(good);
       const manifest = JSON.parse(
@@ -1145,7 +1216,7 @@ describe('decodeFolio', () => {
 
   describe('migrations', () => {
     it('runForEachModuleOnItsOwnPartsOnly', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const seen: string[][] = [];
       const step: MigrationStep = {
         from: 1,
@@ -1165,7 +1236,7 @@ describe('decodeFolio', () => {
     });
 
     it('failNamingTheModuleAndVersionThatStopped', async () => {
-      const valid = await encodeFolio(household, { digest });
+      const valid = await encodeFolio(household, { registry: SHIPPED_REGISTRY, digest });
       const failing: MigrationStep = { from: 1, migrate: () => err('failed') };
       const decoded = await decodeFolio(valid, {
         digest,
@@ -1187,8 +1258,11 @@ describe('decodeFolio', () => {
         const transactions = Array.from({ length: TRANSACTIONS }, (_, index) =>
           inventedTransaction(index, base.accounts[index % ACCOUNTS]?.id ?? accountId(1)),
         );
-        const bytes = await encodeFolio({ ...base, transactions }, { digest });
-        const decoded = await decodeFolio(bytes, { digest });
+        const bytes = await encodeFolio(
+          { ...base, transactions },
+          { registry: SHIPPED_REGISTRY, digest },
+        );
+        const decoded = await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest });
 
         expect(decoded.ok && decoded.value.model.accounts).toHaveLength(ACCOUNTS);
         expect(decoded.ok && decoded.value.model.transactions).toHaveLength(TRANSACTIONS);

@@ -41,7 +41,7 @@ export type CopyFailure =
  * not locked and not backed up, and nothing else of it is kept.
  * @param store - Where files are read from.
  * @param file - The other file, chosen by the person.
- * @param options - The digest and the source of new ids.
+ * @param options - The digest, the registered modules and the source of new ids.
  * @returns What to copy, or why the file could not be read.
  */
 export async function copySetupFromFile(

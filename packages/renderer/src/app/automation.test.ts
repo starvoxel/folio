@@ -8,6 +8,7 @@
 
 // @vitest-environment jsdom
 import { fixedClock, localDate } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost } from '@folio/host-api';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -94,7 +95,11 @@ describe('installAutomation', () => {
       installAutomation(
         window,
         store,
-        createDocumentController(createHostSession(createMockHost()), []),
+        createDocumentController(
+          createHostSession(createMockHost(), SHIPPED_REGISTRY),
+          SHIPPED_REGISTRY,
+          [],
+        ),
       );
       const hook = window.__folio;
       expect(hook).toBeDefined();

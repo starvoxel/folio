@@ -37,7 +37,7 @@ const plain = inventedTransaction(1, ACCOUNT_ID);
 const model: BudgetModel = {
   ...unwrapResult(
     applyCommand(
-      createBudget('Household 2027', fixedClock(localDate('2026-11-01'))),
+      createBudget('Household 2027', fixedClock(localDate('2026-11-01')), SHIPPED_REGISTRY),
       { kind: COMMAND_KIND.addAccount, id: ACCOUNT_ID, name: 'Everyday', type: 'chequing' },
       contextWith(),
     ),

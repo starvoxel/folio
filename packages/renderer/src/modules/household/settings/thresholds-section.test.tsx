@@ -8,6 +8,7 @@
 
 // @vitest-environment jsdom
 import { createBudget, DEFAULT_SUSPICIOUS_THRESHOLDS, fixedClock, localDate } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,7 +21,7 @@ import { thresholdFields } from './threshold-form.js';
 import { ThresholdsSection } from './thresholds-section.js';
 
 const ids = testIds.settings;
-const budget = createBudget('Plan', fixedClock(localDate('2026-12-24')));
+const budget = createBudget('Plan', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY);
 
 afterEach(cleanup);
 

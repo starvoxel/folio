@@ -21,11 +21,11 @@ import {
   fixedClock,
   id,
   localDate,
-  SHIPPED_REGISTRY,
   type BudgetModel,
   HOUSEHOLD_MODULE,
   NETWORTH_MODULE,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import {
   FIXTURE_MODULE,
   FIXTURE_KEY,
@@ -87,6 +87,7 @@ function makeApp(instance: string): FileSession {
     latestBackup: (file) => host.latestBackup(file),
   };
   return createFileSession({
+    registry: SHIPPED_REGISTRY,
     store,
     digest: webDigest,
     clock: fixedClock(localDate('2026-11-28')),
@@ -124,7 +125,7 @@ describe('FileSession', () => {
     it('savesBackByteForByte', async () => {
       const account = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
       const added = applyCommand(
-        createBudget('Household 2027', fixedClock(localDate('2026-11-28'))),
+        createBudget('Household 2027', fixedClock(localDate('2026-11-28')), SHIPPED_REGISTRY),
         {
           kind: COMMAND_KIND.addAccount,
           id: account,

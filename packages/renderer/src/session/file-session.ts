@@ -25,6 +25,7 @@ import {
   type DamagedLine,
   type DecodeFailure,
   type Digest,
+  type ModuleRegistry,
   type Result,
 } from '@folio/core';
 import {
@@ -49,6 +50,8 @@ import { inlineEncoder, type SaveEncoder } from './save-encoder.js';
 export interface FileSessionDeps {
   readonly store: FileStore;
   readonly digest: Digest;
+  /** The modules the app registers. */
+  readonly registry: ModuleRegistry;
   readonly clock: Clock;
   readonly appVersion: string;
   /** Ask the person where to save a new file; null when they cancel. */
@@ -201,8 +204,8 @@ function readFailureKind(error: unknown): 'notFound' | 'unreadable' {
  * @returns The session, with no file open.
  */
 export function createFileSession(deps: FileSessionDeps): FileSession {
-  const { store, digest, report } = deps;
-  const encode = deps.encode ?? inlineEncoder(digest);
+  const { store, digest, registry, report } = deps;
+  const encode = deps.encode ?? inlineEncoder(digest, registry);
   let open: Open | null = null;
 
   const release = async (file: FileRef): Promise<void> => {
@@ -263,7 +266,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     stamp: FileStamp,
     fromBackup: boolean,
   ): Promise<Result<OpenedFile, OpenFailure>> => {
-    const decoded = await decodeFolio(contents, { digest });
+    const decoded = await decodeFolio(contents, { digest, registry });
     if (!decoded.ok) {
       const backup =
         fromBackup || DAMAGE_A_BACKUP_CANNOT_REPAIR.has(decoded.error.code)
@@ -329,8 +332,12 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
       const previous = open;
       try {
-        const model = createBudget(name, deps.clock, enabledModules);
-        const bytes = await encodeFolio(model, { digest, appVersion: deps.appVersion });
+        const model = createBudget(name, deps.clock, registry, enabledModules);
+        const bytes = await encodeFolio(model, {
+          digest,
+          registry,
+          appVersion: deps.appVersion,
+        });
         const saved = await store.save(location, bytes, null);
         if (saved.kind !== 'saved') {
           throw new Error('Unexpected save result');

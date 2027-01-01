@@ -25,6 +25,7 @@ import {
 } from '../../packages/core/src/modules/household/rules/rule.js';
 import { describedAs, inventedCategoryId, inventedRuleId } from './invented-rules.js';
 import { run } from './run-command.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 /** The budget's account, at EQ Bank. */
 export const RULES_ACCOUNT_ID = id<'Account'>('ac000000-0000-4000-8000-000000000003');
@@ -86,6 +87,10 @@ export function rulesCommands(): readonly Command[] {
 export function rulesBudget(): BudgetModel {
   return rulesCommands().reduce<BudgetModel>(
     (model, command) => run(model, command),
-    createBudget('Household 2027', fixedClock(localDate('2026-12-24'), 1_798_000_000_000)),
+    createBudget(
+      'Household 2027',
+      fixedClock(localDate('2026-12-24'), 1_798_000_000_000),
+      SHIPPED_REGISTRY,
+    ),
   );
 }
