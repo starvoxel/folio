@@ -72,6 +72,6 @@ Depends on: nothing unbuilt.
 - Privacy: entries follow point 4, and no entry content reaches a diagnostic log.
 - Logging: a damaged audit line is logged by count only.
 
-## Open questions
+## Decisions
 
-- AD-10 says month history is a filtered view of the log, but the month-end plan stores history (with typed reopen reasons) in the `months` part, and an entry never holds typed text. Proposed: the `months` part is the history, and AD-10 is corrected. Jeremy decides at approval.
+- Month history is the history in the `months` part, not a filtered view of the log, which never holds typed text. Milestone 4 corrects AD-10 (Jeremy, 2026-12-31).
