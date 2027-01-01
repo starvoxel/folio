@@ -2,7 +2,7 @@
 
 | Field       | Value              |
 | ----------- | ------------------ |
-| Status      | Approved           |
+| Status      | Done               |
 | Approved by | Jeremy, 2026-12-02 |
 | Created     | 2026-11-28         |
 
@@ -85,3 +85,9 @@ Answered by Jeremy:
 
 1. Changing an excluded account's savings-or-spending setting recalculates open months only; locked months keep their frozen results (AD-3).
 2. Suggestions show in this plan's Transfers view until the review queue exists; the queue then reuses its list item component.
+
+## Outcome
+
+All six milestones are built. How a line is classified is in [AD-3](../knowledge/architecture/09_01_core_model_and_rules.md#ad-3-one-classification-entry-point-frozen-at-close), and how a transfer is decided and stored is in [Transfers](../knowledge/architecture/09_03_shared_records_and_household.md#transfers).
+
+Left to other plans: the first view that reads the classifier ([reporting](reporting.md)); freezing treatments at close and blocking a close while suggestions are open, T1.9 ([month-end review](month-end-review-and-locking.md)). Choosing an investment as the destination waits for net worth entries ([net worth](net-worth.md), decision 4), and no milestone has its screen yet.

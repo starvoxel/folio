@@ -34,6 +34,7 @@ key_files:
   - packages/core/src/modules/household/transfer-decision.ts
   - packages/core/src/modules/household/transfer-commands.ts
   - packages/core/src/modules/household/transfer-answers.ts
+  - packages/renderer/src/modules/household/transactions-page.tsx
   - packages/renderer/src/modules/household/transfers/transfer-view.ts
   - packages/renderer/src/modules/household/transfers/transfers-content.tsx
   - packages/renderer/src/modules/household/transfers/transfer-list.tsx
