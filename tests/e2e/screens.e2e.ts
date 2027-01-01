@@ -405,6 +405,29 @@ test.describe('screens', () => {
     });
   });
 
+  test.describe('accountsPageWithHouseholdOff', () => {
+    test('capturesTheListTheFormAndTheDetail', async () => {
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Sample household.folio') },
+      });
+      const { page } = running;
+      await openSetup(page);
+      await page.getByTestId('setup-module-household').click();
+      await page.getByTestId('dialog-setup-next').click();
+      await addAccount(page, 'Everyday', 'Chequing');
+      await page.getByTestId('dialog-setup-next').click();
+      await expect(page.getByTestId('dialog-setup')).toHaveCount(0);
+      await page.getByTestId('nav-accounts').click();
+      await captureBothThemes(page, 'household-off-accounts-list');
+      await page.getByTestId('accounts-add').click();
+      await captureBothThemes(page, 'household-off-accounts-add-form');
+      await page.getByTestId('accounts-new-cancel').click();
+      await openAccount(page, 'Everyday');
+      await captureBothThemes(page, 'household-off-accounts-detail');
+    });
+  });
+
   test.describe('importDialog', () => {
     test('capturesEachStepItsWarningsAndErrors', async () => {
       const bankFile = join(folder, 'bank.csv');
