@@ -30,7 +30,7 @@ Decisions are AD-3 (close stores each line's treatment and the month's totals), 
 
 ## Milestones
 
-Depends on: the [modular file foundation](modular-file-foundation.md) (the shared calendar and the close participant interface); [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2). Milestones 1 to 4 here are pure and start once the first three are done.
+Depends on: the [modular file foundation](modular-file-foundation.md) (the shared calendar and the close participant interface); [transfers and savings](transfers-and-savings.md) milestone 1 (the classifier) and milestone 3 (pair decisions); [categorization](categorization.md) milestones 2 and 4 (uncategorized list); [CSV import](csv-import.md) milestone 3 (coverage, suspicious flags); [setup and accounts](setup-and-accounts.md) milestone 3 (real save, for H1.6.2); the [audit log plan](audit-log.md) milestone 1, which writes the entries of milestones 3 and 4. Milestones 1 to 4 here are pure and start once the first three are done.
 
 ### 1. Month state and the real lock guard
 
@@ -46,7 +46,7 @@ Depends on: the [modular file foundation](modular-file-foundation.md) (the share
 
 ### 3. Close and its frozen results
 
-- Does: the close command with immediate save, the stored treatments and totals, the audit entry, the history record, and the month-tagged parts that let undo drop a closed month's work. This plan tests the removal rule on change-set objects; the undo stack itself is built in the [app shell plan](app-shell-and-settings.md) milestone 1, which tests the stack-level case (other months' entries remain).
+- Does: the close command with immediate save, the stored treatments and totals, the history record, and the month-tagged parts that let undo drop a closed month's work. This plan tests the removal rule on change-set objects; the undo stack itself is built in the [app shell plan](app-shell-and-settings.md) milestone 1, which tests the stack-level case (other months' entries remain).
 - Acceptance criteria: totals read after close equal totals read before it and after a re-open of the file (the primary measure); a classifier change after close does not change a closed month; removing a closed month's tagged parts from change-set objects leaves the other months' parts; close starts its save at once, ignoring the minimum gap, and because saves are asynchronous (H1.6.5) a failed save leaves the month closed in memory with the file marked unsaved and a non-blocking message, so quitting still prompts and the next save retries.
 - Verified by: unit and property tests, and an integration test on a real temporary file.
 

@@ -38,7 +38,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 
 ### 1. Undo and redo
 
-- Does: a month tag on the change part of an observation added or removed by hand, or removed with its account (today it is `global`, so a closed month would not leave the undo history, AD-5); the history stack, undo and redo of change sets, the month-removal rule, the stop-with-message case, and the toolbar and menu state (enabled or not, with the action's name).
+- Does: a month tag on the change part of an observation added or removed by hand, or removed with its account (today it is `global`, so a closed month would not leave the undo history, AD-5); the history stack, undo and redo of change sets through the [audit log](audit-log.md) write point, the month-removal rule, the stop-with-message case, and the toolbar and menu state (enabled or not, with the action's name).
 - Acceptance criteria: the January, February, March example of AD-5 walks back through all February work after January closes; undo never changes a locked month, a balance entered by hand in it included; redo is cleared by a new edit; saving keeps the stack; an import is undone as one step except for rows in months closed since.
 - Verified by: unit and property tests (apply then undo restores the model).
 
@@ -63,7 +63,7 @@ Depends on: [setup and accounts](setup-and-accounts.md) milestone 3 (`FileSessio
 
 ### 5. Backups and the corrupt-file flow
 
-- Does: the backup policy in the host, the retention and location settings, listing backups for a file, Open a backup from the error dialog and the start screen, and the prompt when one is opened, with its two settings (Approach, point 6).
+- Does: the backup policy in the host, the retention and location settings, listing backups for a file, Open a backup from the error dialog and the start screen, and the prompt when one is opened, with its two settings (Approach, point 6). Opening a backup keeps its [audit entry](audit-log.md) without marking the file unsaved.
 - Acceptance criteria: a backup is made on open, and at an autosave that wrote changes only when at least the configured minutes (default 15) have passed since the last backup, tested with a fixed clock; a manual save never makes one by itself; retention deletes the oldest only and never the one just written; opening a backup asks where to save before the budget opens, for a damaged and for a missing original; the answer is stored and preselected next time; "Don't ask again", at the bottom left, is off by default, and when it is on the prompt is skipped and the stored answer used, with "new file" still opening the save dialog; both can be changed in Settings; "new file" writes the file before the budget opens and never touches the damaged one; "in the original's place" leaves the damaged file untouched until the first save; cancelling opens nothing and stores nothing; every later save, autosave and the save after an import included, goes to the chosen file without asking; the error names the failure code and never content.
 - Verified by: integration tests on real temporary folders on Windows and macOS, and component tests and an end-to-end scenario of the prompt.
 
