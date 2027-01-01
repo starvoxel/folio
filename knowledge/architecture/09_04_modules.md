@@ -71,8 +71,9 @@ Modules add themselves through a host ([05.02 Module host and modules](05_02_mod
 
 ## Switching a module on and off
 
-`enabledModules` in the shared settings (AD-11) lists the modules that are on. `enableModule` adds the name with the module's empty parts and whatever it asked for, such as Household's Income category; `disableModule` removes the name and keeps the data. Both are change sets with an exact inverse. A new budget switches on both shipped modules unless setup says otherwise.
+`enabledModules` in the shared settings (AD-11) lists the modules that are on. `enableModule` adds the name with the module's empty parts and whatever it asked for, such as Household's Income category and its settings for the accounts already there; `disableModule` removes the name and keeps the data. Both are change sets with an exact inverse. A new budget switches on both shipped modules unless setup says otherwise.
 
+- An account added while Household was off or carried has no household settings. Switching on gives each the defaults of its type; one of type Other has none (S1.4), so it gets what the command carries for it, or stays without. Editing the account gives it settings later. Until then the Accounts page says "Needs a choice" and the account is left out of imports and analysis. A choice nothing can take is refused, never dropped.
 - A module's parts are written when it is on or holds any content, and read only when the manifest lists it. A file with only Net worth has no Household part.
 - The setup steps a file records are names, so a step of a module this app does not know is kept.
 - Parts of a registered module with no typed field in the model live in `moduleParts`, by module and name.

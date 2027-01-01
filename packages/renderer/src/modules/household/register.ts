@@ -27,6 +27,7 @@ import { ImportStep } from './import/import-step.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
 import { PendingDaysSection } from './settings/pending-days-section.js';
 import { ProfilesSection } from './settings/profiles-section.js';
+import { SettingsChoice } from './settings-choice.js';
 import { ThresholdsSection } from './settings/thresholds-section.js';
 import { TransferWindowSection } from './settings/transfer-window-section.js';
 import { pendingRefusalEvent } from './pending-refusal.js';
@@ -75,6 +76,7 @@ export const householdUi: UiModule = {
     });
     host.explainHeldAccount(HOUSEHOLD_TEXT.holdsTransactions);
     HOUSEHOLD_FACTS.forEach(host.addAccountFact);
+    host.addAccountCard(SettingsChoice);
     host.addAccountCard(AccountTransactions);
     host.addDialog(ImportLauncher);
     host.addPage('transactions', TransactionsPage);

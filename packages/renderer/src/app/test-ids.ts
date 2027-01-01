@@ -215,6 +215,11 @@ export const testIds = {
       action: (action: string): string => `account-action-${action}`,
       manage: 'account-manage',
       analysisSettings: 'account-analysis-settings',
+      choice: {
+        analysis: 'account-choice-analysis',
+        analysisOption: (choice: string): string => `account-choice-analysis-${choice}`,
+        save: 'account-choice-save',
+      },
     },
   },
   transfers: {

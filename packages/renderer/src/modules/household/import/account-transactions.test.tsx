@@ -85,7 +85,12 @@ async function showCard(isArchived = false): Promise<Shown> {
     const model = useOpenBudget()?.state.model;
     const account = model?.accounts.find(({ id }) => id === ACCOUNT.id);
     return model === undefined || account === undefined ? null : (
-      <AccountTransactions model={model} account={account} isArchived={isArchived} />
+      <AccountTransactions
+        model={model}
+        account={account}
+        isArchived={isArchived}
+        onCommand={() => undefined}
+      />
     );
   };
   render(
