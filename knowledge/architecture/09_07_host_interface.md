@@ -5,23 +5,11 @@ lifecycle: published
 tags: [decisions, host, file]
 key_files:
   - packages/host-api/src/host-api.ts
-  - apps/desktop/src/main/file-host.ts
-  - apps/desktop/src/main/file-event-log.ts
   - packages/renderer/src/session/file-session.ts
-  - packages/renderer/src/session/budget-document.ts
-  - packages/renderer/src/session/document-controller.ts
-  - packages/renderer/src/session/open-budget.ts
-  - packages/renderer/src/session/save-timing.ts
-  - packages/renderer/src/modules/household/transfer-matching.ts
-  - packages/renderer/src/modules/household/transfer-refusal.ts
   - packages/renderer/src/session/save-coordinator.ts
+  - packages/renderer/src/session/save-timing.ts
   - packages/renderer/src/session/save-encoder.ts
-  - packages/renderer/src/session/save-worker.ts
-  - apps/desktop/src/main/menu-template.ts
-  - apps/desktop/src/main/menu-automation.ts
-  - apps/desktop/src/main/dropped-files.ts
-  - apps/desktop/src/preload/file-drops.ts
-  - packages/renderer/src/modules/household/import/use-file-drag.ts
+  - apps/desktop/src/main/file-event-log.ts
   - apps/desktop/src/main/close-guard.ts
 ---
 
@@ -31,34 +19,7 @@ key_files:
 
 _Context._ The renderer and the core must not depend on Electron, so the host can change without touching them. A dependency rule enforces it: only `apps/desktop` imports Electron.
 
-_Decision._ The renderer reaches the operating system only through `HostApi`, defined in the `host-api` package and found at one global, `window.folioHost`. Budget storage sits behind the narrower `FileStore`, so the data source can change without touching the screens.
-
-```mermaid
-classDiagram
-    class FileStore {
-        <<interface>>
-        open, save
-        lock, unlock
-        backUp, latestBackup
-    }
-    class HostApi {
-        <<interface>>
-        dialogs, file bytes, atomic save
-        locks, backups
-        machine settings, file event log
-        menu commands, file drops
-        reveal in folder, quit, close guard
-    }
-    class FileSession {
-        create, open, openBackup
-        save, close
-    }
-    FileSession --> FileStore : budget files
-    FileStore ..> HostApi : adapter over
-    Electron ..|> HostApi : preload bridge and main process
-    MockHost ..|> HostApi : tests
-    BrowserHost ..|> HostApi : planned
-```
+_Decision._ The renderer reaches the operating system only through `HostApi`, defined in the `host-api` package and found at one global, `window.folioHost`. Budget storage sits behind the narrower `FileStore`, so the data source can change without touching the screens. The two interfaces and their implementations are drawn in [05.04 Desktop host](05_04_desktop_host.md#the-host-interfaces).
 
 - _Browser host, planned, read-only_ ([Electron foundations](../../plans/electron-foundations.md), milestone 5). It reads a `.folio` file picked with a plain file input and parses it locally with no upload, so it works in every browser without the File System Access API. There is no save, no lock and no native menu there.
 - _Where the core runs._ On the renderer's main thread, except the encoding of a save, which runs in a worker (H1.6.5). Opening still decodes on the main thread. Moving more into a worker stays possible because the core has no DOM or Node dependency.
@@ -125,22 +86,7 @@ A module logs through the document's `report`, and a refused command is offered 
 
 ## The open budget
 
-`createBudgetDocument` holds the model of the open file in a core store. Screens read that store, change it only by dispatching commands (AD-4), and never see the file. What the save indicator shows:
-
-```mermaid
-stateDiagram-v2
-    [*] --> Saved
-    Saved --> Unsaved: a command succeeds
-    Unsaved --> Saving: save
-    Failed --> Saving: save again
-    Saving --> Saved: written
-    Saving --> Unsaved: edited meanwhile
-    Saving --> Failed: refused or failed
-```
-
-A failure keeps showing until a save succeeds, so a refused save never looks clean.
-
-`createDocumentController` holds the one open document and its save coordinator. When the first save of a new budget fails, the file stays open and unsaved, and `retrySave` writes it without asking for a location again. Pages follow the open budget through the `useOpenBudget` hook, which reports a command and a newly opened file alike.
+The store that holds the model is in [05.05 Renderer](05_05_renderer.md#the-open-budget).
 
 ### When a save runs
 
@@ -192,31 +138,3 @@ sequenceDiagram
 - A page that crashes or loads again lets go of the guard, so a broken page can never keep the window open.
 - Close file in the menu asks the same way and closes only the file.
 - Discard lets a save that is already writing finish before the lock is released.
-
-## Menus and file drops
-
-_Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both send the same `MenuCommand`s to the page; native ones arrive through `HostApi.onMenuCommand` at the focused window, or the only one.
-
-- Undo and Redo are Folio commands, not system roles, because they change the budget. Both do nothing yet; when they are built, the page decides when a focused text field takes them instead.
-- The macOS daily run clicks every Folio menu item and reads the shortcuts from the built menu. Real key presses are not covered, because a page-level key event does not reach the native menu. A one-off run showed that a hosted macOS runner can press them through `osascript`, so a test is possible.
-
-_The open dialog_ returns a list: one file, or several when `multiple` is set (I1.1). Every file is granted ([09_06_backups_and_locking.md](09_06_backups_and_locking.md)), and none means the person cancelled.
-
-_Dropped files._ The sandboxed page cannot read a dropped file's path, so the preload and the main process do it:
-
-```mermaid
-%%{init: {"themeCSS": ".messageText:nth-of-type(2) { transform: translate(-110px, 0); } .messageText:nth-of-type(4) { transform: translate(109px, 0); } .messageText:nth-of-type(5) { transform: translate(109px, 0); } .messageText:nth-of-type(6) { transform: translate(112px, 0); }"}}%%
-sequenceDiagram
-    actor U as Person
-    participant L as Preload
-    participant M as Main process
-    participant P as Page
-    U->>L: drop files on the window
-    L->>L: ignore a drop a script made
-    L->>M: the real paths
-    M->>M: keep absolute .csv paths,<br/>refuse more than 50
-    M->>M: grant them, log the counts
-    M->>P: onFilesDropped(references)
-```
-
-_Limit._ The preload cancels the browser's default for any drag that carries files, because the window would otherwise navigate to the file. A drop zone in the page still sees the event but gets no path, so a page feature that accepts files must use `onFilesDropped`, not the DOM `File` objects. The page's own drag events serve only to show that files are over the window. Drags inside the page carry no files and are unaffected.
