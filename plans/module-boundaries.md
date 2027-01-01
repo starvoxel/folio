@@ -39,7 +39,7 @@ flowchart LR
 
 ## Milestones
 
-One PR each, in order. Milestones 1 to 5 land before app shell milestone 3, which adds Open. Milestones 7 to 9 land before net worth. Which branch the first one starts from is decided when work starts.
+One PR each, in order. Milestones 1 to 5 land before app shell milestone 3, which adds Open. Milestones 7 to 9 land before net worth.
 
 ### 1. Protect files with a carried or switched-off module
 
@@ -148,7 +148,6 @@ Answered by Jeremy:
 3. Switching Household on asks about accounts of type Other and can be deferred. A deferred account shows "Needs a choice" and is left out of imports and analysis until then.
 4. With Household data from a newer Folio, Household is hidden with a note and the rest of the file works. Deleting an account that data mentions is refused.
 5. Each module supplies APIs for other modules, and there is no other access. They are read-only and may have several endpoints. A call to a module that is not active returns a named reason instead of a value; the reasons are named codes, not HTTP numbers.
-6. Where the work starts, on the open stack or after it merges, is decided when it is implemented.
 7. With no budget open, only the app's own pages show: Overview, Accounts and Settings.
 8. Overview is the hub, owned by the app, and modules can add cards to it. For now this is only a concept: the plan that builds the first card adds the way to register one.
 

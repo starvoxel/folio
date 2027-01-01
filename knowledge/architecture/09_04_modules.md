@@ -15,6 +15,7 @@ key_files:
   - packages/core/src/file/carried-references.ts
   - packages/core/src/modules/household/enable-household.ts
   - packages/core/src/commands/module-commands.ts
+  - packages/core/src/commands/module-state.ts
   - packages/core/src/modules/household/register.ts
   - packages/core/src/modules/networth/register.ts
   - packages/renderer/src/modules/household/register.ts
@@ -45,12 +46,12 @@ _Shared kinds._ A record kind is shared only when two or more modules need the s
 
 How far the reference rules are enforced:
 
-| Rule                                                            | Today                                                                                                                                                                                        |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An account a registered module holds records of                 | Refused; Household reports its transactions this way                                                                                                                                         |
-| An account a registered module declares a reference to          | The check exists, but no module declares a reference, and it looks only in `moduleParts`, not in parts with a typed model field                                                              |
-| An account a carried module mentions (any occurrence of its id) | `modulesMentioning` does the scan, counting any mention because it cannot tell a reference from a coincidence, but the app does not pass it to the delete command yet, so nothing is refused |
-| An observation another module cites                             | Not enforced; no module cites one ([foundation plan](../../plans/modular-file-foundation.md), decision 12)                                                                                   |
+| Rule                                                            | Today                                                                                                                                                                                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An account a registered module holds records of                 | Refused; Household reports its transactions this way                                                                                                                                                                    |
+| An account a registered module declares a reference to          | Refused, whether the part has a typed model field or lives in `moduleParts`. No shipped module declares one                                                                                                             |
+| An account a carried module mentions (any occurrence of its id) | Refused, and its type is fixed, since the module may hold its transactions. `modulesMentioning` counts any mention because it cannot tell a reference from a coincidence                                                |
+| An observation another module cites                             | Refused while a carried module mentions it, alone or with its account. A registered module cannot declare such a reference yet; none cites one ([foundation plan](../../plans/modular-file-foundation.md), decision 12) |
 
 ## Read, carry or refuse
 
@@ -71,7 +72,7 @@ flowchart TD
 ```
 
 - `newerFormat` applies only to the container, whose version is also the shared core's.
-- A carried module's registered parts are neither looked for nor read, so a carried Household leaves the categories empty. _Limit._ Its commands are still accepted, and what they add is lost at the next save, which writes the carried bytes.
+- A carried module's registered parts are neither looked for nor read, so a carried Household leaves the categories empty. Its commands are refused, because a save writes the carried bytes and would drop what they changed.
 - Names are checked before any becomes a path in the zip: module and part names match a pattern, a carried file sits in `<module>/` with a name that starts with a letter or digit, and a carried part may not take the summary's or another module's part name. A registered part must keep its module and file.
 - A file lists at most 16 modules, counting the registered ones, which is also what the log accepts.
 - The log gets the modules and versions at Info and each carried module's name at Warn, from a closed event whose names are pattern-checked at the IPC boundary.
@@ -121,4 +122,17 @@ sequenceDiagram
 - A module's parts are written when it is on or holds any content, and read only when the manifest lists it. A file with only Net worth has no Household part.
 - The setup steps a file records are names, so a step of a module this app does not know is kept.
 - Parts of a registered module with no typed field in the model live in `moduleParts`.
-- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet. _Limit._ Commands do not check that their module is on, and not every screen does: Household's account facts still show.
+- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet. _Limit._ Not every screen checks that a module is on: Household's account facts still show.
+
+A module is active when this build has it, it is switched on and it is not carried. What it takes part in (`commands/module-state.ts`):
+
+| Takes part in                                            | Active | Off | Carried                           |
+| -------------------------------------------------------- | ------ | --- | --------------------------------- |
+| Its own commands                                         | Yes    | No  | No                                |
+| Adding and editing an account                            | Yes    | No  | No                                |
+| Guarding an account, and cleaning up after one that goes | Yes    | Yes | No, its bytes are scanned for ids |
+| Being switched on                                        | –      | Yes | No                                |
+| Applying and auditing changes                            | Yes    | Yes | Yes, undo may reach back          |
+
+- A command of a module that is not active is refused with `moduleNotActive`, and switching on a carried one with `moduleCarried`. Each writes one Info line with the module and the command's kind.
+- The document passes the carried modules of the file it opened to every command, so no caller can leave them out.
