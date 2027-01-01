@@ -65,7 +65,7 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 - **Named constants.** A string that names a kind, code, reason or failure is defined once as a named constant (`typescript_base` says how), and code, messages and tests use it, never the literal.
 - **Maps, not chains.** Dispatch that picks a handler per kind uses a map from kind to function, typed so every kind needs an entry (`{ [K in Kind]: Handler }`), not a `switch` or `if` chain; a new kind is one entry. The same goes for closed lists of fixed outputs such as log lines and messages: one map that the tests read. A plain exhaustive `switch` stays for narrowing a union inside one function (`typescript_base`).
-- **Modules register themselves.** Everything a module adds (parts, commands, change kinds, checks, screens, settings, text) is registered from its own `modules/<name>/register.ts` through the module host. No other file lists modules or imports one, except the startup lists; a new kind of thing to add is a new method on the host. See `knowledge/architecture/09_04_modules.md`.
+- **Modules register themselves.** Everything a module adds (parts, commands, change kinds, checks, screens, settings, text) is registered from its own `modules/<name>/register.ts` through the module host. No other file lists modules or imports one, except the startup lists; a new kind of thing to add is a new method on the host. See `knowledge/architecture/05_02_modules.md`.
 - **No catch-all arguments.** Data that only some commands or callers need is not added to a shared context object. What a command needs to know about accounts, categories or other budget content is read from the model; anything else is an explicit argument of the one function that needs it.
 - **Extract on the second use.** The same block appearing twice, not merely a similar one, becomes a helper at once.
 - **Text shown to people** lives in one module per area as fixed sentences with simple parameters, never assembled inside logic, so it can be translated later. It repeats nothing from a file, such as a name, amount or path.
@@ -76,6 +76,7 @@ These add a size limit to the ai-foundation rule "explain why, not what".
 
 How to write the arc42 docs in `knowledge/architecture/`.
 
+- **One home per fact, by arc42 section.** What the app is built from goes in section 5, what happens in order in 6, where it runs in 7, a rule that cuts across blocks in 8, and why it was chosen in 9, which holds decisions only.
 - **Diagram first.** Show steps, interactions and relationships as a Mermaid diagram that answers one question in about 12 nodes or fewer, and do not repeat it in prose. A lookup table or a folder tree needs no diagram.
 - **The right kind of diagram.** Use the UML diagram that fits, where Mermaid supports it: sequence for calls between parts over time, state for a lifecycle, class for types and how they relate. Use an entity-relationship diagram for stored records, and a flowchart for decisions, pipelines and dependencies.
 - **Mark what is planned:** dashed lines in a flowchart, words in every other kind, where a dashed line already means something else. Planned means a milestone in a `plans/<name>.md` file. An idea under "Later" in PLANS.md has no timeline, so the docs do not mention it; it may appear only as a reason for a decision already made.

@@ -41,36 +41,7 @@ key_files:
 
 ## Solution structure
 
-```
-folio/
-├── packages/
-│   ├── core                   domain, commands, file format
-│   ├── host-api               the HostApi and FileStore interfaces, and a mock
-│   └── renderer               React app: screens, layout, file session
-│       └── src/ui/fluent/     the only place that imports Fluent UI (AD-15)
-├── apps/
-│   ├── desktop                Electron main process, preload bridge, packaging
-│   └── web                    (planned) read-only browser check of the renderer
-├── tools/
-│   ├── eslint                 the project's own lint rules
-│   └── privacy-capture        analyzers for the network capture (AD-18)
-├── scripts/                   Node install, git hooks, install-policy check
-└── tests/
-    ├── integration/           real disk, a real browser engine
-    ├── architecture/          structural rules of the codebase
-    └── e2e/                   Playwright against the packaged app
-```
-
-Unit tests sit next to the code they test, as `*.test.ts`.
-
-Which package imports which (an arrow means "imports"):
-
-```
-renderer ──┬──> host-api
-desktop  ──┴──> core
-```
-
-`core` and `host-api` import no other workspace package today; `host-api` may import `core`. `desktop` ships the built `renderer` but never imports it. The [dependency rules](../../.dependency-cruiser.cjs) fail an import the other way.
+The packages, apps and which imports which are in [05_building_blocks.md](05_building_blocks.md).
 
 ## Technology choices at a glance
 
