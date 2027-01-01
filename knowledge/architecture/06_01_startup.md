@@ -18,13 +18,17 @@ key_files:
 
 ```mermaid
 flowchart TD
-  start["main.ts runs"] --> env["Read the development .env<br/>(unpackaged only), set up<br/>the log and error handlers"]
-  env --> refused{"Debugging switch without<br/>FOLIO_AUTOMATION=1?"}
+  start["main.ts runs"] --> packaged{"Packaged build?"}
+  packaged -->|"no, development"| dev["Read .env,<br/>log to logs-dev,<br/>unredacted log if asked"]
+  packaged -->|yes| release["No .env,<br/>log to logs,<br/>never unredacted"]
+  dev --> handlers["Set up the logger<br/>and error handlers"]
+  release --> handlers
+  handlers --> refused{"Debugging switch without<br/>FOLIO_AUTOMATION=1?"}
   refused -->|yes| stop["Exit"]
   refused -->|no| harden["Harden, and declare<br/>the app protocol"]
   harden --> ready["App ready"]
-  ready --> handlers["Lock down requests, serve the page,<br/>register the IPC handlers"]
-  handlers --> window["Set the menu,<br/>open the window"]
+  ready --> ipc["Lock down requests, serve the page,<br/>register the IPC handlers"]
+  ipc --> window["Set the menu,<br/>open the window"]
 ```
 
 A failure after the app is ready is logged and ends the app.
