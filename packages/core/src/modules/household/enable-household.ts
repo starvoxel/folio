@@ -11,8 +11,8 @@
 import type { AccountPlan, EnableChoice } from '../../commands/account-participant.js';
 import { GLOBAL_SCOPE, type ChangePart } from '../../commands/change-set.js';
 import type { BudgetModel } from '../../budget/model.js';
-import { ok } from '../../support/result.js';
-import { planNewSettings } from './account-settings.js';
+import { err, ok } from '../../support/result.js';
+import { ACCOUNT_SETTINGS_FAILURE, planNewSettings } from './account-settings.js';
 import { INCOME_CATEGORY_ID, INCOME_CATEGORY_NAME } from './category.js';
 import { HOUSEHOLD_CHANGE } from './changes.js';
 import { accountDefaults } from './household-account.js';
@@ -31,7 +31,10 @@ export function enableHousehold(model: BudgetModel, choices: readonly EnableChoi
   for (const account of model.accounts) {
     const chosen = choices.find(({ id }) => id === account.id)?.household;
     const isSet = model.householdAccounts.some(({ id }) => id === account.id);
-    if (isSet || (!chosen && accountDefaults(account.type) === null)) {
+    if (chosen === null || (chosen !== undefined && isSet)) {
+      return err({ code: ACCOUNT_SETTINGS_FAILURE.choiceNotNeeded });
+    }
+    if (isSet || (chosen === undefined && accountDefaults(account.type) === null)) {
       continue;
     }
     const settings = planNewSettings(account, chosen ?? {}, index);

@@ -88,7 +88,8 @@ export function planEnableModule(
 }
 
 /**
- * Refuse a choice nothing would take, so none is dropped unsaid.
+ * Refuse a choice nothing would take, so none is dropped unsaid. The module itself refuses what it
+ * cannot use.
  * @param model - The model.
  * @param module - The module being switched on.
  * @param choices - What the person chose about accounts.
@@ -99,13 +100,14 @@ function refuseChoices(
   module: string,
   choices: readonly EnableChoice[],
 ): SharedFailure | null {
-  for (const { id, ...fields } of choices) {
+  for (const [index, { id, ...fields }] of choices.entries()) {
     if (!model.accounts.some((account) => account.id === id)) {
       return { code: FAILURE.unknownAccount };
     }
-    const other = Object.keys(fields).find((name) => name !== module);
-    if (other !== undefined) {
-      return { code: FAILURE.moduleNotActive, module: other };
+    const isRepeated = choices.findIndex((choice) => choice.id === id) !== index;
+    const isForOthers = Object.keys(fields).some((name) => name !== module);
+    if (isRepeated || isForOthers) {
+      return { code: FAILURE.unusableChoice };
     }
   }
   return null;
