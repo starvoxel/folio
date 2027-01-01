@@ -90,10 +90,10 @@ describe('STAGING_FAILURE_MESSAGES', () => {
 
 describe('SUSPICIOUS_MESSAGES', () => {
   describe('everyCode', () => {
-    it('hasASentence', () => {
-      expect(
-        Object.values(SUSPICIOUS_CODE).filter((code) => SUSPICIOUS_MESSAGES[code].endsWith('.')),
-      ).toEqual(Object.values(SUSPICIOUS_CODE));
+    it('hasAShortReasonOfItsOwn', () => {
+      const reasons = Object.values(SUSPICIOUS_CODE).map((code) => SUSPICIOUS_MESSAGES[code]);
+      expect(reasons.filter((reason) => reason.length > 20)).toEqual([]);
+      expect(new Set(reasons).size).toBe(reasons.length);
     });
   });
 });
