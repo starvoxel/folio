@@ -85,17 +85,8 @@ _Revisit when_ scripting a real `.folio` file, batch operations or a headless se
 
 ## AD-20. Windows and macOS packaging, unsigned, no auto-update
 
-_Decision._ v1 is for the household only, so installers are unsigned: NSIS on Windows and a disk image on macOS. Neither is built yet.
+_Decision._ v1 is for the household only, so installers are unsigned: NSIS on Windows and a disk image on macOS. Neither is built yet. How the app is packaged today is in [section 7, Deployment View](07_deployment.md).
 
-```mermaid
-flowchart LR
-  build["Built app"] --> folder["One app folder<br/>@electron/packager,<br/>fuses set"]
-  folder --> tests["End-to-end tests<br/>and privacy capture"]
-  folder -.-> win["Windows installer"]
-  folder -.-> mac["macOS disk image"]
-```
-
-- The tests drive the same app folder that the installers will wrap. The installer tool is chosen with the install work ([Electron foundations](../../plans/electron-foundations.md), milestone 6).
 - SmartScreen will warn about an unknown publisher, and Gatekeeper will need a right-click Open (or the quarantine attribute removed) on first run, so the household must be told how to open them.
 - There is no auto-update and no update check (H1.12). Updates are installed by hand, and every Electron update means a new build for each OS.
 

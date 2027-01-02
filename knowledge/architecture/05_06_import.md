@@ -13,16 +13,11 @@ key_files:
   - packages/core/src/modules/household/import/missing-pending.ts
   - packages/core/src/modules/household/import/suspicious-checks.ts
   - packages/core/src/modules/household/import/import-limits.ts
-  - packages/renderer/src/modules/household/import/import-flow.ts
-  - packages/renderer/src/modules/household/import/import-dialog.tsx
-  - packages/renderer/src/modules/household/import/import-queue.ts
   - packages/core/src/modules/household/import/text-decoding.ts
   - packages/core/src/modules/household/import/csv-reader.ts
   - packages/core/src/modules/household/import/column-mapping.ts
   - packages/core/src/modules/household/import/bundled-profiles.ts
   - packages/core/src/modules/household/import/import-account.ts
-  - packages/renderer/src/modules/household/import/mapping-step.ts
-  - packages/renderer/src/modules/household/import/drop-outcome.ts
 ---
 
 > From CSV bytes to one command that adds a statement. Why it is a pipeline is [AD-8: Import is a pipeline of pure stages](09_01_core_model_and_rules.md#ad-8-import-is-a-pipeline-of-pure-stages).
@@ -81,34 +76,7 @@ _Reading._
 
 The dialog suggests the account last imported into with the file's provider (I1.6). An account with no provider takes the file's on confirm. A provider typed by hand matches a profile by id or name, ignoring case and spacing; one that matches none is refused (I1.25). Copying and editing a built-in profile does not cut off its accounts: they keep importing while the original still fits, and saving the copy can move them to it.
 
-## Confirming
-
-```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-361px, 21px); } .sectionTitle { transform: translate(-336px, -15px); } .messageText:nth-of-type(9) { transform: translate(-51px, 0); } .messageText:nth-of-type(10) { transform: translate(-52px, 0); } .messageText:nth-of-type(11) { transform: translate(-15px, 0); } .messageText:nth-of-type(12) { transform: translate(50px, 0); }"}}%%
-sequenceDiagram
-  actor person as Person
-  participant dialog as Import dialog
-  participant core as Import stages
-  participant document as Budget document
-  participant saves as Save coordinator
-  person->>dialog: Choose or drop files
-  dialog->>core: Read the file
-  core-->>dialog: Profile and rows
-  dialog->>core: Stage against the account
-  core-->>dialog: ImportDraft
-  person->>dialog: Check the preview, press Import
-  dialog->>core: Build confirmImport from the draft
-  core-->>dialog: Command
-  dialog->>document: Dispatch the command
-  alt refused
-    document-->>dialog: Failure, preview stays
-  else applied
-    document-->>dialog: New model
-    dialog->>saves: Request a save (H1.6.4)
-  end
-```
-
-A profile made by matching columns is saved by a command of its own just before, so undoing the import, or a refusal of it, keeps the profile.
+## What confirming adds
 
 The one command makes these changes:
 
@@ -120,40 +88,4 @@ The one command makes these changes:
 
 Transactions and balances are tagged with their months, so undo can leave out a closed one (AD-5).
 
-## The dialog
-
-Every entry point opens the same dialog: Import CSV, a drop on the window, an account's Import button (S1.21) and setup's last step (S1.8). One file goes through it like this:
-
-```mermaid
-flowchart TD
-  open(["Dialog opens"]) --> with{"Opened with<br/>files?"}
-  with -->|no| choose["Choose a file"]
-  with -->|yes| read["Read the file"]
-  choose --> read
-  read --> could{"Could it<br/>be read?"}
-  could -->|"no, says why"| choose
-  could -->|yes| fits{"Does a profile<br/>fit?"}
-  fits -->|no| match["Match the columns"]
-  fits -->|yes| preview["Check the preview,<br/>press Import"]
-  match --> preview
-  preview --> accepted{"Import<br/>accepted?"}
-  accepted -->|"no, says why"| preview
-  accepted -->|yes| done(["Done"])
-```
-
-- Back returns from the preview to the matched columns, or to choosing when a profile fitted, and from the columns to choosing.
-- A wrong answer or an unreadable row stays on the columns. A change of account or rows stays on the preview.
-- Closing before Import changes nothing. The current step stays in the dialog, never in the app state, because the rows are household data.
-
-With several files, that flow runs once per file:
-
-```mermaid
-flowchart LR
-  files["Files chosen<br/>or dropped"] --> queue["Queue"]
-  queue --> one["One file,<br/>as above"]
-  one --> more{"More files<br/>waiting?"}
-  more -->|"yes, Next file"| one
-  more -->|no| close(["Close"])
-```
-
-Next file is also offered when a file could not be read, which skips it. Files added while one is being checked join the end of the queue. While files are dragged over the window, an overlay says whether a drop will import them.
+The dialog and the order of calls are in [06.03 Import a statement and match transfers](06_03_import_and_transfers.md).
