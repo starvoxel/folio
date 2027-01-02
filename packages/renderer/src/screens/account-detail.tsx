@@ -268,6 +268,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
           model={props.model}
           account={view.account}
           isArchived={view.detail.archived}
+          onCommand={run}
         />
       ))}
       <ConfirmDialog

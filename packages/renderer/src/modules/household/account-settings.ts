@@ -13,6 +13,8 @@ import {
   profilesOf,
   type BudgetModel,
   type HouseholdAccount,
+  type HouseholdAccountInput,
+  type Id,
   type ModuleAccountInput,
 } from '@folio/core';
 
@@ -29,26 +31,48 @@ import { HOUSEHOLD_TEXT, TREATMENT_LABEL } from './messages.js';
  */
 export function settledSettings(input: AccountInput): ModuleAccountInput {
   const provider = input.household?.provider?.trim() ?? '';
-  const included = input.type === 'other' ? input.household?.includeInAnalysis : undefined;
   return {
     household: {
       ...(provider === '' ? {} : { provider }),
-      ...(included === undefined ? {} : { includeInAnalysis: included }),
+      ...(input.type === 'other' ? chosenAnalysis(input.household) : {}),
     },
   };
 }
 
 /**
+ * @param household - What was chosen so far.
+ * @returns The analysis choice alone, without the provider.
+ */
+function chosenAnalysis(household: ModuleAccountInput['household']): HouseholdAccountInput {
+  const { includeInAnalysis, transferTreatment } = household ?? {};
+  return {
+    ...(includeInAnalysis === undefined ? {} : { includeInAnalysis }),
+    ...(transferTreatment === undefined ? {} : { transferTreatment }),
+  };
+}
+
+/**
+ * @param model - The budget.
+ * @param accountId - An account.
+ * @returns Its household settings, or null when it has none yet.
+ */
+export function householdSettingsOf(
+  model: BudgetModel,
+  accountId: Id<'Account'>,
+): HouseholdAccount | null {
+  return model.householdAccounts.find(({ id }) => id === accountId) ?? null;
+}
+
+/**
  * @param textOf - Writes a fact from an account's household settings.
- * @returns The fact's text, or "not tracked" for an account without settings, as in a file with
- *   only Net worth on.
+ * @returns The fact's text, or that an account added while the module was not active still needs a choice.
  */
 function tracked(
   textOf: (settings: HouseholdAccount, model: BudgetModel) => string,
 ): AccountFact['valueOf'] {
   return (model, accountId) => {
-    const settings = model.householdAccounts.find((held) => held.id === accountId);
-    return settings === undefined ? HOUSEHOLD_TEXT.notTracked : textOf(settings, model);
+    const settings = householdSettingsOf(model, accountId);
+    return settings === null ? HOUSEHOLD_TEXT.needsChoice : textOf(settings, model);
   };
 }
 

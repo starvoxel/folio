@@ -31,6 +31,7 @@ import {
   ErrorBanner,
   SecondaryText,
 } from '../../../ui/fluent/index.js';
+import { householdSettingsOf } from '../account-settings.js';
 import { IMPORT_ENTRY_TEXT, pendingRefusalText } from './import-messages.js';
 import { PendingList } from './pending-list.js';
 
@@ -69,6 +70,8 @@ export function AccountTransactions(props: AccountCardProps): ReactElement {
   const pending = pendingTransactions(props.model, accountId);
   const count = accountActivity(props.model, accountId).transactions.length + pending.length;
   const ids = testIds.accounts.detail;
+  // Without settings an account is left out of imports.
+  const canImport = !props.isArchived && householdSettingsOf(props.model, accountId) !== null;
   const settle = (command: PendingCommand): void => {
     if (open === null) {
       return;
@@ -104,7 +107,7 @@ export function AccountTransactions(props: AccountCardProps): ReactElement {
           <PendingList pending={pending} onSettle={props.isArchived ? null : settle} />
         </>
       )}
-      {!props.isArchived && (
+      {canImport && (
         <ButtonRow>
           <ActionButton
             label={IMPORT_ENTRY_TEXT.importCsv}

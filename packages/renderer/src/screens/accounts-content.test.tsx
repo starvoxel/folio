@@ -36,7 +36,7 @@ import { AppServicesProvider } from '../app/app-services.js';
 import { createAppStore, showOpenFile, type AppStore } from '../app/app-state.js';
 import { testIds } from '../app/test-ids.js';
 import { IMPORT_ENTRY_TEXT } from '../modules/household/import/import-messages.js';
-import { HOUSEHOLD_TEXT } from '../modules/household/messages.js';
+import { HOUSEHOLD_TEXT, TREATMENT_LABEL } from '../modules/household/messages.js';
 import { createDocumentController } from '../session/document-controller.js';
 import { createHostSession } from '../session/host-session.js';
 import { FILLED_BUTTON } from '../ui/fluent/index.js';
@@ -190,10 +190,16 @@ function press(testId: string): void {
 }
 
 /**
- * Open the collapsed section that holds Archive and Delete.
+ * Open a collapsed section.
+ * @param testId - The section's id.
  */
+function openSection(testId: string): void {
+  fireEvent.click(within(screen.getByTestId(`${testId}-toggle`)).getByRole('button'));
+}
+
+/** Open the collapsed section that holds Archive and Delete. */
 function openManage(): void {
-  fireEvent.click(within(screen.getByTestId(`${ids.detail.manage}-toggle`)).getByRole('button'));
+  openSection(ids.detail.manage);
 }
 
 afterEach(cleanup);
@@ -607,6 +613,61 @@ describe('AccountsContent', () => {
       type(ids.addForm.name, 'Rainy day');
       press(ids.addForm.add);
       expect(screen.getByTestId(ids.row(added))).toBeDefined();
+    });
+  });
+
+  describe('anAccountWithoutHouseholdSettings', () => {
+    const late = modelAfter([
+      { kind: COMMAND_KIND.disableModule, module: HOUSEHOLD_MODULE },
+      { kind: COMMAND_KIND.addAccount, id: everyday, name: 'Everyday', type: 'other' },
+      { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE },
+    ]);
+
+    it('needsAChoiceAndCannotBeImportedIntoUntilItIsMade', () => {
+      show(late);
+      const row = screen.getByTestId(ids.row(everyday)).closest('tr');
+      expect(row?.textContent).toContain(HOUSEHOLD_TEXT.needsChoice);
+      press(ids.row(everyday));
+      expect(screen.queryByTestId(ids.detail.importCsv)).toBeNull();
+      press(ids.detail.choice.analysisOption('savings'));
+      press(ids.detail.choice.save);
+      expect(screen.queryByTestId(ids.detail.choice.save)).toBeNull();
+      expect(screen.getByTestId(ids.detail.importCsv)).toBeDefined();
+      expect(document.activeElement?.textContent).toBe('Everyday');
+      openSection(ids.detail.analysisSettings);
+      expect(screen.getByTestId(ids.detail.analysis).textContent).toBe(HOUSEHOLD_TEXT.excluded);
+    });
+
+    it('asksForTheChoiceWhenItIsMissing', () => {
+      show(late);
+      press(ids.row(everyday));
+      press(ids.detail.choice.save);
+      expect(screen.getByText(HOUSEHOLD_TEXT.analysisMissing)).toBeDefined();
+    });
+
+    it('offersNothingToAnArchivedAccount', () => {
+      const archive = { kind: COMMAND_KIND.archiveAccount, id: everyday, on: today } as const;
+      const archived = applyCommand(late, archive, contextWith());
+      show(archived.ok ? archived.value.model : late);
+      openSection(ids.archived);
+      press(ids.row(everyday));
+      expect(screen.getByTestId(ids.detail.status).textContent).toContain('Archived');
+      expect(screen.queryByTestId(ids.detail.choice.save)).toBeNull();
+    });
+  });
+
+  describe('anOtherAccountLeftOutOfAnalysis', () => {
+    it('isAddedWithHowItsMoneyCounts', () => {
+      show(modelAfter([]));
+      press(ids.add);
+      type(ids.addForm.name, 'Education fund');
+      press(ids.addForm.type);
+      fireEvent.click(screen.getByRole('option', { name: 'Other' }));
+      press(ids.addForm.analysisOption('spending'));
+      press(ids.addForm.add);
+      press(ids.row(added));
+      openSection(ids.detail.analysisSettings);
+      expect(screen.getByTestId(ids.detail.treatment).textContent).toBe(TREATMENT_LABEL.spending);
     });
   });
 

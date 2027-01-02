@@ -18,6 +18,9 @@ import type { ChangePart } from './change-set.js';
 /** The changes a module adds to an account command, or why it refuses the command. */
 export type AccountPlan = Result<readonly ChangePart[], { readonly code: ModuleFailureCode }>;
 
+/** What the person chose about an account when switching a module on, under the module's name. */
+export type EnableChoice = ModuleAccountInput & { readonly id: Account['id'] };
+
 /** A module's part in the account commands. */
 export interface AccountParticipant {
   /** Whether the module holds records of the account, which then keeps its type and cannot go. */

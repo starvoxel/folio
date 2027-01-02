@@ -32,6 +32,7 @@ export const FAILURE = {
   moduleCarried: 'moduleCarried',
   alreadyEnabled: 'alreadyEnabled',
   notEnabled: 'notEnabled',
+  unusableChoice: 'unusableChoice',
   setupStepDone: 'setupStepDone',
   setupStepNotAName: 'setupStepNotAName',
 } as const;

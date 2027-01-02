@@ -11,9 +11,13 @@
  * (AD-2).
  */
 
-import type { AccountParticipant } from '../commands/account-participant.js';
+import type {
+  AccountParticipant,
+  AccountPlan,
+  EnableChoice,
+} from '../commands/account-participant.js';
 import type { ModuleChangeHandlers } from '../commands/change-handler.js';
-import { PART_KIND, type ChangePart } from '../commands/change-set.js';
+import { PART_KIND } from '../commands/change-set.js';
 import { COMMAND_KIND, COMMAND_KIND_PATTERN } from '../commands/command-kind.js';
 import type { BudgetModel } from '../budget/model.js';
 import type { ModulePlanners } from '../budget/module-command.js';
@@ -37,8 +41,11 @@ import type { ModuleSupport } from './modules.js';
 import { registryOf, SHARED_PARTS, type PartDeclaration, type PartSpec } from './parts.js';
 import type { MigrationStep } from './migrations.js';
 
-/** The changes that give a model what a module needs when it is switched on. */
-export type EnableChanges = (model: BudgetModel) => readonly ChangePart[];
+/**
+ * The changes that give a model what a module needs when it is switched on, or why a choice sent
+ * with the switch cannot be taken.
+ */
+export type EnableChanges = (model: BudgetModel, choices: readonly EnableChoice[]) => AccountPlan;
 
 /** Reports that one of the module's parts breaks a rule at a position; it never says the value. */
 export type ReportIssue = (part: string, path: string, message: string) => void;

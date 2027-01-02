@@ -40,13 +40,10 @@ export function createBudget(
     observations: [],
     moduleParts: {},
   };
-  return enabled.reduce<BudgetModel>(
-    (model, module) =>
-      applyChangeSet(
-        model,
-        { parts: definitionOf(registry, module)?.onEnable?.(model) ?? [], touchedMonths: [] },
-        registry,
-      ),
-    bare,
-  );
+  return enabled.reduce<BudgetModel>((model, module) => {
+    // With no accounts there is no choice a module could refuse.
+    const needed = definitionOf(registry, module)?.onEnable?.(model, []);
+    const parts = needed?.ok === true ? needed.value : [];
+    return applyChangeSet(model, { parts, touchedMonths: [] }, registry);
+  }, bare);
 }

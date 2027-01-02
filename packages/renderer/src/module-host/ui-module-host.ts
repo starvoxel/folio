@@ -13,7 +13,7 @@
 
 import type { ComponentType } from 'react';
 
-import type { Account, BudgetModel, Id } from '@folio/core';
+import type { Account, BudgetModel, Command, Id } from '@folio/core';
 
 import type { ModulePageId } from '../app/pages.js';
 import type { AccountFormIds } from '../app/test-ids.js';
@@ -39,6 +39,8 @@ export interface AccountCardProps {
   readonly account: Account;
   /** An archived account is read-only. */
   readonly isArchived: boolean;
+  /** Runs a command; a refusal shows on the account's own card, whose title then takes focus. */
+  readonly onCommand: (command: Command) => void;
 }
 
 /** A card of a module, with a key of its own. */

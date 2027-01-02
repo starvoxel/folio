@@ -17,7 +17,7 @@ The code starts a pull request title (`[C-M2] …`) and names a milestone below.
 | H    | [App shell and settings](plans/app-shell-and-settings.md)             | Undo, save state, start screen, Settings page, backups                                                        | Milestone 2 of 6 built              |
 | N    | [Net worth](plans/net-worth.md)                                       | Balances, free-form entries, setup step, close integration, Net worth page                                    | Not started                         |
 | D    | [Product docs site](plans/product-docs-site.md)                       | Screenshots in PRs, a docs site with product pages and how-tos for finished features                          | Milestone 1 partly built            |
-| J    | [Module boundaries](plans/module-boundaries.md)                       | Protect files, add what a module brings only while it is on, read-only APIs as the only way between modules   | Milestone 3 of 11 built             |
+| J    | [Module boundaries](plans/module-boundaries.md)                       | Protect files, add what a module brings only while it is on, read-only APIs as the only way between modules   | Milestone 4 of 11 built             |
 | L    | [Diagnostic logging](plans/logging.md)                                | Safe stack traces, log file, uncaught errors, private fields, unredacted switch, diagnostic details           | Milestones 1 to 6 of 7 done         |
 | O    | Design standard (plan not written yet)                                | One standard for colours, icons, type, spacing and messages, and a way to enforce it that costs agents little | Needs a plan                        |
 | K    | [Numbers beyond cents](plans/numbers-beyond-cents.md)                 | Rates, quantities, unit prices and projection maths for Investments and Retirement                            | Approved, not scheduled (see Later) |
@@ -42,14 +42,13 @@ These come before the features.
 
 | #   | Milestone | What                                               | Status    | Needs | In parallel with |
 | --- | --------- | -------------------------------------------------- | --------- | ----- | ---------------- |
-| 1   | J-M4      | Household settings for every account               | **Ready** | –     | Side work only   |
-| 2   | J-M5      | Pages, menu commands and dialogs belong to modules | Waiting   | J-M4  | Side work only   |
-| 3   | J-M6      | Test ids and log events belong to modules          | Waiting   | J-M5  | Side work only   |
-| 4   | J-M7      | Balances in the shared core                        | Waiting   | J-M6  | Side work only   |
-| 5   | J-M8      | Module data is private                             | Waiting   | J-M7  | Side work only   |
-| 6   | J-M9      | Module APIs and entry points                       | Waiting   | J-M8  | Side work only   |
-| 7   | J-M10     | Layers in the core and one host surface            | Waiting   | J-M9  | Side work only   |
-| 8   | J-M11     | Household by area                                  | Waiting   | J-M10 | Side work only   |
+| 1   | J-M5      | Pages, menu commands and dialogs belong to modules | **Ready** | –     | Side work only   |
+| 2   | J-M6      | Test ids and log events belong to modules          | Waiting   | J-M5  | Side work only   |
+| 3   | J-M7      | Balances in the shared core                        | Waiting   | J-M6  | Side work only   |
+| 4   | J-M8      | Module data is private                             | Waiting   | J-M7  | Side work only   |
+| 5   | J-M9      | Module APIs and entry points                       | Waiting   | J-M8  | Side work only   |
+| 6   | J-M10     | Layers in the core and one host surface            | Waiting   | J-M9  | Side work only   |
+| 7   | J-M11     | Household by area                                  | Waiting   | J-M10 | Side work only   |
 
 ### Features
 

@@ -10,35 +10,48 @@
 
 import type { ReactElement } from 'react';
 
-import type { HouseholdAccountInput } from '@folio/core';
+import { TRANSFER_TREATMENT, type HouseholdAccountInput } from '@folio/core';
 
+import type { AccountFormIds } from '../../app/test-ids.js';
 import type { AccountFieldsProps } from '../../module-host/ui-module-host.js';
 import type { AccountInput } from '../../setup/setup-draft.js';
 import { ChoiceGroup, TextField } from '../../ui/fluent/index.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
 
-const ANALYSIS_CHOICE = { unset: 'unset', yes: 'yes', no: 'no' } as const;
+const ANALYSIS_CHOICE = {
+  unset: 'unset',
+  yes: 'yes',
+  savings: 'savings',
+  spending: 'spending',
+} as const;
 type AnalysisChoice = (typeof ANALYSIS_CHOICE)[keyof typeof ANALYSIS_CHOICE];
-const ANALYSIS_VALUE: Readonly<Record<AnalysisChoice, Partial<HouseholdAccountInput>>> = {
+const ANALYSIS_VALUE: Readonly<Record<AnalysisChoice, HouseholdAccountInput>> = {
   unset: {},
   yes: { includeInAnalysis: true },
-  no: { includeInAnalysis: false },
+  savings: { includeInAnalysis: false, transferTreatment: TRANSFER_TREATMENT.savings },
+  spending: { includeInAnalysis: false, transferTreatment: TRANSFER_TREATMENT.spending },
 };
 const ANALYSIS_LABEL: Readonly<Record<AnalysisChoice, string>> = {
   unset: HOUSEHOLD_TEXT.analysisNotChosen,
   yes: HOUSEHOLD_TEXT.analysisYes,
-  no: HOUSEHOLD_TEXT.analysisNo,
+  savings: HOUSEHOLD_TEXT.analysisSavings,
+  spending: HOUSEHOLD_TEXT.analysisSpending,
 };
 
 /**
- * @param value - An account's analysis setting.
- * @returns The choice the form shows for it.
+ * @param household - What was chosen so far.
+ * @returns The choice the control shows for it.
  */
-function analysisChoiceOf(value: boolean | undefined): AnalysisChoice {
-  if (value === undefined) {
+function analysisChoiceOf(household: HouseholdAccountInput | null | undefined): AnalysisChoice {
+  if (household?.includeInAnalysis === undefined) {
     return ANALYSIS_CHOICE.unset;
   }
-  return value ? ANALYSIS_CHOICE.yes : ANALYSIS_CHOICE.no;
+  if (household.includeInAnalysis) {
+    return ANALYSIS_CHOICE.yes;
+  }
+  return household.transferTreatment === TRANSFER_TREATMENT.spending
+    ? ANALYSIS_CHOICE.spending
+    : ANALYSIS_CHOICE.savings;
 }
 
 /**
@@ -61,33 +74,57 @@ export function ProviderField(props: AccountFieldsProps): ReactElement {
   );
 }
 
+/** What the analysis control is given. */
+export interface AnalysisChoicesProps {
+  readonly household: HouseholdAccountInput | null | undefined;
+  /** Receives the choice alone, without the provider. */
+  readonly onChange: (chosen: HouseholdAccountInput) => void;
+  readonly error: string | undefined;
+  readonly testIds: Pick<AccountFormIds, 'analysis' | 'analysisOption'>;
+}
+
 /**
- * Whether an account of type Other counts in spending analysis, which has no default.
- * @param props - What was typed and the handlers.
- * @returns The choice, or nothing for the other types.
+ * Whether an account counts in spending analysis and, if not, how money moved into it counts.
+ * @param props - The choice so far and the handler.
+ * @returns The control.
  */
-export function AnalysisField(props: AccountFieldsProps): ReactElement | null {
-  const { input, testIds } = props;
-  if (input.type !== 'other') {
-    return null;
-  }
+export function AnalysisChoices(props: AnalysisChoicesProps): ReactElement {
   return (
     <ChoiceGroup
       label={HOUSEHOLD_TEXT.accountAnalysis}
       choices={Object.values(ANALYSIS_CHOICE).map((value) => ({
         value,
         label: ANALYSIS_LABEL[value],
-        testId: testIds.analysisOption(value),
+        testId: props.testIds.analysisOption(value),
       }))}
-      value={analysisChoiceOf(input.household?.includeInAnalysis)}
+      value={analysisChoiceOf(props.household)}
       onChange={(choice) => {
-        const provider = input.household?.provider ?? '';
-        props.onChange({ ...input, household: { provider, ...ANALYSIS_VALUE[choice] } });
+        props.onChange(ANALYSIS_VALUE[choice]);
       }}
       error={props.error}
-      testId={testIds.analysis}
+      testId={props.testIds.analysis}
     />
   );
+}
+
+/**
+ * The analysis choice of an account of type Other, which has no default (S1.4).
+ * @param props - What was typed and the handlers.
+ * @returns The choice, or nothing for the other types.
+ */
+export function AnalysisField(props: AccountFieldsProps): ReactElement | null {
+  const { input } = props;
+  return input.type === 'other' ? (
+    <AnalysisChoices
+      household={input.household}
+      onChange={(chosen) => {
+        const provider = input.household?.provider ?? '';
+        props.onChange({ ...input, household: { provider, ...chosen } });
+      }}
+      error={props.error}
+      testIds={props.testIds}
+    />
+  ) : null;
 }
 
 /**

@@ -27,7 +27,7 @@ const input: AccountInput = {
   name: 'Travel card',
   type: 'other',
   balanceText: '',
-  household: { provider: ' Maple Bank ', includeInAnalysis: false },
+  household: { provider: ' Maple Bank ', includeInAnalysis: false, transferTreatment: 'savings' },
 };
 const empty = createBudget('Home', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY);
 const factsOf = (model: BudgetModel): readonly string[] =>
@@ -61,8 +61,8 @@ describe('HOUSEHOLD_FACTS', () => {
   });
 
   describe('anAccountWithoutSettings', () => {
-    it('saysEachFactIsNotTracked', () => {
-      expect(new Set(factsOf(empty))).toEqual(new Set([HOUSEHOLD_TEXT.notTracked]));
+    it('saysEachFactNeedsAChoice', () => {
+      expect(new Set(factsOf(empty))).toEqual(new Set([HOUSEHOLD_TEXT.needsChoice]));
     });
   });
 });
@@ -71,7 +71,11 @@ describe('settledSettings', () => {
   describe('anOtherAccount', () => {
     it('keepsTheTrimmedProviderAndTheChoice', () => {
       expect(settledSettings(input)).toEqual({
-        household: { provider: 'Maple Bank', includeInAnalysis: false },
+        household: {
+          provider: 'Maple Bank',
+          includeInAnalysis: false,
+          transferTreatment: 'savings',
+        },
       });
     });
   });
