@@ -5,11 +5,9 @@ lifecycle: published
 tags: [decisions, file]
 key_files:
   - packages/core/src/file/codec.ts
-  - packages/core/src/settings/machine-settings.ts
-  - packages/core/src/modules/household/household-preferences.ts
 ---
 
-> Decisions AD-2, AD-11. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). The modules the file holds are in [08.03 Module rules](08_03_module_rules.md).
+> Decisions AD-2, AD-11. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md). The modules the file holds are in [08.03 Module rules](08_03_module_rules.md).
 
 ## AD-2. The budget file is a zip of JSON and JSONL parts
 
@@ -19,8 +17,6 @@ _Decision._ A budget file uses the `.folio` extension and is a zip container, li
 
 The files inside and how one is opened are in [05.03 Budget file codec](05_03_budget_file.md).
 
-_Saving._ A save writes a complete new file (AD-12). The same model gives the same bytes on every machine: entries go in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time.
-
 _Rejected._ An in-memory database, because it would be a second copy of the data to keep in sync with every command, undo and redo. Filtering is array methods over the model.
 
 _Consequences._ There is no native dependency. We write migration code by hand, and the file cannot be queried ad hoc outside the app.
@@ -29,10 +25,4 @@ _Consequences._ There is no native dependency. We write migration code by hand, 
 
 _Decision._ What belongs to the household is in the budget file; what belongs to the person is on the machine.
 
-|         | In the budget file (household)                                                                                          | On the machine (person)                             |
-| ------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Built   | Modules switched on, provider profiles, transfer matching window, suspicious-check thresholds, pending transaction days | Theme, autosave interval, minimum gap between saves |
-| Planned | Rolling average length, coverage tolerance, review thresholds                                                           | Auto-open last file, recent files, backup settings  |
-
-- Which modules are on is in the shared settings. Each module's household-level settings are in its own part; Household's is `preferences`. Each is changed by a command, so it can be undone and audited.
-- Machine settings are per person and not per module, except where a module adds one.
+Which setting is where is in [08.08 Configuration](08_08_configuration.md).

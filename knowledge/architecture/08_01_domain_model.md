@@ -4,6 +4,9 @@ title: 'Domain model'
 lifecycle: published
 tags: [crosscutting, domain]
 key_files:
+  - packages/core/src/modules/household/transfer-decision.ts
+  - packages/core/src/modules/household/category.ts
+  - packages/core/src/modules/household/rules/rule.ts
   - packages/core/src/domain/money.ts
   - packages/core/src/domain/clock.ts
   - packages/core/src/modules/household/transaction.ts
@@ -48,12 +51,59 @@ erDiagram
   CATEGORY ||--o{ RULE : "is set by"
   RULE |o--o{ LINE : "categorized"
   LINE }|--o{ TRANSFER-DECISION : "is decided by"
+  ACCOUNT {
+    string name
+    AccountType type
+    PersonIds owners
+    ArchivePeriods archivePeriods
+    StartingBalance startingBalance "optional"
+  }
+  HOUSEHOLD-SETTINGS {
+    string provider "optional"
+    boolean includeInAnalysis
+    TransferTreatment transferTreatment
+    number importOrder "optional"
+  }
+  OBSERVATION {
+    LocalDate date
+    Money value
+    ObservationSource source
+    string note "optional"
+  }
+  TRANSACTION {
+    LocalDate date
+    string description
+    string merchantCategory "optional"
+    Money amount
+    SourceFingerprint source "file, line and raw text"
+    boolean pending
+    LocalDate pendingSeenOn "optional"
+    SuspiciousFlag suspicious "optional"
+    FraudMark fraud "optional"
+    string note "optional"
+  }
+  LINE {
+    Money amount
+    CategorySetBy setBy
+  }
   CATEGORY {
+    string name
     Id parentId "the category above it, if any"
+    boolean isArchived
+  }
+  RULE {
+    string profileId "optional"
+    RuleConditions conditions
+    number priority
+    boolean isDisabled
+  }
+  TRANSFER-DECISION {
+    string kind "confirmed, dismissed or marked out"
+    TransferDestination destination "marked out only"
   }
 ```
 
-Accounts and observations belong to the shared core; the rest belong to the household module. An observation may value a net worth entry instead of an account.
+Accounts and observations belong to the shared core; the rest belong to the household module. Ids and the references the lines stand for are left out. An observation may value a net worth entry instead of an account.
 
 ## Accounts and their household settings
 

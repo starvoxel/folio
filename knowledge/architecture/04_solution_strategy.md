@@ -1,7 +1,7 @@
 ---
 section: '04'
 title: 'Solution Strategy'
-lifecycle: draft
+lifecycle: published
 tags: [strategy]
 key_files:
   - packages/core/src/index.ts
@@ -17,7 +17,7 @@ key_files:
   - tests/e2e/support/launch-app.ts
 ---
 
-> The handful of ideas the rest of the design follows from. Each links to its decision in [09_architecture_decisions.md](09_architecture_decisions.md).
+> The handful of ideas the rest of the design follows from. Each links to its decision in [section 9, Architecture Decisions](09_architecture_decisions.md).
 
 ## The core ideas
 
@@ -29,33 +29,33 @@ key_files:
 6. _The running app is drivable by machine._ Playwright drives the exact release binary through a debugging pipe, so agents and CI test it without a network port (AD-16).
 7. _Privacy is checked, not assumed._ The renderer is sandboxed, Electron's phone-home paths are off, and a CI capture verifies that nothing leaves the machine (AD-18).
 
-| Idea         | Built                                                                                                                    | Planned                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| 1 Document   | Open, edit, dirty tracking, save, autosave, encoding in a worker, discard on close                                       | Undo that survives saving                                            |
-| 2 Commands   | Commands, change sets and their inverse, the lock guard                                                                  | Undo history, dropping a closed month's parts from it, the audit log |
-| 3 Classifier | The classifier; no view reads it yet                                                                                     | Closing and stored results                                           |
-| 4 Domain     | Accounts, categories, CSV import, transfer pairs, the rules engine, its commands and its run on imports, the file format | –                                                                    |
-| 5 Platform   | The Electron host and a mock                                                                                             | A read-only browser check                                            |
-| 6 Drivable   | All of it                                                                                                                |                                                                      |
-| 7 Privacy    | All of it                                                                                                                |                                                                      |
+| Idea         | Built                                                                                                                      | Planned                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1 Document   | Open (in the session; its screen is planned), edit, dirty tracking, save, autosave, encoding in a worker, discard on close | Undo that survives saving                                            |
+| 2 Commands   | Commands, change sets and their inverse, the lock guard                                                                    | Undo history, dropping a closed month's parts from it, the audit log |
+| 3 Classifier | The classifier; no view reads it yet                                                                                       | Closing and stored results                                           |
+| 4 Domain     | Accounts, categories, CSV import, transfer pairs, the rules engine, its commands and its run on imports, the file format   | –                                                                    |
+| 5 Platform   | The Electron host and a mock                                                                                               | A read-only browser check                                            |
+| 6 Drivable   | All of it                                                                                                                  |                                                                      |
+| 7 Privacy    | All of it                                                                                                                  |                                                                      |
 
 ## Solution structure
 
-The packages, apps and which imports which are in [05_building_blocks.md](05_building_blocks.md).
+The packages, apps and which imports which are in [section 5, Building Block View](05_building_blocks.md).
 
 ## Technology choices at a glance
 
-[02_01_stack.md](02_01_stack.md) lists the main libraries and what each is for. The decisions below say why.
+[02.01 Stack](02_01_stack.md) lists the main libraries and what each is for. The decision column says why.
 
-| Concern       | Choice                                                                         | Decision     |
-| ------------- | ------------------------------------------------------------------------------ | ------------ |
-| Stack         | Electron with React and TypeScript                                             | AD-17        |
-| File format   | Zip of JSON and JSONL parts, with checksums, validated on the way in           | AD-2         |
-| Money         | Integer cents in a branded type; arithmetic throws instead of losing precision | AD-7         |
-| UI state      | A core store read through `useSyncExternalStore`; thin components              | AD-14        |
-| Design system | Fluent UI React v9 behind app components; TanStack Virtual for long tables     | AD-15        |
-| Charts        | ECharts behind chart models (chosen, not installed)                            | AD-13        |
-| Host boundary | `HostApi` and `FileStore`                                                      | AD-19        |
-| Testing       | Vitest, fast-check, dependency-cruiser and Playwright                          | AD-14, AD-16 |
-| Privacy       | Hardened renderer, fuses, a deny-all request filter and a CI network capture   | AD-18        |
-| Packaging     | Windows installer and macOS disk image, unsigned, no auto-update               | AD-20        |
+| Concern       | Choice                                                                                  | Decision     |
+| ------------- | --------------------------------------------------------------------------------------- | ------------ |
+| Stack         | Electron with React and TypeScript                                                      | AD-17        |
+| File format   | Zip of JSON and JSONL parts, with checksums, validated on the way in                    | AD-2         |
+| Money         | Integer cents in a branded type; arithmetic throws instead of losing precision          | AD-7         |
+| UI state      | A core store read through `useSyncExternalStore`; thin components                       | AD-14        |
+| Design system | Fluent UI React v9 behind app components; TanStack Virtual for long tables              | AD-15        |
+| Charts        | ECharts behind chart models (chosen, not installed)                                     | AD-13        |
+| Host boundary | `HostApi` and `FileStore`                                                               | AD-19        |
+| Testing       | Vitest, fast-check, dependency-cruiser and Playwright                                   | AD-14, AD-16 |
+| Privacy       | Hardened renderer, fuses, a deny-all request filter and a CI network capture            | AD-18        |
+| Packaging     | Windows installer and macOS disk image, unsigned, no auto-update (installers not built) | AD-20        |

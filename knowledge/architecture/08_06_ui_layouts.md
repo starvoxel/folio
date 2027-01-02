@@ -4,6 +4,9 @@ title: 'UI and layouts'
 lifecycle: published
 tags: [crosscutting, ui, layout]
 key_files:
+  - packages/renderer/src/app/app.tsx
+  - packages/renderer/src/app/money-label.ts
+  - packages/renderer/src/app/month-label.ts
   - packages/renderer/src/ui/fluent/app-root.tsx
   - packages/renderer/src/ui/fluent/action-button.tsx
   - packages/renderer/src/ui/fluent/icon-button.tsx
@@ -22,6 +25,16 @@ key_files:
 ## UI state
 
 UI state lives in a store that components read through `useSyncExternalStore`. Components stay thin: logic that needs more than a trivial test belongs in `core` or in a small pure module in the renderer, and is unit tested.
+
+## Text
+
+What the person reads lives in one `messages` module for each area, as fixed sentences with simple parameters, never built up in a screen. There is one language and no localisation: amounts are written in dollars, such as `$1,250.50`, and dates in English, such as "December 18, 2026".
+
+## Keyboard and accessibility
+
+- Ctrl+S or Cmd+S saves. The macOS menu's own shortcuts are set in [menu-template.ts](../../apps/desktop/src/main/menu-template.ts).
+- A long table scrolls from the keyboard ([Tables](#the-design-system)).
+- _Limit._ Screen readers are only partly served ([R6](11_risks.md)).
 
 ## The design system
 

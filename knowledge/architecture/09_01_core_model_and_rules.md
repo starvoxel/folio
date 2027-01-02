@@ -10,7 +10,7 @@ key_files:
   - packages/core/src/modules/household/classify.ts
 ---
 
-> Decisions AD-1, AD-7, AD-6, AD-8, AD-9, AD-3. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> Decisions AD-1, AD-7, AD-6, AD-8, AD-9, AD-3. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md).
 
 ## AD-1. The whole file lives in memory
 

@@ -1,7 +1,7 @@
 ---
 section: '02.02'
 title: 'Repository automation'
-lifecycle: draft
+lifecycle: published
 tags: [constraints, ci, dependencies]
 key_files:
   - .npmrc
@@ -10,6 +10,12 @@ key_files:
   - .github/workflows/dependabot-automerge.yml
   - .github/workflows/aif-cleanup.yml
   - .github/workflows/aif-open-pr.yml
+  - .github/workflows/aif-merge.yml
+  - .github/workflows/aif-update.yml
+  - .github/workflows/codeql.yml
+  - .githooks/commit-msg
+  - scripts/session-start.sh
+  - scripts/install-hooks.mjs
   - scripts/install-node.sh
   - scripts/check-install-policy.mjs
 ---
@@ -40,7 +46,21 @@ Cloud sessions cannot delete remote branches, so [aif-cleanup.yml](../../.github
 
 A pull request made from a cloud session belongs to the person who owns the session, who then cannot review it. [aif-open-pr.yml](../../.github/workflows/aif-open-pr.yml) opens it as the bot instead, when a commit message pushed to a `claude/**` or `ccr-**` branch carries a `PR-Title:` block. The workflow's header owns the format and the settings it needs; without them it does nothing and stays green.
 
+## Merging
+
+A person with write access comments `/merge`, and [aif-merge.yml](../../.github/workflows/aif-merge.yml) merges the pull request once every required check is green, first merging `main` into a branch that is behind. No agent posts that comment. Until the repository variable `MERGE_BOT_LIVE` is `true`, it only says what it would do. The workflow's header owns its settings.
+
+## Code analysis
+
+[codeql.yml](../../.github/workflows/codeql.yml) runs CodeQL on pull requests, pushes to `main` and weekly, in place of GitHub's default setup, which cannot exclude paths.
+
+## Local set-up
+
+[session-start.sh](../../scripts/session-start.sh) sets up a cloud session: Node, the git hooks in `.githooks/` and the arc42 index. `npm install` enables the hooks elsewhere. The `commit-msg` hook only warns when a commit changes a section's `key_files` without the section or a waiver.
+
 ## Dependency updates and security
+
+[aif-update.yml](../../.github/workflows/aif-update.yml) separately refreshes the committed ai-foundation install daily and keeps one update pull request open.
 
 ```mermaid
 flowchart TD

@@ -14,7 +14,12 @@ key_files:
   - packages/core/src/support/folio-error.ts
 ---
 
-> How errors are described and logged without financial or personal data.
+> How failures reach the person, and the log, without carrying financial or personal data.
+
+## Failures the person sees
+
+- The core and the file session return failures as typed values, not exceptions; the screens turn them into fixed sentences that repeat nothing from a file ([06.02 Open, save and close](06_02_open_save_close.md#creating-and-opening)).
+- A failure that crosses the bridge carries fixed text and one of `notFound`, `permissionDenied`, `unavailable` or `invalid`, so no data from the main process reaches the page.
 
 ## Diagnostic logging
 

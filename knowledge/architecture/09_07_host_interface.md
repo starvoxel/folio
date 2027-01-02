@@ -7,7 +7,7 @@ key_files:
   - packages/host-api/src/host-api.ts
 ---
 
-> Decisions AD-19. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). What happens when a file is opened, saved and closed is in [06.02 Open, save and close](06_02_open_save_close.md).
+> Decisions AD-19. The list of all decisions is in [section 9, Architecture Decisions](09_architecture_decisions.md). What happens when a file is opened, saved and closed is in [06.02 Open, save and close](06_02_open_save_close.md).
 
 ## AD-19. The platform is one interface: HostApi and FileStore
 

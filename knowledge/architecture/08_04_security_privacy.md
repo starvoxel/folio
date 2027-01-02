@@ -15,6 +15,10 @@ key_files:
 
 > The privacy and hardening rules. Why: [AD-18: The renderer is hardened and privacy is checked in CI](09_10_privacy_and_hardening.md#ad-18-the-renderer-is-hardened-and-privacy-is-checked-in-ci).
 
+## Who can read the data
+
+Folio has no accounts, sign-in or permissions. Neither the budget file nor its backups are encrypted, so anyone who can read them can read the household's finances; protecting them is left to the operating system.
+
 ## Blocking in layers
 
 ```mermaid
@@ -39,6 +43,20 @@ flowchart TD
 - _Dependencies._ [Install hardening](02_02_repository_automation.md#install-hardening), actions pinned to commit SHAs, and a licence check.
 
 _Known notice._ Before every host-name resolution, even for an IP literal, Chromium runs an IPv6 reachability check: a UDP `connect()` to a public Google DNS address on port 443. It sends no packet, no flag switches it off, and it is absent while the app makes no request. The capture allows exactly this one.
+
+## Untrusted input
+
+Everything that comes from outside the code that uses it is checked where it arrives:
+
+| Input                                      | Check                                                                   | Where                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A message from the page                    | Refused unless its sender is the app page; the request is shape-checked | [05.04 Desktop host](05_04_desktop_host.md)                                                |
+| A path named by the page                   | Only a path the person granted                                          | [05.04 Which paths the page may name](05_04_desktop_host.md#which-paths-the-page-may-name) |
+| A budget file                              | Size limits, checksums and schemas                                      | [05.03 Budget file codec](05_03_budget_file.md)                                            |
+| A bank statement and a provider profile    | Limits and schemas                                                      | [05.06 Statement import](05_06_import.md)                                                  |
+| A rule's pattern                           | A linear-time engine, with limits                                       | [05.07 Rules](05_07_household_records.md#rules)                                            |
+| Machine settings                           | A bad value falls back to its default                                   | [08.08 Configuration](08_08_configuration.md)                                              |
+| A lock file, possibly from a synced folder | One that cannot be read counts as stale                                 | [06.02 Locking](06_02_open_save_close.md#locking)                                          |
 
 ## The capture
 
