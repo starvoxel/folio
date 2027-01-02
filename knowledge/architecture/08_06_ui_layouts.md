@@ -25,7 +25,13 @@ UI state lives in a store that components read through `useSyncExternalStore`. C
 
 ## Text
 
-What the person reads lives in one `messages` module for each area, as fixed sentences with simple parameters, never built up in a screen. There is one language.
+What the person reads lives in one `messages` module for each area, as fixed sentences with simple parameters, never built up in a screen. There is one language and no localisation: amounts are written in dollars, such as `$1,250.50`, and dates in English, such as "December 18, 2026".
+
+## Keyboard and accessibility
+
+- Ctrl+S or Cmd+S saves. The macOS menu's shortcuts are in [05.04 Menus and file drops](05_04_desktop_host.md#menus-and-file-drops).
+- Tables name their rows, and a long table scrolls from the keyboard ([Tables](#the-design-system)).
+- _Limit._ Screen readers are only partly served ([R6](11_risks.md)).
 
 ## The design system
 

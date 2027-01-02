@@ -15,6 +15,10 @@ key_files:
 
 > The privacy and hardening rules. Why: [AD-18: The renderer is hardened and privacy is checked in CI](09_10_privacy_and_hardening.md#ad-18-the-renderer-is-hardened-and-privacy-is-checked-in-ci).
 
+## Who can read the data
+
+Folio has no accounts, sign-in or permissions. Neither the budget file nor its backups are encrypted, so anyone who can read them can read the household's finances; protecting them is left to the operating system.
+
 ## Blocking in layers
 
 ```mermaid
