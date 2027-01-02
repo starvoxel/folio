@@ -4,6 +4,9 @@ title: 'UI and layouts'
 lifecycle: published
 tags: [crosscutting, ui, layout]
 key_files:
+  - packages/renderer/src/app/app.tsx
+  - packages/renderer/src/app/money-label.ts
+  - packages/renderer/src/app/month-label.ts
   - packages/renderer/src/ui/fluent/app-root.tsx
   - packages/renderer/src/ui/fluent/action-button.tsx
   - packages/renderer/src/ui/fluent/icon-button.tsx
@@ -29,8 +32,8 @@ What the person reads lives in one `messages` module for each area, as fixed sen
 
 ## Keyboard and accessibility
 
-- Ctrl+S or Cmd+S saves. The macOS menu's shortcuts are in [05.04 Menus and file drops](05_04_desktop_host.md#menus-and-file-drops).
-- Tables name their rows, and a long table scrolls from the keyboard ([Tables](#the-design-system)).
+- Ctrl+S or Cmd+S saves. The macOS menu's own shortcuts are set in [menu-template.ts](../../apps/desktop/src/main/menu-template.ts).
+- A long table scrolls from the keyboard ([Tables](#the-design-system)).
 - _Limit._ Screen readers are only partly served ([R6](11_risks.md)).
 
 ## The design system
