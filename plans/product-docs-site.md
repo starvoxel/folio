@@ -66,7 +66,7 @@ What each part of the PRD becomes:
 | Shared context: constraints, success measures, product structure | The architecture docs for constraints, the site's landing page for the rest; later modules go to "Later" in `PLANS.md` |
 | An id or link in a finished plan                                 | The id stays as history; the link becomes plain text                                                                   |
 
-The shared `month-end-review.md` goes last, with the last v1 area. The design notes (`month-end-review-design.md`) and the prototype they describe (`design/Month-End_Financial_Review-v1.html`) are deleted with it, once the design standard (section O in [PLANS.md](../PLANS.md)) holds the rules worth keeping: colours, icons, type, spacing, messages and touch targets. Layout widths move to [09.08](../knowledge/architecture/09_08_ui_and_structure.md) where it lacks them. What each screen shows is on the product pages, written from the app.
+The shared `month-end-review.md` goes last, with the last v1 area. The design notes (`month-end-review-design.md`) and the prototype they describe (`design/Month-End_Financial_Review-v1.html`) are deleted with it, once the design standard (section O in [PLANS.md](../PLANS.md)) holds the rules worth keeping: colours, icons, type, spacing, messages and touch targets. Layout widths move to [08.06 UI and layouts](../knowledge/architecture/08_06_ui_layouts.md) where it lacks them. What each screen shows is on the product pages, written from the app.
 
 Product pages and KB articles live on `docs`, not in `{paths.product}`, the home the document-types rule gives product docs; `project-standards.md` says so in one line.
 

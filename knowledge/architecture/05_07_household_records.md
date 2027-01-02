@@ -26,7 +26,7 @@ key_files:
   - packages/core/src/modules/household/transfer-answers.ts
 ---
 
-> What the Household module does with its transactions, transfers, categories and rules. The records themselves are drawn in [09.03 Shared records and the household module](09_03_shared_records_and_household.md#records).
+> What the Household module does with its transactions, transfers, categories and rules. The records themselves are drawn in [08.01 Domain model](08_01_domain_model.md#records).
 
 ## Transactions
 
@@ -155,7 +155,7 @@ Rules read the transaction, never the statement's columns. Something else a bank
 
 Limits bound the work of a match, so no timer is needed: 200 characters and 500 compiled steps for a pattern, 500 characters for a description. A rule whose pattern meets a longer description is passed over and reported. A pattern from a file that the engine refuses never matches and is reported, so it cannot stop the budget opening.
 
-_Logging._ The core does not log. The caller logs what a run returns ([the log](09_07_host_interface.md#the-file-event-log)), never a pattern or a description.
+_Logging._ The core does not log. The caller logs what a run returns ([the log](08_05_errors_logging.md#the-file-event-log)), never a pattern or a description.
 
 _Status._ The engine, the commands, the preview of a change and the run on imports are built. The Rules screen comes with the [categorization plan](../../plans/categorization.md). The screen will group rules by category and provider profile, search them, show match counts and the last match, and flag rules unused for 12 months or shadowed (never able to win). The shadow check compares two rules at a time, so it can miss one but never names a rule that can win.
 

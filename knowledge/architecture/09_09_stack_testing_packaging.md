@@ -4,7 +4,6 @@ title: 'Stack, testing and packaging'
 lifecycle: published
 tags: [decisions, electron, testing]
 key_files:
-  - packages/renderer/src/app/automation.ts
   - apps/desktop/src/main/debug-guard.ts
   - apps/desktop/scripts/package.mjs
 ---
@@ -36,41 +35,11 @@ _Context._ Agents and automated tests must drive the running app and the domain 
 
 _Decision._ Three layers, each usable on its own:
 
-1. _The core without a window._ Unit and integration tests run the real commands, lock guard and file format in plain Node, with no display.
-2. _The real app through Playwright._ Tests drive the exact release binary, with no extra build:
+1. _The core without a window,_ in plain Node.
+2. _The real app through Playwright,_ driving the exact release binary over a debugging pipe.
+3. _A real window on Windows and macOS,_ on CI runners.
 
-```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-422px, 21px); } .sectionTitle { transform: translate(-397px, -15px); } .messageText:nth-of-type(5) { transform: translate(174px, 0); } .messageText:nth-of-type(6) { transform: translate(174px, 0); }"}}%%
-sequenceDiagram
-    participant T as Test process
-    participant G as Main process guard
-    participant A as Packaged app
-    participant P as Playwright
-    T->>G: start the release binary<br/>with --remote-debugging-pipe
-    alt no FOLIO_AUTOMATION=1
-        G-->>T: refuse and exit
-    else it is set
-        G->>A: open the window
-        T->>P: relay the pipe to a loopback<br/>socket the test owns
-        P->>A: find controls by role, name or test id, and act
-        P->>A: window.__folio: getState, navigate, settled
-        A-->>P: page state as JSON, save status included
-    end
-```
-
-3. _A real window on each OS._ On Windows and macOS runners, end-to-end tests visit every page, read its state and take screenshots. Comparing them with baselines is planned ([Regression suite](../../plans/regression-suite.md), milestone 3), one set per OS because fonts and rendering differ.
-
-_The guard_ refuses `--remote-debugging-*`, `--remote-allow-origins` and `--inspect*`. No fuse turns Chromium's own switches off, so the app checks for them itself; the Node inspect fuse is off in release builds as well.
-
-_What only automation switches on._ Without `FOLIO_AUTOMATION=1` none of these does anything:
-
-| Hook                           | Lets a test                                                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `window.__folio`               | Read page state, change page and wait for it to settle                                                                    |
-| `FOLIO_AUTOMATION_DIALOG_PATH` | Answer every file dialog                                                                                                  |
-| `FOLIO_AUTOMATION_OPEN_PATH`   | Answer the open dialog with other paths, separated like the system's `PATH`                                               |
-| Menu commands                  | Describe the native menu and click an item                                                                                |
-| Window close                   | Close the window the way its close button does, to reach the close prompt; a page's own `window.close()` skips that event |
+How it works is in [08.07 Testing](08_07_testing.md).
 
 _Rejected._ A loopback server inside the app: a network listener in the shipped binary for little gain, because the pipe covers the same ground. A command-line tool over the core: Playwright covers the UI path and the tests cover the domain path.
 

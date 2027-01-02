@@ -30,7 +30,7 @@ flowchart LR
 
 ## Motivation
 
-The modules share one file and each is usable alone. What they share, and what happens to one that an older app does not know, is in [09_04_modules.md](09_04_modules.md).
+The modules share one file and each is usable alone. What they share, and what happens to one that an older app does not know, is in [08.03 Module rules](08_03_module_rules.md).
 
 ## Contained Building Blocks
 

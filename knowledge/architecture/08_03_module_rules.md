@@ -1,8 +1,8 @@
 ---
-section: '09.04'
-title: 'Modules and the registry'
+section: '08.03'
+title: 'Module rules'
 lifecycle: published
-tags: [decisions, file, modules]
+tags: [crosscutting, modules, file]
 key_files:
   - packages/core/src/file/modules.ts
   - packages/core/src/file/module-registry.ts
@@ -14,7 +14,7 @@ key_files:
   - packages/core/src/budget/create-budget.ts
 ---
 
-> Decisions AD-2, AD-3 and AD-4 as they apply to modules (AD-3 and AD-4 state their own module rules in their sections). The container itself is in [09_05_budget_file.md](09_05_budget_file.md). The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md).
+> What holds for every module. How the host starts them is in [05.02 Module host and modules](05_02_modules.md).
 
 ## Modules in one file
 
@@ -88,3 +88,7 @@ A module is active when this build has it, it is switched on and it is not carri
 
 - A command of a module that is not active is refused with `moduleNotActive`, as is adding or editing an account with fields of its own, and switching on a carried one with `moduleCarried`. Each writes one Info line with the module and the command's kind.
 - The document passes the carried modules of the file it opened to every command, so no caller can leave them out.
+
+## Reading another module
+
+Between modules, as with classification, there is one owner for each answer: a module publishes read-only functions in one file, and another uses them only as optional dependencies, falling back to manual entry when the module is off. An architecture check refuses any other import between modules (AD-14).

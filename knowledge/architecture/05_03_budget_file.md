@@ -30,7 +30,7 @@ The zip holds these files:
 
 \* This version does not use the file yet. It checks only that it holds a list (or, in a `.jsonl` file, one object per line) and writes the contents back on save, so nothing a later version stored is lost.
 
-Each module declares its own files and schemas. Which modules a budget holds, and how an unknown one is kept, are in [09_04_modules.md](09_04_modules.md).
+Each module declares its own files and schemas. Which modules a budget holds, and how an unknown one is kept, are in [08.03 Module rules](08_03_module_rules.md).
 
 ## Opening
 
