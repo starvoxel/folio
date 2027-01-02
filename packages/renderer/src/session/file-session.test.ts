@@ -82,7 +82,7 @@ function withAccount(model: BudgetModel): BudgetModel {
     },
     {
       lockedMonths: [],
-      modulesReferencing: () => [],
+      carriedModules: {},
       registry: SHIPPED_REGISTRY,
     },
   );

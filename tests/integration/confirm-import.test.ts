@@ -62,7 +62,7 @@ const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-0000000000aa');
 const clock = fixedClock(localDate('2026-12-24'), 1_798_000_000_000);
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 const withAccount = unwrapResult(

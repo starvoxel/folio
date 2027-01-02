@@ -25,12 +25,15 @@ import {
   type Store,
   type YearMonth,
 } from '@folio/core';
-import type { FileEvent, SaveTrigger } from '@folio/host-api';
+import { FILE_EVENT_KIND, LOGGED_RECORD, type FileEvent, type SaveTrigger } from '@folio/host-api';
 
 import type { FileSession, OpenedFile, SaveFailure } from './file-session.js';
 
 /** What a module logs when a command was refused, or null when it is not one it logs. */
 export type RefusalEvent = (command: Command, failure: CommandFailure) => FileEvent | null;
+
+/** What a command needs besides the model and the file it came from. */
+export type DocumentContext = Omit<CommandContext, 'carriedModules'>;
 
 /** What screens read of the open budget. */
 export interface BudgetDocumentState {
@@ -94,14 +97,15 @@ export interface BudgetDocument {
  * Make the document for a file that was just opened or created.
  * @param session - The file session that holds the file.
  * @param opened - What the session returned.
- * @param context - Supplies the locked months and the checks a command needs, read on every command.
+ * @param context - Supplies the locked months and the registered modules, read on every command. The
+ * carried modules come from `opened`, so no caller can leave them out.
  * @param refusalEvents - What the modules log of a refused command.
  * @returns The document, clean.
  */
 export function createBudgetDocument(
   session: FileSession,
   opened: OpenedFile,
-  context: () => CommandContext,
+  context: () => DocumentContext,
   refusalEvents: readonly RefusalEvent[],
 ): BudgetDocument {
   const store = createStore<BudgetDocumentState>({
@@ -110,6 +114,25 @@ export function createBudgetDocument(
     saving: false,
     saveFailure: null,
   });
+  const logRefusal = (command: Command, failure: CommandFailure): void => {
+    if (failure.code === FAILURE.moduleNotActive || failure.code === FAILURE.moduleCarried) {
+      const { module } = failure;
+      session.report({ kind: FILE_EVENT_KIND.commandRefused, module, command: command.kind });
+    } else if (failure.code === FAILURE.referencedByModule) {
+      if (command.kind === COMMAND_KIND.deleteAccount) {
+        session.reportReferenceRefused(LOGGED_RECORD.account, command.id, failure.modules);
+      } else if (command.kind === COMMAND_KIND.removeObservation) {
+        session.reportReferenceRefused(LOGGED_RECORD.observation, command.id, failure.modules);
+      }
+    } else {
+      for (const eventOf of refusalEvents) {
+        const event = eventOf(command, failure);
+        if (event !== null) {
+          session.report(event);
+        }
+      }
+    }
+  };
   return {
     store,
     lockedMonths: () => context().lockedMonths,
@@ -117,21 +140,14 @@ export function createBudgetDocument(
       session.report(event);
     },
     dispatch: (command) => {
-      const result = applyCommand(store.getState().model, command, context());
+      const result = applyCommand(store.getState().model, command, {
+        ...context(),
+        carriedModules: opened.carriedModules,
+      });
       if (result.ok) {
         store.setState((state) => ({ ...state, model: result.value.model, dirty: true }));
-      } else if (
-        result.error.code === FAILURE.referencedByModule &&
-        command.kind === COMMAND_KIND.deleteAccount
-      ) {
-        session.reportReferenceRefused(command.id, result.error.modules);
       } else {
-        for (const eventOf of refusalEvents) {
-          const event = eventOf(command, result.error);
-          if (event !== null) {
-            session.report(event);
-          }
-        }
+        logRefusal(command, result.error);
       }
       return result;
     },

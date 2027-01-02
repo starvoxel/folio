@@ -57,7 +57,7 @@ function sourceModel(): BudgetModel {
   let model = createBudget('Source', fixedClock(localDate('2026-02-01')));
   const context = {
     lockedMonths: [],
-    modulesReferencing: () => [],
+    carriedModules: {},
     registry: SHIPPED_REGISTRY,
   };
   const applied = applyCommand(
@@ -132,7 +132,7 @@ describe('setupFromFile', () => {
             { kind: CATEGORY_COMMAND.applyTemplate, categories: copied.value.categories },
             {
               lockedMonths: [],
-              modulesReferencing: () => [],
+              carriedModules: {},
               registry: SHIPPED_REGISTRY,
             },
           )

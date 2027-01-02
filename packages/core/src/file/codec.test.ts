@@ -26,11 +26,11 @@ import {
   type HouseholdPreferences,
 } from '../modules/household/household-preferences.js';
 import { DEFAULT_SUSPICIOUS_THRESHOLDS } from '../modules/household/import/suspicious-checks.js';
-import { decodeFolio, encodeFolio, type CarriedModulePart, type CarriedModules } from './codec.js';
+import { decodeFolio, encodeFolio } from './codec.js';
 import { err, ok } from '../support/result.js';
 import { createModuleRegistry, type ModuleRegistry } from './module-registry.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
-import type { ModuleSupport } from './modules.js';
+import type { CarriedModulePart, CarriedModules, ModuleSupport } from './modules.js';
 import { MAX_MODULES } from './manifest.js';
 import type { MigrationStep } from './migrations.js';
 import { PART_REGISTRY } from '../startup.js';
@@ -58,7 +58,7 @@ const categoryId = (n: number): ReturnType<typeof id<'Category'>> =>
   id<'Category'>(`cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const context = {
   lockedMonths: [],
-  modulesReferencing: (): string[] => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 

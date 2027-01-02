@@ -75,7 +75,7 @@ function countingIds(start = 0): IdSource {
 function contextWith(lockedMonths: readonly YearMonth[] = []): CommandContext {
   return {
     lockedMonths,
-    modulesReferencing: () => [],
+    carriedModules: {},
     registry: SHIPPED_REGISTRY,
   };
 }

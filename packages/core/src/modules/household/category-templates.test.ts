@@ -95,7 +95,7 @@ describe('applyTemplate', () => {
           { kind: CATEGORY_COMMAND.applyTemplate, categories },
           {
             lockedMonths: [],
-            modulesReferencing: () => [],
+            carriedModules: {},
             registry: SHIPPED_REGISTRY,
           },
         );

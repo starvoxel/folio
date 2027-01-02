@@ -6,6 +6,7 @@ tags: [structure, host, security]
 key_files:
   - packages/host-api/src/host-api.ts
   - apps/desktop/src/preload/preload.ts
+  - apps/desktop/src/shared/file-ref.ts
   - apps/desktop/src/main/ipc.ts
   - apps/desktop/src/main/file-host.ts
   - apps/desktop/src/main/path-grants.ts
@@ -81,6 +82,7 @@ The page may name only files the person chose. This is a security boundary, enfo
 - A path is granted when a native dialog returns it, or when the person drops a CSV file ([below](#menus-and-file-drops)). Every operation refuses any other path with `permissionDenied`.
 - The newest backup offered after damage (`latestBackup`) is granted for reading only, so a page cannot replace the copy it is about to be offered.
 - Logs carry sizes, counts and outcomes, never names, paths or contents.
+- The sandboxed preload can load only Electron, so it bundles its own checks (`shared/file-ref.ts`) and none of the core.
 - The context bridge copies only an error's message, so the failure code travels as a `[code]` prefix that `hostErrorCode` reads.
 
 ### Menus and file drops

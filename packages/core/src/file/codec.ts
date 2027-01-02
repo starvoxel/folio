@@ -29,7 +29,7 @@ import {
   type Manifest,
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
-import type { ModuleSupport } from './modules.js';
+import type { CarriedModule, CarriedModulePart, CarriedModules, ModuleSupport } from './modules.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
 import { moduleFields, partsOf, type ModuleRegistry } from './module-registry.js';
 import { MIGRATIONS, runMigrations, type MigrationStep } from './migrations.js';
@@ -54,23 +54,6 @@ const CARRIED_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
 
 /** Content of parts whose owning plan has not landed, by part name, carried through unread. */
 export type CarriedParts = Readonly<Record<string, readonly unknown[]>>;
-
-/** One file of a carried module, kept as the bytes it had. */
-export interface CarriedModulePart {
-  readonly name: string;
-  readonly file: string;
-  readonly kind: PartKind;
-  readonly bytes: Uint8Array;
-}
-
-/** A module this app cannot read, kept unread so saving writes it back as it was. */
-export interface CarriedModule {
-  readonly version: number;
-  readonly parts: readonly CarriedModulePart[];
-}
-
-/** Carried modules by name. */
-export type CarriedModules = Readonly<Record<string, CarriedModule>>;
 
 /** A module found in a file, for the log (AD-10): its name and version only. */
 export interface ModuleReport {

@@ -135,6 +135,14 @@ module.exports = {
       to: NODE_BUILT_INS,
     },
     {
+      name: 'preload-reaches-no-core-code',
+      comment:
+        'AD-18: a sandboxed preload loads only Electron, and a library the core uses may need Node.',
+      severity: 'error',
+      from: { path: '(^|/)apps/desktop/src/preload/', pathNot: UNIT_TEST_FILES },
+      to: { path: CORE, reachable: true },
+    },
+    {
       name: 'main-process-imports-no-react',
       comment: 'AD-14: the Electron main process never imports React or the renderer.',
       severity: 'error',
