@@ -49,7 +49,7 @@ Screens stay thin and replaceable: logic sits in `core` or in pure modules, layo
 | `module-host/`                     | The host modules register their UI with, and the hooks that read what the active ones added                                                                                                                  |
 | `layout/`                          | Width classes and the layout lookup ([AD-21: Layouts are chosen by form-factor profile and width class](09_08_ui_and_structure.md#ad-21-layouts-are-chosen-by-form-factor-profile-and-width-class))          |
 | `ui/fluent/`                       | The only code that imports Fluent UI ([AD-15: The design system is Fluent UI React v9 behind app components](09_08_ui_and_structure.md#ad-15-the-design-system-is-fluent-ui-react-v9-behind-app-components)) |
-| `session/`                         | Opening, creating and saving files ([09.07 The host interface and the file session](09_07_host_interface.md))                                                                                                |
+| `session/`                         | Opening, creating and saving files ([06.02 Open, save and close](06_02_open_save_close.md))                                                                                                                  |
 
 ## Important Interfaces
 
