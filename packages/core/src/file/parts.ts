@@ -13,7 +13,7 @@
 import type { z } from 'zod';
 
 import type { ModuleFields } from '../module-host/module-types.js';
-import { SHARED_MODULE } from './manifest.js';
+import { partKey, SHARED_MODULE } from './manifest.js';
 import {
   accountsPartSchema,
   carriedJsonSchema,
@@ -43,8 +43,19 @@ export interface PartSpec {
   readonly field?: keyof ModuleFields;
 }
 
-/** The shared core's parts the model has typed fields for. */
-const SHARED_FIELDS: ReadonlySet<string> = new Set(['settings', 'accounts', 'observations']);
+/** The names of the shared core's parts the model has typed fields for. */
+export const SHARED_PART = {
+  settings: 'settings',
+  accounts: 'accounts',
+  observations: 'observations',
+} as const;
+
+/** Their keys. */
+const SHARED_FIELDS: ReadonlySet<string> = new Set(
+  [SHARED_PART.settings, SHARED_PART.accounts, SHARED_PART.observations].map((name) =>
+    partKey({ module: SHARED_MODULE, name }),
+  ),
+);
 
 /**
  * @param spec - A part.
@@ -52,7 +63,7 @@ const SHARED_FIELDS: ReadonlySet<string> = new Set(['settings', 'accounts', 'obs
  * kept in `moduleParts`.
  */
 export function isTyped(spec: PartSpec): boolean {
-  return spec.field !== undefined || SHARED_FIELDS.has(spec.name);
+  return spec.field !== undefined || SHARED_FIELDS.has(partKey(spec));
 }
 
 /** The extension of each part kind's file. */
@@ -98,10 +109,22 @@ export function registryOf(
 
 /** The always-on core: the file's settings, accounts, observations, the months and the audit log. */
 export const SHARED_PARTS = registryOf(SHARED_MODULE, [
-  { name: 'settings', kind: 'json', schema: settingsPartSchema, carried: false, empty: {} },
-  { name: 'accounts', kind: 'json', schema: accountsPartSchema, carried: false, empty: [] },
   {
-    name: 'observations',
+    name: SHARED_PART.settings,
+    kind: 'json',
+    schema: settingsPartSchema,
+    carried: false,
+    empty: {},
+  },
+  {
+    name: SHARED_PART.accounts,
+    kind: 'json',
+    schema: accountsPartSchema,
+    carried: false,
+    empty: [],
+  },
+  {
+    name: SHARED_PART.observations,
     kind: 'jsonl',
     schema: observationLineSchema,
     carried: false,

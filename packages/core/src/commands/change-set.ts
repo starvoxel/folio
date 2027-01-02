@@ -11,6 +11,7 @@
  * undo and redo need no per-command code.
  */
 
+import type { PartKey } from '../file/manifest.js';
 import type { YearMonth } from '../domain/local-date.js';
 import type { ModuleChanges } from '../module-host/module-types.js';
 import type { Account } from '../shared/account.js';
@@ -70,8 +71,7 @@ type CoreChangePart =
   | {
       readonly kind: typeof PART_KIND.modulePart;
       readonly scope: typeof GLOBAL_SCOPE;
-      /** The part's name. */
-      readonly name: string;
+      readonly key: PartKey;
       readonly before: { readonly value: unknown } | null;
       readonly after: { readonly value: unknown } | null;
     };
@@ -156,11 +156,11 @@ const CORE_APPLIERS: { readonly [K in CoreChangePart['kind']]: ChangeApplier<K> 
   [PART_KIND.modulePart]: {
     apply: (model, part) => {
       const rest = Object.fromEntries(
-        Object.entries(model.moduleParts).filter(([name]) => name !== part.name),
+        Object.entries(model.moduleParts).filter(([key]) => key !== part.key),
       );
       return {
         ...model,
-        moduleParts: part.after === null ? rest : { ...rest, [part.name]: part.after.value },
+        moduleParts: part.after === null ? rest : { ...rest, [part.key]: part.after.value },
       };
     },
   },

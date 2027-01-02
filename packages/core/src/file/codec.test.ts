@@ -9,6 +9,7 @@
 import fc from 'fast-check';
 import { strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { applyCommand } from '../commands/apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
@@ -343,7 +344,7 @@ describe('encodeFolio', () => {
   });
 
   describe('carriedPartsThatCollide', () => {
-    it('throwForAReservedNameADuplicateNameOrFileAndABadVersion', async () => {
+    it('throwForANameOrFileRepeatedInOneModuleAndABadVersion', async () => {
       const part = (name: string, file: string): CarriedModulePart => ({
         name,
         file,
@@ -351,14 +352,8 @@ describe('encodeFolio', () => {
         bytes: strToU8('{}'),
       });
       const cases: CarriedModules[] = [
-        { garden: { version: 1, parts: [part('accounts', 'garden/a.json')] } },
-        { garden: { version: 1, parts: [part('summary', 'garden/a.json')] } },
         { garden: { version: 1, parts: [part('a', 'garden/a.json'), part('a', 'garden/b.json')] } },
         { garden: { version: 1, parts: [part('a', 'garden/a.json'), part('b', 'garden/a.json')] } },
-        {
-          garden: { version: 1, parts: [part('a', 'garden/a.json')] },
-          bees: { version: 1, parts: [part('a', 'bees/a.json')] },
-        },
         { garden: { version: 0, parts: [] } },
         { garden: { version: 1.5, parts: [] } },
       ];
@@ -372,9 +367,9 @@ describe('encodeFolio', () => {
 
   describe('aCarriedPartThatDoesNotFit', () => {
     it('throwsBecauseItIsABug', async () => {
-      await expect(encodeFolio(household, { digest, carried: { audit: [42] } })).rejects.toThrow(
-        RangeError,
-      );
+      await expect(
+        encodeFolio(household, { digest, carried: { 'shared/audit': [42] } }),
+      ).rejects.toThrow(RangeError);
     });
   });
 });
@@ -437,7 +432,7 @@ describe('decodeFolio', () => {
       const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'rules',
+        part: 'household/rules',
       });
     });
   });
@@ -445,16 +440,15 @@ describe('decodeFolio', () => {
   describe('carriedParts', () => {
     it('comeBackAsTheyWentIn', async () => {
       const carried = {
-        months: [{ m: true }],
-        audit: [{ at: 'x' }, { b: [2, 3] }],
+        'shared/months': [{ m: true }],
+        'shared/audit': [{ at: 'x' }, { b: [2, 3] }],
       };
       const decoded = await decodeFolio(await encodeFolio(household, { digest, carried }), {
         digest,
       });
       expect(decoded.ok && decoded.value.carried).toEqual({
-        months: carried.months,
-        networth: [],
-        audit: carried.audit,
+        ...carried,
+        'networth/networth': [],
       });
     });
   });
@@ -485,7 +479,7 @@ describe('decodeFolio', () => {
       const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'preferences',
+        part: 'household/preferences',
       });
     });
   });
@@ -504,7 +498,7 @@ describe('decodeFolio', () => {
       const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
       expect(decoded.ok && decoded.value).toMatchObject({
         model: { transactions: [sound] },
-        damagedLines: [{ part: 'transactions', line: 1 }],
+        damagedLines: [{ part: 'household/transactions', line: 1 }],
       });
     });
 
@@ -513,7 +507,7 @@ describe('decodeFolio', () => {
       const decoded = await decodeFolio(await encodeFolio(model, { digest }), { digest });
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'transactions',
+        part: 'household/transactions',
       });
     });
   });
@@ -554,7 +548,7 @@ describe('decodeFolio', () => {
       const decoded = await reopened(model);
       expect(!decoded.ok && decoded.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'transfers',
+        part: 'household/transfers',
       });
     });
 
@@ -631,7 +625,7 @@ describe('decodeFolio', () => {
       });
       expect(await failureOf(bytes)).toEqual({
         code: DECODE_FAILURE_CODE.partMissing,
-        part: 'accounts',
+        part: 'shared/accounts',
       });
     });
   });
@@ -651,7 +645,7 @@ describe('decodeFolio', () => {
         : [];
       expect(await failureOf(zipEntries(entries))).toEqual({
         code: DECODE_FAILURE_CODE.checksumMismatch,
-        part: 'accounts',
+        part: 'shared/accounts',
       });
     });
   });
@@ -661,7 +655,10 @@ describe('decodeFolio', () => {
       const valid = await encodeFolio(household, { digest });
       const bad = JSON.stringify([{ id: 'SecretMerchant', name: 'SecretName', type: 'nope' }]);
       const failure = await failureOf(await forge(valid, { 'shared/accounts.json': bad }));
-      expect(failure).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'accounts' });
+      expect(failure).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'shared/accounts',
+      });
       expect(JSON.stringify(failure)).not.toMatch(/Secret/u);
     });
 
@@ -671,7 +668,7 @@ describe('decodeFolio', () => {
         await failureOf(await forge(valid, { 'shared/settings.json': '{oops' })),
       ).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'settings',
+        part: 'shared/settings',
       });
     });
   });
@@ -711,8 +708,8 @@ describe('decodeFolio', () => {
       });
       expect(decoded.ok && decoded.value.model.observations).toEqual(observed.observations);
       expect(decoded.ok && decoded.value.damagedLines).toEqual([
-        { part: 'observations', line: 2 },
-        { part: 'observations', line: 3 },
+        { part: 'shared/observations', line: 2 },
+        { part: 'shared/observations', line: 3 },
       ]);
     });
 
@@ -721,7 +718,7 @@ describe('decodeFolio', () => {
       const line = JSON.stringify(observed.observations[0]);
       expect(
         await failureOf(await forge(valid, { 'shared/observations.jsonl': `${line}\n${line}\n` })),
-      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'observations' });
+      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'shared/observations' });
     });
   });
 
@@ -737,7 +734,7 @@ describe('decodeFolio', () => {
       }));
       expect(
         await failureOf(await forge(valid, { 'shared/accounts.json': JSON.stringify(twice) })),
-      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'accounts' });
+      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'shared/accounts' });
       const settings = JSON.parse(
         entryText(entryBytes(valid, 'household/account-settings.json') ?? new Uint8Array()),
       ) as unknown[];
@@ -747,7 +744,10 @@ describe('decodeFolio', () => {
             'household/account-settings.json': JSON.stringify([...settings, ...settings]),
           }),
         ),
-      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'account-settings' });
+      ).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'household/account-settings',
+      });
     });
 
     it('failsForHouseholdSettingsOfAnAccountThatDoesNotExist', async () => {
@@ -762,7 +762,10 @@ describe('decodeFolio', () => {
       ]);
       expect(
         await failureOf(await forge(valid, { 'household/account-settings.json': orphan })),
-      ).toMatchObject({ code: DECODE_FAILURE_CODE.schemaInvalid, part: 'account-settings' });
+      ).toMatchObject({
+        code: DECODE_FAILURE_CODE.schemaInvalid,
+        part: 'household/account-settings',
+      });
     });
 
     it('failsForDuplicateIdsAndAMissingIncome', async () => {
@@ -773,13 +776,13 @@ describe('decodeFolio', () => {
         await failureOf(await forge(valid, { 'shared/accounts.json': duplicated })),
       ).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'accounts',
+        part: 'shared/accounts',
       });
       expect(
         await failureOf(await forge(valid, { 'household/categories.json': '[]' })),
       ).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'categories',
+        part: 'household/categories',
       });
     });
   });
@@ -802,10 +805,10 @@ describe('decodeFolio', () => {
       const decoded = await decodeFolio(await forge(valid, { 'shared/audit.jsonl': audit }), {
         digest,
       });
-      expect(decoded.ok && decoded.value.carried['audit']).toEqual([{ a: 1 }, { c: 3 }]);
+      expect(decoded.ok && decoded.value.carried['shared/audit']).toEqual([{ a: 1 }, { c: 3 }]);
       expect(decoded.ok && decoded.value.damagedLines).toEqual([
-        { part: 'audit', line: 2 },
-        { part: 'audit', line: 5 },
+        { part: 'shared/audit', line: 2 },
+        { part: 'shared/audit', line: 5 },
       ]);
       expect(decoded.ok && decoded.value.model).toEqual(household);
     });
@@ -849,7 +852,7 @@ describe('decodeFolio', () => {
       }));
       expect(await failureOf(zipEntries(entries))).toEqual({
         code: DECODE_FAILURE_CODE.checksumMismatch,
-        part: 'beds',
+        part: 'garden/beds',
       });
     });
 
@@ -858,7 +861,7 @@ describe('decodeFolio', () => {
       const file = await withModule(valid, 'garden', 3, { 'beds.json': strToU8('not json') });
       expect(await failureOf(file)).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'beds',
+        part: 'garden/beds',
       });
     });
   });
@@ -895,8 +898,63 @@ describe('decodeFolio', () => {
     });
   });
 
+  describe('modulesWithAPartOfOneName', () => {
+    it('keepTheirOwnContentWhetherReadOrCarried', async () => {
+      const part = { name: 'preferences', kind: 'json', carried: false, empty: 0 } as const;
+      const registry = createModuleRegistry([
+        ...SHIPPED_REGISTRY.definitions,
+        ...['garden', 'aviary'].map((name) => ({
+          name,
+          version: 1,
+          migrations: [],
+          parts: [{ ...part, schema: z.number() }],
+          references: [],
+          published: [],
+          planners: {},
+          changes: {},
+          checks: [],
+        })),
+      ]);
+      const model = {
+        ...household,
+        moduleParts: { 'garden/preferences': 1, 'aviary/preferences': 2 },
+      };
+      const written = await encodeFolio(model, { digest, registry });
+
+      const read = await decodeFolio(written, { digest, registry });
+      expect(read.ok && read.value.model).toEqual(model);
+
+      const carried = await decodeFolio(written, { digest });
+      expect(carried.ok && carried.value.model).toEqual(household);
+      const carriedModules = carried.ok ? carried.value.carriedModules : {};
+      const saved = await encodeFolio(household, { digest, carriedModules });
+      const back = await decodeFolio(saved, { digest, registry });
+      expect(back.ok && back.value.model).toEqual(model);
+    });
+
+    it('areRefusedWhenOneModuleRepeatsAName', async () => {
+      const valid = await encodeFolio(household, { digest });
+      const file = await withModule(valid, 'garden', 1, {
+        'a.json': strToU8('1'),
+        'b.json': strToU8('2'),
+      });
+      const manifest = JSON.parse(
+        entryText(entryBytes(file, 'manifest.json') ?? new Uint8Array()),
+      ) as Mutable;
+      const repeated = {
+        ...manifest,
+        parts: manifest.parts.map((part) =>
+          part['module'] === 'garden' ? { ...part, name: 'a' } : part,
+        ),
+      };
+      expect(
+        await failureOf(await forge(file, { 'manifest.json': JSON.stringify(repeated) })),
+      ).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+    });
+  });
+
   describe('aPartThatTakesOverARegisteredPart', () => {
-    it('failsWithManifestInvalidSoNothingIsReadFromTheWrongModule', async () => {
+    it('failsNamingTheMissingPartSoNothingIsReadFromTheWrongModule', async () => {
       const valid = await encodeFolio(household, { digest });
       const file = await withModule(valid, 'garden', 1, { 'accounts.json': strToU8('[]') });
       const manifest = JSON.parse(
@@ -910,10 +968,10 @@ describe('decodeFolio', () => {
       };
       expect(
         await failureOf(await forge(file, { 'manifest.json': JSON.stringify(taken) })),
-      ).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+      ).toEqual({ code: DECODE_FAILURE_CODE.partMissing, part: 'shared/accounts' });
     });
 
-    it('failsWithManifestInvalidWhenTheModuleOrFileOfARegisteredPartChanges', async () => {
+    it('failsNamingThePartWhenItsModuleChanges', async () => {
       const valid = await encodeFolio(household, { digest });
       const manifest = JSON.parse(
         entryText(entryBytes(valid, 'manifest.json') ?? new Uint8Array()),
@@ -927,7 +985,7 @@ describe('decodeFolio', () => {
       };
       expect(
         await failureOf(await forge(valid, { 'manifest.json': JSON.stringify(moved) })),
-      ).toEqual({ code: DECODE_FAILURE_CODE.manifestInvalid });
+      ).toEqual({ code: DECODE_FAILURE_CODE.partMissing, part: 'shared/accounts' });
     });
   });
 

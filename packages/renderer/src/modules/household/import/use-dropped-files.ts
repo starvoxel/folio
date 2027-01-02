@@ -8,7 +8,7 @@
 
 /** Listens for CSV files dropped on the window, which only the host can read (I1.1). */
 
-import { useEffect, useEffectEvent } from 'react';
+import { useEffectEvent, useLayoutEffect } from 'react';
 
 import type { FileRef } from '@folio/host-api';
 
@@ -21,7 +21,8 @@ import { useAppServices } from '../../../app/app-services.js';
 export function useDroppedFiles(onDropped: (files: readonly FileRef[]) => void): void {
   const { host } = useAppServices();
   const handle = useEffectEvent(onDropped);
-  useEffect(
+  // A layout effect, so a drop that comes before the browser has painted is not lost.
+  useLayoutEffect(
     () =>
       host.onFilesDropped((files) => {
         handle(files);

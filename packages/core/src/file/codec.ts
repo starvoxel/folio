@@ -26,7 +26,9 @@ import {
   PART_NAME_PATTERN,
   SHARED_MODULE,
   manifestSchema,
+  partKey,
   type Manifest,
+  type PartKey,
 } from './manifest.js';
 import { checkModel } from './model-checks.js';
 import type { CarriedModule, CarriedModulePart, CarriedModules, ModuleSupport } from './modules.js';
@@ -40,7 +42,7 @@ import {
   observationLineSchema,
   settingsPartSchema,
 } from './part-schemas.js';
-import { isTyped, type PartKind, type PartSpec } from './parts.js';
+import { isTyped, SHARED_PART, type PartKind, type PartSpec } from './parts.js';
 import { stableStringify } from './stable-json.js';
 import { entryText, unzipEntries, zipEntries, type ZipEntry } from './zip-bytes.js';
 import { strToU8 } from 'fflate';
@@ -49,11 +51,18 @@ const MANIFEST_FILE = 'manifest.json';
 const SUMMARY_FILE = 'summary.json';
 const SUMMARY_PART = 'summary';
 
+const SETTINGS = partKey({ module: SHARED_MODULE, name: SHARED_PART.settings });
+const ACCOUNTS = partKey({ module: SHARED_MODULE, name: SHARED_PART.accounts });
+const OBSERVATIONS = partKey({ module: SHARED_MODULE, name: SHARED_PART.observations });
+
+/** What is known of each part's content. */
+type PartValues = Readonly<Partial<Record<PartKey, unknown>>>;
+
 /** What follows `<module>/` in the file of a carried part. */
 const CARRIED_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
 
-/** Content of parts whose owning plan has not landed, by part name, carried through unread. */
-export type CarriedParts = Readonly<Record<string, readonly unknown[]>>;
+/** Content of parts whose owning plan has not landed, carried through unread. */
+export type CarriedParts = Readonly<Partial<Record<PartKey, readonly unknown[]>>>;
 
 /** A module found in a file, for the log (AD-10): its name and version only. */
 export interface ModuleReport {
@@ -129,16 +138,16 @@ function summaryOf(model: BudgetModel): unknown {
  */
 export async function encodeFolio(model: BudgetModel, options: EncodeOptions): Promise<Uint8Array> {
   const registry = options.registry ?? SHIPPED_REGISTRY;
-  const content: Record<string, unknown> = {
+  const content: PartValues = {
     ...model.moduleParts,
     ...Object.fromEntries(
       partsOf(registry).flatMap((spec) =>
-        spec.field === undefined ? [] : [[spec.name, model[spec.field]]],
+        spec.field === undefined ? [] : [[partKey(spec), model[spec.field]]],
       ),
     ),
-    settings: model.settings,
-    accounts: model.accounts,
-    observations: model.observations,
+    [SETTINGS]: model.settings,
+    [ACCOUNTS]: model.accounts,
+    [OBSERVATIONS]: model.observations,
   };
   const entries: ZipEntry[] = [];
   const parts: Manifest['parts'] = [];
@@ -166,9 +175,10 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
   );
   const present = presentModules(registry, model, content, options, carriedModules);
   for (const spec of partsOf(registry).filter((part) => present.has(part.module))) {
-    const value = (spec.carried ? options.carried?.[spec.name] : content[spec.name]) ?? spec.empty;
+    const value =
+      (spec.carried ? options.carried?.[partKey(spec)] : content[partKey(spec)]) ?? spec.empty;
     if (spec.carried && !isValidCarried(spec, value)) {
-      throw new RangeError(`Carried part ${spec.name} does not fit its schema`);
+      throw new RangeError(`Carried part ${partKey(spec)} does not fit its schema`);
     }
     await add(spec.name, spec.module, spec.kind, spec.fileName, partText(spec, value));
   }
@@ -204,13 +214,13 @@ export async function encodeFolio(model: BudgetModel, options: EncodeOptions): P
 function presentModules(
   registry: ModuleRegistry,
   model: BudgetModel,
-  content: Readonly<Record<string, unknown>>,
+  content: PartValues,
   options: EncodeOptions,
   carriedModules: CarriedModules,
 ): Set<string> {
   const present = new Set([SHARED_MODULE]);
   const holds = (spec: PartSpec): boolean => {
-    const value = spec.carried ? options.carried?.[spec.name] : content[spec.name];
+    const value = spec.carried ? options.carried?.[partKey(spec)] : content[partKey(spec)];
     return stableStringify(value ?? spec.empty, 0) !== stableStringify(spec.empty, 0);
   };
   for (const definition of registry.definitions) {
@@ -284,32 +294,18 @@ function savedModuleCount(
 }
 
 /**
- * @param registry - The registered modules.
- * @param module - A carried module's name.
- * @param name - A carried part's name.
- * @returns True when the name belongs to the summary or to a part another module registers, which a
- * carried part may not take over.
- */
-function isReservedName(registry: ModuleRegistry, module: string, name: string): boolean {
-  return (
-    name === SUMMARY_PART ||
-    partsOf(registry).some((spec) => spec.name === name && spec.module !== module)
-  );
-}
-
-/**
  * @param carriedModules - Every module offered to be carried.
  * @param registry - The registered modules.
- * @throws {RangeError} When a name, file or version could not have come from `decodeFolio`, or two
- * parts would share a name or a file, which is a bug.
+ * @throws {RangeError} When a name, file or version could not have come from `decodeFolio`, or
+ * a part would repeat a name of its module or any file, which is a bug.
  */
 function assertCarriedModules(carriedModules: CarriedModules, registry: ModuleRegistry): void {
   if (savedModuleCount(Object.keys(carriedModules), registry.support) > MAX_MODULES) {
     throw new RangeError('A carried module does not fit the format');
   }
-  const names = new Set<string>();
   const files = new Set<string>();
   for (const [module, held] of Object.entries(carriedModules)) {
+    const names = new Set<string>();
     let fine =
       module !== SHARED_MODULE &&
       MODULE_NAME_PATTERN.test(module) &&
@@ -319,7 +315,6 @@ function assertCarriedModules(carriedModules: CarriedModules, registry: ModuleRe
       fine =
         fine &&
         PART_NAME_PATTERN.test(part.name) &&
-        !isReservedName(registry, module, part.name) &&
         carriedFileFits(module, part.file) &&
         !names.has(part.name) &&
         !files.has(part.file);
@@ -409,7 +404,7 @@ function readManifest(entries: Map<string, Uint8Array>): Result<Manifest, Decode
  * @param digest - The digest.
  * @param carried - The modules this app does not read; their parts are not looked for here.
  * @param registry - The registered modules.
- * @returns The text of each part by name, or the first part that is missing or damaged.
+ * @returns The text of each part, or the first part that is missing or damaged.
  */
 async function readParts(
   manifest: Manifest,
@@ -417,25 +412,26 @@ async function readParts(
   digest: Digest,
   carried: ReadonlySet<string>,
   registry: ModuleRegistry,
-): Promise<Result<Map<string, string>, DecodeFailure>> {
-  const texts = new Map<string, string>();
+): Promise<Result<Map<PartKey, string>, DecodeFailure>> {
+  const texts = new Map<PartKey, string>();
   const wanted = [
     { name: SUMMARY_PART, module: SHARED_MODULE, fileName: SUMMARY_FILE },
     ...partsOf(registry).filter((spec) => isRead(spec, manifest, carried)),
   ];
   for (const spec of wanted) {
-    const listed = manifest.parts.find((part) => part.name === spec.name);
+    const key = partKey(spec);
+    const listed = manifest.parts.find((part) => partKey(part) === key);
     const bytes = listed === undefined ? undefined : entries.get(listed.file);
     if (listed === undefined || bytes === undefined) {
-      return err({ code: DECODE_FAILURE_CODE.partMissing, part: spec.name });
+      return err({ code: DECODE_FAILURE_CODE.partMissing, part: key });
     }
-    if (listed.module !== spec.module || listed.file !== spec.fileName) {
+    if (listed.file !== spec.fileName) {
       return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
     }
     if ((await digest(bytes)) !== listed.sha256) {
-      return err({ code: DECODE_FAILURE_CODE.checksumMismatch, part: spec.name });
+      return err({ code: DECODE_FAILURE_CODE.checksumMismatch, part: key });
     }
-    texts.set(spec.name, entryText(bytes));
+    texts.set(key, entryText(bytes));
   }
   return ok(texts);
 }
@@ -481,7 +477,6 @@ function isJsonText(text: string, kind: PartKind): boolean {
  * @param entries - The unzipped entries.
  * @param digest - The digest.
  * @param carried - The modules to keep.
- * @param registry - The registered modules.
  * @returns The carried modules, or the first part that is missing, damaged or not JSON.
  */
 async function readCarriedModules(
@@ -489,26 +484,26 @@ async function readCarriedModules(
   entries: Map<string, Uint8Array>,
   digest: Digest,
   carried: ReadonlySet<string>,
-  registry: ModuleRegistry,
 ): Promise<Result<CarriedModules, DecodeFailure>> {
   const modules: Record<string, CarriedModule> = {};
   for (const module of [...carried].sort()) {
     const kept: CarriedModulePart[] = [];
     for (const part of manifest.parts.filter((listed) => listed.module === module)) {
-      if (!carriedFileFits(module, part.file) || isReservedName(registry, module, part.name)) {
+      const key = partKey(part);
+      if (!carriedFileFits(module, part.file)) {
         return err({ code: DECODE_FAILURE_CODE.manifestInvalid });
       }
       const bytes = entries.get(part.file);
       if (bytes === undefined) {
-        return err({ code: DECODE_FAILURE_CODE.partMissing, part: part.name });
+        return err({ code: DECODE_FAILURE_CODE.partMissing, part: key });
       }
       if ((await digest(bytes)) !== part.sha256) {
-        return err({ code: DECODE_FAILURE_CODE.checksumMismatch, part: part.name });
+        return err({ code: DECODE_FAILURE_CODE.checksumMismatch, part: key });
       }
       if (!isJsonText(entryText(bytes), part.kind)) {
         return err({
           code: DECODE_FAILURE_CODE.schemaInvalid,
-          part: part.name,
+          part: key,
           issues: [NOT_JSON],
         });
       }
@@ -578,7 +573,6 @@ export async function decodeFolio(
     unzipped.value,
     options.digest,
     carriedNames,
-    registry,
   );
   if (!carriedModules.ok) {
     return carriedModules;
@@ -602,25 +596,26 @@ export async function decodeFolio(
 }
 
 /**
- * @param texts - The text of each part the file holds for this app, by name.
+ * @param texts - The text of each part the file holds for this app.
  * @param registry - The registered modules.
  * @returns Those parts, parsed: JSON values, or lines for JSONL.
  */
 function readRawParts(
-  texts: Map<string, string>,
+  texts: Map<PartKey, string>,
   registry: ModuleRegistry,
-): Result<Record<string, unknown>, DecodeFailure> {
-  const raw: Record<string, unknown> = {};
-  for (const spec of partsOf(registry).filter((part) => texts.has(part.name))) {
-    const text = texts.get(spec.name) ?? '';
+): Result<PartValues, DecodeFailure> {
+  const raw: Partial<Record<PartKey, unknown>> = {};
+  for (const spec of partsOf(registry).filter((part) => texts.has(partKey(part)))) {
+    const key = partKey(spec);
+    const text = texts.get(key) ?? '';
     if (spec.kind === 'jsonl') {
-      raw[spec.name] = readLines(text);
+      raw[key] = readLines(text);
       continue;
     }
     try {
-      raw[spec.name] = JSON.parse(text) as unknown;
+      raw[key] = JSON.parse(text) as unknown;
     } catch {
-      return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: spec.name, issues: [NOT_JSON] });
+      return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: key, issues: [NOT_JSON] });
     }
   }
   return ok(raw);
@@ -636,12 +631,12 @@ function readRawParts(
  * @returns The parts at each module's current version, or the module and version that failed.
  */
 function migrateByModule(
-  raw: Record<string, unknown>,
+  raw: PartValues,
   manifest: Manifest,
   options: DecodeOptions,
   registry: ModuleRegistry,
-): Result<Record<string, unknown>, DecodeFailure> {
-  const migrated: Record<string, unknown> = {};
+): Result<PartValues, DecodeFailure> {
+  const migrated: Partial<Record<PartKey, unknown>> = {};
   for (const module of new Set(partsOf(registry).map((spec) => spec.module))) {
     const own =
       module !== SHARED_MODULE && Object.hasOwn(registry.support, module)
@@ -662,10 +657,10 @@ function migrateByModule(
       continue;
     }
     const names = partsOf(registry)
-      .filter((spec) => spec.module === module && Object.hasOwn(raw, spec.name))
+      .filter((spec) => spec.module === module && Object.hasOwn(raw, partKey(spec)))
       .map((spec) => spec.name);
     const result = runMigrations(
-      Object.fromEntries(names.map((name) => [name, raw[name]])),
+      Object.fromEntries(names.map((name) => [name, raw[partKey({ module, name })]])),
       plan.from,
       plan.chain,
       plan.target,
@@ -679,7 +674,7 @@ function migrateByModule(
     }
     // Only the module's own parts come back, so a step cannot overwrite another module's.
     for (const name of names) {
-      migrated[name] = result.value[name];
+      migrated[partKey({ module, name })] = result.value[name];
     }
   }
   return ok(migrated);
@@ -698,13 +693,13 @@ function isLines(value: unknown): value is readonly Line[] {
 
 /**
  * Validate one part, naming it in the failure.
- * @param part - The part's name.
+ * @param part - The part.
  * @param schema - Its schema.
  * @param value - What was read.
  * @returns The validated content, or the failure.
  */
 function validatePart<S extends z.ZodType>(
-  part: string,
+  part: PartKey,
   schema: S,
   value: unknown,
 ): Result<z.output<S>, DecodeFailure> {
@@ -717,14 +712,14 @@ function validatePart<S extends z.ZodType>(
 /**
  * Keep the lines of a JSONL part that parse and fit the schema; each other line is dropped and
  * recorded, so one damaged record loses only itself (AD-2).
- * @param part - The part's name.
+ * @param part - The part.
  * @param schema - The schema of one line.
  * @param value - The part as read: its numbered lines.
  * @param damaged - Where the numbers of dropped lines are recorded.
  * @returns The valid records, in file order.
  */
 function keepValidLines<S extends z.ZodType>(
-  part: string,
+  part: PartKey,
   schema: S,
   value: unknown,
   damaged: DamagedLine[],
@@ -772,13 +767,13 @@ function missingEnabledModule(
  * @returns The outcome, or the first part that does not fit its schema or breaks a rule.
  */
 function assemble(
-  raw: Record<string, unknown>,
+  raw: PartValues,
   carriedNames: ReadonlySet<string>,
   manifest: Manifest,
   registry: ModuleRegistry,
 ): Result<Omit<DecodeOutcome, 'carriedModules' | 'modules'>, DecodeFailure> {
-  const settings = validatePart('settings', settingsPartSchema, raw['settings']);
-  const accounts = validatePart('accounts', accountsPartSchema, raw['accounts']);
+  const settings = validatePart(SETTINGS, settingsPartSchema, raw[SETTINGS]);
+  const accounts = validatePart(ACCOUNTS, accountsPartSchema, raw[ACCOUNTS]);
   if (!settings.ok) {
     return settings;
   }
@@ -794,50 +789,51 @@ function assemble(
   if (missing !== undefined) {
     return err({
       code: DECODE_FAILURE_CODE.schemaInvalid,
-      part: 'settings',
+      part: SETTINGS,
       issues: [{ path: 'enabledModules', message: 'A module is enabled but the file lacks it' }],
     });
   }
   const damagedLines: DamagedLine[] = [];
   const observations = keepValidLines(
-    'observations',
+    OBSERVATIONS,
     observationLineSchema,
-    raw['observations'],
+    raw[OBSERVATIONS],
     damagedLines,
   );
-  const carried: Record<string, readonly unknown[]> = {};
-  const read: Record<string, unknown> = {};
-  const specs = partsOf(registry).filter((spec) => Object.hasOwn(raw, spec.name));
+  const carried: Partial<Record<PartKey, readonly unknown[]>> = {};
+  const read: Partial<Record<PartKey, unknown>> = {};
+  const specs = partsOf(registry).filter((spec) => Object.hasOwn(raw, partKey(spec)));
   for (const spec of specs.filter((part) => part.field !== undefined || !isTyped(part))) {
+    const key = partKey(spec);
     if (spec.carried) {
-      const kept = readCarriedPart(spec, raw[spec.name], damagedLines);
+      const kept = readCarriedPart(spec, raw[key], damagedLines);
       if (!kept.ok) {
         return kept;
       }
-      carried[spec.name] = kept.value;
+      carried[key] = kept.value;
     } else {
-      const checked = readPart(spec, raw[spec.name], damagedLines);
+      const checked = readPart(spec, raw[key], damagedLines);
       if (!checked.ok) {
         return checked;
       }
-      read[spec.name] = checked.value;
+      read[key] = checked.value;
     }
   }
   const model: BudgetModel = {
-    ...moduleFields(registry, (spec) => read[spec.name] ?? spec.empty),
+    ...moduleFields(registry, (spec) => read[partKey(spec)] ?? spec.empty),
     settings: settings.value,
     accounts: accounts.value,
     observations,
     moduleParts: Object.fromEntries(
       specs
         .filter((spec) => !spec.carried && !isTyped(spec))
-        .map((spec) => [spec.name, read[spec.name]]),
+        .map((spec) => [partKey(spec), read[partKey(spec)]]),
     ),
   };
-  const checks = registry.definitions
-    .filter(({ name }) => !carriedNames.has(name) && Object.hasOwn(manifest.modules, name))
-    .flatMap((definition) => definition.checks);
-  const broken = [...checkModel(model, checks).entries()][0];
+  const present = registry.definitions.filter(
+    ({ name }) => !carriedNames.has(name) && Object.hasOwn(manifest.modules, name),
+  );
+  const broken = [...checkModel(model, present).entries()][0];
   if (broken !== undefined) {
     return err({ code: DECODE_FAILURE_CODE.schemaInvalid, part: broken[0], issues: broken[1] });
   }
@@ -857,8 +853,8 @@ function readPart(
   damaged: DamagedLine[],
 ): Result<unknown, DecodeFailure> {
   return spec.kind === 'json'
-    ? validatePart(spec.name, spec.schema, value)
-    : ok(keepValidLines(spec.name, spec.schema, value, damaged));
+    ? validatePart(partKey(spec), spec.schema, value)
+    : ok(keepValidLines(partKey(spec), spec.schema, value, damaged));
 }
 
 /**
@@ -873,7 +869,7 @@ function readCarriedPart(
   damaged: DamagedLine[],
 ): Result<readonly unknown[], DecodeFailure> {
   if (spec.kind === 'json') {
-    return validatePart(spec.name, carriedJsonSchema, value);
+    return validatePart(partKey(spec), carriedJsonSchema, value);
   }
-  return ok(keepValidLines(spec.name, carriedLineSchema, value, damaged));
+  return ok(keepValidLines(partKey(spec), carriedLineSchema, value, damaged));
 }
