@@ -21,6 +21,7 @@ import type { COMMAND_KIND } from './command-kind.js';
 import type { SharedFailure } from './failure.js';
 import type { ModuleAccountChanges, ModuleAccountInput } from '../module-host/module-types.js';
 import type { ModuleRegistry } from '../file/module-registry.js';
+import type { CarriedModules } from '../file/modules.js';
 import type { ObservationSource, ObservationSubject } from '../shared/observation.js';
 
 /** The edits to an account that `updateAccount` may make; omitted fields stay as they are. */
@@ -97,8 +98,8 @@ export type CommandFailure = SharedFailure | { readonly code: ModuleFailureCode 
 /** What a command needs to know that the model does not hold. */
 export interface CommandContext {
   readonly lockedMonths: readonly YearMonth[];
-  /** The names of the carried modules whose data mentions an account; a delete is refused while any do. */
-  readonly modulesReferencing: (accountId: Id<'Account'>) => readonly string[];
+  /** The modules of the open file this build cannot read: they take no part, but may hold ids. */
+  readonly carriedModules: CarriedModules;
   /** The modules this build registers, which decide what can be switched on. */
   readonly registry: ModuleRegistry;
 }

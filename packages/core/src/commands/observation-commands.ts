@@ -12,12 +12,13 @@
  */
 
 import type { BudgetModel } from '../budget/model.js';
+import { modulesMentioning } from '../file/carried-references.js';
 import type { Observation, ObservationSubject } from '../shared/observation.js';
 import { yearMonthOf, type YearMonth } from '../domain/local-date.js';
 import { err, ok } from '../support/result.js';
 import { GLOBAL_SCOPE, PART_KIND, type ChangePart } from './change-set.js';
 import type { COMMAND_KIND } from './command-kind.js';
-import type { Command } from './command.js';
+import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
 import type { Planned } from './planner.js';
 
@@ -57,19 +58,25 @@ export function planAddObservation(
 }
 
 /**
- * Remove an observation.
+ * Remove an observation, unless a carried module may cite it (AD-2).
  * @param model - The model.
  * @param command - The remove command.
+ * @param context - The carried modules.
  * @returns The plan.
  */
 export function planRemoveObservation(
   model: BudgetModel,
   command: Extract<Command, { kind: typeof COMMAND_KIND.removeObservation }>,
+  context: CommandContext,
 ): Planned {
   const index = model.observations.findIndex((observation) => observation.id === command.id);
   const before = model.observations[index];
   if (before === undefined) {
     return err({ code: FAILURE.unknownObservation });
+  }
+  const modules = modulesMentioning(context.carriedModules, [before.id]);
+  if (modules.length > 0) {
+    return err({ code: FAILURE.referencedByModule, modules });
   }
   return ok({
     parts: [
@@ -88,17 +95,22 @@ export function planRemoveObservation(
  * The parts that remove every observation of a subject, for a command that deletes it.
  * @param model - The model.
  * @param subject - What is being deleted.
- * @returns The parts, highest position first, and the months they touch.
+ * @returns The observations' ids, the parts, highest position first, and the months they touch.
  */
 export function removeObservationsOf(
   model: BudgetModel,
   subject: ObservationSubject,
-): { readonly parts: readonly ChangePart[]; readonly months: readonly YearMonth[] } {
+): {
+  readonly ids: readonly Observation['id'][];
+  readonly parts: readonly ChangePart[];
+  readonly months: readonly YearMonth[];
+} {
   const found = model.observations
     .map((value, index) => ({ value, index }))
     .filter(({ value }) => value.subject === subject)
     .reverse();
   return {
+    ids: found.map(({ value }) => value.id),
     parts: found.map(({ value, index }) => ({
       kind: PART_KIND.observation,
       scope: GLOBAL_SCOPE,

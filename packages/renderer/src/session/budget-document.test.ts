@@ -10,15 +10,20 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyCommand,
+  CATEGORY_COMMAND,
   COMMAND_KIND,
   createBudget,
   encodeFolio,
   FAILURE,
   fixedClock,
+  HOUSEHOLD_MODULE,
   id,
   localDate,
   money,
+  NETWORTH_MODULE,
   SHIPPED_REGISTRY,
+  type CarriedModules,
+  type Command,
 } from '@folio/core';
 import {
   createHostFileStore,
@@ -34,16 +39,17 @@ import {
 import { createBudgetDocument, SAVE_STATUS, saveStatusOf } from './budget-document.js';
 import { createFileSession } from './file-session.js';
 import { webDigest } from './web-digest.js';
+import { carriedMentioning } from '#tests/support/carried-modules.js';
 
 const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
 // Typed by its use, so it fits the command context before and after the category check exists.
 const context = {
   lockedMonths: [],
-  modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
   isCategoryUsed: () => false,
 };
 const accountId = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
+const observationId = id<'Observation'>('dddddddd-0000-4000-8000-000000000001');
 
 /**
  * @param report - Takes each event the session logs.
@@ -72,70 +78,103 @@ async function setup(report: (event: FileEvent) => void = () => undefined) {
   };
 }
 
+/**
+ * @param carriedModules - The modules the file holds that this app cannot read.
+ * @returns A document on a file with one account, opened as the app does, and what it logs.
+ */
+async function openCarrying(carriedModules: CarriedModules) {
+  const clock = fixedClock(localDate('2026-11-28'));
+  const commands: readonly Command[] = [
+    { kind: COMMAND_KIND.addAccount, id: accountId, name: 'Everyday', type: 'chequing' },
+    {
+      kind: COMMAND_KIND.addObservation,
+      id: observationId,
+      subject: accountId,
+      date: localDate('2026-11-28'),
+      value: money(100),
+      source: 'entered',
+    },
+  ];
+  const model = commands.reduce(
+    (held, command) => {
+      const applied = applyCommand(held, command, { ...context, carriedModules: {} });
+      if (!applied.ok) {
+        throw new Error(`Refused: ${applied.error.code}`);
+      }
+      return applied.value.model;
+    },
+    createBudget('Household 2027', clock, [NETWORTH_MODULE]),
+  );
+  const bytes = await encodeFolio(model, { digest: webDigest, carriedModules });
+  const events: FileEvent[] = [];
+  const session = createFileSession({
+    store: createHostFileStore(createMockHost({ files: { [where.path]: bytes } })),
+    digest: webDigest,
+    clock,
+    appVersion: '0.0.0-test',
+    chooseSaveLocation: () => Promise.resolve(where),
+    report: (event) => events.push(event),
+  });
+  const opened = await session.open(where);
+  if (!opened.ok) {
+    throw new Error('Expected the file to open');
+  }
+  const document = createBudgetDocument(session, opened.value, () => context, []);
+  return { document, events };
+}
+
 describe('BudgetDocument', () => {
-  describe('deletingAnAccountACarriedModuleMentions', () => {
+  describe('deletingARecordACarriedModuleMentions', () => {
     it('isRefusedNamingTheModuleAndLogged', async () => {
-      const clock = fixedClock(localDate('2026-11-28'));
-      const added = applyCommand(
-        createBudget('Household 2027', clock),
-        { kind: COMMAND_KIND.addAccount, id: accountId, name: 'Everyday', type: 'chequing' },
-        context,
-      );
-      if (!added.ok) {
-        throw new Error('Expected the account to be added');
-      }
-      const bytes = await encodeFolio(added.value.model, {
-        digest: webDigest,
-        carriedModules: {
-          garden: {
-            version: 4,
-            parts: [
-              {
-                name: 'beds',
-                file: 'garden/beds.json',
-                kind: 'json',
-                bytes: new TextEncoder().encode(`[{"account":"${accountId}"}]`),
-              },
-            ],
-          },
+      const cases = [
+        {
+          record: LOGGED_RECORD.account,
+          command: { kind: COMMAND_KIND.deleteAccount, id: accountId },
         },
-      });
-      const events: FileEvent[] = [];
-      const session = createFileSession({
-        store: createHostFileStore(createMockHost({ files: { [where.path]: bytes } })),
-        digest: webDigest,
-        clock,
-        appVersion: '0.0.0-test',
-        chooseSaveLocation: () => Promise.resolve(where),
-        report: (event) => events.push(event),
-      });
-      const opened = await session.open(where);
-      if (!opened.ok) {
-        throw new Error('Expected the file to open');
+        {
+          record: LOGGED_RECORD.observation,
+          command: { kind: COMMAND_KIND.removeObservation, id: observationId },
+        },
+      ] as const;
+      for (const { record, command } of cases) {
+        const { document, events } = await openCarrying(carriedMentioning('garden', command.id));
+        const before = events.length;
+        const refused = document.dispatch(command);
+        expect(!refused.ok && refused.error).toEqual({
+          code: FAILURE.referencedByModule,
+          modules: ['garden'],
+        });
+        expect(document.store.getState().dirty).toBe(false);
+        expect(events.slice(before)).toEqual([
+          { kind: FILE_EVENT_KIND.referenceRefused, record, id: command.id, module: 'garden' },
+        ]);
       }
-      const document = createBudgetDocument(
-        session,
-        opened.value,
-        () => ({
-          ...context,
-          modulesReferencing: (account) => session.modulesReferencing(account),
-        }),
-        [],
-      );
+    });
+  });
 
-      const refused = document.dispatch({ kind: COMMAND_KIND.deleteAccount, id: accountId });
-
-      expect(!refused.ok && refused.error).toEqual({
-        code: FAILURE.referencedByModule,
-        modules: ['garden'],
-      });
-      expect(document.store.getState().model.accounts).toHaveLength(1);
-      expect(events.at(-1)).toEqual({
-        kind: FILE_EVENT_KIND.referenceRefused,
-        record: LOGGED_RECORD.account,
-        id: accountId,
-        module: 'garden',
-      });
+  describe('aCommandOfAModuleThatIsNotActive', () => {
+    it('isRefusedAndLoggedOnceByItsModuleAndKindOnly', async () => {
+      const category = id<'Category'>('cccccccc-0000-4000-8000-000000000001');
+      const add = {
+        kind: CATEGORY_COMMAND.addCategory,
+        id: category,
+        name: 'Secret plans',
+        parentId: null,
+      } as const;
+      const enable = { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE } as const;
+      const off = await openCarrying({});
+      const carried = await openCarrying(carriedMentioning(HOUSEHOLD_MODULE));
+      for (const [{ document, events }, command] of [
+        [off, add],
+        [carried, add],
+        [carried, enable],
+      ] as const) {
+        const before = events.length;
+        expect(document.dispatch(command).ok).toBe(false);
+        expect(events.slice(before)).toEqual([
+          { kind: FILE_EVENT_KIND.commandRefused, module: HOUSEHOLD_MODULE, command: command.kind },
+        ]);
+      }
     });
   });
 

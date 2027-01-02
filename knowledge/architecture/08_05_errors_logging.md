@@ -57,7 +57,8 @@ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and 
 | --------------------------------------------------------------------------------------------------------------------------- | ----- |
 | Created, opened, saved (with what started the save)                                                                         | Info  |
 | Open failed, save refused (with the trigger and reason), module carried                                                     | Warn  |
-| Account delete refused by a module's reference, a transfer decision refused                                                 | Info  |
+| Delete of an account or observation refused by a module's reference, a transfer decision refused                            | Info  |
+| Command refused because its module is off or carried: the module and the command's kind                                     | Info  |
 | Pending rows imported (how many added, replaced, cleared and left out), a pending transaction removed or kept, that refused | Info  |
 | Search for transfers: how many and how long                                                                                 | Debug |
 | Run of the rules on an import: rows, how many got a category, how long                                                      | Debug |
@@ -65,4 +66,4 @@ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and 
 | Rule skipped, by id: its pattern is refused, or a description is too long                                                   | Warn  |
 | Search for transfers failed; it suggests nothing, so an import still works                                                  | Warn  |
 
-A module logs through the document's `report`, and a refused command is offered to each module's `logRefusals`.
+A module logs through the document's `report`, and a refused command is offered to each module's `logRefusals`, unless the document has logged it itself. The main process checks a command's kind by pattern, as it does module names, because it does not list the modules' commands.

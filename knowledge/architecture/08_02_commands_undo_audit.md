@@ -54,7 +54,7 @@ _Change sets._ A command is planned into a change set ([05.01 Core](05_01_core.m
 
 _Changes across many months,_ such as saving a rule, leave out the locked months, which the planner is told, instead of being refused for them.
 
-_Modules._ A module registers its own commands, planners and part handlers ([08.03 Module rules](08_03_module_rules.md)), and a command of a module this build does not have is refused. Adding or editing a shared account also asks each module for its part, and a module can refuse. An account cannot be deleted while a module still uses it.
+_Modules._ A module registers its own commands, planners and part handlers ([08.03 Module rules](08_03_module_rules.md)), and a command of a module that is not active is refused ([08.03 Switching a module on and off](08_03_module_rules.md#switching-a-module-on-and-off)). Adding or editing a shared account also asks each active module for its part, and a module can refuse. An account cannot be deleted while a module still uses it.
 
 The month calendar is shared, so closing will cover every enabled module: each adds its checklist items and freezes its own figures, and a closed month is locked for all of them. Enabling a module later adds items to open months only; disabling one keeps its data and leaves closed months as frozen.
 

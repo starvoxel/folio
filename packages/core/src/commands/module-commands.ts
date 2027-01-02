@@ -23,10 +23,11 @@ import type { Planned } from './planner.js';
 
 /**
  * Switch a module on: it joins the enabled list, and the model gets what the module needs and an
- * empty content for each of its parts that is not there yet.
+ * empty content for each of its parts that is not there yet. A carried module is refused: this build
+ * cannot read its data, so it could not work.
  * @param model - The model.
  * @param command - The enable command.
- * @param context - The registered modules.
+ * @param context - The registered and the carried modules.
  * @returns The plan.
  */
 export function planEnableModule(
@@ -37,6 +38,9 @@ export function planEnableModule(
   const definition = definitionOf(context.registry, command.module);
   if (definition === undefined) {
     return err({ code: FAILURE.unknownModule });
+  }
+  if (Object.hasOwn(context.carriedModules, command.module)) {
+    return err({ code: FAILURE.moduleCarried, module: command.module });
   }
   if (model.settings.enabledModules.includes(command.module)) {
     return err({ code: FAILURE.alreadyEnabled });

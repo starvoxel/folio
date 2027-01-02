@@ -60,6 +60,11 @@ export const FILE_EVENT_LOG: { readonly [K in EventKind]: FileEventLogEntry<K> }
     message: 'refused to delete a record a carried module refers to',
     fields: (event) => ({ record: event.record, id: event.id, module: event.module }),
   },
+  [FILE_EVENT_KIND.commandRefused]: {
+    level: 'info',
+    message: 'refused a command of a module that is not active',
+    fields: (event) => ({ module: event.module, command: event.command }),
+  },
   [FILE_EVENT_KIND.saved]: {
     level: 'info',
     message: 'saved a budget file',

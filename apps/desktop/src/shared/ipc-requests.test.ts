@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { MAX_MODULES } from '@folio/core';
+import { COMMAND_KIND, MAX_MODULES } from '@folio/core';
 import {
   FILE_EVENT_KIND,
   LOGGED_RECORD,
@@ -25,7 +25,6 @@ import {
   knownValue,
   parseBackUpRequest,
   parseFileEvent,
-  parseFileRef,
   parseLockRequest,
   parseMenuPath,
   parseOpenDialogOptions,
@@ -36,32 +35,6 @@ import {
 
 const file = { path: '/data/a.folio', name: 'a.folio' };
 const stamp = { modifiedMs: 5, sizeBytes: 3 };
-
-describe('parseFileRef', () => {
-  describe('aWellFormedReference', () => {
-    it('isReturned', () => {
-      expect(parseFileRef(file)).toEqual(file);
-    });
-  });
-
-  describe('malformedReferences', () => {
-    it('areRejected', () => {
-      const long = 'x'.repeat(5000);
-      for (const bad of [
-        null,
-        'a',
-        [],
-        {},
-        { path: '', name: 'a' },
-        { path: 'a\0b', name: 'a' },
-        { path: long, name: 'a' },
-        { path: 'a', name: 7 },
-      ]) {
-        expect(parseFileRef(bad)).toBeNull();
-      }
-    });
-  });
-});
 
 describe('parseStamp', () => {
   describe('badNumbers', () => {
@@ -368,6 +341,15 @@ describe('parseFileEvent', () => {
       expect(parseFileEvent({ ...refused, id: 'Acme Corp checking' })).toBeNull();
       expect(parseFileEvent({ ...refused, module: '../x' })).toBeNull();
       expect(parseFileEvent({ ...refused, record: 'category' })).toBeNull();
+      const command = {
+        kind: FILE_EVENT_KIND.commandRefused,
+        module: 'household',
+        command: COMMAND_KIND.enableModule,
+      };
+      expect(parseFileEvent({ ...command, name: 'my secret note' })).toEqual(command);
+      expect(parseFileEvent({ ...command, command: 'my secret note' })).toBeNull();
+      expect(parseFileEvent({ ...command, command: 'paid2500' })).toBeNull();
+      expect(parseFileEvent({ ...command, module: 'Acme Corp' })).toBeNull();
       const opened = {
         kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,

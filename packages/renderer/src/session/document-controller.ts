@@ -18,12 +18,16 @@ import {
   SHIPPED_REGISTRY,
   systemClock,
   type Command,
-  type CommandContext,
   type Result,
 } from '@folio/core';
 import { SAVE_TRIGGER, type SaveTrigger } from '@folio/host-api';
 
-import { createBudgetDocument, type BudgetDocument, type RefusalEvent } from './budget-document.js';
+import {
+  createBudgetDocument,
+  type BudgetDocument,
+  type DocumentContext,
+  type RefusalEvent,
+} from './budget-document.js';
 import {
   SAVE_FAILURE_KIND,
   type CreateFailure,
@@ -102,9 +106,8 @@ const DEFAULT_SAVE_TIMING: SaveTimingDeps = {
   timing: () => DEFAULT_TIMING,
 };
 
-const context: CommandContext = {
+const context: DocumentContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
   registry: SHIPPED_REGISTRY,
 };
 

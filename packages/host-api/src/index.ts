@@ -13,6 +13,7 @@ export {
   HostError,
   FILE_EVENT_KIND,
   LOGGED_RECORD,
+  type LoggedRecord,
   HOST_ERROR_CODE,
   hostErrorCode,
   OPEN_FAILURE_REASON,

@@ -17,6 +17,7 @@ import { localDate, yearMonth } from '../domain/local-date.js';
 import { money } from '../domain/money.js';
 import { instantiateTemplate } from '../modules/household/category-templates.js';
 import { contextWith, refusal, run } from '#tests/support/run-command.js';
+import { carriedMentioning } from '#tests/support/carried-modules.js';
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
 import { applyCommand } from './apply-command.js';
 import { CATEGORY_COMMAND } from '../modules/household/category-commands.js';
@@ -24,6 +25,7 @@ import { applyChangeSet, invertChangeSet } from './change-set.js';
 import { COMMAND_KIND } from './command-kind.js';
 import type { Command, CommandContext } from './command.js';
 import { FAILURE } from './failure.js';
+import { HOUSEHOLD_MODULE } from '../modules/household/module-name.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
 import { ACCOUNT_SETTINGS_FAILURE } from '../modules/household/account-settings.js';
 
@@ -374,20 +376,102 @@ describe('applyCommand', () => {
 
   describe('deleteAccountReferencedByACarriedModule', () => {
     it('isRefusedNamingTheModules', () => {
-      const context: CommandContext = { ...noContext, modulesReferencing: () => ['garden'] };
+      const context: CommandContext = {
+        ...noContext,
+        carriedModules: carriedMentioning('garden', accountId(1)),
+      };
       expect(
         refusal(withChequing, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) }, context),
       ).toEqual({ code: FAILURE.referencedByModule, modules: ['garden'] });
     });
 
     it('stillAllowsArchiving', () => {
-      const context: CommandContext = { ...noContext, modulesReferencing: () => ['garden'] };
+      const context: CommandContext = {
+        ...noContext,
+        carriedModules: carriedMentioning('garden', accountId(1)),
+      };
       const result = applyCommand(
         withChequing,
         { kind: COMMAND_KIND.archiveAccount, id: accountId(1), on: localDate('2026-03-15') },
         context,
       );
       expect(result.ok).toBe(true);
+    });
+  });
+
+  describe('updateAccountTypeMentionedByACarriedModule', () => {
+    it('isRefusedButOtherEditsAreNot', () => {
+      const context: CommandContext = {
+        ...noContext,
+        carriedModules: carriedMentioning('garden', accountId(1)),
+      };
+      const update = { kind: COMMAND_KIND.updateAccount, id: accountId(1) } as const;
+      expect(refusal(withChequing, { ...update, changes: { type: 'savings' } }, context)).toEqual({
+        code: FAILURE.typeLocked,
+      });
+      const renamed = run(withChequing, { ...update, changes: { name: 'Main' } }, context);
+      expect(renamed.accounts[0]?.name).toBe('Main');
+    });
+  });
+
+  describe('aModuleThatIsOff', () => {
+    const off = run(withChequing, { kind: COMMAND_KIND.disableModule, module: HOUSEHOLD_MODULE });
+
+    it('hasItsCommandsRefused', () => {
+      const add: Command = {
+        kind: CATEGORY_COMMAND.addCategory,
+        id: categoryId(1),
+        name: 'Fun',
+        parentId: null,
+      };
+      expect(refusal(off, add)).toEqual({
+        code: FAILURE.moduleNotActive,
+        module: HOUSEHOLD_MODULE,
+      });
+      const on = run(off, { kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE });
+      expect(applyCommand(on, add, noContext).ok).toBe(true);
+    });
+
+    it('addsNoRecordOfANewAccountAndKeepsTheOnesItHas', () => {
+      const added = run(off, {
+        kind: COMMAND_KIND.addAccount,
+        id: accountId(2),
+        name: 'Rainy day',
+        type: 'savings',
+      });
+      const renamed = run(added, {
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { name: 'Main' },
+      });
+      expect(renamed.accounts.map(({ name }) => name)).toEqual(['Main', 'Rainy day']);
+      expect(renamed.householdAccounts).toEqual(withChequing.householdAccounts);
+    });
+
+    it('refusesTheFieldsOfAnAccountThatAreItsOwn', () => {
+      const edit: Command = {
+        kind: COMMAND_KIND.updateAccount,
+        id: accountId(1),
+        changes: { household: { provider: 'rbc' } },
+      };
+      const refused = { code: FAILURE.moduleNotActive, module: HOUSEHOLD_MODULE };
+      expect(refusal(off, edit)).toEqual(refused);
+      expect(
+        refusal(off, {
+          kind: COMMAND_KIND.addAccount,
+          id: accountId(2),
+          name: 'Visa',
+          type: 'creditCard',
+          household: { provider: 'rbc' },
+        }),
+      ).toEqual(refused);
+    });
+
+    it('stillGuardsAndCleansUpTheAccountsItHoldsRecordsOf', () => {
+      const remove: Command = { kind: COMMAND_KIND.deleteAccount, id: accountId(1) };
+      const imported = { ...off, transactions: [inventedTransaction(0, accountId(1))] };
+      expect(refusal(imported, remove)).toEqual({ code: FAILURE.hasTransactions });
+      expect(run(off, remove).householdAccounts).toEqual([]);
     });
   });
 
@@ -447,6 +531,21 @@ describe('applyCommand', () => {
         months: ['2026-03'],
       });
       expect(refusal(empty, remove)).toEqual({ code: FAILURE.unknownObservation });
+    });
+
+    it('isRefusedWhileACarriedModuleMentionsItAndSoIsDeletingItsAccount', () => {
+      const withOne = run(withChequing, add);
+      const context: CommandContext = {
+        ...noContext,
+        carriedModules: carriedMentioning('garden', observationId),
+      };
+      const refused = { code: FAILURE.referencedByModule, modules: ['garden'] };
+      expect(
+        refusal(withOne, { kind: COMMAND_KIND.removeObservation, id: observationId }, context),
+      ).toEqual(refused);
+      expect(
+        refusal(withOne, { kind: COMMAND_KIND.deleteAccount, id: accountId(1) }, context),
+      ).toEqual(refused);
     });
 
     it('goesWithAnAccountThatIsDeletedAndLocksItsMonths', () => {

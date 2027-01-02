@@ -26,6 +26,7 @@ import { FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module
 import { HOUSEHOLD_MODULE } from '../modules/household/module-name.js';
 import { NETWORTH_MODULE } from '../modules/networth/module-name.js';
 import { closeItemsFor, createModuleRegistry, publishedFunction } from './module-registry.js';
+import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
 import { testDigest } from './test-digest.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
@@ -38,7 +39,7 @@ const OTHER = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const GARDEN = FIXTURE_MODULE.name;
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: FIXTURE_REGISTRY,
 };
 
@@ -119,6 +120,30 @@ describe('fixtureModule', () => {
       expect(result.ok).toBe(true);
     });
 
+    it('refuseDeletingAnAccountATypedPartNames', () => {
+      const [household, ...others] = SHIPPED_REGISTRY.definitions;
+      if (household === undefined) {
+        throw new Error('Expected a module');
+      }
+      const part = household.parts.find(({ field }) => field === 'householdAccounts');
+      const reference = {
+        kind: REFERENCEABLE_KIND.account,
+        part: part?.name ?? '',
+        idsIn: (content: unknown) =>
+          [...JSON.stringify(content).matchAll(/"id":"([^"]+)"/gu)].map((found) => found[1] ?? ''),
+      };
+      const declaring = { ...household, references: [reference] };
+      const refused = applyCommand(
+        withAccounts,
+        { kind: COMMAND_KIND.deleteAccount, id: ACCOUNT },
+        { ...context, registry: createModuleRegistry([declaring, ...others]) },
+      );
+      expect(!refused.ok && refused.error).toEqual({
+        code: FAILURE.referencedByModule,
+        modules: [HOUSEHOLD_MODULE],
+      });
+    });
+
     it('stillRefuseWhileDisabledButPopulated', () => {
       const off = run(planted, { kind: COMMAND_KIND.disableModule, module: GARDEN });
       const refused = applyCommand(off, { kind: COMMAND_KIND.deleteAccount, id: ACCOUNT }, context);
@@ -171,7 +196,7 @@ describe('fixtureModule', () => {
       });
       const back = await decodeFolio(resaved, { digest, registry: FIXTURE_REGISTRY });
       expect(back.ok && back.value.model.moduleParts).toEqual(planted.moduleParts);
-      expect(modulesMentioning(opened.value.carriedModules, ACCOUNT)).toEqual([GARDEN]);
+      expect(modulesMentioning(opened.value.carriedModules, [ACCOUNT])).toEqual([GARDEN]);
     });
   });
 });
@@ -317,6 +342,14 @@ describe('createModuleRegistry', () => {
     it('isRefused', () => {
       const { renameCategory } = HOUSEHOLD_PLANNERS;
       const planners = { renameCategory, [COMMAND_KIND.addAccount]: renameCategory };
+      expect(() => createModuleRegistry([{ ...FIXTURE_MODULE, planners }])).toThrow(RangeError);
+    });
+  });
+
+  describe('aCommandKindTheLogCouldNotName', () => {
+    it('isRefused', () => {
+      const { renameCategory } = HOUSEHOLD_PLANNERS;
+      const planners = { renameCategory, 'Rename category': renameCategory };
       expect(() => createModuleRegistry([{ ...FIXTURE_MODULE, planners }])).toThrow(RangeError);
     });
   });
