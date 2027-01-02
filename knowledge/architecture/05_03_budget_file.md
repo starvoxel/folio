@@ -32,6 +32,8 @@ The zip holds these files:
 
 Each module declares its own files and schemas. Which modules a budget holds, and how an unknown one is kept, are in [08.03 Module rules](08_03_module_rules.md).
 
+_Saving._ A save writes a complete new file ([06.02 Open, save and close](06_02_open_save_close.md#writing-the-file)). The same model gives the same bytes on every machine: entries go in registry order, JSON keys are sorted, and every zip timestamp is overwritten with 1980-01-01, because fflate writes local time.
+
 ## Opening
 
 Parsed JSON is untrusted input, so every part is checked against a schema on the way in. `encodeFolio` and `decodeFolio` are bytes in, bytes out, with no file I/O. Decoding returns a typed failure instead of throwing, and a failure names a part, a path or a version, never a value:
