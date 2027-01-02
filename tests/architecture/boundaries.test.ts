@@ -168,6 +168,14 @@ describe('packageImports', () => {
     });
   });
 
+  describe('preloadReachingCoreThroughAnotherFile', () => {
+    it('failsTheArchitectureCheck', async () => {
+      expect(await fixtureViolations()).toContain(
+        'preload-reaches-no-core-code: apps/desktop/src/preload/reaches-core.ts',
+      );
+    });
+  });
+
   describe('rendererImportingNodeOrElectron', () => {
     it('failsTheArchitectureCheck', async () => {
       const violations = await fixtureViolations();

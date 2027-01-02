@@ -23,7 +23,7 @@ import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
  * @returns A context with those locks, the shipped modules and no references.
  */
 export function contextWith(lockedMonths: readonly YearMonth[] = []): CommandContext {
-  return { lockedMonths, modulesReferencing: () => [], registry: SHIPPED_REGISTRY };
+  return { lockedMonths, carriedModules: {}, registry: SHIPPED_REGISTRY };
 }
 
 /**

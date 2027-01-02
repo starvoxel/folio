@@ -94,6 +94,7 @@ export const FILE_EVENT_KIND = {
   openFailed: 'openFailed',
   moduleCarried: 'moduleCarried',
   referenceRefused: 'referenceRefused',
+  commandRefused: 'commandRefused',
   saved: 'saved',
   saveRefused: 'saveRefused',
   transfersMatched: 'transfersMatched',
@@ -131,7 +132,10 @@ export const SAVE_REFUSAL_REASON = {
 export type SaveRefusalReason = (typeof SAVE_REFUSAL_REASON)[keyof typeof SAVE_REFUSAL_REASON];
 
 /** The kinds of record a log line may name when a delete is refused. */
-export const LOGGED_RECORD = { account: 'account' } as const;
+export const LOGGED_RECORD = { account: 'account', observation: 'observation' } as const;
+
+/** One of the kinds of record a log line may name. */
+export type LoggedRecord = (typeof LOGGED_RECORD)[keyof typeof LOGGED_RECORD];
 
 /** A module found in a file, as the log may say it: its name and version, nothing else. */
 export interface ModuleLog {
@@ -216,9 +220,16 @@ export type FileEvent =
   | {
       /** A delete was refused because a carried module refers to the record. */
       readonly kind: typeof FILE_EVENT_KIND.referenceRefused;
-      readonly record: (typeof LOGGED_RECORD)[keyof typeof LOGGED_RECORD];
+      readonly record: LoggedRecord;
       readonly id: string;
       readonly module: string;
+    }
+  | {
+      /** A command was refused because its module is not active in this budget. */
+      readonly kind: typeof FILE_EVENT_KIND.commandRefused;
+      readonly module: string;
+      /** The command's kind, never what it held. */
+      readonly command: string;
     }
   | { readonly kind: typeof FILE_EVENT_KIND.saved; readonly trigger: SaveTrigger }
   | {

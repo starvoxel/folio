@@ -20,7 +20,7 @@ import { FAILURE } from './failure.js';
 
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-27')));

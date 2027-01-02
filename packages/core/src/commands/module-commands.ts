@@ -12,6 +12,7 @@
  */
 
 import type { BudgetModel } from '../budget/model.js';
+import { partKey } from '../file/manifest.js';
 import { definitionOf, partsOf } from '../file/module-registry.js';
 import { isTyped } from '../file/parts.js';
 import { err, ok } from '../support/result.js';
@@ -23,10 +24,11 @@ import type { Planned } from './planner.js';
 
 /**
  * Switch a module on: it joins the enabled list, and the model gets what the module needs and an
- * empty content for each of its parts that is not there yet.
+ * empty content for each of its parts that is not there yet. A carried module is refused: this build
+ * cannot read its data, so it could not work.
  * @param model - The model.
  * @param command - The enable command.
- * @param context - The registered modules.
+ * @param context - The registered and the carried modules.
  * @returns The plan.
  */
 export function planEnableModule(
@@ -38,6 +40,9 @@ export function planEnableModule(
   if (definition === undefined) {
     return err({ code: FAILURE.unknownModule });
   }
+  if (Object.hasOwn(context.carriedModules, command.module)) {
+    return err({ code: FAILURE.moduleCarried, module: command.module });
+  }
   if (model.settings.enabledModules.includes(command.module)) {
     return err({ code: FAILURE.alreadyEnabled });
   }
@@ -46,13 +51,13 @@ export function planEnableModule(
       (spec) =>
         spec.module === command.module &&
         !spec.carried &&
-        !Object.hasOwn(model.moduleParts, spec.name),
+        !Object.hasOwn(model.moduleParts, partKey(spec)),
     )
     .filter((spec) => !isTyped(spec))
     .map((spec) => ({
       kind: PART_KIND.modulePart,
       scope: GLOBAL_SCOPE,
-      name: spec.name,
+      key: partKey(spec),
       before: null,
       after: { value: spec.empty },
     }));

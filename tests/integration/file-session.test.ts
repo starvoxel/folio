@@ -28,7 +28,7 @@ import {
 } from '@folio/core';
 import {
   FIXTURE_MODULE,
-  FIXTURE_PART,
+  FIXTURE_KEY,
   FIXTURE_REGISTRY,
 } from '../../packages/core/src/file/fixture-module.js';
 import { SAVE_TRIGGER, type FileRef, type FileStore } from '@folio/host-api';
@@ -137,7 +137,7 @@ describe('FileSession', () => {
         },
         {
           lockedMonths: [],
-          modulesReferencing: () => [],
+          carriedModules: {},
           registry: SHIPPED_REGISTRY,
         },
       );
@@ -150,7 +150,7 @@ describe('FileSession', () => {
           ...added.value.model.settings,
           enabledModules: [...added.value.model.settings.enabledModules, FIXTURE_MODULE.name],
         },
-        moduleParts: { [FIXTURE_PART]: [{ plot: 'north', account }] },
+        moduleParts: { [FIXTURE_KEY]: [{ plot: 'north', account }] },
       };
       const written = await encodeFolio(model, {
         digest: webDigest,
@@ -192,7 +192,7 @@ describe('FileSession', () => {
         },
         {
           lockedMonths: [],
-          modulesReferencing: () => [],
+          carriedModules: {},
           registry: SHIPPED_REGISTRY,
         },
       );

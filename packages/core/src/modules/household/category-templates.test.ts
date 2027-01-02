@@ -6,7 +6,6 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-import { checkHousehold } from './model-check.js';
 import { SHIPPED_REGISTRY } from '../../startup.js';
 import { describe, expect, it } from 'vitest';
 
@@ -76,7 +75,7 @@ describe('instantiateTemplate', () => {
           ...createBudget('x', fixedClock(localDate('2026-11-28'))),
           categories,
         };
-        expect([...checkModel(model, [checkHousehold])]).toEqual([]);
+        expect([...checkModel(model, SHIPPED_REGISTRY.definitions)]).toEqual([]);
         expect(categories[0]?.id).toBe(INCOME_CATEGORY_ID);
         expect(new Set(categories.map((category) => category.id)).size).toBe(categories.length);
       }
@@ -95,7 +94,7 @@ describe('applyTemplate', () => {
           { kind: CATEGORY_COMMAND.applyTemplate, categories },
           {
             lockedMonths: [],
-            modulesReferencing: () => [],
+            carriedModules: {},
             registry: SHIPPED_REGISTRY,
           },
         );

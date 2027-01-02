@@ -11,6 +11,7 @@
  * the fields each module adds.
  */
 
+import type { PartKey } from '../file/manifest.js';
 import type { LocalDate } from '../domain/local-date.js';
 import type { ModuleFields } from '../module-host/module-types.js';
 import type { Account } from '../shared/account.js';
@@ -39,6 +40,6 @@ export interface BudgetModel extends ModuleFields {
   readonly accounts: readonly Account[];
   /** Dated values for accounts and entries, oldest added first. */
   readonly observations: readonly Observation[];
-  /** The content of each part of a registered module this model has no typed field for, by part name. */
-  readonly moduleParts: Readonly<Record<string, unknown>>;
+  /** The content of each part of a registered module this model has no typed field for. */
+  readonly moduleParts: Readonly<Partial<Record<PartKey, unknown>>>;
 }

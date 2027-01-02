@@ -28,6 +28,8 @@ export const FAILURE = {
   unknownObservation: 'unknownObservation',
   duplicateOwner: 'duplicateOwner',
   unknownModule: 'unknownModule',
+  moduleNotActive: 'moduleNotActive',
+  moduleCarried: 'moduleCarried',
   alreadyEnabled: 'alreadyEnabled',
   notEnabled: 'notEnabled',
   setupStepDone: 'setupStepDone',
@@ -37,8 +39,14 @@ export const FAILURE = {
 /** The refusal codes that say nothing more than the code. */
 export type PlainFailureCode = Exclude<
   (typeof FAILURE)[keyof typeof FAILURE],
-  typeof FAILURE.monthLocked | typeof FAILURE.referencedByModule
+  typeof FAILURE.monthLocked | typeof FAILURE.referencedByModule | ModuleStateFailure['code']
 >;
+
+/** A refusal because of a module's state: its commands while it is not active, or switching it on. */
+export interface ModuleStateFailure {
+  readonly code: typeof FAILURE.moduleNotActive | typeof FAILURE.moduleCarried;
+  readonly module: string;
+}
 
 /** Why a command was refused with a shared code. None of them carries a name or an amount. */
 export type SharedFailure =
@@ -48,7 +56,8 @@ export type SharedFailure =
     }
   | {
       readonly code: typeof FAILURE.referencedByModule;
-      /** Which carried modules refer to the account, by name. */
+      /** Which modules refer to the record, by name. */
       readonly modules: readonly string[];
     }
+  | ModuleStateFailure
   | { readonly code: PlainFailureCode };

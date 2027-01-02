@@ -22,10 +22,11 @@ import { money } from '../domain/money.js';
 import { HOUSEHOLD_PLANNERS } from '../modules/household/commands.js';
 import { decodeFolio, encodeFolio } from './codec.js';
 import { modulesMentioning } from './carried-references.js';
-import { FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
+import { FIXTURE_KEY, FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
 import { HOUSEHOLD_MODULE } from '../modules/household/module-name.js';
 import { NETWORTH_MODULE } from '../modules/networth/module-name.js';
 import { closeItemsFor, createModuleRegistry, publishedFunction } from './module-registry.js';
+import { REFERENCEABLE_KIND } from '../shared/module-contract.js';
 import { SHIPPED_REGISTRY } from '../startup.js';
 import { testDigest } from './test-digest.js';
 import { DECODE_FAILURE_CODE } from './failures.js';
@@ -38,7 +39,7 @@ const OTHER = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000002');
 const GARDEN = FIXTURE_MODULE.name;
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: FIXTURE_REGISTRY,
 };
 
@@ -77,7 +78,7 @@ const withAccounts = [ACCOUNT, OTHER].reduce(
 const gardenOn = run(withAccounts, { kind: COMMAND_KIND.enableModule, module: GARDEN });
 const planted: BudgetModel = {
   ...gardenOn,
-  moduleParts: { [FIXTURE_PART]: [{ plot: 'north', account: ACCOUNT }] },
+  moduleParts: { [FIXTURE_KEY]: [{ plot: 'north', account: ACCOUNT }] },
 };
 
 describe('fixtureModule', () => {
@@ -117,6 +118,30 @@ describe('fixtureModule', () => {
         context,
       );
       expect(result.ok).toBe(true);
+    });
+
+    it('refuseDeletingAnAccountATypedPartNames', () => {
+      const [household, ...others] = SHIPPED_REGISTRY.definitions;
+      if (household === undefined) {
+        throw new Error('Expected a module');
+      }
+      const part = household.parts.find(({ field }) => field === 'householdAccounts');
+      const reference = {
+        kind: REFERENCEABLE_KIND.account,
+        part: part?.name ?? '',
+        idsIn: (content: unknown) =>
+          [...JSON.stringify(content).matchAll(/"id":"([^"]+)"/gu)].map((found) => found[1] ?? ''),
+      };
+      const declaring = { ...household, references: [reference] };
+      const refused = applyCommand(
+        withAccounts,
+        { kind: COMMAND_KIND.deleteAccount, id: ACCOUNT },
+        { ...context, registry: createModuleRegistry([declaring, ...others]) },
+      );
+      expect(!refused.ok && refused.error).toEqual({
+        code: FAILURE.referencedByModule,
+        modules: [HOUSEHOLD_MODULE],
+      });
     });
 
     it('stillRefuseWhileDisabledButPopulated', () => {
@@ -171,7 +196,7 @@ describe('fixtureModule', () => {
       });
       const back = await decodeFolio(resaved, { digest, registry: FIXTURE_REGISTRY });
       expect(back.ok && back.value.model.moduleParts).toEqual(planted.moduleParts);
-      expect(modulesMentioning(opened.value.carriedModules, ACCOUNT)).toEqual([GARDEN]);
+      expect(modulesMentioning(opened.value.carriedModules, [ACCOUNT])).toEqual([GARDEN]);
     });
   });
 });
@@ -296,7 +321,7 @@ describe('moduleSwitch', () => {
       );
       expect(!opened.ok && opened.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'settings',
+        part: 'shared/settings',
       });
     });
   });
@@ -321,20 +346,33 @@ describe('createModuleRegistry', () => {
     });
   });
 
+  describe('aCommandKindTheLogCouldNotName', () => {
+    it('isRefused', () => {
+      const { renameCategory } = HOUSEHOLD_PLANNERS;
+      const planners = { renameCategory, 'Rename category': renameCategory };
+      expect(() => createModuleRegistry([{ ...FIXTURE_MODULE, planners }])).toThrow(RangeError);
+    });
+  });
+
   describe('aDefinitionThatCannotBeRegistered', () => {
     it('beRefused', () => {
       const dupe = [...SHIPPED_REGISTRY.definitions, SHIPPED_REGISTRY.definitions[0]];
       const sharedName = { ...FIXTURE_MODULE, name: 'shared' };
-      const takesAPartName = {
+      const repeatsAPart = {
         ...FIXTURE_MODULE,
-        parts: [{ ...FIXTURE_MODULE.parts[0], name: 'accounts' }],
+        parts: [...FIXTURE_MODULE.parts, ...FIXTURE_MODULE.parts],
+      };
+      const badPartName = {
+        ...FIXTURE_MODULE,
+        parts: [{ ...FIXTURE_MODULE.parts[0], name: 'a/b' }],
         references: [],
       };
       const unknownPart = {
         ...FIXTURE_MODULE,
         references: [{ ...FIXTURE_MODULE.references[0], part: 'missing' }],
       };
-      for (const definitions of [dupe, [sharedName], [takesAPartName], [unknownPart]]) {
+      const alone = [sharedName, repeatsAPart, badPartName, unknownPart].map((one) => [one]);
+      for (const definitions of [dupe, ...alone]) {
         expect(() => createModuleRegistry(definitions as never)).toThrow(RangeError);
       }
     });

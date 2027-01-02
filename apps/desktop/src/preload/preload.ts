@@ -30,7 +30,7 @@ import {
 } from '@folio/host-api';
 
 import { IPC_CHANNELS, type IpcResult } from '../shared/ipc.js';
-import { parseFileRef } from '../shared/ipc-requests.js';
+import { parseFileRef } from '../shared/file-ref.js';
 import { watchFileDrops, type DropTarget } from './file-drops.js';
 
 const MENU_COMMANDS: readonly string[] = [

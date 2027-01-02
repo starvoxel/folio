@@ -6,6 +6,7 @@ tags: [structure, host, security]
 key_files:
   - packages/host-api/src/host-api.ts
   - apps/desktop/src/preload/preload.ts
+  - apps/desktop/src/shared/file-ref.ts
   - apps/desktop/src/main/ipc.ts
   - apps/desktop/src/main/file-host.ts
   - apps/desktop/src/main/path-grants.ts
@@ -33,15 +34,15 @@ The page is sandboxed and must not depend on Electron (AD-18, AD-19).
 
 ## Contained Building Blocks
 
-| Part of `apps/desktop/src/` | Files                                                                                                                          | Holds                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Start and window            | `main.ts`, `window.ts`, `window-size.ts`, `protocol.ts`, `app-files.ts`, `app-origin.ts`                                       | Startup order, the one window and serving the built page                                      |
-| Hardening                   | `hardening.ts`, `csp.ts`, `debug-guard.ts`, `dev-env.ts`                                                                       | [09.10 Privacy and renderer hardening](09_10_privacy_and_hardening.md)                        |
-| Bridge                      | `preload/preload.ts`, `shared/`, `ipc.ts`, `ipc-failures.ts`                                                                   | The only surface the page has; requests are shape-checked and errors lose their text          |
-| Files                       | `file-host.ts`, `desktop-file-host.ts`, `atomic-write.ts`, `lock-*.ts`, `backup*.ts`, `serial-queue.ts`, `retry.ts`, `*fs*.ts` | Saving, locking and backups ([09.06 Saving, locks and backups](09_06_backups_and_locking.md)) |
-| Access                      | `path-grants.ts`, `file-dialogs.ts`, `dropped-files.ts`, `preload/file-drops.ts`                                               | Which paths the page may name                                                                 |
-| Menus and close             | `menu-template.ts`, `menu-automation.ts`, `close-guard.ts`                                                                     | The macOS menu and holding a close while there is unsaved work                                |
-| Settings and logs           | `settings-store.ts`, `logger.ts`, `log-*.ts`, `file-event-log.ts`, `error-handlers.ts`                                         | [09.11 The audit log and diagnostic logging](09_11_logging_and_audit.md)                      |
+| Part of `apps/desktop/src/` | Files                                                                                                                          | Holds                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Start and window            | `main.ts`, `window.ts`, `window-size.ts`, `protocol.ts`, `app-files.ts`, `app-origin.ts`                                       | Startup order, the one window and serving the built page                             |
+| Hardening                   | `hardening.ts`, `csp.ts`, `debug-guard.ts`, `dev-env.ts`                                                                       | [09.10 Privacy and renderer hardening](09_10_privacy_and_hardening.md)               |
+| Bridge                      | `preload/preload.ts`, `shared/`, `ipc.ts`, `ipc-failures.ts`                                                                   | The only surface the page has; requests are shape-checked and errors lose their text |
+| Files                       | `file-host.ts`, `desktop-file-host.ts`, `atomic-write.ts`, `lock-*.ts`, `backup*.ts`, `serial-queue.ts`, `retry.ts`, `*fs*.ts` | Saving, locking and backups ([06.02 Open, save and close](06_02_open_save_close.md)) |
+| Access                      | `path-grants.ts`, `file-dialogs.ts`, `dropped-files.ts`, `preload/file-drops.ts`                                               | Which paths the page may name                                                        |
+| Menus and close             | `menu-template.ts`, `menu-automation.ts`, `close-guard.ts`                                                                     | The macOS menu and holding a close while there is unsaved work                       |
+| Settings and logs           | `settings-store.ts`, `logger.ts`, `log-*.ts`, `file-event-log.ts`, `error-handlers.ts`                                         | [09.11 The audit log and diagnostic logging](09_11_logging_and_audit.md)             |
 
 ## Important Interfaces
 
@@ -81,6 +82,7 @@ The page may name only files the person chose. This is a security boundary, enfo
 - A path is granted when a native dialog returns it, or when the person drops a CSV file ([below](#menus-and-file-drops)). Every operation refuses any other path with `permissionDenied`.
 - The newest backup offered after damage (`latestBackup`) is granted for reading only, so a page cannot replace the copy it is about to be offered.
 - Logs carry sizes, counts and outcomes, never names, paths or contents.
+- The sandboxed preload can load only Electron, so it bundles its own checks (`shared/file-ref.ts`) and none of the core.
 - The context bridge copies only an error's message, so the failure code travels as a `[code]` prefix that `hostErrorCode` reads.
 
 ### Menus and file drops

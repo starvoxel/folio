@@ -33,7 +33,7 @@ import {
 const budget = createBudget('Plan', fixedClock(localDate('2026-11-27')));
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 

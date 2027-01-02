@@ -23,3 +23,6 @@ export const COMMAND_KIND = {
   addObservation: 'addObservation',
   removeObservation: 'removeObservation',
 } as const;
+
+/** What every command kind looks like, a module's too, so the log can check one it does not know. */
+export const COMMAND_KIND_PATTERN = /^[a-z][A-Za-z]{0,39}$/u;

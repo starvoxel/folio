@@ -62,7 +62,7 @@ const ACCOUNT_ID = id<'Account'>('00000000-0000-4000-8000-0000000000aa');
 const clock = fixedClock(localDate('2026-12-24'), 1_798_000_000_000);
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 const withAccount = unwrapResult(
@@ -160,7 +160,10 @@ async function saveAndOpen(
   readonly opened: Result<DecodeOutcome, DecodeFailure>;
 }> {
   const path = join(root, 'Household 2027.folio');
-  await writeFile(path, await encodeFolio(model, { digest: testDigest, carried: { audit } }));
+  await writeFile(
+    path,
+    await encodeFolio(model, { digest: testDigest, carried: { 'shared/audit': audit } }),
+  );
   const written = new Uint8Array(await readFile(path));
   return { written, opened: await decodeFolio(written, { digest: testDigest }) };
 }
@@ -171,7 +174,7 @@ describe('confirmImport', () => {
       const { outcome, audit } = await importFixture();
       const { opened } = await saveAndOpen(outcome.model, [audit]);
       expect(opened.ok && opened.value.model).toEqual(outcome.model);
-      expect(opened.ok && opened.value.carried['audit']).toEqual([audit]);
+      expect(opened.ok && opened.value.carried['shared/audit']).toEqual([audit]);
     });
 
     it('savesTheReopenedFileByteForByte', async () => {
