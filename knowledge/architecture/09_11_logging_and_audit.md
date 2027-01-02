@@ -14,8 +14,8 @@ key_files:
 
 _Context._ Event sourcing stores every change as a permanent event and rebuilds state by replaying them. It costs permanent compatibility with old event formats, a file that only grows, replay code whose fixes can change rebuilt history (which threatens locked months), and much harder reasoning.
 
-_Decision._ Store current state, and keep a permanent, append-only audit log in the file. It is never replayed. Month history (M1.13) is a filtered view of it. It never feeds diagnostic logging, which stays free of financial data. Undo change sets stay in memory only.
+_Decision._ Store current state, and keep a permanent, append-only audit log in the file. It is never replayed. Month history (M1.13) is not read from it: it holds typed reasons, which an entry never does, so it lives in the `months` part. It never feeds diagnostic logging, which stays free of financial data. Undo change sets stay in memory only.
 
 How it works is in [08.02 Commands, undo and audit](08_02_commands_undo_audit.md).
 
-_Open._ Which computer made the change is part of the decision, but the app has no machine id, and adding one is not decided yet. Retention or compaction is settled when the log is built (R15).
+_Planned._ Which computer made the change is a random id per install, and the log is kept whole (R15).
