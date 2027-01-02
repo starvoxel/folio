@@ -68,7 +68,7 @@ An `Account` needs no module: its household settings are a separate record under
 An `Observation` is a dated value of an account or a net worth entry, true at the end of its day. A file's balance, a confirmed balance and a typed valuation are all this one record, told apart by `source`.
 
 - The value at a date is the latest one on or before it. On one date the person's word beats a file, then the later-added wins. A later observation never changes an earlier lookup.
-- Adding or removing one touches its date's month, so a locked month refuses it. Only an import's balances carry the month on the change part itself ([AD-5](09_02_commands_and_undo.md#ad-5-undo-replays-month-tagged-change-sets)).
+- Adding or removing one touches its date's month, so a locked month refuses it. Removing one is also refused while a carried module mentions it ([08.03 Modules in one file](08_03_module_rules.md#modules-in-one-file)). Only an import's balances carry the month on the change part itself ([AD-5](09_02_commands_and_undo.md#ad-5-undo-replays-month-tagged-change-sets)).
 - The subject is not checked against accounts, since an entry belongs to another module.
 
 ## Balances and the starting balance
