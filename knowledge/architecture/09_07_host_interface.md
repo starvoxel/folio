@@ -1,19 +1,14 @@
 ---
 section: '09.07'
-title: 'The host interface and the file session'
+title: 'The host interface'
 lifecycle: published
 tags: [decisions, host, file]
 key_files:
   - packages/host-api/src/host-api.ts
-  - packages/renderer/src/session/file-session.ts
-  - packages/renderer/src/session/save-coordinator.ts
-  - packages/renderer/src/session/save-timing.ts
-  - packages/renderer/src/session/save-encoder.ts
   - apps/desktop/src/main/file-event-log.ts
-  - apps/desktop/src/main/close-guard.ts
 ---
 
-> Decisions AD-19. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). Saving, locks and backups behind it are in [09_06_backups_and_locking.md](09_06_backups_and_locking.md).
+> Decisions AD-19. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). What happens when a file is opened, saved and closed is in [06.02 Open, save and close](06_02_open_save_close.md).
 
 ## AD-19. The platform is one interface: HostApi and FileStore
 
@@ -26,48 +21,9 @@ _Decision._ The renderer reaches the operating system only through `HostApi`, de
 
 _Consequences._ Every feature that touches the file system or the OS goes through the interface and has a mock. Electron does not implement reveal in folder yet. Replacing the shell means writing another `HostApi`, serving the page with its content-security nonce, hardening, the automation hook, packaging, and rebuilding the end-to-end and privacy-capture harnesses; the renderer and the core need no code change. The Tauri slice showed a second host can be written in about a hundred lines of Rust plus a thin adapter, which is the check that the boundary holds.
 
-## The file session
+## The file event log
 
-The renderer creates, opens and saves through one `FileSession`, which wraps the file store, the codec and the lock, so screens never see bytes or stamps. Creating asks for a location, takes the lock, writes an empty budget and backs it up, so the file exists, is locked and is safe before the first edit.
-
-_Opening._ The session does this today; the screens that call it are planned ([app shell plan](../../plans/app-shell-and-settings.md)):
-
-```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-196px, 21px); } .sectionTitle { transform: translate(-171px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-356px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-331px, -15px); }"}}%%
-sequenceDiagram
-    participant P as Page (planned)
-    participant S as File session
-    participant F as FileStore
-    participant C as Core codec
-    P->>S: open(file)
-    S->>F: lock
-    break held by someone else
-        S-->>P: locked: the holder, and whether it is stale
-    end
-    S->>F: read the bytes and stamp
-    S->>C: decode
-    alt opened
-        S->>F: back up the bytes just read
-        S->>F: release the previous file
-        S-->>P: the model, and any damaged lines
-    else damaged
-        S->>F: ask for the newest backup, readable only
-        S->>F: release the lock
-        S-->>P: the failure, and the backup if there is one
-        opt the person opens the backup
-            P->>S: openBackup(damaged file, backup)
-            S-->>P: the backup's model, bound to the damaged file
-        end
-    end
-```
-
-- The previous file is released only when the new one has opened, unless it is the same file, which is closed first.
-- A file that fails to decode is never backed up, so a damaged file cannot push good backups out of the rotation.
-- A save after `openBackup` replaces the damaged file without asking. A prompt when the backup is opened, to save in its place or to a new file, is planned ([app shell plan](../../plans/app-shell-and-settings.md), milestone 5). A file from a newer version gets no backup offer.
-- `changedOnDisk` on a save becomes the warning of AD-12, never an overwrite.
-- Every failure is a typed value with a fixed sentence that takes at most a computer name (`session-messages.ts`), so it repeats nothing from the file and can be translated.
-
-_The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
+Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
 
 | Event                                                                                                                       | Level |
 | --------------------------------------------------------------------------------------------------------------------------- | ----- |
@@ -82,58 +38,3 @@ _The log._ Outcomes reach the log only as `FileEvent`s, a closed list of codes, 
 | Search for transfers failed; it suggests nothing, so an import still works                                                  | Warn  |
 
 A module logs through the document's `report`, and a refused command is offered to each module's `logRefusals`.
-
-## The open budget
-
-The store that holds the model is in [05.05 Renderer](05_05_renderer.md#the-open-budget).
-
-### When a save runs
-
-One save runs at a time. Requests made during one join a single follow-up, so edits made meanwhile are in the next save.
-
-| What starts it                       | When it runs                                                                                             |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Manual, close, month change or setup | At once                                                                                                  |
-| Autosave                             | The interval after the first unsaved change, and not before the minimum gap since the last save (H1.6.4) |
-| After an import                      | At once, but not before the minimum gap                                                                  |
-
-- Nothing asks for the month-change save yet; closing a month is planned.
-- After a failed save the timer waits at least a whole interval, even with no gap, so a full disk is not hammered.
-- When the file changed on disk or is gone, timed saves stop until a save the person asks for succeeds.
-- Timed saves are held while the close prompt asks.
-
-_Encoding in a worker._ The page sends the transactions in batches and handles what is waiting between two, because copying 30,000 at once held the page for over 100 ms. It yields by a message, not a timer, because a hidden window's timers are held back. A worker that fails, sends an unreadable reply or does not answer within a minute is given up: the waiting save fails and later ones encode on the page's thread, so a save never hangs.
-
-### Closing with unsaved work
-
-While there are unsaved changes or a save is running, the page turns on the close guard, and the main process holds the window's close and the app's quit:
-
-```mermaid
-%%{init: {"sequence": {"boxTextMargin": 20}, "themeCSS": ".loopText, .sectionTitle { text-anchor: start; } .labelText { transform: translate(0, -7px); } .loopText { transform: translate(-176px, 21px); } .sectionTitle { transform: translate(-151px, -15px); } g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-294px, 21px); } g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-269px, -15px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .loopText { transform: translate(-111px, 21px); } g:has(.loopText) ~ g:has(.loopText) ~ g:has(.loopText) .sectionTitle { transform: translate(-86px, -15px); } .messageText:nth-of-type(2) { transform: translate(1px, 0); } .messageText:nth-of-type(3) { transform: translate(-102px, 0); } .messageText:nth-of-type(4) { transform: translate(68px, 0); } .messageText:nth-of-type(6) { transform: translate(-74px, 0); } .messageText:nth-of-type(8) { transform: translate(109px, 0); }"}}%%
-sequenceDiagram
-    actor U as Person
-    participant M as Main process
-    participant P as Page
-    U->>M: close or quit
-    M->>P: close requested, the close is held
-    P->>P: wait for a running save
-    opt still unsaved
-        P->>U: Save, Discard or Cancel?
-        alt Save
-            P->>M: write the file
-        else Discard
-            P->>P: drop the model
-        else Cancel
-            Note over M,P: nothing closes
-        end
-    end
-    opt saved or discarded
-        P->>M: quit
-        M->>M: release the locks and exit
-    end
-```
-
-- A save that fails keeps the file open and shows the notice.
-- A page that crashes or loads again lets go of the guard, so a broken page can never keep the window open.
-- Close file in the menu asks the same way and closes only the file.
-- Discard lets a save that is already writing finish before the lock is released.
