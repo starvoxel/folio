@@ -14,7 +14,7 @@
 
 import { CATEGORY_COMMAND, HOUSEHOLD_MODULE } from '@folio/core';
 
-import { testIds } from '../../app/test-ids.js';
+import { householdIds } from './test-ids.js';
 import type { UiModule } from '../../module-host/ui-module-host.js';
 import { SETUP_STEP_ID } from '../../setup/setup-draft.js';
 import { AnalysisField, analysisProblem, ProviderField } from './account-fields.js';
@@ -86,7 +86,7 @@ export const householdUi: UiModule = {
       label: HOUSEHOLD_TEXT.importCsv,
       icon: 'import',
       run: (state) => openImport(state),
-      testId: testIds.importCsv.command,
+      testId: householdIds.importCsv.command,
     });
     host.addPage({
       id: 'transactions',

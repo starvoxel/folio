@@ -15,7 +15,7 @@ import type { ReactElement } from 'react';
 
 import { AMOUNT_KIND, DATE_FORMAT, MONEY_OUT_SIGN, type DateFormat } from '@folio/core';
 
-import type { ProfileFieldIds } from '../../../app/test-ids.js';
+import type { ProfileFieldIds } from '../test-ids.js';
 import {
   ErrorBanner,
   FieldGrid,

@@ -12,11 +12,11 @@ import type { ReactElement } from 'react';
 
 import { TRANSFER_TREATMENT, type HouseholdAccountInput } from '@folio/core';
 
-import type { AccountFormIds } from '../../app/test-ids.js';
 import type { AccountFieldsProps } from '../../module-host/ui-module-host.js';
 import type { AccountInput } from '../../setup/setup-draft.js';
 import { ChoiceGroup, TextField } from '../../ui/fluent/index.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
+import { accountFieldIds, type AccountFieldIds } from './test-ids.js';
 
 const ANALYSIS_CHOICE = {
   unset: 'unset',
@@ -69,7 +69,7 @@ export function ProviderField(props: AccountFieldsProps): ReactElement {
         props.onChange({ ...input, household: { ...input.household, provider } });
       }}
       onEnter={props.onEnter}
-      testId={props.testIds.provider}
+      testId={accountFieldIds(props.fieldId).provider}
     />
   );
 }
@@ -80,7 +80,7 @@ export interface AnalysisChoicesProps {
   /** Receives the choice alone, without the provider. */
   readonly onChange: (chosen: HouseholdAccountInput) => void;
   readonly error: string | undefined;
-  readonly testIds: Pick<AccountFormIds, 'analysis' | 'analysisOption'>;
+  readonly testIds: Pick<AccountFieldIds, 'analysis' | 'analysisOption'>;
 }
 
 /**
@@ -122,7 +122,7 @@ export function AnalysisField(props: AccountFieldsProps): ReactElement | null {
         props.onChange({ ...input, household: { provider, ...chosen } });
       }}
       error={props.error}
-      testIds={props.testIds}
+      testIds={accountFieldIds(props.fieldId)}
     />
   ) : null;
 }

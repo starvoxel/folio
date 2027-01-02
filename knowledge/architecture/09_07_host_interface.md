@@ -6,6 +6,10 @@ tags: [decisions, host, file]
 key_files:
   - packages/host-api/src/host-api.ts
   - apps/desktop/src/main/file-event-log.ts
+  - apps/desktop/src/main/core-event-log.ts
+  - apps/desktop/src/main/modules/household-event-log.ts
+  - packages/host-api/src/core-events.ts
+  - packages/host-api/src/modules/household-events.ts
 ---
 
 > Decisions AD-19. The list of all decisions is in [09_architecture_decisions.md](09_architecture_decisions.md). What happens when a file is opened, saved and closed is in [06.02 Open, save and close](06_02_open_save_close.md).
@@ -23,7 +27,7 @@ _Consequences._ Every feature that touches the file system or the OS goes throug
 
 ## The file event log
 
-Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
+Outcomes reach the log only as `FileEvent`s, a closed list of codes, counts and flags, so a log line cannot carry a name, a path or an amount whatever the page sends. `checkFileEvent` refuses an unknown event, field value or name and drops fields it does not know. The main process maps each kind to a level and text (`FILE_EVENT_LOG`).
 
 | Event                                                                                                                       | Level |
 | --------------------------------------------------------------------------------------------------------------------------- | ----- |

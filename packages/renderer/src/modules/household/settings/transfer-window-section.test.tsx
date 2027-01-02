@@ -13,11 +13,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { click, showSection, type } from '#tests/support/show-section.js';
 import { transferBudget } from '#tests/support/transfer-budget.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { TRANSFER_WINDOW_TEXT } from './settings-messages.js';
 import { TransferWindowSection } from './transfer-window-section.js';
 
-const ids = testIds.settings.transfers;
+const ids = householdIds.settings.transfers;
 
 afterEach(cleanup);
 

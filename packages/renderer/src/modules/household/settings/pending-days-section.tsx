@@ -20,7 +20,7 @@ import {
   PREFERENCE_COMMAND,
 } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import type { BudgetSectionProps } from '../../../settings/settings-section.js';
 import {
   ActionButton,
@@ -36,15 +36,19 @@ import { PENDING_DAYS_TEXT, settingsRefusalText } from './settings-messages.js';
 
 /** The fields that count whatever the switch says, by the setting each one changes. */
 const ALWAYS_USED = [
-  { name: 'matchDays', label: PENDING_DAYS_TEXT.match, testId: testIds.settings.pending.match },
-  { name: 'waitDays', label: PENDING_DAYS_TEXT.wait, testId: testIds.settings.pending.wait },
+  {
+    name: 'matchDays',
+    label: PENDING_DAYS_TEXT.match,
+    testId: householdIds.settings.pending.match,
+  },
+  { name: 'waitDays', label: PENDING_DAYS_TEXT.wait, testId: householdIds.settings.pending.wait },
 ] as const;
 
 /** The field that counts only while clearing is on. */
 const CLEARING = {
   name: 'clearDays',
   label: PENDING_DAYS_TEXT.clear,
-  testId: testIds.settings.pending.clear,
+  testId: householdIds.settings.pending.clear,
 } as const;
 
 type PendingField = (typeof ALWAYS_USED)[number] | typeof CLEARING;
@@ -71,7 +75,7 @@ function readDays(text: string): number {
  * @returns The card element.
  */
 export function PendingDaysSection(props: BudgetSectionProps): ReactElement {
-  const ids = testIds.settings.pending;
+  const ids = householdIds.settings.pending;
   const { householdPreferences: preferences } = props.model;
   const [typed, setTyped] = useState<Partial<Record<FieldName, string>>>({});
   const [chosen, setChosen] = useState<boolean | null>(null);

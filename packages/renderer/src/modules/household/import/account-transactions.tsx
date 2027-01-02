@@ -20,7 +20,7 @@ import {
 import { FILE_EVENT_KIND, PENDING_OUTCOME } from '@folio/host-api';
 
 import { useAppServices } from '../../../app/app-services.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import type { AccountCardProps } from '../../../module-host/ui-module-host.js';
 import {
@@ -69,7 +69,7 @@ export function AccountTransactions(props: AccountCardProps): ReactElement {
   const [settled, setSettled] = useState<Settled | null>(null);
   const pending = pendingTransactions(props.model, accountId);
   const count = accountActivity(props.model, accountId).transactions.length + pending.length;
-  const ids = testIds.accounts.detail;
+  const ids = householdIds.account;
   // Without settings an account is left out of imports.
   const canImport = !props.isArchived && householdSettingsOf(props.model, accountId) !== null;
   const settle = (command: PendingCommand): void => {

@@ -56,7 +56,7 @@ import {
   type AppStore,
 } from '../../../app/app-state.js';
 import { formatDayLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   createDocumentController,
   type DocumentController,
@@ -72,7 +72,7 @@ import { DROP_TEXT, IMPORT_TEXT, MAPPING_TEXT, ROW_MARK_TEXT } from './import-me
 import { openImport } from './import-request.js';
 import { ImportDropOverlay } from './import-drop-overlay.js';
 
-const ids = testIds.importCsv;
+const ids = householdIds.importCsv;
 const { mapping } = ids;
 const NEW_FORMAT = 'My credit union';
 const NO_HEADER_CSV = '2026-12-03,Cafe,-4.50\n2026-12-04,Shop,-12.00\n';

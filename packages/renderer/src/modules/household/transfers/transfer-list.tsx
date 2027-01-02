@@ -14,7 +14,7 @@ import { money, TRANSFER_COMMAND, type TransferCommand } from '@folio/core';
 
 import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   CellActions,
@@ -61,7 +61,7 @@ interface RowAction {
  * @returns Its buttons; none while a side's month is closed.
  */
 function actionsOf(row: TransferRow): readonly RowAction[] {
-  const ids = testIds.transfers;
+  const ids = householdIds.transfers;
   switch (row.kind) {
     case TRANSFER_ROW.suggested:
     case TRANSFER_ROW.alternative: {
@@ -127,7 +127,7 @@ export function TransferList(props: TransferListProps): ReactElement {
           ? { id: String(index), cells: {} }
           : { id: row.key, cells: cellsOf(row, index + 1, props.onChoose) };
       }}
-      testId={testIds.transfers.list}
+      testId={householdIds.transfers.list}
     />
   );
 }

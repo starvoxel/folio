@@ -17,7 +17,7 @@ import {
   type ThresholdName,
 } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -51,7 +51,7 @@ const GROUPS: readonly { readonly title: string; readonly names: readonly Thresh
  * @returns The card element.
  */
 export function ThresholdsSection(props: BudgetSectionProps): ReactElement {
-  const ids = testIds.settings.thresholds;
+  const ids = householdIds.settings.thresholds;
   const [typed, setTyped] = useState<Partial<ThresholdFields>>({});
   const [problems, setProblems] = useState<readonly ThresholdName[]>([]);
   const [failure, setFailure] = useState<string | null>(null);

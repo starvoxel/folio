@@ -7,25 +7,15 @@
 // ------------------------------
 
 /**
- * Checks a file reference on both sides of the bridge. It imports no code, because the sandboxed
- * preload can load nothing but Electron and its own bundle.
+ * Checks a file reference on both sides of the bridge. It imports nothing from the core, because
+ * the sandboxed preload can load nothing but Electron and its own bundle.
  */
 
-import type { FileRef } from '@folio/host-api';
+import { isRecord, type FileRef } from '@folio/host-api';
 
 const MAX_PATH_LENGTH = 4096;
 /** The longest file name accepted. */
 export const MAX_NAME_LENGTH = 255;
-
-/** An object whose fields are not checked yet. */
-export type Unknown = Record<string, unknown>;
-
-/**
- * @param value - Untrusted input.
- * @returns True for an object that is not a list.
- */
-export const isRecord = (value: unknown): value is Unknown =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * Check a file reference from the page. Only its shape is checked here; whether the person chose

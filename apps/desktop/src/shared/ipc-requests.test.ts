@@ -22,7 +22,6 @@ import {
 } from '@folio/host-api';
 
 import {
-  knownValue,
   parseBackUpRequest,
   parseFileEvent,
   parseLockRequest,
@@ -209,25 +208,6 @@ describe('parseMenuPath', () => {
       ]) {
         expect(parseMenuPath(bad)).toBeNull();
       }
-    });
-  });
-});
-
-describe('knownValue', () => {
-  describe('aValueOfTheConstant', () => {
-    it('returnsIt', () => {
-      expect(knownValue(SAVE_TRIGGER, SAVE_TRIGGER.manual)).toBe(SAVE_TRIGGER.manual);
-    });
-  });
-
-  describe('anythingElse', () => {
-    it('returnsNothing', () => {
-      expect(['nope', 3, null, undefined].map((value) => knownValue(SAVE_TRIGGER, value))).toEqual([
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-      ]);
     });
   });
 });

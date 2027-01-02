@@ -12,7 +12,7 @@ import { useState, type ReactElement } from 'react';
 
 import type { ProviderProfile } from '@folio/core';
 
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   ButtonRow,
@@ -99,7 +99,7 @@ function LayoutFields(props: FieldsProps): ReactElement {
  * @returns The card element.
  */
 export function ProfileEditor(props: ProfileEditorProps): ReactElement {
-  const ids = testIds.settings.profile;
+  const ids = householdIds.settings.profile;
   const [form, setForm] = useState(() => profileForm(props.profile));
   const [problems, setProblems] = useState<ProfileProblems>({});
   const [failure, setFailure] = useState<string | null>(null);

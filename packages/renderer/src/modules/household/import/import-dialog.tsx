@@ -27,7 +27,7 @@ import {
 } from '@folio/core';
 
 import { formatDayLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   DetailList,
@@ -142,14 +142,17 @@ function ChooseStep(props: ImportDialogProps): ReactElement {
       <SecondaryText>{IMPORT_TEXT.intro}</SecondaryText>
       <SecondaryText>{reading ? IMPORT_TEXT.reading : IMPORT_TEXT.privacy}</SecondaryText>
       {flow.kind === IMPORT_FLOW_KIND.choosing && flow.unread !== null && (
-        <ErrorBanner message={unreadFileText(flow.unread)} testId={testIds.importCsv.fileProblem} />
+        <ErrorBanner
+          message={unreadFileText(flow.unread)}
+          testId={householdIds.importCsv.fileProblem}
+        />
       )}
       <div>
         <ActionButton
           label={IMPORT_TEXT.chooseFile}
           icon="import"
           onClick={props.onChooseFile}
-          testId={testIds.importCsv.chooseFile}
+          testId={householdIds.importCsv.chooseFile}
           autoFocus
         />
       </div>
@@ -171,7 +174,9 @@ function AccountField(props: {
   const { accounts, onChooseAccount } = props.dialog;
   const { accountId, staged, file } = props.step;
   if (accounts.length === 0) {
-    return <ErrorBanner message={IMPORT_TEXT.noAccounts} testId={testIds.importCsv.noAccounts} />;
+    return (
+      <ErrorBanner message={IMPORT_TEXT.noAccounts} testId={householdIds.importCsv.noAccounts} />
+    );
   }
   const chosen = accounts.find(({ account }) => account.id === accountId);
   return (
@@ -188,7 +193,7 @@ function AccountField(props: {
             ? IMPORT_TEXT.takesProvider(file.contents.profile.name)
             : IMPORT_TEXT.accountHint
         }
-        testId={testIds.importCsv.account}
+        testId={householdIds.importCsv.account}
       />
     </FieldGrid>
   );
@@ -268,7 +273,7 @@ function DraftPreview(props: {
       onChange={(isIncluded) => {
         dialog.onChooseRow(row.line, isIncluded);
       }}
-      testId={testIds.importCsv.keep(row.line)}
+      testId={householdIds.importCsv.keep(row.line)}
     />
   );
   const replaceBox = (row: DraftRow, date: string): ReactElement => (
@@ -278,7 +283,7 @@ function DraftPreview(props: {
       onChange={(isReplacing) => {
         dialog.onChooseReplacing(row.line, isReplacing);
       }}
-      testId={testIds.importCsv.replace(row.line)}
+      testId={householdIds.importCsv.replace(row.line)}
     />
   );
   return (
@@ -287,11 +292,15 @@ function DraftPreview(props: {
         <WarningBanner
           key={warning.id}
           message={warning.text}
-          testId={testIds.importCsv.warning(warning.id)}
+          testId={householdIds.importCsv.warning(warning.id)}
         />
       ))}
       <MissingPendingList missing={draft.missing} onChoose={dialog.onChooseClearing} />
-      <DividedSection title={IMPORT_TEXT.summary} testId={testIds.importCsv.summary} collapsible>
+      <DividedSection
+        title={IMPORT_TEXT.summary}
+        testId={householdIds.importCsv.summary}
+        collapsible
+      >
         <VirtualTable
           label={IMPORT_TEXT.months}
           columns={shown(MONTH_COLUMNS)}
@@ -300,11 +309,11 @@ function DraftPreview(props: {
             const month = draft.months[index];
             return { id: String(index), cells: month === undefined ? {} : monthTexts(month) };
           }}
-          testId={testIds.importCsv.months}
+          testId={householdIds.importCsv.months}
         />
         {!isUnchanged && outcome}
       </DividedSection>
-      <DividedSection title={IMPORT_TEXT.transactions} testId={testIds.importCsv.transactions}>
+      <DividedSection title={IMPORT_TEXT.transactions} testId={householdIds.importCsv.transactions}>
         <SecondaryText>
           {newProfileOf(dialog.flow) === null ? IMPORT_TEXT.signHint : MAPPING_TEXT.signHint}
         </SecondaryText>
@@ -322,7 +331,7 @@ function DraftPreview(props: {
             const rule = match === null ? undefined : ruleTexts.get(match.ruleId);
             return {
               id: String(row.line),
-              testId: testIds.importCsv.row(row.line),
+              testId: householdIds.importCsv.row(row.line),
               muted: !row.isIncluded,
               cells: {
                 ...texts,
@@ -338,7 +347,7 @@ function DraftPreview(props: {
               },
             };
           }}
-          testId={testIds.importCsv.rows}
+          testId={householdIds.importCsv.rows}
         />
       </DividedSection>
       {isUnchanged && outcome}
@@ -362,18 +371,18 @@ function CheckStep(props: {
   return (
     <>
       {step.refused !== null && (
-        <ErrorBanner message={refusalText(step.refused)} testId={testIds.importCsv.refused} />
+        <ErrorBanner message={refusalText(step.refused)} testId={householdIds.importCsv.refused} />
       )}
       <DetailList
         items={[
-          { label: IMPORT_TEXT.file, value: step.file.name, testId: testIds.importCsv.file },
+          { label: IMPORT_TEXT.file, value: step.file.name, testId: householdIds.importCsv.file },
           {
             label: IMPORT_TEXT.provider,
             value:
               newProfileOf(step) === null
                 ? step.file.contents.profile.name
                 : MAPPING_TEXT.newFormat(step.file.contents.profile.name),
-            testId: testIds.importCsv.provider,
+            testId: householdIds.importCsv.provider,
           },
         ]}
       />
@@ -452,17 +461,17 @@ export function ImportDialog(props: ImportDialogProps): ReactElement {
       onBack={checking || mapping ? props.onBack : null}
       busy={false}
       onClose={props.onClose}
-      testId={testIds.importCsv.dialog}
+      testId={householdIds.importCsv.dialog}
     >
       {props.waiting > 0 && (
-        <div role="status" data-testid={testIds.importCsv.waiting}>
+        <div role="status" data-testid={householdIds.importCsv.waiting}>
           {IMPORT_TEXT.waiting(props.waiting)}
         </div>
       )}
       {mapping && <MappingContent step={flow} onChange={props.onChangeMapping} />}
       {checking && <CheckStep dialog={props} step={flow} />}
       {done && (
-        <div role="status" data-testid={testIds.importCsv.added}>
+        <div role="status" data-testid={householdIds.importCsv.added}>
           {IMPORT_TEXT.added(flow.added, flow.replaced, flow.cleared)}
         </div>
       )}

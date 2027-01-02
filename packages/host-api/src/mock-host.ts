@@ -8,11 +8,11 @@
 
 /** An in-memory `HostApi` for tests, with controls to steer and inspect it. */
 
+import type { FileEvent } from './file-events.js';
 import {
   HOST_ERROR_CODE,
   HostError,
   type FileContents,
-  type FileEvent,
   type FileRef,
   type FileStamp,
   type HostApi,

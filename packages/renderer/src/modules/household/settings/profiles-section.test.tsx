@@ -21,12 +21,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { run } from '#tests/support/run-command.js';
 import { click, showSection, type } from '#tests/support/show-section.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { PROFILE_PROBLEM } from './profile-form.js';
 import { ProfilesSection } from './profiles-section.js';
 import { PROFILE_PROBLEM_TEXT, PROFILE_TEXT } from './settings-messages.js';
 
-const ids = testIds.settings;
+const ids = householdIds.settings;
 const COPY_ID = 'cccccccc-0000-4000-8000-000000000001';
 const [builtIn] = BUNDLED_PROFILES;
 if (builtIn === undefined) {
@@ -115,10 +115,10 @@ describe('ProfilesSection', () => {
       const model = showSection(ProfilesSection, budget, () => COPY_ID);
       copyBuiltIn();
       click(ids.profile.delete);
-      const dialog = screen.getByTestId(testIds.dialog.deleteProfile);
+      const dialog = screen.getByTestId(householdIds.deleteProfile);
       expect(within(dialog).getByText(PROFILE_TEXT.deleteUsed(1))).toBeDefined();
       expect(model().householdPreferences.providerProfiles).toHaveLength(1);
-      click(`${testIds.dialog.deleteProfile}-confirm`);
+      click(`${householdIds.deleteProfile}-confirm`);
       expect(model().householdPreferences.providerProfiles).toEqual([]);
       expect(model().householdAccounts[0]?.provider).toBeNull();
       expect(document.activeElement).toBe(

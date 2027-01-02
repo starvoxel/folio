@@ -29,12 +29,12 @@ import { contextWith } from '#tests/support/run-command.js';
 import { click } from '#tests/support/show-section.js';
 import { TRANSFER_TRANSACTION, transferBudget } from '#tests/support/transfer-budget.js';
 import { formatMonthLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import { TransfersContent } from './transfers-content.js';
 import { TRANSFERS_TEXT } from './transfers-messages.js';
 
 const NOVEMBER = yearMonth('2026-11');
-const ids = testIds.transfers;
+const ids = householdIds.transfers;
 const { sent, received, rent, sentEarly, receivedLate } = TRANSFER_TRANSACTION;
 
 /**

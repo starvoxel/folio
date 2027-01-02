@@ -14,7 +14,7 @@ import { PENDING_COMMAND, type PendingCommand, type PendingTransaction } from '@
 
 import { formatMoney } from '../../../app/money-label.js';
 import { formatDayLabel } from '../../../app/month-label.js';
-import { testIds } from '../../../app/test-ids.js';
+import { householdIds } from '../test-ids.js';
 import {
   ActionButton,
   CellActions,
@@ -64,7 +64,7 @@ function marksOf({ isUnresolved }: PendingTransaction): readonly RowMark[] {
  */
 export function PendingList(props: PendingListProps): ReactElement {
   const { pending, onSettle } = props;
-  const ids = testIds.accounts.detail;
+  const ids = householdIds.account;
   return (
     <VirtualTable
       label={IMPORT_ENTRY_TEXT.pendingLabel}
