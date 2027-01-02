@@ -11,23 +11,29 @@
  * data it cannot read.
  */
 
-import type { CarriedModules } from './codec.js';
+import type { CarriedModules } from './modules.js';
 import { entryText } from './zip-bytes.js';
 
 /**
- * Find the carried modules whose data mentions an id. This app cannot read a carried module, so it
- * cannot tell a reference from a coincidence: any occurrence of the id counts, which errs toward
+ * Find the carried modules whose data mentions any of some ids. This app cannot read a carried module, so it
+ * cannot tell a reference from a coincidence: any occurrence of an id counts, which errs toward
  * keeping a record another module may need (AD-2).
  * @param carriedModules - The modules this app carries unread.
- * @param id - The id of the record about to be deleted.
- * @returns The names of the modules that mention it, in name order.
+ * @param ids - The ids of the records about to change or go.
+ * @returns The names of the modules that mention one, in name order.
  */
-export function modulesMentioning(carriedModules: CarriedModules, id: string): string[] {
-  const needle = id.toLowerCase();
+export function modulesMentioning(
+  carriedModules: CarriedModules,
+  ids: readonly string[],
+): string[] {
+  const needles = ids.map((id) => id.toLowerCase());
   return Object.keys(carriedModules)
     .sort()
     .filter((name) =>
-      (carriedModules[name]?.parts ?? []).some((part) => readableText(part.bytes).includes(needle)),
+      (carriedModules[name]?.parts ?? []).some((part) => {
+        const text = readableText(part.bytes);
+        return needles.some((needle) => text.includes(needle));
+      }),
     );
 }
 

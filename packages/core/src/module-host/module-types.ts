@@ -25,10 +25,10 @@ export interface ModuleFields {}
 /** What each kind of change part a module adds holds, by the part's kind. */
 export interface ModuleChanges {}
 
-/** What a module takes when an account is added. */
+/** What a module takes when an account is added, under the module's name. */
 export interface ModuleAccountInput {}
 
-/** What a module takes when an account is edited. */
+/** What a module takes when an account is edited, under the module's name. */
 export interface ModuleAccountChanges {}
 
 /** The fields a module's records keep in the audit log (AD-10): money-relevant ones only. */

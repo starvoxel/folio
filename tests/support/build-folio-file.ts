@@ -32,7 +32,7 @@ const NO_LOCKED_MONTHS: CommandContext['lockedMonths'] = [];
 
 const COMMAND_CONTEXT: CommandContext = {
   lockedMonths: NO_LOCKED_MONTHS,
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 

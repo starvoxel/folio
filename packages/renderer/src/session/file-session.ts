@@ -17,7 +17,6 @@ import {
   decodeFolio,
   encodeFolio,
   err,
-  modulesMentioning,
   ok,
   type BudgetModel,
   type CarriedModules,
@@ -26,13 +25,12 @@ import {
   type DamagedLine,
   type DecodeFailure,
   type Digest,
-  type Id,
   type Result,
 } from '@folio/core';
 import {
   FILE_EVENT_KIND,
   HOST_ERROR_CODE,
-  LOGGED_RECORD,
+  type LoggedRecord,
   hostErrorCode,
   OPEN_FAILURE_REASON,
   SAVE_REFUSAL_REASON,
@@ -67,6 +65,8 @@ export interface OpenedFile {
   readonly file: FileRef;
   /** JSONL lines that could not be read and were left out (AD-2). */
   readonly damagedLines: readonly DamagedLine[];
+  /** The file's modules this app cannot read, which a command must not orphan (AD-2). */
+  readonly carriedModules: CarriedModules;
   /** True when the model came from a backup, so saving will replace a damaged file. */
   readonly fromBackup: boolean;
 }
@@ -152,10 +152,8 @@ export interface FileSession {
    * gets the outcome and what started the save.
    */
   save(model: BudgetModel, trigger: SaveTrigger): Promise<Result<null, SaveFailure>>;
-  /** The carried modules of the open file that mention an account, for the delete rule. */
-  modulesReferencing(accountId: Id<'Account'>): readonly string[];
-  /** Log that a delete was refused because carried modules refer to the account. */
-  reportReferenceRefused(accountId: Id<'Account'>, modules: readonly string[]): void;
+  /** Log that a delete was refused because other modules refer to the record. */
+  reportReferenceRefused(record: LoggedRecord, id: string, modules: readonly string[]): void;
   /** Log something a module did with the open budget, as a closed event. */
   report(event: FileEvent): void;
   /** Release the lock and forget the file. */
@@ -292,7 +290,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     for (const { name, version } of modules.filter((module) => module.carried)) {
       report({ kind: FILE_EVENT_KIND.moduleCarried, name, version });
     }
-    return ok({ model, file, damagedLines, fromBackup });
+    return ok({ model, file, damagedLines, carriedModules, fromBackup });
   };
 
   const lockFile = async (
@@ -343,7 +341,13 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           await release(previous.file);
         }
         report({ kind: FILE_EVENT_KIND.created });
-        return ok({ model, file: location, damagedLines: [], fromBackup: false });
+        return ok({
+          model,
+          file: location,
+          damagedLines: [],
+          carriedModules: {},
+          fromBackup: false,
+        });
       } catch {
         await release(location);
         return err({ kind: CREATE_FAILURE_KIND.writeFailed });
@@ -419,16 +423,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }
     },
 
-    modulesReferencing: (accountId) => modulesMentioning(open?.carriedModules ?? {}, accountId),
-
-    reportReferenceRefused: (accountId, modules) => {
+    reportReferenceRefused: (record, id, modules) => {
       for (const module of modules) {
-        report({
-          kind: FILE_EVENT_KIND.referenceRefused,
-          record: LOGGED_RECORD.account,
-          id: accountId,
-          module,
-        });
+        report({ kind: FILE_EVENT_KIND.referenceRefused, record, id, module });
       }
     },
 

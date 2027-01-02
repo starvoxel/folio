@@ -165,6 +165,16 @@ describe('logFileEvent', () => {
     });
   });
 
+  describe('aCommandOfAModuleThatIsNotActive', () => {
+    it('logsOnlyTheModuleAndTheCommandKindAtInfo', () => {
+      const { message } = FILE_EVENT_LOG[FILE_EVENT_KIND.commandRefused];
+      const fields = { module: 'household', command: 'addCategory' };
+      expect(linesFor({ kind: FILE_EVENT_KIND.commandRefused, ...fields })).toEqual([
+        `info ${message} ${JSON.stringify(fields)}`,
+      ]);
+    });
+  });
+
   describe('aSave', () => {
     it('logsWhatStartedItAtInfo', () => {
       const { level, message } = FILE_EVENT_LOG[FILE_EVENT_KIND.saved];

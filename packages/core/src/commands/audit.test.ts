@@ -38,7 +38,7 @@ const ANALYSIS_SETTINGS = { includeInAnalysis: true, transferTreatment: 'notAppl
 const NOTE = 'Not my purchase';
 const context: CommandContext = {
   lockedMonths: [],
-  modulesReferencing: () => [],
+  carriedModules: {},
   registry: SHIPPED_REGISTRY,
 };
 const transaction = inventedTransaction(0, ACCOUNT_ID);

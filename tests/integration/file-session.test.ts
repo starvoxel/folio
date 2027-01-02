@@ -137,7 +137,7 @@ describe('FileSession', () => {
         },
         {
           lockedMonths: [],
-          modulesReferencing: () => [],
+          carriedModules: {},
           registry: SHIPPED_REGISTRY,
         },
       );
@@ -192,7 +192,7 @@ describe('FileSession', () => {
         },
         {
           lockedMonths: [],
-          modulesReferencing: () => [],
+          carriedModules: {},
           registry: SHIPPED_REGISTRY,
         },
       );
