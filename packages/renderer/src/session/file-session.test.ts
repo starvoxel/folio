@@ -19,7 +19,6 @@ import {
   localDate,
   type BudgetModel,
   type Result,
-  SHIPPED_REGISTRY,
 } from '@folio/core';
 import {
   createHostFileStore,
@@ -35,12 +34,13 @@ import {
 import { createFileSession, type OpenedFile } from './file-session.js';
 import { webDigest } from './web-digest.js';
 import { DECODE_FAILURE_CODE } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { CREATE_FAILURE_KIND, OPEN_FAILURE_KIND, SAVE_FAILURE_KIND } from './file-session.js';
 
 const where: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
 const other: FileRef = { path: '/data/Other.folio', name: 'Other.folio' };
 const clock = fixedClock(localDate('2026-11-28'));
-const emptyModel = createBudget('x', clock);
+const emptyModel = createBudget('x', clock, SHIPPED_REGISTRY);
 const KNOWN_MODULE_LOGS = Object.entries(SHIPPED_REGISTRY.support).map(([name, { version }]) => ({
   name,
   version,
@@ -54,6 +54,7 @@ function setup(files: Record<string, Uint8Array> = {}, override: Partial<FileSto
   const host = createMockHost({ files });
   const suggestions: string[] = [];
   const session = createFileSession({
+    registry: SHIPPED_REGISTRY,
     store: { ...createHostFileStore(host), ...override },
     digest: webDigest,
     clock,
@@ -213,6 +214,7 @@ describe('FileSession.open', () => {
     it('reportsItAndSavingKeepsItByteForByte', async () => {
       const notes = new TextEncoder().encode('{ "kept" :  true }');
       const bytes = await encodeFolio(emptyModel, {
+        registry: SHIPPED_REGISTRY,
         digest: webDigest,
         carriedModules: {
           garden: {
@@ -237,6 +239,7 @@ describe('FileSession.open', () => {
         { kind: FILE_EVENT_KIND.saved, trigger: SAVE_TRIGGER.manual },
       ]);
       const reopened = await decodeFolio(host.controls.fileBytes(where.path) ?? new Uint8Array(), {
+        registry: SHIPPED_REGISTRY,
         digest: webDigest,
       });
       expect(reopened.ok && reopened.value.carriedModules['garden']?.parts[0]?.bytes).toEqual(

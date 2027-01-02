@@ -89,13 +89,16 @@ function run(model: BudgetModel, command: Command): BudgetModel {
   return unwrapResult(applyCommand(model, command, contextWith())).model;
 }
 
-const withAccount = run(createBudget('Household 2027', fixedClock(localDate('2026-11-01'))), {
-  kind: COMMAND_KIND.addAccount,
-  id: ACCOUNT_ID,
-  name: 'Savings',
-  type: 'savings',
-  household: { provider: EQ_PROFILE.id },
-});
+const withAccount = run(
+  createBudget('Household 2027', fixedClock(localDate('2026-11-01')), SHIPPED_REGISTRY),
+  {
+    kind: COMMAND_KIND.addAccount,
+    id: ACCOUNT_ID,
+    name: 'Savings',
+    type: 'savings',
+    household: { provider: EQ_PROFILE.id },
+  },
+);
 
 /**
  * Stage the EQ Bank fixture for the account.
@@ -414,7 +417,7 @@ describe('applyCommand', () => {
   describe('anUnknownAccount', () => {
     it('isRefused', () => {
       const result = applyCommand(
-        createBudget('Empty', fixedClock(localDate('2026-11-01'))),
+        createBudget('Empty', fixedClock(localDate('2026-11-01')), SHIPPED_REGISTRY),
         command,
         contextWith(),
       );

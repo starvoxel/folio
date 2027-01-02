@@ -11,6 +11,8 @@ key_files:
   - packages/core/src/modules/household/enable-household.ts
   - packages/core/src/commands/module-commands.ts
   - packages/core/src/commands/module-state.ts
+  - packages/renderer/src/module-host/active-modules.tsx
+  - packages/renderer/src/app/open-budget-modules.tsx
   - packages/core/src/budget/create-budget.ts
 ---
 
@@ -74,7 +76,7 @@ Modules add themselves through a host ([05.02 Module host and modules](05_02_mod
 - A module's parts are written when it is on or holds any content, and read only when the manifest lists it. A file with only Net worth has no Household part.
 - The setup steps a file records are names, so a step of a module this app does not know is kept.
 - Parts of a registered module with no typed field in the model live in `moduleParts`, by module and name.
-- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet. _Limit._ Not every screen checks that a module is on: Household's account facts still show.
+- While a module is off, its month-close items and published functions are not used, so a consumer falls back to manual entry. Nothing closes a month or publishes a function yet.
 
 A module is active when this build has it, it is switched on and it is not carried. What it takes part in (`commands/module-state.ts`):
 
@@ -87,4 +89,6 @@ A module is active when this build has it, it is switched on and it is not carri
 | Applying and auditing changes                            | Yes    | Yes | Yes, undo may reach back          |
 
 - A command of a module that is not active is refused with `moduleNotActive`, as is adding or editing an account with fields of its own, and switching on a carried one with `moduleCarried`. Each writes one Info line with the module and the command's kind.
+- The open budget names its active modules from that same function. `OpenBudgetModules` gives the screens a registry with only those, read with `useActiveModules`, so a module that goes off takes its account facts, form fields, cards, dialogs, drop listeners and Settings sections with it, and brings them back without a restart. Setup and the page list read every module with `useAllModules`. With no budget open nothing is switched off, so a dropped file is still answered.
+- What a module passes to `whenActive` starts when it becomes active in the open budget, and is stopped when the module goes off or the budget closes.
 - The document passes the carried modules of the file it opened to every command, so no caller can leave them out.

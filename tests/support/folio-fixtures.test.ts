@@ -7,6 +7,7 @@
 // ------------------------------
 
 import { decodeFolio } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { describe, expect, it } from 'vitest';
 
 import { nodeDigest } from './build-folio-file.js';
@@ -20,7 +21,10 @@ const NAMES = Object.values(FIXTURE_NAME);
  * @returns What opening it gave.
  */
 async function open(name: FixtureName): Promise<Expectation> {
-  const outcome = await decodeFolio(await FIXTURES[name].build(), { digest: nodeDigest });
+  const outcome = await decodeFolio(await FIXTURES[name].build(), {
+    registry: SHIPPED_REGISTRY,
+    digest: nodeDigest,
+  });
   if (!outcome.ok) {
     return { kind: 'fails', code: outcome.error.code };
   }

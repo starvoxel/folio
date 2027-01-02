@@ -51,7 +51,7 @@ const balance = {
 };
 const withAccount = unwrapResult(
   applyCommand(
-    createBudget('Household 2027', clock),
+    createBudget('Household 2027', clock, SHIPPED_REGISTRY),
     {
       kind: COMMAND_KIND.addAccount,
       id: ACCOUNT_ID,

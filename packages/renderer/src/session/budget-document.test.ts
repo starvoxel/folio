@@ -21,10 +21,10 @@ import {
   localDate,
   money,
   NETWORTH_MODULE,
-  SHIPPED_REGISTRY,
   type CarriedModules,
   type Command,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import {
   createHostFileStore,
   createMockHost,
@@ -58,6 +58,7 @@ const observationId = id<'Observation'>('dddddddd-0000-4000-8000-000000000001');
 async function setup(report: (event: FileEvent) => void = () => undefined) {
   const host = createMockHost();
   const session = createFileSession({
+    registry: SHIPPED_REGISTRY,
     store: createHostFileStore(host),
     digest: webDigest,
     clock: fixedClock(localDate('2026-11-28')),
@@ -103,11 +104,16 @@ async function openCarrying(carriedModules: CarriedModules) {
       }
       return applied.value.model;
     },
-    createBudget('Household 2027', clock, [NETWORTH_MODULE]),
+    createBudget('Household 2027', clock, SHIPPED_REGISTRY, [NETWORTH_MODULE]),
   );
-  const bytes = await encodeFolio(model, { digest: webDigest, carriedModules });
+  const bytes = await encodeFolio(model, {
+    registry: SHIPPED_REGISTRY,
+    digest: webDigest,
+    carriedModules,
+  });
   const events: FileEvent[] = [];
   const session = createFileSession({
+    registry: SHIPPED_REGISTRY,
     store: createHostFileStore(createMockHost({ files: { [where.path]: bytes } })),
     digest: webDigest,
     clock,
@@ -175,6 +181,32 @@ describe('BudgetDocument', () => {
           { kind: FILE_EVENT_KIND.commandRefused, module: HOUSEHOLD_MODULE, command: command.kind },
         ]);
       }
+    });
+  });
+
+  describe('aModuleSwitchedOffAndOnAgain', () => {
+    it('leavesAndRejoinsTheActiveModulesAndLogsEachSwitch', async () => {
+      const { document, events } = await openCarrying({});
+      const before = events.length;
+      expect(document.activeModules()).toEqual([NETWORTH_MODULE]);
+      document.dispatch({ kind: COMMAND_KIND.enableModule, module: HOUSEHOLD_MODULE });
+      expect(document.activeModules()).toContain(HOUSEHOLD_MODULE);
+      document.dispatch({ kind: COMMAND_KIND.disableModule, module: HOUSEHOLD_MODULE });
+      expect(document.activeModules()).toEqual([NETWORTH_MODULE]);
+      expect(events.slice(before)).toEqual(
+        [true, false].map((on) => ({
+          kind: FILE_EVENT_KIND.moduleSwitched,
+          module: HOUSEHOLD_MODULE,
+          on,
+        })),
+      );
+    });
+  });
+
+  describe('aCarriedModuleThatIsSwitchedOn', () => {
+    it('isNotActive', async () => {
+      const { document } = await openCarrying(carriedMentioning(NETWORTH_MODULE));
+      expect(document.activeModules()).toEqual([]);
     });
   });
 

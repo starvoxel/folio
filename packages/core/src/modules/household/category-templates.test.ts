@@ -72,7 +72,7 @@ describe('instantiateTemplate', () => {
       for (const template of TEMPLATE_IDS) {
         const categories = instantiateTemplate(template, counter());
         const model = {
-          ...createBudget('x', fixedClock(localDate('2026-11-28'))),
+          ...createBudget('x', fixedClock(localDate('2026-11-28')), SHIPPED_REGISTRY),
           categories,
         };
         expect([...checkModel(model, SHIPPED_REGISTRY.definitions)]).toEqual([]);
@@ -87,7 +87,7 @@ describe('applyTemplate', () => {
   describe('anEveryTemplateOnANewBudget', () => {
     it('replacesTheCategoriesWithTheTemplate', () => {
       for (const template of TEMPLATE_IDS) {
-        const empty = createBudget('x', fixedClock(localDate('2026-11-28')));
+        const empty = createBudget('x', fixedClock(localDate('2026-11-28')), SHIPPED_REGISTRY);
         const categories = instantiateTemplate(template, counter());
         const result = applyCommand(
           empty,

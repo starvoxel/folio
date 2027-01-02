@@ -14,13 +14,13 @@ import {
   encodeFolio,
   fixedClock,
   localDate,
-  SHIPPED_REGISTRY,
   type BudgetModel,
   type Command,
   type CommandContext,
   type Digest,
   type IdSource,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 
 /** The date a fixture file is created on, so the same inputs always give the same bytes. */
 export const FIXTURE_CREATED_ON = localDate('2026-11-27');
@@ -70,6 +70,7 @@ export function buildModel(spec: ModelSpec = {}): BudgetModel {
   let model = createBudget(
     spec.name ?? FIXTURE_BUDGET_NAME,
     fixedClock(FIXTURE_CREATED_ON),
+    SHIPPED_REGISTRY,
     spec.enabledModules,
   );
   for (const command of spec.commands ?? []) {
@@ -99,5 +100,5 @@ export const nodeDigest: Digest = (data) =>
  * @returns The file's bytes; the same model always gives the same bytes.
  */
 export function buildFolioFile(model: BudgetModel): Promise<Uint8Array> {
-  return encodeFolio(model, { digest: nodeDigest });
+  return encodeFolio(model, { registry: SHIPPED_REGISTRY, digest: nodeDigest });
 }

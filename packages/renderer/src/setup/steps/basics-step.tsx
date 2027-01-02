@@ -15,7 +15,7 @@ import type { ReactElement } from 'react';
 import { testIds } from '../../app/test-ids.js';
 import { FieldGroup, SwitchField, TextField } from '../../ui/fluent/index.js';
 import { setModule, setName } from '../setup-draft.js';
-import { UI_REGISTRY } from '../../ui-startup.js';
+import { useAllModules } from '../../module-host/active-modules.js';
 import { SETUP_TEXT } from '../setup-messages.js';
 import type { StepProps } from './step-props.js';
 
@@ -25,6 +25,7 @@ import type { StepProps } from './step-props.js';
  */
 export function BasicsStep(props: StepProps): ReactElement {
   const { draft, onChange } = props;
+  const { offered } = useAllModules();
   return (
     <>
       <TextField
@@ -36,7 +37,7 @@ export function BasicsStep(props: StepProps): ReactElement {
         testId={testIds.setup.name}
       />
       <FieldGroup label={SETUP_TEXT.modules}>
-        {UI_REGISTRY.offered.map(({ name, label }) => (
+        {offered.map(({ name, label }) => (
           <SwitchField
             key={name}
             label={label}

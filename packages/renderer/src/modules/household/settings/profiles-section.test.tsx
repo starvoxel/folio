@@ -15,6 +15,7 @@ import {
   id,
   localDate,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -31,7 +32,7 @@ const [builtIn] = BUNDLED_PROFILES;
 if (builtIn === undefined) {
   throw new Error('There is no built-in profile');
 }
-const budget = run(createBudget('Plan', fixedClock(localDate('2026-12-24'))), {
+const budget = run(createBudget('Plan', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY), {
   kind: COMMAND_KIND.addAccount,
   id: id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001'),
   name: 'Everyday',

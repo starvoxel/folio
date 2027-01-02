@@ -183,13 +183,17 @@ function askModules(
 /**
  * @param model - The model.
  * @param id - An account.
- * @param context - The registered modules.
- * @returns True when a module holds records of the account.
+ * @param context - The registered and the carried modules.
+ * @returns The names of the modules that hold records of the account.
  */
-function isAccountInUse(model: BudgetModel, id: Account['id'], context: CommandContext): boolean {
-  return readableModules(context).some(
-    ({ accounts }) => accounts?.holdsRecords(model, id) === true,
-  );
+function modulesHolding(
+  model: BudgetModel,
+  id: Account['id'],
+  context: CommandContext,
+): readonly string[] {
+  return readableModules(context)
+    .filter(({ accounts }) => accounts?.holdsRecords(model, id) === true)
+    .map(({ name }) => name);
 }
 
 /**
@@ -271,7 +275,7 @@ function planUpdateAccount(
   const type = changes.type ?? before.type;
   // A carried module that mentions the account may hold transactions of it, which fix its type.
   const isTypeFixed = (): boolean =>
-    isAccountInUse(model, before.id, context) ||
+    modulesHolding(model, before.id, context).length > 0 ||
     modulesMentioning(context.carriedModules, [before.id]).length > 0;
   if (type !== before.type && isTypeFixed()) {
     return err({ code: FAILURE.typeLocked });
@@ -363,8 +367,9 @@ function planDeleteAccount(
   if (before === undefined) {
     return err({ code: FAILURE.unknownAccount });
   }
-  if (isAccountInUse(model, before.id, context)) {
-    return err({ code: FAILURE.hasTransactions });
+  const holding = modulesHolding(model, before.id, context);
+  if (holding.length > 0) {
+    return err({ code: FAILURE.accountHeld, modules: holding });
   }
   const observations = removeObservationsOf(model, before.id);
   const readable = readableModules(context);

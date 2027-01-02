@@ -28,6 +28,8 @@ import { CATEGORIES_STEP } from '../modules/household/setup-categories.js';
 import { SETUP_STEP_ID } from './setup-draft.js';
 import { SETUP_EXIT } from './setup-flow.js';
 import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from './setup-messages.js';
+import { ModulesProvider } from '../module-host/active-modules.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 /**
  * @returns A source of distinct ids.
@@ -51,13 +53,15 @@ function renderDialog(
 ): ReturnType<typeof vi.fn<SetupDialogProps['onDone']>> {
   const onDone = vi.fn<SetupDialogProps['onDone']>();
   render(
-    <SetupDialog
-      month={yearMonth('2026-12')}
-      ids={sequentialIds()}
-      onDone={onDone}
-      busy={busy}
-      error={error}
-    />,
+    <ModulesProvider registry={UI_REGISTRY} active={[]}>
+      <SetupDialog
+        month={yearMonth('2026-12')}
+        ids={sequentialIds()}
+        onDone={onDone}
+        busy={busy}
+        error={error}
+      />
+    </ModulesProvider>,
   );
   return onDone;
 }

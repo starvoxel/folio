@@ -15,11 +15,11 @@ import {
   id,
   localDate,
   money,
-  SHIPPED_REGISTRY,
   type BudgetModel,
   type Command,
   type CommandContext,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { describe, expect, it } from 'vitest';
 
 import { inventedTransaction } from '#tests/support/invented-transactions.js';
@@ -32,6 +32,7 @@ import {
   BALANCE_INPUT_FAILURE,
   enterBalanceCommand,
 } from './account-view.js';
+import { UI_REGISTRY } from '../ui-startup.js';
 
 const today = localDate('2026-12-18');
 const everyday = id<'Account'>('aaaaaaaa-0000-4000-8000-000000000001');
@@ -56,7 +57,7 @@ function modelAfter(...commands: readonly Command[]): BudgetModel {
       }
       return applied.value.model;
     },
-    createBudget('Plan', fixedClock(today)),
+    createBudget('Plan', fixedClock(today), SHIPPED_REGISTRY),
   );
 }
 
@@ -79,16 +80,18 @@ const setEveryday: Command = {
   entered: money(12_550),
 };
 
+const FACTS = UI_REGISTRY.accountFacts;
+
 describe('accountLists', () => {
   describe('noAccounts', () => {
     it('returnsTwoEmptyLists', () => {
-      expect(accountLists(modelAfter())).toEqual({ active: [], archived: [] });
+      expect(accountLists(modelAfter(), FACTS)).toEqual({ active: [], archived: [] });
     });
   });
 
   describe('oneArchivedAccount', () => {
     it('putsItInTheArchivedListOnly', () => {
-      const lists = accountLists(modelAfter(addEveryday, addCard, archiveCard));
+      const lists = accountLists(modelAfter(addEveryday, addCard, archiveCard), FACTS);
       expect(lists.active.map((summary) => summary.account.id)).toEqual([everyday]);
       expect(lists.archived.map((summary) => summary.account.id)).toEqual([card]);
     });
@@ -96,7 +99,7 @@ describe('accountLists', () => {
 
   describe('anAccountWithHouseholdSettings', () => {
     it('carriesTheModulesFactsForTheRow', () => {
-      const [row] = accountLists(modelAfter(addEveryday)).active;
+      const [row] = accountLists(modelAfter(addEveryday), FACTS).active;
       expect(row?.facts.map((fact) => fact.key)).toEqual(['provider', 'analysis', 'treatment']);
     });
   });
@@ -105,13 +108,13 @@ describe('accountLists', () => {
 describe('accountView', () => {
   describe('anUnknownAccount', () => {
     it('returnsNull', () => {
-      expect(accountView(modelAfter(addEveryday), card)).toBeNull();
+      expect(accountView(modelAfter(addEveryday), card, FACTS)).toBeNull();
     });
   });
 
   describe('anActiveAccountWithNoTransactions', () => {
     it('offersArchiveAndDelete', () => {
-      expect(accountView(modelAfter(addEveryday), everyday)?.actions).toEqual([
+      expect(accountView(modelAfter(addEveryday), everyday, FACTS)?.actions).toEqual([
         ACCOUNT_ACTION.archive,
         ACCOUNT_ACTION.delete,
       ]);
@@ -120,7 +123,7 @@ describe('accountView', () => {
 
   describe('anAccountWithTransactions', () => {
     it('offersArchiveButNeverDeleteOrBalanceEntry', () => {
-      const view = accountView(modelAfter(addEveryday), everyday, {
+      const view = accountView(modelAfter(addEveryday), everyday, FACTS, {
         knownBalances: [],
         transactions: [{ date: today, amount: money(-500) }],
       });
@@ -132,7 +135,11 @@ describe('accountView', () => {
   describe('anAccountWithOnlyAPendingTransaction', () => {
     it('offersArchiveButNeverDelete', () => {
       const held = { ...inventedTransaction(1, everyday, today), pending: true };
-      const view = accountView({ ...modelAfter(addEveryday), transactions: [held] }, everyday);
+      const view = accountView(
+        { ...modelAfter(addEveryday), transactions: [held] },
+        everyday,
+        FACTS,
+      );
       expect(view?.actions).toEqual([ACCOUNT_ACTION.archive]);
       expect(view?.canEnterBalance).toBe(true);
     });
@@ -140,7 +147,7 @@ describe('accountView', () => {
 
   describe('anArchivedAccount', () => {
     it('offersOnlyUnarchive', () => {
-      const view = accountView(modelAfter(addCard, archiveCard), card);
+      const view = accountView(modelAfter(addCard, archiveCard), card, FACTS);
       expect(view?.actions).toEqual([ACCOUNT_ACTION.unarchive]);
       expect(view?.canEnterBalance).toBe(false);
     });
@@ -148,7 +155,7 @@ describe('accountView', () => {
 
   describe('noBalanceKnown', () => {
     it('offersToEnterOne', () => {
-      const view = accountView(modelAfter(addEveryday), everyday);
+      const view = accountView(modelAfter(addEveryday), everyday, FACTS);
       expect(view?.detail.balance.kind).toBe(BALANCE_KIND.unknown);
       expect(view?.canEnterBalance).toBe(true);
     });
@@ -163,6 +170,7 @@ describe('accountView', () => {
           entered: money(12_550),
         }),
         everyday,
+        FACTS,
       );
       expect(view?.detail.balance).toMatchObject({ kind: BALANCE_KIND.known, amount: 12_550 });
       expect(view?.canEnterBalance).toBe(false);
@@ -171,7 +179,7 @@ describe('accountView', () => {
 
   describe('anUndatedStartingBalance', () => {
     it('offersItForCorrectionAsTyped', () => {
-      const view = accountView(modelAfter(addEveryday, setEveryday), everyday);
+      const view = accountView(modelAfter(addEveryday, setEveryday), everyday, FACTS);
       expect(view?.correctableStartingBalance).toBe('125.50');
     });
   });
@@ -185,6 +193,7 @@ describe('accountView', () => {
           entered: money(300),
         }),
         card,
+        FACTS,
       );
       expect(view?.correctableStartingBalance).toBe('3.00');
     });
@@ -199,6 +208,7 @@ describe('accountView', () => {
           on: today,
         }),
         everyday,
+        FACTS,
       );
       expect(view?.correctableStartingBalance).toBeNull();
     });
@@ -213,6 +223,7 @@ describe('accountView', () => {
           archiveCard,
         ),
         card,
+        FACTS,
       );
       expect(view?.correctableStartingBalance).toBeNull();
     });
@@ -220,7 +231,7 @@ describe('accountView', () => {
 
   describe('aStartingBalanceAndTransactions', () => {
     it('offersNoCorrection', () => {
-      const view = accountView(modelAfter(addEveryday, setEveryday), everyday, {
+      const view = accountView(modelAfter(addEveryday, setEveryday), everyday, FACTS, {
         knownBalances: [],
         transactions: [{ date: today, amount: money(-500) }],
       });
@@ -230,7 +241,9 @@ describe('accountView', () => {
 
   describe('noStartingBalance', () => {
     it('offersNoCorrection', () => {
-      expect(accountView(modelAfter(addEveryday), everyday)?.correctableStartingBalance).toBeNull();
+      expect(
+        accountView(modelAfter(addEveryday), everyday, FACTS)?.correctableStartingBalance,
+      ).toBeNull();
     });
   });
 });

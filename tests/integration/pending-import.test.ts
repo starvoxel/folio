@@ -99,9 +99,13 @@ async function importFile(
  */
 async function reopen(model: BudgetModel): Promise<BudgetModel> {
   const path = join(root, 'Household 2027.folio');
-  await writeFile(path, await encodeFolio(model, { digest: testDigest }));
+  await writeFile(
+    path,
+    await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest: testDigest }),
+  );
   const bytes = new Uint8Array(await readFile(path));
-  return unwrapResult(await decodeFolio(bytes, { digest: testDigest })).model;
+  return unwrapResult(await decodeFolio(bytes, { registry: SHIPPED_REGISTRY, digest: testDigest }))
+    .model;
 }
 
 /**

@@ -11,7 +11,7 @@
 import type { ComponentType, ReactElement } from 'react';
 
 import { isAppPage, PAGES, type AppPageId, type PageId } from '../app/pages.js';
-import { UI_REGISTRY } from '../ui-startup.js';
+import { useAllModules } from '../module-host/active-modules.js';
 import { AccountsPage } from './accounts-page.js';
 import { PlaceholderPage } from './placeholder-page.js';
 import { SettingsPage } from './settings-page.js';
@@ -29,6 +29,7 @@ const APP_SCREENS: Readonly<Record<AppPageId, ComponentType>> = {
  */
 export function PageRouter(props: { readonly page: PageId }): ReactElement {
   const { page } = props;
-  const Screen = isAppPage(page) ? APP_SCREENS[page] : UI_REGISTRY.pages.get(page);
+  const { pages } = useAllModules();
+  const Screen = isAppPage(page) ? APP_SCREENS[page] : pages.get(page);
   return Screen === undefined ? <PlaceholderPage page={PAGES[page]} /> : <Screen />;
 }

@@ -8,6 +8,7 @@
 
 // @vitest-environment jsdom
 import { fixedClock, localDate } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost, type FileRef } from '@folio/host-api';
 import { cleanup, render } from '@testing-library/react';
 import { useLayoutEffect, type ReactElement } from 'react';
@@ -50,7 +51,11 @@ describe('useDroppedFiles', () => {
             input: { pointer: 'fine', hover: true },
             clock,
             ids: () => 'aaaaaaaa-0000-4000-8000-000000000001',
-            documents: createDocumentController(createHostSession(host), []),
+            documents: createDocumentController(
+              createHostSession(host, SHIPPED_REGISTRY),
+              SHIPPED_REGISTRY,
+              [],
+            ),
           }}
         >
           <Dropping />

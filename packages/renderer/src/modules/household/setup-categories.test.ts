@@ -13,10 +13,10 @@ import {
   fixedClock,
   INCOME_CATEGORY_ID,
   localDate,
-  SHIPPED_REGISTRY,
   type CommandContext,
   type IdSource,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -30,7 +30,7 @@ import {
   setCategoryEnabled,
 } from './setup-categories.js';
 
-const budget = createBudget('Plan', fixedClock(localDate('2026-11-27')));
+const budget = createBudget('Plan', fixedClock(localDate('2026-11-27')), SHIPPED_REGISTRY);
 const context: CommandContext = {
   lockedMonths: [],
   carriedModules: {},

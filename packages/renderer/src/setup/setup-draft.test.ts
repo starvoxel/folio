@@ -12,7 +12,6 @@ import {
   fixedClock,
   INCOME_CATEGORY_ID,
   localDate,
-  SHIPPED_REGISTRY,
   yearMonth,
   type BudgetModel,
   type CommandContext,
@@ -21,6 +20,7 @@ import {
   HOUSEHOLD_MODULE,
   NETWORTH_MODULE,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -54,6 +54,7 @@ import {
 } from '../modules/household/setup-categories.js';
 import { IMPORT_STEP } from '../modules/household/register.js';
 import { UI_REGISTRY } from '../ui-startup.js';
+import { onlyModules } from '../module-host/ui-module-host.js';
 
 const clock = fixedClock(localDate('2026-11-27'));
 const MONTH = yearMonth('2026-11');
@@ -87,7 +88,7 @@ const CHEQUING: AccountInput = {
  * @returns The model its commands make from a new budget.
  */
 function build(draft: SetupDraft): BudgetModel {
-  let model = createBudget(draft.name, clock, draft.modules);
+  let model = createBudget(draft.name, clock, SHIPPED_REGISTRY, draft.modules);
   for (const command of draftToCommands(draft, UI_REGISTRY)) {
     const outcome = applyCommand(model, command, context);
     if (!outcome.ok) {
@@ -104,7 +105,7 @@ function build(draft: SetupDraft): BudgetModel {
  * @returns The draft with the account added.
  */
 function withAccount(draft: SetupDraft, input: AccountInput = CHEQUING): SetupDraft {
-  const account = accountFromInput(input, UI_REGISTRY, draft.modules, idsFrom('a'));
+  const account = accountFromInput(input, onlyModules(UI_REGISTRY, draft.modules), idsFrom('a'));
   if (!account.ok) {
     throw new Error('The account was refused');
   }
@@ -230,7 +231,6 @@ describe('accountFromInput', () => {
       const result = accountFromInput(
         { ...CHEQUING, name: ' Everyday ' },
         UI_REGISTRY,
-        UI_REGISTRY.names,
         idsFrom('a'),
       );
       expect(result.ok && [result.value.name, result.value.startingBalance]).toEqual([
@@ -242,24 +242,14 @@ describe('accountFromInput', () => {
 
   describe('emptyName', () => {
     it('isRefused', () => {
-      const result = accountFromInput(
-        { ...CHEQUING, name: ' ' },
-        UI_REGISTRY,
-        UI_REGISTRY.names,
-        idsFrom('a'),
-      );
+      const result = accountFromInput({ ...CHEQUING, name: ' ' }, UI_REGISTRY, idsFrom('a'));
       expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.nameEmpty);
     });
   });
 
   describe('blankBalance', () => {
     it('leavesTheBalanceEmpty', () => {
-      const result = accountFromInput(
-        { ...CHEQUING, balanceText: ' ' },
-        UI_REGISTRY,
-        UI_REGISTRY.names,
-        idsFrom('a'),
-      );
+      const result = accountFromInput({ ...CHEQUING, balanceText: ' ' }, UI_REGISTRY, idsFrom('a'));
       expect(result.ok && result.value.startingBalance).toBeNull();
     });
   });
@@ -269,7 +259,6 @@ describe('accountFromInput', () => {
       const result = accountFromInput(
         { ...CHEQUING, balanceText: 'twelve' },
         UI_REGISTRY,
-        UI_REGISTRY.names,
         idsFrom('a'),
       );
       expect(!result.ok && result.error).toBe(ACCOUNT_INPUT_FAILURE.balanceInvalid);
@@ -278,12 +267,7 @@ describe('accountFromInput', () => {
 
   describe('anOtherAccountWithNoChoiceAndHouseholdOn', () => {
     it('isRefused', () => {
-      const result = accountFromInput(
-        { ...CHEQUING, type: 'other' },
-        UI_REGISTRY,
-        UI_REGISTRY.names,
-        idsFrom('a'),
-      );
+      const result = accountFromInput({ ...CHEQUING, type: 'other' }, UI_REGISTRY, idsFrom('a'));
       expect(!result.ok && result.error).toEqual({
         module: HOUSEHOLD_MODULE,
         message: HOUSEHOLD_TEXT.analysisMissing,
@@ -295,8 +279,7 @@ describe('accountFromInput', () => {
     it('isAccepted', () => {
       const result = accountFromInput(
         { ...CHEQUING, type: 'other' },
-        UI_REGISTRY,
-        [],
+        onlyModules(UI_REGISTRY, []),
         idsFrom('a'),
       );
       expect(result.ok && result.value.type).toBe('other');
@@ -313,15 +296,17 @@ describe('accountCommands', () => {
   function modelWith(household: boolean, input: AccountInput = CHEQUING): BudgetModel {
     const account = accountFromInput(
       input,
-      UI_REGISTRY,
-      household ? UI_REGISTRY.names : [],
+      onlyModules(UI_REGISTRY, household ? UI_REGISTRY.names : []),
       idsFrom('a'),
     );
     if (!account.ok) {
       throw new Error('The account was refused');
     }
     const modules = household ? [HOUSEHOLD_MODULE, NETWORTH_MODULE] : [NETWORTH_MODULE];
-    return accountCommands(account.value, UI_REGISTRY, household ? UI_REGISTRY.names : []).reduce(
+    return accountCommands(
+      account.value,
+      onlyModules(UI_REGISTRY, household ? UI_REGISTRY.names : []),
+    ).reduce(
       (model, command) => {
         const outcome = applyCommand(model, command, context);
         if (!outcome.ok) {
@@ -329,7 +314,7 @@ describe('accountCommands', () => {
         }
         return outcome.value.model;
       },
-      createBudget('Plan', clock, modules),
+      createBudget('Plan', clock, SHIPPED_REGISTRY, modules),
     );
   }
 
@@ -375,12 +360,7 @@ describe('replaceDraftAccount', () => {
    * @returns An account made from the chequing input.
    */
   function made(seed: string, name: string): DraftAccount {
-    const account = accountFromInput(
-      { ...CHEQUING, name },
-      UI_REGISTRY,
-      UI_REGISTRY.names,
-      idsFrom(seed),
-    );
+    const account = accountFromInput({ ...CHEQUING, name }, UI_REGISTRY, idsFrom(seed));
     if (!account.ok) {
       throw new Error('The account was refused');
     }
@@ -422,15 +402,9 @@ describe('accountInputOf', () => {
               balanceText: `${sign}${String(whole)}.${String(cents).padStart(2, '0')}`,
               household: { includeInAnalysis: analysis },
             };
-            const first = accountFromInput(input, UI_REGISTRY, UI_REGISTRY.names, idsFrom('a'));
+            const first = accountFromInput(input, UI_REGISTRY, idsFrom('a'));
             const again =
-              first.ok &&
-              accountFromInput(
-                accountInputOf(first.value),
-                UI_REGISTRY,
-                UI_REGISTRY.names,
-                idsFrom('a'),
-              );
+              first.ok && accountFromInput(accountInputOf(first.value), UI_REGISTRY, idsFrom('a'));
             expect(again !== false && again.ok && again.value).toEqual(first.ok && first.value);
           },
         ),

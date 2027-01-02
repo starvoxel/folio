@@ -20,6 +20,7 @@ import { PAGES } from '../../app/pages.js';
 import { testIds } from '../../app/test-ids.js';
 import { useAppState } from '../../app/use-app-state.js';
 import { useOpenBudget } from '../../app/use-open-budget.js';
+import { useActiveModules } from '../../module-host/active-modules.js';
 import type { OpenBudget } from '../../session/open-budget.js';
 import { likelyTransfers } from './transfer-matching.js';
 import { TransfersContent } from './transfers/transfers-content.js';
@@ -27,13 +28,12 @@ import { TRANSFERS_TEXT } from './transfers/transfers-messages.js';
 import { Card, Page, SecondaryText } from '../../ui/fluent/index.js';
 
 /**
- * The Transactions page. With no budget open, or Household off, it says what to do.
+ * The Transactions page. With no budget open, or Household not active in it, it says what to do.
  * @returns The page element.
  */
 export function TransactionsPage(): ReactElement {
   const open = useOpenBudget();
-  const hasHousehold =
-    open?.state.model.settings.enabledModules.includes(HOUSEHOLD_MODULE) === true;
+  const hasHousehold = useActiveModules().names.includes(HOUSEHOLD_MODULE);
   return (
     <Page title={PAGES.transactions.title} testId={testIds.page('transactions')}>
       {open !== null && hasHousehold ? (

@@ -15,6 +15,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { systemClock, type Clock } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import type { HostApi } from '@folio/host-api';
 
 import { App } from './app.js';
@@ -55,7 +56,8 @@ export async function mountApp(
   const clock = options.clock ?? systemClock();
   const store = createAppStore(clock);
   const documents = createDocumentController(
-    createHostSession(host, clock),
+    createHostSession(host, SHIPPED_REGISTRY, clock),
+    SHIPPED_REGISTRY,
     UI_REGISTRY.refusalEvents,
     {
       nowMs: () => clock.nowEpochMs(),
@@ -80,7 +82,7 @@ export async function mountApp(
           documents,
         }}
       >
-        <App />
+        <App modules={UI_REGISTRY} />
       </AppServicesProvider>
     </StrictMode>,
   );

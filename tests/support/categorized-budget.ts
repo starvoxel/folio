@@ -28,6 +28,7 @@ import {
 import { inventedCategoryId, inventedRuleId } from './invented-rules.js';
 import { inventedTransaction } from './invented-transactions.js';
 import { run } from './run-command.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 /** The budget's categories: Food has Groceries and Dining under it. */
 export const CATEGORY = {
@@ -180,7 +181,7 @@ const SETUP: readonly Command[] = [
 export const CATEGORIZED_BUDGET: BudgetModel = {
   ...SETUP.reduce<BudgetModel>(
     (model, command) => run(model, command),
-    createBudget('Invented', fixedClock(localDate('2026-12-29'))),
+    createBudget('Invented', fixedClock(localDate('2026-12-29')), SHIPPED_REGISTRY),
   ),
   transactions: Object.values(SHOP).map((shop) => ({
     ...inventedTransaction(shop, ROWS[shop].accountId),

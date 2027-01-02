@@ -95,6 +95,7 @@ export const FILE_EVENT_KIND = {
   moduleCarried: 'moduleCarried',
   referenceRefused: 'referenceRefused',
   commandRefused: 'commandRefused',
+  moduleSwitched: 'moduleSwitched',
   saved: 'saved',
   saveRefused: 'saveRefused',
   transfersMatched: 'transfersMatched',
@@ -230,6 +231,12 @@ export type FileEvent =
       readonly module: string;
       /** The command's kind, never what it held. */
       readonly command: string;
+    }
+  | {
+      /** A module was switched on or off in the open budget. */
+      readonly kind: typeof FILE_EVENT_KIND.moduleSwitched;
+      readonly module: string;
+      readonly on: boolean;
     }
   | { readonly kind: typeof FILE_EVENT_KIND.saved; readonly trigger: SaveTrigger }
   | {

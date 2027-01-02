@@ -33,7 +33,7 @@ import { DEFAULT_SUSPICIOUS_THRESHOLDS } from './import/suspicious-checks.js';
 import { PREFERENCE_COMMAND, PREFERENCE_FAILURE } from './preference-commands.js';
 import { SHIPPED_REGISTRY } from '../../startup.js';
 
-const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-01')));
+const empty = createBudget('Household 2027', fixedClock(localDate('2026-11-01')), SHIPPED_REGISTRY);
 const setWindow = (days: number): Parameters<typeof run>[1] => ({
   kind: PREFERENCE_COMMAND.setTransferWindow,
   days,

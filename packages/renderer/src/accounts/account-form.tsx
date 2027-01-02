@@ -23,7 +23,7 @@ import {
   type DraftAccount,
   type ModuleAccountProblem,
 } from '../setup/setup-draft.js';
-import { UI_REGISTRY } from '../ui-startup.js';
+import type { UiRegistry } from '../module-host/ui-module-host.js';
 import { ACCOUNT_FAILURE_TEXT, ACCOUNT_TYPE_LABEL, SETUP_TEXT } from '../setup/setup-messages.js';
 
 /** The field each of the form's own refusals is about, so its message shows under that field. */
@@ -36,8 +36,8 @@ const EMPTY_INPUT: AccountInput = { name: '', type: 'chequing', balanceText: '' 
 
 /** Properties of `AccountForm`. */
 export interface AccountFormProps {
-  /** The modules the budget has on; one may ask for a choice about the account. */
-  readonly modules: readonly string[];
+  /** What the modules the budget has on ask about an account. */
+  readonly modules: Pick<UiRegistry, 'accounts'>;
   readonly ids: IdSource;
   readonly testIds: AccountFormIds;
   /**
@@ -73,7 +73,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
       ? ACCOUNT_FAILURE_TEXT[failure]
       : undefined;
   const moduleFields = (slot: 'Fields' | 'Choices'): readonly ReactElement[] =>
-    UI_REGISTRY.accounts.map((settings) => {
+    props.modules.accounts.map((settings) => {
       const ModuleSlot = settings[slot];
       const refused = typeof failure === 'object' && failure?.module === settings.module;
       return (
@@ -89,7 +89,7 @@ export function AccountForm(props: AccountFormProps): ReactElement {
     });
 
   const submit = (): void => {
-    const account = accountFromInput(input, UI_REGISTRY, props.modules, props.ids);
+    const account = accountFromInput(input, props.modules, props.ids);
     if (!account.ok) {
       setFailure(account.error);
       return;

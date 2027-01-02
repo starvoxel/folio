@@ -350,6 +350,10 @@ describe('parseFileEvent', () => {
       expect(parseFileEvent({ ...command, command: 'my secret note' })).toBeNull();
       expect(parseFileEvent({ ...command, command: 'paid2500' })).toBeNull();
       expect(parseFileEvent({ ...command, module: 'Acme Corp' })).toBeNull();
+      const switched = { kind: FILE_EVENT_KIND.moduleSwitched, module: 'household', on: true };
+      expect(parseFileEvent({ ...switched, name: 'my secret note' })).toEqual(switched);
+      expect(parseFileEvent({ ...switched, module: 'Acme Corp' })).toBeNull();
+      expect(parseFileEvent({ ...switched, on: 'my secret note' })).toBeNull();
       const opened = {
         kind: FILE_EVENT_KIND.opened,
         damagedLines: 0,

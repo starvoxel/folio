@@ -68,11 +68,11 @@ export interface AccountSettingsInput {
   readonly settledOf: (input: AccountInput) => ModuleAccountInput;
   /** What the setup dialog's list says under the account's name; null for nothing. */
   readonly noteOf: (account: DraftAccount) => string | null;
-  /** What the module is told when the account is added; it says so too when it is off. */
-  readonly inputOf: (account: DraftAccount, isOn: boolean) => ModuleAccountInput;
+  /** What the module is told when the account is added. */
+  readonly inputOf: (account: DraftAccount) => ModuleAccountInput;
 }
 
-/** What the modules add to the setup dialog; the app's `UI_REGISTRY` is one. */
+/** What the modules add to the setup dialog; the app's `UiRegistry` is one. */
 export interface SetupModules {
   /** Every module a new budget can switch on. */
   readonly names: readonly string[];
@@ -282,22 +282,20 @@ export function setModule(draft: SetupDraft, module: string, on: boolean): Setup
  * Check what the person typed for an account and make the account from it. The setup dialog and
  * the Accounts page both add accounts through this, so they accept and refuse the same input.
  * @param input - What the person typed.
- * @param modules - What the modules add; one may need a choice.
- * @param enabled - The modules the budget has on.
+ * @param modules - What the modules the budget has on ask; one may need a choice.
  * @param ids - Supplies the account's id.
  * @returns The account, or why it was refused.
  */
 export function accountFromInput(
   input: AccountInput,
-  modules: SetupModules,
-  enabled: readonly string[],
+  modules: Pick<SetupModules, 'accounts'>,
   ids: IdSource,
 ): Result<DraftAccount, AccountInputFailure | ModuleAccountProblem> {
   if (input.name.trim() === '') {
     return err(ACCOUNT_INPUT_FAILURE.nameEmpty);
   }
   for (const { module, problemOf } of modules.accounts) {
-    const message = enabled.includes(module) ? problemOf(input) : null;
+    const message = problemOf(input);
     if (message !== null) {
       return err({ module, message });
     }
@@ -355,18 +353,14 @@ export function accountInputOf(account: DraftAccount): AccountInput {
 /**
  * The commands that put an entered account into a budget: the account, then its starting balance.
  * @param account - The account.
- * @param modules - What the modules add; each says what it keeps about the account.
- * @param enabled - The modules the budget has on.
+ * @param modules - What the modules the budget has on add; each says what it keeps about the account.
  * @returns The commands, in the order to run them.
  */
 export function accountCommands(
   account: DraftAccount,
-  modules: SetupModules,
-  enabled: readonly string[],
+  modules: Pick<SetupModules, 'accounts'>,
 ): readonly Command[] {
-  const settings = modules.accounts.map(({ module, inputOf }) =>
-    inputOf(account, enabled.includes(module)),
-  );
+  const settings = modules.accounts.map(({ inputOf }) => inputOf(account));
   return [
     {
       ...settings.reduce<ModuleAccountInput>((all, own) => ({ ...all, ...own }), {}),
@@ -399,11 +393,12 @@ export function removeDraftAccount(draft: SetupDraft, accountId: Id<'Account'>):
  */
 export function draftToCommands(draft: SetupDraft, modules: SetupModules): readonly Command[] {
   const shown = shownSteps(draft, modules);
+  const accounts = modules.accounts.filter(({ module }) => draft.modules.includes(module));
   const recorded = shown
     .filter((step) => step.isRecorded && draft.finished.includes(step.id))
     .map((step) => ({ kind: COMMAND_KIND.completeSetupStep, step: step.id }) as const);
   return [
-    ...draft.accounts.flatMap((account) => accountCommands(account, modules, draft.modules)),
+    ...draft.accounts.flatMap((account) => accountCommands(account, { accounts })),
     ...modules.steps
       .filter((step) => draft.modules.includes(step.module))
       .flatMap((step) => step.commandsOf(draft)),

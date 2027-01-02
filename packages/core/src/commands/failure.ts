@@ -17,7 +17,7 @@ export const FAILURE = {
   duplicateId: 'duplicateId',
   unknownAccount: 'unknownAccount',
   typeLocked: 'typeLocked',
-  hasTransactions: 'hasTransactions',
+  accountHeld: 'accountHeld',
   accountArchived: 'accountArchived',
   alreadyArchived: 'alreadyArchived',
   notArchived: 'notArchived',
@@ -39,7 +39,10 @@ export const FAILURE = {
 /** The refusal codes that say nothing more than the code. */
 export type PlainFailureCode = Exclude<
   (typeof FAILURE)[keyof typeof FAILURE],
-  typeof FAILURE.monthLocked | typeof FAILURE.referencedByModule | ModuleStateFailure['code']
+  | typeof FAILURE.monthLocked
+  | typeof FAILURE.accountHeld
+  | typeof FAILURE.referencedByModule
+  | ModuleStateFailure['code']
 >;
 
 /** A refusal because of a module's state: its commands while it is not active, or switching it on. */
@@ -53,6 +56,11 @@ export type SharedFailure =
   | {
       readonly code: typeof FAILURE.monthLocked;
       readonly months: readonly YearMonth[];
+    }
+  | {
+      /** Modules hold records of the account, such as its transactions. */
+      readonly code: typeof FAILURE.accountHeld;
+      readonly modules: readonly string[];
     }
   | {
       readonly code: typeof FAILURE.referencedByModule;

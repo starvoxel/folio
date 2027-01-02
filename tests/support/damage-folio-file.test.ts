@@ -6,6 +6,7 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { DECODE_FAILURE_CODE, decodeFolio } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
@@ -19,7 +20,7 @@ import {
 } from './damage-folio-file.js';
 
 const FILE = await buildFolioFile(buildModel());
-const options = { digest: nodeDigest };
+const options = { digest: nodeDigest, registry: SHIPPED_REGISTRY };
 
 describe('corruptChecksum', () => {
   describe('aPartOfTheFile', () => {

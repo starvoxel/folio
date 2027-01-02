@@ -14,6 +14,7 @@
 import type { Command } from '../../commands/command.js';
 import { newId, type Id, type IdSource } from '../../domain/id.js';
 import { decodeFolio } from '../../file/codec.js';
+import type { ModuleRegistry } from '../../file/module-registry.js';
 import type { Digest } from '../../file/digest.js';
 import type { DecodeFailure } from '../../file/failures.js';
 import { err, ok, type Result } from '../../support/result.js';
@@ -30,6 +31,8 @@ import { CONDITION_KIND, TEXT_MATCH, type Rule } from './rules/rule.js';
 /** What `setupFromFile` needs. */
 export interface CopyOptions {
   readonly digest: Digest;
+  /** The modules this build registers. */
+  readonly registry: ModuleRegistry;
   /** Supplies new ids for the categories and rules, so they never clash with the old file's. */
   readonly ids: IdSource;
 }
@@ -49,14 +52,17 @@ export interface CopiedSetup {
  * Archived categories stay behind, and so do a rule that names an account of the other file and
  * any rule or bank format that a new budget would refuse.
  * @param bytes - The other file's bytes, read without opening or locking it.
- * @param options - The digest and the source of new ids.
+ * @param options - The digest, the registered modules and the source of new ids.
  * @returns What to copy, with fresh ids (Income keeps its fixed one), or why the file cannot be read.
  */
 export async function setupFromFile(
   bytes: Uint8Array,
   options: CopyOptions,
 ): Promise<Result<CopiedSetup, DecodeFailure>> {
-  const decoded = await decodeFolio(bytes, { digest: options.digest });
+  const decoded = await decodeFolio(bytes, {
+    digest: options.digest,
+    registry: options.registry,
+  });
   if (!decoded.ok) {
     return err(decoded.error);
   }

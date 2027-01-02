@@ -64,7 +64,7 @@ function laterBudget(): BudgetModel {
   ] as const;
   const model = accounts.reduce<BudgetModel>(
     (held, command) => run(held, command),
-    createBudget('Home', fixedClock(today), [HOUSEHOLD_MODULE]),
+    createBudget('Home', fixedClock(today), SHIPPED_REGISTRY, [HOUSEHOLD_MODULE]),
   );
   return { ...model, transactions: [inventedTransaction(0, HELD)] };
 }
@@ -137,7 +137,11 @@ describe('applyCommand', () => {
           (held, command) => run(held, command, context),
           file.model,
         );
-        const saved = await encodeFolio(model, { digest, carriedModules: file.carriedModules });
+        const saved = await encodeFolio(model, {
+          registry: SHIPPED_REGISTRY,
+          digest,
+          carriedModules: file.carriedModules,
+        });
         const later = (await opened(saved, LATER_REGISTRY)).model;
         expect(later).toEqual({
           ...written,

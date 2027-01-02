@@ -189,42 +189,34 @@ export function definitionOf(registry: ModuleRegistry, name: string): ModuleDefi
 }
 
 /**
- * @param registry - The registered modules.
- * @param enabled - The names of the modules switched on.
+ * @param active - The active modules.
  * @param month - The month being closed.
  * @param model - The model.
- * @returns The checklist items of every enabled module, in registration order; a module that is
- * off adds none (design 8).
+ * @returns The checklist items of every active module, in registration order (design 8).
  */
 export function closeItemsFor(
-  registry: ModuleRegistry,
-  enabled: readonly string[],
+  active: readonly ModuleDefinition[],
   month: YearMonth,
   model: BudgetModel,
 ): CloseItem[] {
-  return registry.definitions
-    .filter((definition) => enabled.includes(definition.name))
-    .flatMap((definition) => definition.close?.items(model, month) ?? []);
+  return active.flatMap((definition) => definition.close?.items(model, month) ?? []);
 }
 
 /**
- * @param registry - The registered modules.
- * @param enabled - The names of the modules switched on.
+ * @param active - The active modules.
  * @param module - The module that publishes the function.
  * @param name - The function's name.
- * @returns The function, or undefined when its module is off or does not publish it, so a
+ * @returns The function, or undefined when its module is not active or does not publish it, so a
  * consumer can fall back to manual entry (design 7).
  */
 export function publishedFunction(
-  registry: ModuleRegistry,
-  enabled: readonly string[],
+  active: readonly ModuleDefinition[],
   module: string,
   name: string,
 ): unknown {
-  if (!enabled.includes(module)) {
-    return undefined;
-  }
-  return definitionOf(registry, module)?.published.find((fn) => fn.name === name)?.read;
+  return active
+    .find((definition) => definition.name === module)
+    ?.published.find((fn) => fn.name === name)?.read;
 }
 
 /**

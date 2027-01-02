@@ -20,6 +20,7 @@ import { BUNDLED_PROFILES } from '../../packages/core/src/modules/household/impo
 import { readImportFile } from '../../packages/core/src/modules/household/import/import-file.js';
 import { unwrapResult } from '../../packages/core/src/support/result.js';
 import { run } from './run-command.js';
+import { SHIPPED_REGISTRY } from '../../packages/core/src/startup.js';
 
 /** The accounts of the import budget: one of each way a provider can meet the file's. */
 export const IMPORT_ACCOUNT = {
@@ -59,7 +60,7 @@ export const CHOSEN_FILE = {
 export function importBudget(): BudgetModel {
   return IMPORT_ACCOUNT_COMMANDS.reduce(
     (model, command) => run(model, command),
-    createBudget('Household 2027', fixedClock(localDate('2026-12-24'))),
+    createBudget('Household 2027', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY),
   );
 }
 

@@ -24,7 +24,7 @@ import { TRANSFER_ROW, type TransferLine, type TransferRow } from './transfer-vi
 /** The texts of the view. */
 export const TRANSFERS_TEXT = {
   noBudget: 'Open a budget, or make a new one, to see its transfers.',
-  noHousehold: 'Turn on Household for this budget to see its transfers.',
+  noHousehold: 'Transfers show while Household is on and this Folio can read its data.',
   title: 'Transfers',
   note: 'A confirmed transfer is not spending or income, unless an account it goes into is set to count as spending.',
   empty: (days: number): string =>

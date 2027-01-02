@@ -14,6 +14,7 @@ import {
   localDate,
   HOUSEHOLD_MODULE,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import { createMockHost, SAVE_TRIGGER, type FileRef, type HostApi } from '@folio/host-api';
 import { describe, expect, it } from 'vitest';
 
@@ -45,7 +46,8 @@ function setup(): {
 } {
   const host = createMockHost();
   const controller = createDocumentController(
-    createHostSession(host, fixedClock(localDate('2026-12-16'))),
+    createHostSession(host, SHIPPED_REGISTRY, fixedClock(localDate('2026-12-16'))),
+    SHIPPED_REGISTRY,
     [],
   );
   return { host, controller };
@@ -78,7 +80,10 @@ describe('createBudget', () => {
       expect(controller.current?.store.getState().dirty).toBe(false);
       const written = host.controls.fileBytes(where.path);
       expect(written).toBeDefined();
-      const decoded = await decodeFolio(written ?? new Uint8Array(), { digest: webDigest });
+      const decoded = await decodeFolio(written ?? new Uint8Array(), {
+        registry: SHIPPED_REGISTRY,
+        digest: webDigest,
+      });
       expect(decoded.ok && decoded.value.model.accounts.map((account) => account.name)).toEqual([
         'Everyday',
       ]);
@@ -103,7 +108,12 @@ describe('retrySave', () => {
     it('savesTheSameFileWithoutAskingForALocationAgain', async () => {
       const host = createMockHost();
       const controller = createDocumentController(
-        createHostSession(withFailingSave(host), fixedClock(localDate('2026-12-16'))),
+        createHostSession(
+          withFailingSave(host),
+          SHIPPED_REGISTRY,
+          fixedClock(localDate('2026-12-16')),
+        ),
+        SHIPPED_REGISTRY,
         [],
       );
       host.controls.queueSaveDialog(where);
@@ -205,6 +215,7 @@ describe('close', () => {
       await controller.close();
       expect(await saving).toEqual({ ok: true, value: null });
       const decoded = await decodeFolio(host.controls.fileBytes(where.path) ?? new Uint8Array(), {
+        registry: SHIPPED_REGISTRY,
         digest: webDigest,
       });
       expect(decoded.ok && decoded.value.model.accounts).toHaveLength(1);

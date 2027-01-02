@@ -54,7 +54,7 @@ function counter(start: number): () => string {
  * @returns A source file with accounts, a template and an archived account.
  */
 function sourceModel(): BudgetModel {
-  let model = createBudget('Source', fixedClock(localDate('2026-02-01')));
+  let model = createBudget('Source', fixedClock(localDate('2026-02-01')), SHIPPED_REGISTRY);
   const context = {
     lockedMonths: [],
     carriedModules: {},
@@ -89,8 +89,12 @@ describe('setupFromFile', () => {
   describe('aValidFile', () => {
     it('givesItsCategoriesWithFreshIdsAndTheSameShape', async () => {
       const source = sourceModel();
-      const bytes = await encodeFolio(source, { digest });
-      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
+      const bytes = await encodeFolio(source, { registry: SHIPPED_REGISTRY, digest });
+      const copied = await setupFromFile(bytes, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        ids: counter(5000),
+      });
       expect(copied.ok).toBe(true);
       if (copied.ok) {
         expect(copied.value.categories.map((category) => category.name)).toEqual(
@@ -104,8 +108,12 @@ describe('setupFromFile', () => {
     });
 
     it('givesOnlyCategoriesNeverAccountsOrAnythingElse', async () => {
-      const bytes = await encodeFolio(sourceModel(), { digest });
-      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
+      const bytes = await encodeFolio(sourceModel(), { registry: SHIPPED_REGISTRY, digest });
+      const copied = await setupFromFile(bytes, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        ids: counter(5000),
+      });
       const text = JSON.stringify(copied);
       expect(text).not.toContain('Everyday');
       expect(text).not.toContain('Visa');
@@ -117,15 +125,26 @@ describe('setupFromFile', () => {
       const [income, ...others] = source.categories;
       const archived = others.map((category) => ({ ...category, isArchived: true }));
       const categories = income === undefined ? [] : [income, ...archived];
-      const bytes = await encodeFolio({ ...source, categories }, { digest });
-      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
+      const bytes = await encodeFolio(
+        { ...source, categories },
+        { registry: SHIPPED_REGISTRY, digest },
+      );
+      const copied = await setupFromFile(bytes, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        ids: counter(5000),
+      });
       expect(copied.ok && copied.value.categories).toEqual([income]);
     });
 
     it('canBeAppliedToANewBudget', async () => {
-      const bytes = await encodeFolio(sourceModel(), { digest });
-      const copied = await setupFromFile(bytes, { digest, ids: counter(5000) });
-      const target = createBudget('Target', fixedClock(localDate('2026-11-28')));
+      const bytes = await encodeFolio(sourceModel(), { registry: SHIPPED_REGISTRY, digest });
+      const copied = await setupFromFile(bytes, {
+        registry: SHIPPED_REGISTRY,
+        digest,
+        ids: counter(5000),
+      });
+      const target = createBudget('Target', fixedClock(localDate('2026-11-28')), SHIPPED_REGISTRY);
       const applied = copied.ok
         ? applyCommand(
             target,
@@ -146,9 +165,11 @@ describe('setupFromFile', () => {
 
   describe('aDamagedFile', () => {
     it('failsWithTheCodecsFailureAndGivesNothing', async () => {
-      const bytes = await encodeFolio(sourceModel(), { digest });
+      const bytes = await encodeFolio(sourceModel(), { registry: SHIPPED_REGISTRY, digest });
       const damaged = bytes.slice(0, bytes.length - 40);
-      expect(await setupFromFile(damaged, { digest, ids: counter(5000) })).toEqual({
+      expect(
+        await setupFromFile(damaged, { registry: SHIPPED_REGISTRY, digest, ids: counter(5000) }),
+      ).toEqual({
         ok: false,
         error: { code: DECODE_FAILURE_CODE.notAZip },
       });
@@ -160,7 +181,9 @@ describe('setupFromFile', () => {
       const newer = zipEntries([
         { name: 'manifest.json', text: JSON.stringify({ formatVersion: 2, parts: [] }) },
       ]);
-      expect(await setupFromFile(newer, { digest, ids: counter(5000) })).toEqual({
+      expect(
+        await setupFromFile(newer, { registry: SHIPPED_REGISTRY, digest, ids: counter(5000) }),
+      ).toEqual({
         ok: false,
         error: { code: DECODE_FAILURE_CODE.newerFormat, formatVersion: 2 },
       });
@@ -180,10 +203,14 @@ describe('setupFromFile', () => {
       { kind: RULE_COMMAND.setRuleDisabled, id: inventedRuleId(1), isDisabled: true },
     ];
     const source = commands.reduce((model, command) => run(model, command), CATEGORIZED_BUDGET);
-    const target = createBudget('Target', fixedClock(localDate('2026-12-29')));
+    const target = createBudget('Target', fixedClock(localDate('2026-12-29')), SHIPPED_REGISTRY);
     const copyOf = async (model: BudgetModel): Promise<CopiedSetup> =>
       unwrapResult(
-        await setupFromFile(await encodeFolio(model, { digest }), { digest, ids: counter(5000) }),
+        await setupFromFile(await encodeFolio(model, { registry: SHIPPED_REGISTRY, digest }), {
+          registry: SHIPPED_REGISTRY,
+          digest,
+          ids: counter(5000),
+        }),
       );
     const applied = (copied: CopiedSetup): BudgetModel =>
       copyCommands(copied).reduce((model, command) => run(model, command), target);

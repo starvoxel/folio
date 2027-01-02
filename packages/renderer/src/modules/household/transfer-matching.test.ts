@@ -22,6 +22,7 @@ import {
   type BudgetModel,
   type TransferMatch,
 } from '@folio/core';
+import { SHIPPED_REGISTRY } from '@folio/core/startup';
 import {
   createHostFileStore,
   createMockHost,
@@ -52,7 +53,7 @@ import {
   type TransferSearch,
 } from './transfer-matching.js';
 
-const model = createBudget('Household 2027', fixedClock(localDate('2026-12-24')));
+const model = createBudget('Household 2027', fixedClock(localDate('2026-12-24')), SHIPPED_REGISTRY);
 const LOCKED = yearMonth('2026-10');
 const ROW = {
   accountId: id<'Account'>('ac000000-0000-4000-8000-000000000001'),
@@ -97,6 +98,7 @@ function setup(search: Partial<TransferSearch>) {
 async function openDocument(held: BudgetModel): Promise<BudgetDocument> {
   const file: FileRef = { path: '/data/Household 2027.folio', name: 'Household 2027.folio' };
   const session = createFileSession({
+    registry: SHIPPED_REGISTRY,
     store: createHostFileStore(createMockHost()),
     digest: webDigest,
     clock: fixedClock(localDate('2026-12-24')),

@@ -99,7 +99,7 @@ describe('handleMenuCommand', () => {
 });
 
 describe('isMenuCommandAvailable', () => {
-  describe('importWithNoFileOpen', () => {
+  describe('importWithNothingToImportInto', () => {
     it('isOff', () => {
       expect(isMenuCommandAvailable('importCsv', false)).toBe(false);
     });

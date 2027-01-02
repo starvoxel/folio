@@ -25,7 +25,7 @@ import {
   type AccountView,
 } from '../accounts/account-view.js';
 import type { AccountFactSection } from '../module-host/ui-module-host.js';
-import { UI_REGISTRY } from '../ui-startup.js';
+import { useActiveModules, useAllModules } from '../module-host/active-modules.js';
 import { accountTexts } from '../accounts/account-text.js';
 import {
   ACCOUNTS_TEXT,
@@ -108,6 +108,8 @@ function detailItems(view: AccountView): readonly DetailItem[] {
 export function AccountDetail(props: AccountDetailProps): ReactElement {
   const { view } = props;
   const ids = testIds.accounts.detail;
+  const { accountCards } = useActiveModules();
+  const { heldAccountTexts } = useAllModules();
   const [balance, setBalance] = useState('');
   const [balanceError, setBalanceError] = useState<string | undefined>(undefined);
   const [correcting, setCorrecting] = useState(false);
@@ -119,7 +121,7 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
   // so focus moves to the account's title, which stays.
   const run = (command: Command): boolean => {
     const refused = props.onCommand(command);
-    setFailure(refused === null ? null : commandFailureText(refused));
+    setFailure(refused === null ? null : commandFailureText(refused, heldAccountTexts));
     if (refused === null) {
       heading.current?.focus();
     }
@@ -260,16 +262,14 @@ export function AccountDetail(props: AccountDetailProps): ReactElement {
           </CollapsedSection>
         )}
       </Card>
-      {UI_REGISTRY.accountCards
-        .filter((card) => props.model.settings.enabledModules.includes(card.module))
-        .map((card) => (
-          <card.component
-            key={card.key}
-            model={props.model}
-            account={view.account}
-            isArchived={view.detail.archived}
-          />
-        ))}
+      {accountCards.map((card) => (
+        <card.component
+          key={card.key}
+          model={props.model}
+          account={view.account}
+          isArchived={view.detail.archived}
+        />
+      ))}
       <ConfirmDialog
         open={confirmingDelete}
         title={ACCOUNTS_TEXT.deleteTitle}

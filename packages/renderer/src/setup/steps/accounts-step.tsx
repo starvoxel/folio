@@ -19,7 +19,8 @@ import { AccountForm } from '../../accounts/account-form.js';
 import { testIds } from '../../app/test-ids.js';
 import { formatMoney } from '../../app/money-label.js';
 import { FieldGroup, ItemTable, SecondaryText, type ItemColumn } from '../../ui/fluent/index.js';
-import { UI_REGISTRY } from '../../ui-startup.js';
+import { useAllModules } from '../../module-host/active-modules.js';
+import { onlyModules, type UiRegistry } from '../../module-host/ui-module-host.js';
 import {
   addDraftAccount,
   removeDraftAccount,
@@ -37,10 +38,14 @@ const COLUMNS: readonly ItemColumn[] = [
 
 /**
  * @param account - An account entered.
+ * @param modules - What the modules switched on add.
  * @returns What the modules say under its name.
  */
-function notesOf(account: DraftAccount): Readonly<Record<string, string>> {
-  const notes = UI_REGISTRY.accounts.flatMap((settings) => settings.noteOf(account) ?? []);
+function notesOf(
+  account: DraftAccount,
+  modules: Pick<UiRegistry, 'accounts'>,
+): Readonly<Record<string, string>> {
+  const notes = modules.accounts.flatMap((settings) => settings.noteOf(account) ?? []);
   return notes.length === 0 ? {} : { name: notes.join(', ') };
 }
 
@@ -50,6 +55,7 @@ function notesOf(account: DraftAccount): Readonly<Record<string, string>> {
  */
 export function AccountsStep(props: StepProps & { readonly ids: IdSource }): ReactElement {
   const { draft, onChange } = props;
+  const modules = onlyModules(useAllModules(), draft.modules);
   const [editingId, setEditingId] = useState<Id<'Account'> | null>(null);
   // The form takes focus once someone has picked an account to edit, and keeps it after.
   const [focusForm, setFocusForm] = useState(false);
@@ -77,7 +83,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
                   ? SETUP_TEXT.balanceNotEntered
                   : formatMoney(account.startingBalance),
             },
-            notes: notesOf(account),
+            notes: notesOf(account, modules),
             ...(account.id === editingId ? { marker: SETUP_TEXT.editing } : {}),
             actions: [
               {
@@ -112,7 +118,7 @@ export function AccountsStep(props: StepProps & { readonly ids: IdSource }): Rea
       >
         <AccountForm
           key={editing?.id ?? 'new'}
-          modules={draft.modules}
+          modules={modules}
           ids={props.ids}
           testIds={testIds.setup.accountForm}
           {...(editing === undefined ? {} : { editing, onCancel: stopEditing })}
