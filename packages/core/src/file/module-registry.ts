@@ -26,7 +26,13 @@ import type {
   ReferenceableKind,
   ReferenceDeclaration,
 } from '../shared/module-contract.js';
-import { MAX_MODULES, MODULE_NAME_PATTERN, SHARED_MODULE } from './manifest.js';
+import {
+  MAX_MODULES,
+  MODULE_NAME_PATTERN,
+  PART_NAME_PATTERN,
+  partKey,
+  SHARED_MODULE,
+} from './manifest.js';
 import type { ModuleSupport } from './modules.js';
 import { registryOf, SHARED_PARTS, type PartDeclaration, type PartSpec } from './parts.js';
 import type { MigrationStep } from './migrations.js';
@@ -34,7 +40,7 @@ import type { MigrationStep } from './migrations.js';
 /** The changes that give a model what a module needs when it is switched on. */
 export type EnableChanges = (model: BudgetModel) => readonly ChangePart[];
 
-/** Reports that a part breaks a rule at a position; it never says the value. */
+/** Reports that one of the module's parts breaks a rule at a position; it never says the value. */
 export type ReportIssue = (part: string, path: string, message: string) => void;
 
 /** Checks an opened model for what a schema cannot, reporting each broken rule. */
@@ -76,14 +82,13 @@ export interface ModuleRegistry {
  * Compose a registry, refusing a definition that could not have been written by a person.
  * @param definitions - The modules to register.
  * @returns The registry.
- * @throws {RangeError} When a name is taken or malformed, a part, field, command or change
- * repeats (the shared core's included), a reference names a part the module does not have, or the modules would not fit the manifest.
+ * @throws {RangeError} When a name is taken or malformed, a part, field, command or change repeats, a
+ * reference names a part the module does not have, or the modules would not fit the manifest.
  */
 export function createModuleRegistry(definitions: readonly ModuleDefinition[]): ModuleRegistry {
   const names = new Set<string>();
   const commandKinds = new Set<string>(Object.values(COMMAND_KIND));
   const changeKinds = new Set<string>(Object.values(PART_KIND));
-  const partNames = new Set(SHARED_PARTS.map((part) => part.name));
   const fields = new Set<string>();
   if (definitions.length >= MAX_MODULES) {
     throw new RangeError('Too many modules');
@@ -99,7 +104,7 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
       !names.has(definition.name) &&
       Number.isSafeInteger(definition.version) &&
       definition.version >= 1 &&
-      own.every((name) => !partNames.has(name)) &&
+      own.every((name) => PART_NAME_PATTERN.test(name)) &&
       new Set(own).size === own.length &&
       ownFields.every((field) => !fields.has(field)) &&
       new Set(ownFields).size === ownFields.length &&
@@ -110,7 +115,6 @@ export function createModuleRegistry(definitions: readonly ModuleDefinition[]): 
       throw new RangeError(`Module ${definition.name} cannot be registered`);
     }
     names.add(definition.name);
-    own.forEach((name) => partNames.add(name));
     ownFields.forEach((field) => fields.add(field));
     kinds.forEach((kind) => commandKinds.add(kind));
     changes.forEach((kind) => changeKinds.add(kind));
@@ -260,5 +264,5 @@ function contentOf(definition: ModuleDefinition, model: BudgetModel, name: strin
   if (field !== undefined) {
     return model[field];
   }
-  return Object.hasOwn(model.moduleParts, name) ? model.moduleParts[name] : undefined;
+  return model.moduleParts[partKey({ module: definition.name, name })];
 }

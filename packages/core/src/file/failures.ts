@@ -12,6 +12,7 @@
  */
 
 import type { ValidationIssue } from '../support/schema.js';
+import type { PartKey } from './manifest.js';
 
 /** Why a file could not be opened. */
 export const DECODE_FAILURE_CODE = {
@@ -34,11 +35,11 @@ export type DecodeFailure =
   | { readonly code: typeof DECODE_FAILURE_CODE.manifestMissing }
   | { readonly code: typeof DECODE_FAILURE_CODE.manifestInvalid }
   | { readonly code: typeof DECODE_FAILURE_CODE.newerFormat; readonly formatVersion: number }
-  | { readonly code: typeof DECODE_FAILURE_CODE.partMissing; readonly part: string }
-  | { readonly code: typeof DECODE_FAILURE_CODE.checksumMismatch; readonly part: string }
+  | { readonly code: typeof DECODE_FAILURE_CODE.partMissing; readonly part: PartKey }
+  | { readonly code: typeof DECODE_FAILURE_CODE.checksumMismatch; readonly part: PartKey }
   | {
       readonly code: typeof DECODE_FAILURE_CODE.schemaInvalid;
-      readonly part: string;
+      readonly part: PartKey;
       readonly issues: readonly ValidationIssue[];
     }
   | {
@@ -50,7 +51,7 @@ export type DecodeFailure =
 
 /** A JSONL line that was dropped because it did not parse or did not fit its schema. */
 export interface DamagedLine {
-  readonly part: string;
+  readonly part: PartKey;
   /** Counted from 1. */
   readonly line: number;
 }

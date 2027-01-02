@@ -22,7 +22,7 @@ import { money } from '../domain/money.js';
 import { HOUSEHOLD_PLANNERS } from '../modules/household/commands.js';
 import { decodeFolio, encodeFolio } from './codec.js';
 import { modulesMentioning } from './carried-references.js';
-import { FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
+import { FIXTURE_KEY, FIXTURE_MODULE, FIXTURE_PART, FIXTURE_REGISTRY } from './fixture-module.js';
 import { HOUSEHOLD_MODULE } from '../modules/household/module-name.js';
 import { NETWORTH_MODULE } from '../modules/networth/module-name.js';
 import { closeItemsFor, createModuleRegistry, publishedFunction } from './module-registry.js';
@@ -78,7 +78,7 @@ const withAccounts = [ACCOUNT, OTHER].reduce(
 const gardenOn = run(withAccounts, { kind: COMMAND_KIND.enableModule, module: GARDEN });
 const planted: BudgetModel = {
   ...gardenOn,
-  moduleParts: { [FIXTURE_PART]: [{ plot: 'north', account: ACCOUNT }] },
+  moduleParts: { [FIXTURE_KEY]: [{ plot: 'north', account: ACCOUNT }] },
 };
 
 describe('fixtureModule', () => {
@@ -321,7 +321,7 @@ describe('moduleSwitch', () => {
       );
       expect(!opened.ok && opened.error).toMatchObject({
         code: DECODE_FAILURE_CODE.schemaInvalid,
-        part: 'settings',
+        part: 'shared/settings',
       });
     });
   });
@@ -358,16 +358,21 @@ describe('createModuleRegistry', () => {
     it('beRefused', () => {
       const dupe = [...SHIPPED_REGISTRY.definitions, SHIPPED_REGISTRY.definitions[0]];
       const sharedName = { ...FIXTURE_MODULE, name: 'shared' };
-      const takesAPartName = {
+      const repeatsAPart = {
         ...FIXTURE_MODULE,
-        parts: [{ ...FIXTURE_MODULE.parts[0], name: 'accounts' }],
+        parts: [...FIXTURE_MODULE.parts, ...FIXTURE_MODULE.parts],
+      };
+      const badPartName = {
+        ...FIXTURE_MODULE,
+        parts: [{ ...FIXTURE_MODULE.parts[0], name: 'a/b' }],
         references: [],
       };
       const unknownPart = {
         ...FIXTURE_MODULE,
         references: [{ ...FIXTURE_MODULE.references[0], part: 'missing' }],
       };
-      for (const definitions of [dupe, [sharedName], [takesAPartName], [unknownPart]]) {
+      const alone = [sharedName, repeatsAPart, badPartName, unknownPart].map((one) => [one]);
+      for (const definitions of [dupe, ...alone]) {
         expect(() => createModuleRegistry(definitions as never)).toThrow(RangeError);
       }
     });
