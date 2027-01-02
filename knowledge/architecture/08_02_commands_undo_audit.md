@@ -124,4 +124,4 @@ _Money-relevant fields_ are kept before and after; every other kind is recorded 
 - An entry never holds a description, a note or a row's raw text.
 - The audit log never feeds diagnostic logging, which stays free of financial data.
 
-_Not built yet._ Nothing in the app calls `auditEntryFor`; closing a month writes the first entries ([month-end plan](../../plans/month-end-review-and-locking.md), milestone 3). Until then the file carries the part unread.
+_Not built yet._ Nothing in the app calls `auditEntryFor`; the [audit log plan](../../plans/audit-log.md) writes an entry for every command and file event. Until then the file carries the part unread.
