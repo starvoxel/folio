@@ -65,7 +65,7 @@ export async function mountApp(
     },
   );
   if (info.automation) {
-    installAutomation(window, store, documents);
+    installAutomation(window, store, documents, UI_REGISTRY);
   }
   const root = createRoot(container);
   root.render(

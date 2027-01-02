@@ -14,7 +14,7 @@
 import type { ReactElement } from 'react';
 
 import { useAppServices } from '../app/app-services.js';
-import { PAGES } from '../app/pages.js';
+import { APP_PAGES } from '../app/pages.js';
 import { testIds } from '../app/test-ids.js';
 import { useOpenBudget } from '../app/use-open-budget.js';
 import { AppearanceSection } from '../settings/appearance-section.js';
@@ -31,7 +31,7 @@ export function SettingsPage(): ReactElement {
   const open = useOpenBudget();
   const { settingsSections } = useActiveModules();
   return (
-    <Page title={PAGES.settings.title} testId={testIds.page('settings')}>
+    <Page title={APP_PAGES.settings.title} testId={testIds.page('settings')}>
       <AppearanceSection />
       {open !== null &&
         settingsSections.map((section) => (

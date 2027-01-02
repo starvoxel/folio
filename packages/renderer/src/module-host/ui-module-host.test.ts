@@ -84,11 +84,24 @@ describe('startUiModules', () => {
       const page: UiModule = {
         ...orchard,
         register: (host) => {
-          host.addPage('overview', () => null);
+          host.addPage({ id: 'rules', title: 'Pruning', icon: 'rules' });
         },
       };
       expect(() => startUiModules([orchard, { ...orchard, name: 'grove' }])).toThrow(RangeError);
       expect(() => startUiModules([page, page])).toThrow(RangeError);
+      const command: UiModule = {
+        ...orchard,
+        register: (host) => {
+          host.addMenuCommand({
+            id: 'prune',
+            label: 'Prune',
+            icon: 'undo',
+            run: (state) => state,
+            testId: 'prune',
+          });
+        },
+      };
+      expect(() => startUiModules([command, command])).toThrow(RangeError);
       const section: UiModule = {
         ...orchard,
         register: (host) => {

@@ -20,7 +20,6 @@ import {
 import { FILE_EVENT_KIND, PENDING_OUTCOME } from '@folio/host-api';
 
 import { useAppServices } from '../../../app/app-services.js';
-import { openImport } from '../../../app/app-state.js';
 import { testIds } from '../../../app/test-ids.js';
 import { useOpenBudget } from '../../../app/use-open-budget.js';
 import type { AccountCardProps } from '../../../module-host/ui-module-host.js';
@@ -33,6 +32,7 @@ import {
 } from '../../../ui/fluent/index.js';
 import { householdSettingsOf } from '../account-settings.js';
 import { IMPORT_ENTRY_TEXT, pendingRefusalText } from './import-messages.js';
+import { openImport } from './import-request.js';
 import { PendingList } from './pending-list.js';
 
 /** What settling a pending transaction logs and says. */

@@ -8,33 +8,38 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { FOOTER_PAGES, NAVIGATION_PAGES, PAGES, PAGE_IDS, isPageId } from './pages.js';
+import { UI_REGISTRY } from '../ui-startup.js';
+import { APP_PAGES, isFooterPage, isPageId, shownPages, type PageDefinition } from './pages.js';
 
-describe('pages', () => {
-  describe('navigationPages', () => {
-    it('listTheSixMainPagesInOrder', () => {
-      expect(NAVIGATION_PAGES.map((page) => page.title)).toEqual([
+describe('shownPages', () => {
+  const titles = (pages: readonly PageDefinition[]): readonly string[] =>
+    shownPages(pages).map(({ title }) => title);
+
+  describe('noModulePages', () => {
+    it('listsTheAppsOwnWithSettingsLast', () => {
+      expect(titles([])).toEqual(['Overview', 'Accounts', 'Settings']);
+    });
+  });
+
+  describe('modulePages', () => {
+    it('takeTheirFixedPlaceWhateverOrderTheyCameIn', () => {
+      expect(titles([...UI_REGISTRY.pages].reverse())).toEqual([
         'Overview',
         'Transactions',
         'Reporting',
         'Net worth',
         'Accounts',
         'Rules & categories',
+        'Settings',
       ]);
     });
   });
+});
 
-  describe('footerPages', () => {
-    it('holdOnlySettings', () => {
-      expect(FOOTER_PAGES.map((page) => page.id)).toEqual(['settings']);
-    });
-  });
-
-  describe('everyPageId', () => {
-    it('hasADefinitionWithTheSameId', () => {
-      for (const id of PAGE_IDS) {
-        expect(PAGES[id].id).toBe(id);
-      }
+describe('isFooterPage', () => {
+  describe('everyPage', () => {
+    it('isOnlySettings', () => {
+      expect(shownPages(UI_REGISTRY.pages).filter(isFooterPage)).toEqual([APP_PAGES.settings]);
     });
   });
 });

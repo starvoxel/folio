@@ -8,12 +8,13 @@
 
 /**
  * Registers the household module's user interface: its setup screens, its fields in the account
- * form, what it shows of an account on the Accounts page, the import dialog, the Transactions page
- * and its settings.
+ * form, what it shows of an account on the Accounts page, the import dialog and its command, its
+ * pages and its settings.
  */
 
 import { CATEGORY_COMMAND, HOUSEHOLD_MODULE } from '@folio/core';
 
+import { testIds } from '../../app/test-ids.js';
 import type { UiModule } from '../../module-host/ui-module-host.js';
 import { SETUP_STEP_ID } from '../../setup/setup-draft.js';
 import { AnalysisField, analysisProblem, ProviderField } from './account-fields.js';
@@ -23,6 +24,7 @@ import { AccountTransactions } from './import/account-transactions.js';
 import { ImportDropOverlay } from './import/import-drop-overlay.js';
 import { ImportLauncher } from './import/import-launcher.js';
 import { IMPORT_ENTRY_TEXT } from './import/import-messages.js';
+import { openImport } from './import/import-request.js';
 import { ImportStep } from './import/import-step.js';
 import { HOUSEHOLD_TEXT } from './messages.js';
 import { PendingDaysSection } from './settings/pending-days-section.js';
@@ -79,7 +81,21 @@ export const householdUi: UiModule = {
     host.addAccountCard(SettingsChoice);
     host.addAccountCard(AccountTransactions);
     host.addDialog(ImportLauncher);
-    host.addPage('transactions', TransactionsPage);
+    host.addMenuCommand({
+      id: 'importCsv',
+      label: HOUSEHOLD_TEXT.importCsv,
+      icon: 'import',
+      run: (state) => openImport(state),
+      testId: testIds.importCsv.command,
+    });
+    host.addPage({
+      id: 'transactions',
+      title: HOUSEHOLD_TEXT.transactions,
+      icon: 'transactions',
+      component: TransactionsPage,
+    });
+    host.addPage({ id: 'reporting', title: HOUSEHOLD_TEXT.reporting, icon: 'reporting' });
+    host.addPage({ id: 'rules', title: HOUSEHOLD_TEXT.rules, icon: 'rules' });
     host.addSettingsSection({ id: 'profiles', component: ProfilesSection });
     host.addSettingsSection({ id: 'thresholds', component: ThresholdsSection });
     host.addSettingsSection({ id: 'transfers', component: TransferWindowSection });

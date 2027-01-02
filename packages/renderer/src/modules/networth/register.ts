@@ -6,15 +6,19 @@
 // Copyright (c) Starvoxel. All rights reserved.
 // ------------------------------
 
-/** Registers the net worth module's user interface: only its switch, until its plan lands. */
+/** Registers the net worth module's user interface: its switch and a page with no screen yet. */
 
 import { NETWORTH_MODULE } from '@folio/core';
 
 import type { UiModule } from '../../module-host/ui-module-host.js';
 
+const LABEL = 'Net worth';
+
 /** The net worth module's user interface. */
 export const networthUi: UiModule = {
   name: NETWORTH_MODULE,
-  label: 'Net worth',
-  register: () => undefined,
+  label: LABEL,
+  register: (host) => {
+    host.addPage({ id: 'net-worth', title: LABEL, icon: 'netWorth' });
+  },
 };

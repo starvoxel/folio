@@ -10,26 +10,28 @@
 
 import type { ComponentType, ReactElement } from 'react';
 
-import { isAppPage, PAGES, type AppPageId, type PageId } from '../app/pages.js';
-import { useAllModules } from '../module-host/active-modules.js';
+import type { CurrentPage } from '../app/use-current-page.js';
+import { APP_PAGES, type PageId } from '../app/pages.js';
 import { AccountsPage } from './accounts-page.js';
 import { PlaceholderPage } from './placeholder-page.js';
 import { SettingsPage } from './settings-page.js';
 
-const APP_SCREENS: Readonly<Record<AppPageId, ComponentType>> = {
-  accounts: AccountsPage,
-  settings: SettingsPage,
-};
+const APP_SCREENS: ReadonlyMap<PageId, ComponentType> = new Map([
+  [APP_PAGES.accounts.id, AccountsPage],
+  [APP_PAGES.settings.id, SettingsPage],
+]);
 
 /**
  * Pick the screen for a page.
- * @param props - The page to show.
- * @param props.page - The page id.
+ * @param props - The page to show, with the ref for its heading.
  * @returns The screen element.
  */
-export function PageRouter(props: { readonly page: PageId }): ReactElement {
+export function PageRouter(props: CurrentPage): ReactElement {
   const { page } = props;
-  const { pages } = useAllModules();
-  const Screen = isAppPage(page) ? APP_SCREENS[page] : pages.get(page);
-  return Screen === undefined ? <PlaceholderPage page={PAGES[page]} /> : <Screen />;
+  const Screen = page.component ?? APP_SCREENS.get(page.id);
+  return Screen === undefined ? (
+    <PlaceholderPage page={page} headingRef={props.headingRef} />
+  ) : (
+    <Screen />
+  );
 }

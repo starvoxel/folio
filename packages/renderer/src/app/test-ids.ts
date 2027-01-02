@@ -89,7 +89,6 @@ export const testIds = {
     saveNotice: 'topbar-save-notice',
     undo: 'topbar-undo',
     redo: 'topbar-redo',
-    importCsv: 'topbar-import-csv',
     month: 'topbar-month',
   },
   settings: {
@@ -156,6 +155,7 @@ export const testIds = {
     error: 'setup-error',
   },
   importCsv: {
+    command: 'topbar-import-csv',
     dialog: 'dialog-import',
     dropOverlay: 'import-drop-overlay',
     chooseFile: 'import-choose-file',

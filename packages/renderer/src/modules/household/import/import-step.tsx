@@ -10,11 +10,11 @@
 
 import type { ReactElement } from 'react';
 
-import { openImport } from '../../../app/app-state.js';
 import { testIds } from '../../../app/test-ids.js';
 import type { ModuleScreenProps } from '../../../setup/steps/step-props.js';
 import { ActionButton, SecondaryText } from '../../../ui/fluent/index.js';
 import { IMPORT_ENTRY_TEXT } from './import-messages.js';
+import { openImport } from './import-request.js';
 
 /**
  * The import screen.

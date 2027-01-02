@@ -18,8 +18,8 @@ import {
   initialAppState,
   navigateTo,
   CLOSE_TARGET,
-  closeImport,
-  openImport,
+  closeModuleDialog,
+  openModuleDialog,
   clearCloseRequest,
   requestClose,
   saveTimingMs,
@@ -30,20 +30,32 @@ import {
 
 const clock = fixedClock(localDate('2026-11-13'));
 
-describe('openImport', () => {
+describe('openModuleDialog', () => {
   describe('withNoFileOpen', () => {
     it('changesNothing', () => {
       const state = initialAppState(clock);
-      expect(openImport(state)).toBe(state);
+      expect(openModuleDialog(state, {})).toBe(state);
+    });
+  });
+
+  describe('overAnOpenFile', () => {
+    it('opensOneDialogAtATime', () => {
+      const open = showOpenFile(initialAppState(clock), 'Household.folio');
+      const dialog = openModuleDialog(open, {});
+      expect(dialog.moduleDialog).toEqual({});
+      expect(openModuleDialog(dialog, {})).toBe(dialog);
+      const setup = updateSetup(open, openSetup);
+      expect(openModuleDialog(setup, {})).toBe(setup);
+      expect(closeModuleDialog(dialog)).toEqual(open);
     });
   });
 });
 
-describe('closeImport', () => {
+describe('closeModuleDialog', () => {
   describe('whenItIsClosedAlready', () => {
     it('changesNothing', () => {
       const state = initialAppState(clock);
-      expect(closeImport(state)).toBe(state);
+      expect(closeModuleDialog(state)).toBe(state);
     });
   });
 });
@@ -60,7 +72,7 @@ describe('initialAppState', () => {
         month: '2026-11',
         ready: false,
         setup: SETUP_CLOSED,
-        importRequest: null,
+        moduleDialog: null,
       });
     });
   });

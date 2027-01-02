@@ -87,7 +87,7 @@ The page may name only files the person chose. This is a security boundary, enfo
 
 ### Menus and file drops
 
-_Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both send the same `MenuCommand`s to the page; native ones arrive through `HostApi.onMenuCommand` at the focused window, or the only one.
+_Menus._ Windows and Linux have no menu bar; the hamburger menu in the page (H1.14) is the menu. macOS gets a native menu, kept to the minimum of H1.16 (`buildMacMenuTemplate`). The other file commands join it when files can be opened. Both give the page the app's own `MenuCommand`s; a module's commands exist only in the page. Native ones arrive through `HostApi.onMenuCommand` at the focused window, or the only one.
 
 - Undo and Redo are Folio commands, not system roles, because they change the budget. Both do nothing yet; when they are built, the page decides when a focused text field takes them instead.
 - The macOS daily run clicks every Folio menu item and reads the shortcuts from the built menu. Real key presses are not covered, because a page-level key event does not reach the native menu. A one-off run showed that a hosted macOS runner can press them through `osascript`, so a test is possible.

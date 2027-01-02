@@ -9,18 +9,18 @@
 import { fixedClock, localDate } from '@folio/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { openSetup, SETUP_FLOW_KIND } from '../setup/setup-flow.js';
+import { SETUP_FLOW_KIND } from '../setup/setup-flow.js';
+import { CLOSE_TARGET, createAppStore, openModuleDialog, showOpenFile } from './app-state.js';
 import {
-  CLOSE_TARGET,
-  closeImport,
-  createAppStore,
-  showOpenFile,
-  updateSetup,
-} from './app-state.js';
-import { handleMenuCommand, isMenuCommandAvailable, MENU_ENTRIES } from './menu-commands.js';
+  FIRST_MENU_ENTRIES,
+  handleMenuCommand,
+  isMenuCommandAvailable,
+  LAST_MENU_ENTRIES,
+} from './menu-commands.js';
 
 const clock = fixedClock(localDate('2026-11-13'));
 const FILE_NAME = 'Household.folio';
+const MENU_ENTRIES = [...FIRST_MENU_ENTRIES, ...LAST_MENU_ENTRIES];
 const noActions = { save: () => undefined };
 
 describe('handleMenuCommand', () => {
@@ -60,31 +60,12 @@ describe('handleMenuCommand', () => {
     });
   });
 
-  describe('importCsv', () => {
-    it('opensTheImportDialogOverAnOpenFile', () => {
-      const store = createAppStore(clock);
-      store.setState((state) => showOpenFile(state, FILE_NAME));
-      handleMenuCommand(store, 'importCsv', noActions);
-      expect(store.getState().importRequest).toEqual({ files: [], accountId: null });
-    });
-
-    it('doesNothingWithNoFileOpen', () => {
-      const store = createAppStore(clock);
-      handleMenuCommand(store, 'importCsv', noActions);
-      expect(store.getState().importRequest).toBeNull();
-    });
-  });
-
-  describe('aCommandWhileADialogIsOpen', () => {
+  describe('newWhileAModulesDialogIsOpen', () => {
     it('opensNoSecondDialog', () => {
       const store = createAppStore(clock);
-      store.setState((state) => showOpenFile(state, FILE_NAME));
-      handleMenuCommand(store, 'importCsv', noActions);
+      store.setState((state) => openModuleDialog(showOpenFile(state, FILE_NAME), {}));
       handleMenuCommand(store, 'new', noActions);
       expect(store.getState().setup.kind).toBe(SETUP_FLOW_KIND.closed);
-      store.setState((state) => updateSetup(closeImport(state), openSetup));
-      handleMenuCommand(store, 'importCsv', noActions);
-      expect(store.getState().importRequest).toBeNull();
     });
   });
 
@@ -99,12 +80,6 @@ describe('handleMenuCommand', () => {
 });
 
 describe('isMenuCommandAvailable', () => {
-  describe('importWithNothingToImportInto', () => {
-    it('isOff', () => {
-      expect(isMenuCommandAvailable('importCsv', false)).toBe(false);
-    });
-  });
-
   describe('everyMenuEntry', () => {
     it('matchesWhetherTheCommandChangesTheStateOrSaves', () => {
       const changes = MENU_ENTRIES.map((entry) => {
@@ -115,14 +90,12 @@ describe('isMenuCommandAvailable', () => {
         handleMenuCommand(store, entry.command, { save });
         return save.mock.calls.length > 0 || store.getState() !== before;
       });
-      expect(changes).toEqual(
-        MENU_ENTRIES.map((entry) => isMenuCommandAvailable(entry.command, true)),
-      );
+      expect(changes).toEqual(MENU_ENTRIES.map((entry) => isMenuCommandAvailable(entry.command)));
     });
   });
 });
 
-describe('MENU_ENTRIES', () => {
+describe('theMenuEntries', () => {
   describe('defaultState', () => {
     it('followsTheHamburgerMenuOfTheRequirements', () => {
       expect(MENU_ENTRIES.map((entry) => entry.label)).toEqual([
@@ -132,7 +105,6 @@ describe('MENU_ENTRIES', () => {
         'Close file',
         'Undo',
         'Redo',
-        'Import CSV',
         'Settings',
         'About',
       ]);

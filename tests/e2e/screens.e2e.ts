@@ -17,6 +17,7 @@ import { findPackagedApp } from './support/app-path.js';
 import { dragFilesOver, dropFiles, endDrag } from './support/drop-files.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
 import { matchPendingColumns } from './support/match-pending-columns.js';
+import { makeEmptyBudget } from '../support/make-budget.js';
 import { PAGES } from './support/pages.js';
 
 /** Where the PNGs go; `test-results/` is ignored by git. */
@@ -171,8 +172,13 @@ test.describe('screens', () => {
 
   test.describe('shell', () => {
     test('capturesEveryPageTheTopBarAndTheResetDialog', async () => {
-      running = await launchApp(findPackagedApp(), { userDataDirectory });
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Plan.folio') },
+      });
       const { page } = running;
+      await captureBothThemes(page, 'no-budget');
+      await makeEmptyBudget(page);
 
       for (const [id, title] of PAGES) {
         await page.getByTestId(`nav-${id}`).click();

@@ -190,7 +190,7 @@ describe('SetupDialog', () => {
       expect(onDone.mock.calls[0]?.[1]).toBe(SETUP_EXIT.finish);
       const next = onDone.mock.calls[0]?.[2];
       const open = showOpenFile(initialAppState(fixedClock(localDate('2026-12-24'))), 'Plan.folio');
-      expect(next?.(open).importRequest).toEqual({ files: [], accountId: null });
+      expect(next?.(open).moduleDialog).toEqual({ csvImport: { files: [], accountId: null } });
       press('dialog-setup-next');
       expect(onDone.mock.calls[1]?.slice(1)).toEqual([SETUP_EXIT.finish]);
       const draft = onDone.mock.calls[1]?.[0];

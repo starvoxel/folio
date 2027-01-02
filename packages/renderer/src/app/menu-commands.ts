@@ -18,21 +18,29 @@ import {
   CLOSE_TARGET,
   isDialogOpen,
   navigateTo,
-  openImport,
   requestClose,
   updateSetup,
   type AppStore,
 } from './app-state.js';
 
-/** The entries of the hamburger menu, in order (H1.14). */
-export const MENU_ENTRIES: readonly { readonly command: MenuCommand; readonly label: string }[] = [
+/** An entry of the hamburger menu that is the app's own. */
+export interface MenuEntry {
+  readonly command: MenuCommand;
+  readonly label: string;
+}
+
+/** The first entries of the hamburger menu, in order (H1.14); the active modules' come next. */
+export const FIRST_MENU_ENTRIES: readonly MenuEntry[] = [
   { command: 'new', label: 'New' },
   { command: 'open', label: 'Open' },
   { command: 'save', label: 'Save' },
   { command: 'closeFile', label: 'Close file' },
   { command: 'undo', label: 'Undo' },
   { command: 'redo', label: 'Redo' },
-  { command: 'importCsv', label: 'Import CSV' },
+];
+
+/** The entries after those of the active modules. */
+export const LAST_MENU_ENTRIES: readonly MenuEntry[] = [
   { command: 'settings', label: 'Settings' },
   { command: 'about', label: 'About' },
 ];
@@ -61,9 +69,6 @@ const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
   },
   undo: null,
   redo: null,
-  importCsv: (store) => {
-    store.setState((state) => openImport(state));
-  },
   settings: (store) => {
     store.setState((state) => navigateTo(state, 'settings'));
   },
@@ -71,13 +76,11 @@ const MENU_HANDLERS: Readonly<Record<MenuCommand, MenuHandler | null>> = {
 };
 
 /**
- * Tell whether a menu command can do anything now.
  * @param command - The command.
- * @param canImport - Whether a budget is open whose household module is active.
- * @returns True when its feature is built and has what it needs.
+ * @returns True when its feature is built.
  */
-export function isMenuCommandAvailable(command: MenuCommand, canImport: boolean): boolean {
-  return MENU_HANDLERS[command] !== null && (canImport || command !== 'importCsv');
+export function isMenuCommandAvailable(command: MenuCommand): boolean {
+  return MENU_HANDLERS[command] !== null;
 }
 
 /**

@@ -9,6 +9,7 @@
 /** What dropping files on the window does now, so the drop overlay never promises an import. */
 
 import { isDialogOpen, type AppState } from '../../../app/app-state.js';
+import { importRequestOf } from './import-request.js';
 
 /** The outcomes of a drop. */
 export const DROP_OUTCOME = {
@@ -26,7 +27,7 @@ export type DropOutcome = (typeof DROP_OUTCOME)[keyof typeof DROP_OUTCOME];
  * @returns The outcome.
  */
 export function dropOutcome(state: AppState): DropOutcome {
-  if (state.importRequest !== null) {
+  if (importRequestOf(state) !== null) {
     return DROP_OUTCOME.import;
   }
   if (isDialogOpen(state)) {

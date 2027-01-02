@@ -62,6 +62,8 @@ export interface PageProps {
   /** The `data-testid` of the page region. */
   readonly testId: string;
   readonly children: ReactNode;
+  /** Lets the caller move focus to the title, as when the page replaces one that went. */
+  readonly headingRef?: Ref<HTMLHeadingElement>;
 }
 
 /**
@@ -77,7 +79,12 @@ export function Page(props: PageProps): ReactElement {
       data-testid={props.testId}
       aria-labelledby={`${props.testId}-title`}
     >
-      <h1 className={styles.title} id={`${props.testId}-title`}>
+      <h1
+        className={styles.title}
+        id={`${props.testId}-title`}
+        ref={props.headingRef}
+        {...(props.headingRef === undefined ? {} : { tabIndex: -1 })}
+      >
         {props.title}
       </h1>
       {props.children}

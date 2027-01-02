@@ -16,7 +16,8 @@ import type { ThemePreference } from '@folio/core';
 import { SAVE_STATUS, saveStatusOf, type SaveStatus } from '../session/budget-document.js';
 import type { DocumentController } from '../session/document-controller.js';
 import { navigateTo, type AppState, type AppStore } from './app-state.js';
-import { FOOTER_PAGES, NAVIGATION_PAGES, PAGES, type PageId } from './pages.js';
+import { onlyModules, type UiRegistry } from '../module-host/ui-module-host.js';
+import { shownPages, type PageDefinition, type PageId } from './pages.js';
 
 /** The page state that tests and agents read as JSON (AD-16). It holds no financial data. */
 export interface PageSnapshot {
@@ -49,7 +50,7 @@ export interface PageSnapshot {
 export interface AutomationApi {
   /** Read the structured state of the page. */
   getState(): PageSnapshot;
-  /** Show a page, as a click on its navigation item would. */
+  /** Show a page, as a click on its navigation item would; nothing happens when it has none. */
   navigate(page: PageId): void;
   /** Resolve after React has committed and the browser has painted twice. */
   settled(): Promise<void>;
@@ -93,24 +94,26 @@ function describeDialog(doc: Document): PageSnapshot['dialog'] {
  * @param state - The app state.
  * @param doc - The document, for the parts only the page knows (dialog, focus, theme).
  * @param saveStatus - What the save indicator shows; null while no budget is open.
+ * @param shown - The pages that show now.
  * @returns The snapshot.
  */
 export function buildSnapshot(
   state: AppState,
   doc: Document,
   saveStatus: SaveStatus | null,
+  shown: readonly PageDefinition[],
 ): PageSnapshot {
   const effective = doc.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light';
   return {
     ready: state.ready,
     page: state.page,
-    title: PAGES[state.page].title,
+    title: shown.find(({ id }) => id === state.page)?.title ?? '',
     theme: { preference: state.themePreference, effective },
     shell: {
       fileName: state.fileName,
       unsaved: saveStatus !== null && saveStatus !== SAVE_STATUS.saved,
       saveStatus,
-      navItems: [...NAVIGATION_PAGES, ...FOOTER_PAGES].map((page) => page.title),
+      navItems: shown.map((page) => page.title),
     },
     dialog: describeDialog(doc),
     focus: describeFocus(doc),
@@ -121,21 +124,27 @@ export function buildSnapshot(
  * Put the automation hook on the window. Called only when the host reports automation (AD-16).
  * @param target - The window to extend.
  * @param store - The app state.
- * @param documents - The open budget, for the save status.
+ * @param documents - The open budget, for the save status and its active modules.
+ * @param registry - What the modules add, for their pages.
  */
 export function installAutomation(
   target: Window,
   store: AppStore,
   documents: DocumentController,
+  registry: UiRegistry,
 ): void {
+  const shown = (): readonly PageDefinition[] =>
+    shownPages(onlyModules(registry, documents.current?.activeModules() ?? []).pages);
   const saveStatus = (): SaveStatus | null => {
     const document = documents.current;
     return document === null ? null : saveStatusOf(document.store.getState());
   };
   const api: AutomationApi = {
-    getState: () => buildSnapshot(store.getState(), target.document, saveStatus()),
+    getState: () => buildSnapshot(store.getState(), target.document, saveStatus(), shown()),
     navigate: (page) => {
-      store.setState((state) => navigateTo(state, page));
+      if (shown().some(({ id }) => id === page)) {
+        store.setState((state) => navigateTo(state, page));
+      }
     },
     settled: () =>
       new Promise<void>((resolve) => {

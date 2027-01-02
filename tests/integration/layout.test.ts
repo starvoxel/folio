@@ -455,14 +455,14 @@ describe('builtLayout', () => {
       const app = await openApp('desktop', { viewport: { width: 500, height: 800 } });
       try {
         await app.page.getByTestId('topbar-navigation').click();
-        await app.page.getByTestId('nav-transactions').click();
+        await app.page.getByTestId('nav-accounts').click();
         await settle(app.page);
         await app.page.getByTestId('topbar-navigation').click();
         await app.page.getByTestId('nav-overview').waitFor();
         await app.page.setViewportSize({ width: 1440, height: 900 });
-        await app.page.getByTestId('nav-transactions').waitFor();
+        await app.page.getByTestId('nav-accounts').waitFor();
         await settle(app.page);
-        expect(await attribute(app.page, 'nav-transactions', 'aria-current')).toBe('page');
+        expect(await attribute(app.page, 'nav-accounts', 'aria-current')).toBe('page');
         expect(await app.page.getByRole('dialog').count(), 'an open drawer overlay').toBe(0);
         expect(app.problems).toEqual([]);
       } finally {

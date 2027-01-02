@@ -14,6 +14,7 @@ import { expect, test } from '@playwright/test';
 
 import { findPackagedApp } from './support/app-path.js';
 import { launchApp, type LaunchedApp } from './support/launch-app.js';
+import { makeEmptyBudget } from '../support/make-budget.js';
 import { PAGES } from './support/pages.js';
 
 /**
@@ -46,8 +47,12 @@ test.describe('packagedApp', () => {
   test.describe('everyPage', () => {
     test('opensShowsEachPageAndExitsCleanly', async () => {
       const testInfo = test.info();
-      running = await launchApp(findPackagedApp(), { userDataDirectory });
+      running = await launchApp(findPackagedApp(), {
+        userDataDirectory,
+        environment: { FOLIO_AUTOMATION_DIALOG_PATH: join(userDataDirectory, 'Plan.folio') },
+      });
       const { page } = running;
+      await makeEmptyBudget(page);
 
       for (const [id, title] of PAGES) {
         await page.getByTestId(`nav-${id}`).click();

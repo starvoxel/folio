@@ -9,9 +9,10 @@
 import { fixedClock, localDate } from '@folio/core';
 import { describe, expect, it } from 'vitest';
 
-import { initialAppState, openImport, showOpenFile, updateSetup } from '../../../app/app-state.js';
+import { initialAppState, showOpenFile, updateSetup } from '../../../app/app-state.js';
 import { openSetup } from '../../../setup/setup-flow.js';
 import { DROP_OUTCOME, dropOutcome } from './drop-outcome.js';
+import { openImport } from './import-request.js';
 
 const closed = initialAppState(fixedClock(localDate('2026-12-26')));
 const opened = showOpenFile(closed, 'Household.folio');

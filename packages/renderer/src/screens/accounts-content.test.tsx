@@ -374,7 +374,9 @@ describe('AccountsContent', () => {
       const store = show(modelAfter([addEveryday]));
       press(ids.row(everyday));
       press(ids.detail.importCsv);
-      expect(store.getState().importRequest).toEqual({ files: [], accountId: everyday });
+      expect(store.getState().moduleDialog).toEqual({
+        csvImport: { files: [], accountId: everyday },
+      });
     });
 
     it('isLeftOutWhileHouseholdIsOff', () => {

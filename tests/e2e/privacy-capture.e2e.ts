@@ -23,6 +23,7 @@ import {
   startPacketRecorder,
   straceWrapper,
 } from './support/linux-capture.js';
+import { makeEmptyBudget } from '../support/make-budget.js';
 import { PAGES } from './support/pages.js';
 import { runSamplerControl, sampleUntil } from './support/socket-sampler.js';
 
@@ -38,10 +39,19 @@ interface Outcome {
 }
 
 /**
- * Visit every page, then sit idle, the way a household member's app would.
+ * @param folder - Where the budget file goes.
+ * @returns The environment that answers the save dialog with a file there.
+ */
+function budgetIn(folder: string): Readonly<Record<string, string>> {
+  return { FOLIO_AUTOMATION_DIALOG_PATH: join(folder, 'Plan.folio') };
+}
+
+/**
+ * Make a budget, visit every page, then sit idle, the way a household member's app would.
  * @param page - The app page.
  */
 async function useTheApp(page: Page): Promise<void> {
+  await makeEmptyBudget(page);
   for (const [id, pageTitle] of PAGES) {
     await page.getByTestId(`nav-${id}`).click();
     await page.evaluate(() => window.__folio?.settled());
@@ -66,6 +76,7 @@ async function captureOnLinux(
   const app = await launchApp(findPackagedApp(), {
     userDataDirectory,
     wrapper: straceWrapper(logs.app),
+    environment: budgetIn(userDataDirectory),
   });
   await useTheApp(app.page);
   await app.shutDown();
@@ -86,7 +97,10 @@ async function captureOnLinux(
  */
 async function captureBySampling(userDataDirectory: string): Promise<Outcome> {
   const control = await runSamplerControl();
-  const app = await launchApp(findPackagedApp(), { userDataDirectory });
+  const app = await launchApp(findPackagedApp(), {
+    userDataDirectory,
+    environment: budgetIn(userDataDirectory),
+  });
   if (app.pid === undefined) {
     throw new Error('The app has no process id to sample');
   }
